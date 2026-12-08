@@ -78,6 +78,7 @@ class Partie {
   dureeSecondes : entier
   jetonPartage : texte {unique}
   retireeDuClassement : booléen
+  questionEnvoyeeLe : date
   commenceeLe : date
   termineeLe : date
   + calculerScore()

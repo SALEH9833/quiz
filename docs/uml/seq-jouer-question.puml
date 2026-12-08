@@ -1,0 +1,31 @@
+@startuml
+title Séquence - Jouer une question (BF-P04, RG-10 à RG-13)
+autonumber
+
+actor "Joueur" as J
+participant "React\n(navigateur)" as R
+participant "Express\n(API)" as E
+database "PostgreSQL" as DB
+
+J -> R : clique « Commencer »
+R -> E : POST /api/v1/parties { quizId }
+E -> DB : INSERT partie (joueur ou invité)
+E -> DB : SELECT question 1 + réponses\n(sans estCorrecte)
+E -> DB : enregistre l'heure d'envoi de la question
+E --> R : 201 { partieId, question }
+R -> J : affiche la question\net lance le chronomètre
+
+alt le joueur répond à temps
+  J -> R : choisit sa ou ses réponses
+  R -> E : POST /api/v1/parties/{id}/reponses\n{ questionId, reponseIds }
+else le chronomètre atteint zéro (RG-12)
+  R -> E : POST /api/v1/parties/{id}/reponses\n{ questionId, reponseIds: [] }
+end
+
+E -> E : temps écoulé = heure serveur − heure d'envoi
+E -> DB : SELECT bonnes réponses de la question
+E -> E : calculerScore()\n100 pts + bonus rapidité (RG-10)\n0 si partiel ou hors temps (RG-11, RG-12)
+E -> DB : INSERT reponse_jouee ; UPDATE partie.score
+E --> R : 200 { correcte, points, bonnesReponses,\nexplication, questionSuivante }
+R -> J : affiche la correction
+@enduml

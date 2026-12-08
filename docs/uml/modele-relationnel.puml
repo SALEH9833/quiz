@@ -1,0 +1,99 @@
+@startuml
+title Modèle relationnel - Application Quiz
+hide circle
+skinparam linetype ortho
+
+entity utilisateur {
+  * id : serial <<PK>>
+  --
+  * pseudo : varchar(30) <<UNIQUE>>
+  * email : varchar(255) <<UNIQUE>>
+  * mot_de_passe_hache : text
+  * role : JOUEUR | CREATEUR | ADMIN
+  avatar : text
+  * actif : boolean = true
+  * cree_le : timestamptz
+}
+
+entity categorie {
+  * id : serial <<PK>>
+  --
+  * nom : varchar(50) <<UNIQUE>>
+}
+
+entity quiz {
+  * id : serial <<PK>>
+  --
+  * createur_id : int <<FK>>
+  * categorie_id : int <<FK>>
+  * titre : varchar(120)
+  description : text
+  * niveau : FACILE | MOYEN | DIFFICILE
+  * temps_par_question : int (5 à 120 s)
+  * statut : BROUILLON | SOUMIS | PUBLIE | REFUSE | ARCHIVE
+  motif_refus : text
+  * cree_le : timestamptz
+  publie_le : timestamptz
+}
+
+entity question {
+  * id : serial <<PK>>
+  --
+  * quiz_id : int <<FK, CASCADE>>
+  * ordre : int
+  * enonce : text
+  * type : QCM_UNIQUE | VRAI_FAUX | QCM_MULTIPLE
+  image : text
+  extrait_code : text
+  explication : text
+  .. UNIQUE (quiz_id, ordre) ..
+}
+
+entity reponse {
+  * id : serial <<PK>>
+  --
+  * question_id : int <<FK, CASCADE>>
+  * texte : text
+  * est_correcte : boolean
+}
+
+entity partie {
+  * id : serial <<PK>>
+  --
+  * quiz_id : int <<FK>>
+  joueur_id : int <<FK>> (NULL = invité)
+  * score : int = 0
+  duree_secondes : int
+  * jeton_partage : varchar(32) <<UNIQUE>>
+  * retiree_du_classement : boolean = false
+  question_envoyee_le : timestamptz
+  * commencee_le : timestamptz
+  terminee_le : timestamptz
+}
+
+entity reponse_jouee {
+  * id : serial <<PK>>
+  --
+  * partie_id : int <<FK, CASCADE>>
+  * question_id : int <<FK>>
+  * temps_restant : int
+  * correcte : boolean
+  * points : int
+}
+
+entity reponse_choisie {
+  * reponse_jouee_id : int <<PK, FK, CASCADE>>
+  * reponse_id : int <<PK, FK>>
+}
+
+utilisateur ||--o{ quiz : crée
+categorie ||--o{ quiz : classe
+quiz ||--|{ question : contient
+question ||--|{ reponse : propose
+quiz ||--o{ partie : est joué
+utilisateur |o--o{ partie : joue
+partie ||--o{ reponse_jouee : enregistre
+question ||--o{ reponse_jouee : concerne
+reponse_jouee ||--o{ reponse_choisie : choisit
+reponse ||--o{ reponse_choisie : est choisie
+@enduml

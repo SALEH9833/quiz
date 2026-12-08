@@ -1,0 +1,23 @@
+@startuml
+title États-transitions - Quiz (RG-01 à RG-05)
+
+[*] --> BROUILLON : créer (créateur)
+
+BROUILLON --> SOUMIS : soumettre\n[au moins 5 questions] (RG-03)
+BROUILLON --> PUBLIE : publier directement\n[auteur = admin] (RG-05)
+BROUILLON --> [*] : supprimer
+
+SOUMIS --> PUBLIE : valider (admin)
+SOUMIS --> REFUSE : refuser(motif) (admin)
+
+REFUSE --> BROUILLON : modifier (créateur)
+
+PUBLIE --> BROUILLON : dépublier (admin)
+PUBLIE --> ARCHIVE : archiver (admin)
+
+ARCHIVE --> [*]
+
+BROUILLON : modifiable par son créateur (RG-04)
+REFUSE : motif visible par le créateur
+PUBLIE : visible et jouable (RG-02)
+@enduml

@@ -7,6 +7,8 @@ Application web pour créer des quiz éducatifs et y jouer : classement, chronom
 ## État du projet
 - [x] Cahier des charges
 - [x] Diagrammes de cas d'utilisation (`docs/uml`)
-- [ ] Diagramme de classes
-- [ ] Diagrammes de séquence
+- [x] Diagramme de classes
+- [x] Diagrammes de séquence
+- [x] Diagramme d'états-transitions et modèle relationnel
+- [ ] Architecture et mise en place du projet
 - [ ] Développement

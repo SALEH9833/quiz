@@ -1,0 +1,102 @@
+@startuml
+title Diagramme de classes - Application Quiz
+hide empty methods
+
+enum Role {
+  JOUEUR
+  CREATEUR
+  ADMIN
+}
+enum StatutQuiz {
+  BROUILLON
+  SOUMIS
+  PUBLIE
+  REFUSE
+  ARCHIVE
+}
+enum Niveau {
+  FACILE
+  MOYEN
+  DIFFICILE
+}
+enum TypeQuestion {
+  QCM_UNIQUE
+  VRAI_FAUX
+  QCM_MULTIPLE
+}
+
+class Utilisateur {
+  id : entier
+  pseudo : texte {unique}
+  email : texte {unique}
+  motDePasseHache : texte
+  role : Role
+  avatar : texte
+  actif : booléen
+  creeLe : date
+}
+
+class Categorie {
+  id : entier
+  nom : texte {unique}
+}
+
+class Quiz {
+  id : entier
+  titre : texte
+  description : texte
+  niveau : Niveau
+  tempsParQuestion : entier (s)
+  statut : StatutQuiz
+  motifRefus : texte
+  creeLe : date
+  publieLe : date
+  + soumettre()
+  + valider()
+  + refuser(motif)
+}
+
+class Question {
+  id : entier
+  ordre : entier
+  enonce : texte
+  type : TypeQuestion
+  image : texte
+  extraitCode : texte
+  explication : texte
+}
+
+class Reponse {
+  id : entier
+  texte : texte
+  estCorrecte : booléen
+}
+
+class Partie {
+  id : entier
+  score : entier
+  dureeSecondes : entier
+  jetonPartage : texte {unique}
+  retireeDuClassement : booléen
+  commenceeLe : date
+  termineeLe : date
+  + calculerScore()
+}
+
+class ReponseJouee {
+  id : entier
+  tempsRestant : entier (s)
+  correcte : booléen
+  points : entier
+}
+
+Utilisateur "1" -- "0..*" Quiz : crée >
+Categorie "1" -- "0..*" Quiz : classe >
+Quiz "1" *-- "1..*" Question : contient >
+Question "1" *-- "2..6" Reponse : propose >
+Utilisateur "0..1" -- "0..*" Partie : joue >
+Quiz "1" -- "0..*" Partie : est joué dans >
+Partie "1" *-- "0..*" ReponseJouee : enregistre >
+ReponseJouee "0..*" -- "1" Question : répond à >
+ReponseJouee "0..*" -- "0..*" Reponse : choisit >
+@enduml

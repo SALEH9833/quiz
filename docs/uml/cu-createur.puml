@@ -1,0 +1,27 @@
+@startuml
+title CU - Espace créateur
+left to right direction
+
+actor "Joueur" as Joueur
+actor "Créateur" as Createur
+Createur --|> Joueur
+
+rectangle "Application Quiz" {
+  usecase "Créer un quiz" as C01
+  usecase "Gérer les questions" as C02
+  usecase "Joindre une image ou du code" as C03
+  usecase "Soumettre un quiz" as C04
+  usecase "Vérifier le nombre de questions" as RG03
+  usecase "Voir le statut et le motif" as C04b
+  usecase "Voir les statistiques de ses quiz" as C05
+}
+
+Createur -- C01
+Createur -- C02
+Createur -- C04
+Createur -- C04b
+Createur -- C05
+
+C03 .> C02 : <<extend>>
+C04 .> RG03 : <<include>>
+@enduml

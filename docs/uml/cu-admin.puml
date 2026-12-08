@@ -1,0 +1,31 @@
+@startuml
+title CU - Espace administrateur
+left to right direction
+
+actor "Créateur" as Createur
+actor "Administrateur" as Admin
+Admin --|> Createur
+
+rectangle "Application Quiz" {
+  usecase "Valider un quiz" as A01a
+  usecase "Refuser un quiz" as A01b
+  usecase "Saisir un motif" as Motif
+  usecase "Publier, dépublier ou archiver un quiz" as A02
+  usecase "Gérer les catégories" as A03
+  usecase "Gérer les utilisateurs" as A04
+  usecase "Promouvoir un joueur en créateur" as A04b
+  usecase "Voir le tableau de bord" as A05
+  usecase "Retirer un score frauduleux" as A06
+}
+
+Admin -- A01a
+Admin -- A01b
+Admin -- A02
+Admin -- A03
+Admin -- A04
+Admin -- A05
+Admin -- A06
+
+A01b .> Motif : <<include>>
+A04b .> A04 : <<extend>>
+@enduml

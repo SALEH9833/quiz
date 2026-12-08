@@ -1,0 +1,34 @@
+@startuml
+title Séquence - Valider ou refuser un quiz (BF-A01, RG-01)
+autonumber
+
+actor "Administrateur" as A
+participant "React\n(navigateur)" as R
+participant "Express\n(API)" as E
+database "PostgreSQL" as DB
+
+A -> R : ouvre « Quiz à valider »
+R -> E : GET /api/v1/admin/quiz?statut=SOUMIS
+E -> E : vérifie le JWT et le rôle ADMIN
+alt rôle différent d'ADMIN
+  E --> R : 403 Interdit
+else rôle ADMIN
+  E -> DB : SELECT quiz WHERE statut = 'SOUMIS'
+  E --> R : 200 [ liste des quiz ]
+end
+R -> A : affiche la liste
+
+A -> R : choisit un quiz et une décision
+R -> E : PATCH /api/v1/admin/quiz/{id}\n{ decision, motif? }
+E -> E : vérifie que le statut est SOUMIS
+
+alt decision = valider
+  E -> DB : UPDATE quiz SET statut = 'PUBLIE',\npublie_le = maintenant
+  E --> R : 200 { statut: PUBLIE }
+else decision = refuser
+  E -> E : motif obligatoire (sinon 400)
+  E -> DB : UPDATE quiz SET statut = 'REFUSE',\nmotif_refus = motif
+  E --> R : 200 { statut: REFUSE }
+end
+R -> A : affiche le nouveau statut
+@enduml

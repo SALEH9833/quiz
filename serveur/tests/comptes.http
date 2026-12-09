@@ -1,0 +1,34 @@
+@api = http://localhost:3001/api/v1
+
+### 1. Inscription
+POST {{api}}/comptes/inscription
+Content-Type: application/json
+
+{ "pseudo": "testeur", "email": "testeur@exemple.com", "motDePasse": "mot-de-passe-de-test" }
+
+### 2. Qui suis-je ? (doit renvoyer testeur)
+GET {{api}}/comptes/moi
+
+### 3. Déconnexion (204)
+POST {{api}}/comptes/deconnexion
+
+### 4. Qui suis-je ? (doit renvoyer null)
+GET {{api}}/comptes/moi
+
+### 5. Mauvais mot de passe (401, message générique)
+POST {{api}}/comptes/connexion
+Content-Type: application/json
+
+{ "email": "testeur@exemple.com", "motDePasse": "faux-mot-de-passe" }
+
+### 6. Bonne connexion (200 + cookie)
+POST {{api}}/comptes/connexion
+Content-Type: application/json
+
+{ "email": "testeur@exemple.com", "motDePasse": "mot-de-passe-de-test" }
+
+### 7. Pseudo déjà pris (409)
+POST {{api}}/comptes/inscription
+Content-Type: application/json
+
+{ "pseudo": "testeur", "email": "autre@exemple.com", "motDePasse": "mot-de-passe-de-test" }

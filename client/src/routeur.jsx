@@ -11,11 +11,17 @@ import { Partie } from './pages/Partie.jsx'
 import { Preparation } from './pages/Preparation.jsx'
 import { Profil } from './pages/Profil.jsx'
 import { Resultat } from './pages/Resultat.jsx'
+import { AdminQuiz } from './pages/admin/AdminQuiz.jsx'
+import { AdminQuizDetail } from './pages/admin/AdminQuizDetail.jsx'
+import { Categories } from './pages/admin/Categories.jsx'
+import { MiseEnPageAdmin } from './pages/admin/MiseEnPageAdmin.jsx'
+import { Parties } from './pages/admin/Parties.jsx'
+import { TableauDeBord } from './pages/admin/TableauDeBord.jsx'
+import { Utilisateurs } from './pages/admin/Utilisateurs.jsx'
 import { EditeurQuiz } from './pages/createur/EditeurQuiz.jsx'
 import { MesQuiz } from './pages/createur/MesQuiz.jsx'
 import { NouveauQuiz } from './pages/createur/NouveauQuiz.jsx'
 import { Statistiques } from './pages/createur/Statistiques.jsx'
-import { BientotDisponible } from './pages/BientotDisponible.jsx'
 import { ErreurInattendue } from './pages/ErreurInattendue.jsx'
 import { PageIntrouvable } from './pages/PageIntrouvable.jsx'
 
@@ -53,7 +59,20 @@ export const routeur = createBrowserRouter([
       // Admin
       {
         element: <RouteProtegee roles={['ADMIN']} />,
-        children: [{ path: 'admin', element: <BientotDisponible titre="Administration" /> }],
+        children: [
+          {
+            path: 'admin',
+            element: <MiseEnPageAdmin />,
+            children: [
+              { index: true, element: <TableauDeBord /> },
+              { path: 'quiz', element: <AdminQuiz /> },
+              { path: 'quiz/:id', element: <AdminQuizDetail /> },
+              { path: 'utilisateurs', element: <Utilisateurs /> },
+              { path: 'categories', element: <Categories /> },
+              { path: 'parties', element: <Parties /> },
+            ],
+          },
+        ],
       },
 
       { path: '*', element: <PageIntrouvable /> },

@@ -157,3 +157,10 @@ export async function retirerPartie(id, { retireeDuClassement } = {}) {
   if (!partie) throw new ErreurApi(404, 'Partie introuvable');
   return partie;
 }
+
+export async function listerParties({ quizId } = {}) {
+  if (typeof quizId !== 'string') throw new ErreurApi(400, 'quizId est obligatoire');
+  const quiz = await depot.trouverQuiz(quizId);
+  if (!quiz) throw new ErreurApi(404, 'Quiz introuvable');
+  return { quiz: { id: quiz.id, titre: quiz.titre }, parties: await depot.listerParties(quizId) };
+}

@@ -172,6 +172,25 @@ describe('Scores frauduleux (BF-A06) et classements (BF-P08)', () => {
     assert.deepEqual((await invite().get(`${API}/classement`)).body, []);
   });
 
+  it('lister les parties d’un quiz : meilleurs scores d’abord, invités et retirées compris', async () => {
+    await requete('DELETE FROM partie');
+    const { agent, utilisateur } = await creerCompte();
+    const { partieId } = await jouer(agent, quiz, 5);
+    await jouer(invite(), quiz, 2);
+    await admin.patch(`${API}/admin/parties/${partieId}`).send({ retireeDuClassement: true }).expect(200);
+
+    const { body } = await admin.get(`${API}/admin/parties?quizId=${quiz.id}`).expect(200);
+    assert.equal(body.quiz.titre, 'Les bases de JavaScript');
+    assert.deepEqual(body.parties.map((p) => [p.joueur, p.invite, p.retireeDuClassement]),
+      [[utilisateur.pseudo, false, true], ['Invité', true, false]]);
+    assert.doesNotMatch(JSON.stringify(body), /@/);
+
+    await admin.get(`${API}/admin/parties`).expect(400);
+    await admin.get(`${API}/admin/parties?quizId=${UUID_INCONNU}`).expect(404);
+    await admin.get(`${API}/admin/parties?quizId=abc`).expect(400);
+    await createur.get(`${API}/admin/parties?quizId=${quiz.id}`).expect(403);
+  });
+
   it('400 sans booléen, 404 partie inconnue', async () => {
     await admin.patch(`${API}/admin/parties/${UUID_INCONNU}`).send({ retireeDuClassement: true }).expect(404);
     await admin.patch(`${API}/admin/parties/${UUID_INCONNU}`).send({ retireeDuClassement: 'oui' }).expect(400);

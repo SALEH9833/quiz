@@ -36,6 +36,9 @@ admin.get('/tableau-de-bord', async (req, res) => {
   res.json(await service.tableauDeBord());
 });
 
+admin.get('/parties', async (req, res) => {
+  res.json(await service.listerParties(req.query));
+});
 admin.patch('/parties/:id', async (req, res) => {
   res.json(await service.retirerPartie(req.params.id, req.body ?? {}));
 });

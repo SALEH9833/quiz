@@ -97,7 +97,7 @@ ne passe pas par la validation de l'admin et ne se joue que par les élèves ins
 | POST | `/createur/examens/:id/incidents/vus` | Professeur | — |
 | GET | `/examens`, `/examens/:id` | Élève | — : ses examens et leur statut |
 | POST | `/parties/examen` | Élève inscrit | `{ quizId }` : commence (cookie « partie » = ce navigateur) |
-| POST | `/parties/:id/incidents` | Élève | `{ type }` : ONGLET_CACHE, FENETRE_QUITTEE, PLEIN_ECRAN_QUITTE, AUTRE_ONGLET, PAGE_QUITTEE |
+| POST | `/parties/:id/incidents` | Élève / participant | `{ type }` : ONGLET_CACHE, FENETRE_QUITTEE, PLEIN_ECRAN_QUITTE, AUTRE_ONGLET, PAGE_QUITTEE, COPIE. Examen ou session surveillée : exclut (sauf COPIE, seulement notée). Session libre : alerte le professeur sans exclure, au plus une par type toutes les 3 s |
 
 Pendant un examen, `POST /parties/:id/reponses` ne révèle ni correction ni points. Une réponse venue d'un autre
 navigateur, ou un nouveau départ pendant une partie en cours, exclut l'élève (409, `code: "EXCLU"`).

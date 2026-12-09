@@ -17,6 +17,15 @@ export const LIBELLES_INCIDENT = {
   AUTRE_ONGLET: 'a ouvert un autre onglet du site',
   PAGE_QUITTEE: 'a rechargé ou fermé la page',
   AUTRE_NAVIGATEUR: 'a utilisé un autre navigateur',
+  COPIE: 'a tenté de copier',
+}
+
+// Ce que l'élève lit quand le professeur est seulement alerté (session libre)
+export const AVERTISSEMENTS = {
+  ONGLET_CACHE: 'Vous avez quitté le test (autre onglet).',
+  FENETRE_QUITTEE: 'Vous êtes passé dans une autre application.',
+  AUTRE_ONGLET: 'Un autre onglet du site a été ouvert.',
+  COPIE: 'Copier est désactivé pendant le test.',
 }
 
 export const pleinEcranPossible = () => Boolean(document.fullscreenEnabled && document.documentElement.requestFullscreen)

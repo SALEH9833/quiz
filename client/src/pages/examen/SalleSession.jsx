@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { api } from '../../api.js'
 import { useSurveillance } from '../../hooks/useSurveillance.js'
 import { Chargement } from '../../composants/Chargement.jsx'
@@ -11,23 +11,39 @@ import { Personnage } from '../../composants/Personnage.jsx'
 import { PodiumJoueurs } from '../../composants/PodiumJoueurs.jsx'
 import { appareilNavigateur, LIBELLES_APPAREILS } from '../../outils/appareil.js'
 import { formaterDuree, pluriel } from '../../outils/format.js'
-import { RAISONS, pleinEcranPossible, quitterPleinEcran } from '../../outils/incidents.js'
+import { AVERTISSEMENTS, RAISONS, pleinEcranPossible, quitterPleinEcran } from '../../outils/incidents.js'
 import { autreGraine, REACTIONS } from '../../outils/personnages.js'
 import { Fin } from './Fin.jsx'
 
-const RETOUR = { to: '/rejoindre', libelle: 'Rejoindre une autre session' }
+// « Rejoindre une autre session » : la page repart de zéro, sans reprendre automatiquement l'ancienne
+function AutreSession({ className = 'bouton bouton-pilule' }) {
+  const naviguer = useNavigate()
+  return (
+    <button type="button" className={className} onClick={() => naviguer('/rejoindre', { state: { nouvelle: crypto.randomUUID() } })}>
+      Rejoindre une autre session
+    </button>
+  )
+}
 const ATTENTE_MS = 1500
 
 // Rejoindre une session en direct, comme Wayground :
 // code (ou lien / QR code) → nom → salle d'attente → le professeur lance → test → fin.
 // Pas de compte. Interface à part ; surveillée si le professeur l'a demandé.
+// Chaque clic sur « Rejoindre une autre session » (même depuis /rejoindre) repart de zéro
 export function SalleSession() {
+  const { state } = useLocation()
+  return <Salle key={state?.nouvelle ?? 'salle'} />
+}
+
+function Salle() {
   const { code: codeUrl } = useParams()
+  const { state } = useLocation()
   const [session, setSession] = useState(null)
-  const [etape, setEtape] = useState('verification')   // verification → code → nom → attente → en-cours → suivi | retire | fermee
+  const [etape, setEtape] = useState(state?.nouvelle ? 'code' : 'verification')   // verification → code → nom → attente → en-cours → suivi | retire | fermee
   const [partie, setPartie] = useState(null)
   const [raison, setRaison] = useState(null)
   const [erreur, setErreur] = useState(null)
+  const [avertissement, setAvertissement] = useState(null)
   const finie = useRef(false)
 
   // Exclu ou fini : on ne quitte pas la session, on suit la progression de la salle jusqu'au podium
@@ -38,12 +54,13 @@ export function SalleSession() {
     quitterPleinEcran()
   }
 
-  // Au chargement : déjà dans cette session (page rechargée) ? On y retourne directement.
+  // Au chargement : déjà dans une session encore ouverte (page rechargée) ? On y retourne directement.
+  // Une session terminée ne se rouvre pas toute seule : on peut en rejoindre une autre.
   useEffect(() => {
     if (etape !== 'verification') return
     api.get('/sessions/participant')
       .then((e) => {
-        if (codeUrl && e.session.code !== codeUrl) { setEtape('code'); return }
+        if ((codeUrl && e.session.code !== codeUrl) || e.statut === 'FERMEE') { setEtape('code'); return }
         setSession(e.session)
         if (e.partieId && (e.partieTerminee || e.statut === 'FERMEE')) setEtape('suivi')
         else setEtape(e.statut === 'FERMEE' ? 'fermee' : 'attente')
@@ -68,14 +85,24 @@ export function SalleSession() {
     }
   }
 
+  // Toutes les sessions sont surveillées : surveillée = exclusion au premier écart ; libre = le professeur est alerté
+  const minuteurAvertissement = useRef(null)
   useSurveillance({
-    actif: etape === 'en-cours' && Boolean(session?.surveillee),
+    actif: etape === 'en-cours',
     partieId: partie?.partieId,
-    pleinEcranExige: pleinEcranPossible(),
+    pleinEcranExige: Boolean(session?.surveillee) && pleinEcranPossible(),
+    exclure: Boolean(session?.surveillee),
     signale: (type) => {
       if (finie.current) return
       exclure(type)
       api.post(`/parties/${partie.partieId}/incidents`, { type }).catch(() => {})
+    },
+    alerte: (type) => {
+      if (finie.current) return
+      api.post(`/parties/${partie.partieId}/incidents`, { type }).catch(() => {})
+      setAvertissement(type)
+      clearTimeout(minuteurAvertissement.current)
+      minuteurAvertissement.current = setTimeout(() => setAvertissement(null), 6000)
     },
   })
 
@@ -90,16 +117,23 @@ export function SalleSession() {
     )
   } else if (etape === 'en-cours') {
     contenu = (
+      <>
+      {avertissement && (
+        <p className="avertissement-triche" role="alert">
+          <Icone nom="alerte" taille={18} /> {AVERTISSEMENTS[avertissement]} Le professeur a été prévenu.
+        </p>
+      )}
       <JeuQuestions key={partie.partieId} examen={session.examen} partieId={partie.partieId} depart={partie}
         surFin={() => { finie.current = true; setEtape('suivi'); quitterPleinEcran() }}
         surErreur={(err) => { if (err.code !== 'EXCLU') return false; exclure(); return true }} />
+      </>
     )
   } else if (etape === 'suivi') {
     contenu = <SuiviSession session={session} raisonLocale={raison} />
   } else if (etape === 'retire') {
-    contenu = <Fin icone="alerte" danger titre="Vous avez été retiré de la session" texte="Le professeur vous a retiré de la salle. Demandez-lui le code si c’est une erreur." retour={RETOUR} />
+    contenu = <Fin icone="alerte" danger titre="Vous avez été retiré de la session" texte="Le professeur vous a retiré de la salle. Demandez-lui le code si c’est une erreur." retour={null}><AutreSession /></Fin>
   } else {
-    contenu = <Fin icone="alerte" titre="Session terminée" texte="Le professeur a terminé cette session." retour={RETOUR} />
+    contenu = <Fin icone="alerte" titre="Session terminée" texte="Le professeur a terminé cette session." retour={null}><AutreSession /></Fin>
   }
 
   return (
@@ -117,6 +151,7 @@ export function SalleSession() {
 
 function SaisieCode({ codeInitial, trouve }) {
   const naviguer = useNavigate()
+  const { state } = useLocation()
   const [code, setCode] = useState(codeInitial)
   const [erreur, setErreur] = useState(null)
   const [recherche, setRecherche] = useState(false)
@@ -127,7 +162,7 @@ function SaisieCode({ codeInitial, trouve }) {
     setRecherche(true)
     try {
       const s = await api.get(`/sessions/${code}`)
-      naviguer(`/rejoindre/${code}`, { replace: true })
+      naviguer(`/rejoindre/${code}`, { replace: true, state })
       trouve(s)
     } catch (err) {
       setErreur(err)
@@ -203,6 +238,12 @@ function SaisieNom({ session, entre }) {
                 <li>vous rechargez ou fermez la page.</li>
               </ul>
             </div>
+          )}
+          {!session.surveillee && (
+            <p className="alerte alerte-info">
+              <strong>Anti-triche :</strong> si vous changez d’onglet ou d’application, ou essayez de copier,
+              le professeur le voit en direct.
+            </p>
           )}
           <label className="champ">
             <span>Votre nom (visible par le professeur et les autres participants)</span>
@@ -380,7 +421,7 @@ function SuiviSession({ session, raisonLocale }) {
           ))}
         </ol>
       </section>
-      <Link to={RETOUR.to} className="bouton bouton-pilule bouton-secondaire suivi-retour">{RETOUR.libelle}</Link>
+      <AutreSession className="bouton bouton-pilule bouton-secondaire suivi-retour" />
     </div>
   )
 }

@@ -192,7 +192,20 @@ export async function exclurePartie(partieId, type, c = base) {
      WHERE id = $1 AND terminee_le IS NULL`,
     [partieId]
   );
-  if (rowCount > 0) await c.query('INSERT INTO incident (partie_id, type) VALUES ($1, $2)', [partieId, type]);
+  if (rowCount > 0) await c.query('INSERT INTO incident (partie_id, type, exclusion) VALUES ($1, $2, true)', [partieId, type]);
+  return rowCount > 0;
+}
+
+// Une simple alerte (session libre, tentative de copie) : notée pour le professeur, sans exclure.
+// Pas plus d'une alerte du même type toutes les 3 secondes (un départ déclenche souvent plusieurs événements).
+export async function noterAlerte(partieId, type, c = base) {
+  const { rowCount } = await c.query(
+    `INSERT INTO incident (partie_id, type)
+     SELECT $1, $2::varchar FROM partie p
+     WHERE p.id = $1 AND p.terminee_le IS NULL
+       AND NOT EXISTS (SELECT 1 FROM incident i WHERE i.partie_id = $1 AND i.type = $2::varchar AND i.survenu_le > now() - interval '3 seconds')`,
+    [partieId, type]
+  );
   return rowCount > 0;
 }
 

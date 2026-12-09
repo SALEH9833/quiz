@@ -40,6 +40,7 @@ enum TypeIncident {
   AUTRE_ONGLET
   PAGE_QUITTEE
   AUTRE_NAVIGATEUR
+  COPIE
 }
 
 class Utilisateur {
@@ -147,6 +148,7 @@ class Incident {
   type : TypeIncident
   survenuLe : date
   vu : booléen
+  exclusion : booléen
 }
 
 class ReponseJouee {

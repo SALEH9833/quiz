@@ -195,11 +195,32 @@ describe('Session surveillée et fermeture', () => {
     assert.deepEqual(live.participants[0].incidents.map((i) => i.type), ['ONGLET_CACHE']);
   });
 
-  it('non surveillée : pas d’incident possible', async () => {
+  it('non surveillée : un écart n’exclut pas, il alerte le professeur (une alerte par départ)', async () => {
     const { body: s } = await lancer({ quizId: brouillon.id }).expect(201);
     await lancerTest(s);
     const { agent, depart: d } = await entrer(s, 'Libre');
-    await agent.post(`${API}/parties/${d.partieId}/incidents`).send({ type: 'ONGLET_CACHE' }).expect(404);
+    const { body } = await agent.post(`${API}/parties/${d.partieId}/incidents`).send({ type: 'ONGLET_CACHE' }).expect(200);
+    assert.equal(body.exclue, false);
+    await agent.post(`${API}/parties/${d.partieId}/incidents`).send({ type: 'ONGLET_CACHE' }).expect(200);   // doublon immédiat
+    await agent.post(`${API}/parties/${d.partieId}/incidents`).send({ type: 'COPIE' }).expect(200);
+    await agent.post(`${API}/parties/${d.partieId}/reponses`).send({ questionId: d.question.id, reponseIds: [] }).expect(200);
+    const { body: live } = await prof.get(`${API}/createur/sessions/${s.id}`).expect(200);
+    const p = live.participants[0];
+    assert.equal(p.statut, 'EN_COURS');
+    assert.deepEqual(p.incidents.map((i) => [i.type, i.exclusion]), [['ONGLET_CACHE', false], ['COPIE', false]]);
+    await invite().post(`${API}/parties/${d.partieId}/incidents`).send({ type: 'ONGLET_CACHE' }).expect(404);
+  });
+
+  it('surveillée : une tentative de copie est notée mais n’exclut pas', async () => {
+    const { body: s } = await lancer({ quizId: brouillon.id, surveillee: true }).expect(201);
+    await lancerTest(s);
+    const { agent, depart: d } = await entrer(s, 'Copieur');
+    const { body } = await agent.post(`${API}/parties/${d.partieId}/incidents`).send({ type: 'COPIE' }).expect(200);
+    assert.equal(body.exclue, false);
+    await agent.post(`${API}/parties/${d.partieId}/incidents`).send({ type: 'ONGLET_CACHE' }).expect(200);
+    const { body: live } = await prof.get(`${API}/createur/sessions/${s.id}`).expect(200);
+    assert.equal(live.participants[0].statut, 'EXCLU');
+    assert.deepEqual(live.participants[0].incidents.map((i) => [i.type, i.exclusion]), [['COPIE', false], ['ONGLET_CACHE', true]]);
   });
 
   it('fermer : plus personne ne rejoint, les parties en cours s’arrêtent', async () => {

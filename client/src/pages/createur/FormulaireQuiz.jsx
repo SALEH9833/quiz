@@ -1,0 +1,59 @@
+import { useState } from 'react'
+import { useApi } from '../../hooks/useApi.js'
+import { useEnvoi } from '../../hooks/useEnvoi.js'
+import { Champ } from '../../composants/Champ.jsx'
+import { MessageErreur } from '../../composants/MessageErreur.jsx'
+import { ZoneTexte } from '../../composants/ZoneTexte.jsx'
+import { NIVEAUX } from '../../outils/format.js'
+
+// BF-C01 : sert à la création ET à la modification d'un quiz
+// enregistrer(champs) doit renvoyer une promesse (l'appel à l'API)
+export function FormulaireQuiz({ quiz, enregistrer, libelle }) {
+  const categories = useApi('/categories')
+  const [form, setForm] = useState({
+    titre: quiz?.titre ?? '',
+    description: quiz?.description ?? '',
+    niveau: quiz?.niveau ?? 'FACILE',
+    tempsParQuestion: quiz?.tempsParQuestion ?? 30,
+    categorieId: quiz?.categorieId ?? '',
+  })
+  const { envoyer, envoi, erreur } = useEnvoi()
+  const [enregistre, setEnregistre] = useState(false)
+  const changer = (cle) => (e) => {
+    setEnregistre(false)
+    setForm({ ...form, [cle]: e.target.value })
+  }
+
+  function soumettre(e) {
+    e.preventDefault()
+    const champs = { ...form, tempsParQuestion: Number(form.tempsParQuestion), description: form.description.trim() || null }
+    envoyer(() => enregistrer(champs)).then(() => setEnregistre(true)).catch(() => {})
+  }
+
+  return (
+    <form className="carte formulaire" onSubmit={soumettre}>
+      <MessageErreur erreur={erreur} />
+      {enregistre && quiz && <p className="alerte alerte-succes" role="status">Modifications enregistrées</p>}
+      <Champ label="Titre" required minLength={3} maxLength={120} value={form.titre} onChange={changer('titre')} />
+      <ZoneTexte label="Description (facultative)" maxLength={1000} value={form.description} onChange={changer('description')} />
+      <div className="champs-ligne">
+        <div className="champ">
+          <label htmlFor="categorie">Catégorie</label>
+          <select id="categorie" required value={form.categorieId} onChange={changer('categorieId')}>
+            <option value="" disabled>Choisir…</option>
+            {categories.donnees?.map((c) => <option key={c.id} value={c.id}>{c.nom}</option>)}
+          </select>
+        </div>
+        <div className="champ">
+          <label htmlFor="niveau">Niveau</label>
+          <select id="niveau" value={form.niveau} onChange={changer('niveau')}>
+            {NIVEAUX.map((n) => <option key={n.valeur} value={n.valeur}>{n.libelle}</option>)}
+          </select>
+        </div>
+        <Champ label="Secondes par question" type="number" min={5} max={120} step={1} required
+          value={form.tempsParQuestion} onChange={changer('tempsParQuestion')} />
+      </div>
+      <button type="submit" className="bouton" disabled={envoi}>{envoi ? 'Enregistrement…' : libelle}</button>
+    </form>
+  )
+}

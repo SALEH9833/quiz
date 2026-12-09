@@ -1,0 +1,145 @@
+import { useState } from 'react'
+import { useEnvoi } from '../../hooks/useEnvoi.js'
+import { Champ } from '../../composants/Champ.jsx'
+import { MessageErreur } from '../../composants/MessageErreur.jsx'
+import { ZoneTexte } from '../../composants/ZoneTexte.jsx'
+import { TYPES_QUESTION } from '../../outils/statuts.js'
+
+const nouvelleReponse = (texte = '', estCorrecte = false) => ({ cle: crypto.randomUUID(), texte, estCorrecte })
+const VRAI_FAUX = () => [nouvelleReponse('Vrai', true), nouvelleReponse('Faux')]
+
+// Les règles RG-06 à RG-08, vérifiées AVANT l'envoi pour un message immédiat (le serveur revérifie)
+function verifier({ type, reponses }) {
+  const bonnes = reponses.filter((r) => r.estCorrecte).length
+  if (reponses.some((r) => !r.texte.trim())) return 'Chaque réponse doit avoir un texte.'
+  if (type === 'VRAI_FAUX') return bonnes === 1 ? null : 'Indiquez si la bonne réponse est Vrai ou Faux.'
+  if (reponses.length < 2 || reponses.length > 6) return 'Il faut de 2 à 6 réponses.'
+  if (type === 'QCM_UNIQUE' && bonnes !== 1) return 'Cochez exactement une bonne réponse.'
+  if (type === 'QCM_MULTIPLE' && bonnes < 2) return 'Cochez au moins deux bonnes réponses (sinon, choisissez « une seule bonne réponse »).'
+  return null
+}
+
+// BF-C02, BF-C03 : ajouter ou modifier une question
+export function EditeurQuestion({ question, enregistrer, annuler }) {
+  const [type, setType] = useState(question?.type ?? 'QCM_UNIQUE')
+  const [enonce, setEnonce] = useState(question?.enonce ?? '')
+  const [extraitCode, setExtraitCode] = useState(question?.extraitCode ?? '')
+  const [image, setImage] = useState(question?.image ?? '')
+  const [explication, setExplication] = useState(question?.explication ?? '')
+  const [reponses, setReponses] = useState(() =>
+    question ? question.reponses.map((r) => nouvelleReponse(r.texte, r.estCorrecte)) : [nouvelleReponse(), nouvelleReponse(), nouvelleReponse()]
+  )
+  const [erreurLocale, setErreurLocale] = useState(null)
+  const { envoyer, envoi, erreur } = useEnvoi()
+
+  function changerType(nouveau) {
+    if (nouveau === 'VRAI_FAUX') setReponses(VRAI_FAUX())
+    else if (type === 'VRAI_FAUX') setReponses([nouvelleReponse(), nouvelleReponse(), nouvelleReponse()])
+    else if (nouveau === 'QCM_UNIQUE') {
+      // On ne garde que la première bonne réponse cochée
+      let vue = false
+      setReponses(reponses.map((r) => {
+        const garder = r.estCorrecte && !vue
+        if (r.estCorrecte) vue = true
+        return { ...r, estCorrecte: garder }
+      }))
+    }
+    setType(nouveau)
+  }
+
+  function modifierReponse(cle, modifs) {
+    setReponses(reponses.map((r) => {
+      if (r.cle === cle) return { ...r, ...modifs }
+      // Une seule bonne réponse possible : cocher l'une décoche les autres
+      if (modifs.estCorrecte && type !== 'QCM_MULTIPLE') return { ...r, estCorrecte: false }
+      return r
+    }))
+  }
+
+  function soumettre(e) {
+    e.preventDefault()
+    const probleme = verifier({ type, reponses })
+    setErreurLocale(probleme ? new Error(probleme) : null)
+    if (probleme) return
+    const corps = {
+      type,
+      enonce,
+      extraitCode: extraitCode.trim() || null,
+      image: image.trim() || null,
+      explication: explication.trim() || null,
+      reponses: reponses.map(({ texte, estCorrecte }) => ({ texte, estCorrecte })),
+    }
+    envoyer(() => enregistrer(corps)).catch(() => {})
+  }
+
+  const multiple = type === 'QCM_MULTIPLE'
+  const vraiFaux = type === 'VRAI_FAUX'
+
+  return (
+    <form className="carte formulaire editeur-question" onSubmit={soumettre}>
+      <h3>{question ? `Modifier la question ${question.ordre}` : 'Nouvelle question'}</h3>
+      <MessageErreur erreur={erreurLocale ?? erreur} />
+
+      <fieldset className="types">
+        <legend>Type</legend>
+        {TYPES_QUESTION.map((t) => (
+          <label key={t.valeur} className="option">
+            <input type="radio" name="type" value={t.valeur} checked={type === t.valeur} onChange={() => changerType(t.valeur)} />
+            {t.libelle}
+          </label>
+        ))}
+      </fieldset>
+
+      <ZoneTexte label="Énoncé" required maxLength={1000} value={enonce} onChange={(e) => setEnonce(e.target.value)} />
+
+      <fieldset className="liste-reponses">
+        <legend>
+          Réponses — {multiple ? 'cochez toutes les bonnes' : 'cochez la bonne'}
+        </legend>
+        {reponses.map((r, i) => (
+          <div key={r.cle} className="ligne-reponse">
+            <input
+              type={multiple ? 'checkbox' : 'radio'}
+              name="bonne"
+              checked={r.estCorrecte}
+              onChange={(e) => modifierReponse(r.cle, { estCorrecte: e.target.checked })}
+              aria-label={`Réponse ${i + 1} correcte`}
+            />
+            <input
+              type="text"
+              value={r.texte}
+              maxLength={300}
+              readOnly={vraiFaux}
+              placeholder={`Réponse ${i + 1}`}
+              aria-label={`Texte de la réponse ${i + 1}`}
+              onChange={(e) => modifierReponse(r.cle, { texte: e.target.value })}
+            />
+            {!vraiFaux && reponses.length > 2 && (
+              <button type="button" className="bouton-icone" aria-label={`Retirer la réponse ${i + 1}`}
+                onClick={() => setReponses(reponses.filter((x) => x.cle !== r.cle))}>×</button>
+            )}
+          </div>
+        ))}
+        {!vraiFaux && reponses.length < 6 && (
+          <button type="button" className="bouton bouton-secondaire" onClick={() => setReponses([...reponses, nouvelleReponse()])}>
+            + Ajouter une réponse
+          </button>
+        )}
+      </fieldset>
+
+      <details className="options" open={Boolean(extraitCode || image)}>
+        <summary>Code ou image (facultatif)</summary>
+        <ZoneTexte label="Extrait de code" maxLength={5000} className="zone-code" value={extraitCode} onChange={(e) => setExtraitCode(e.target.value)} />
+        <Champ label="Image" type="url" placeholder="https://…" maxLength={500} aide="Une adresse https:// uniquement."
+          value={image} onChange={(e) => setImage(e.target.value)} />
+      </details>
+
+      <ZoneTexte label="Explication (montrée après la réponse)" maxLength={1000} value={explication} onChange={(e) => setExplication(e.target.value)} />
+
+      <div className="actions-gauche">
+        <button type="submit" className="bouton" disabled={envoi}>{envoi ? 'Enregistrement…' : 'Enregistrer la question'}</button>
+        <button type="button" className="bouton bouton-secondaire" onClick={annuler}>Annuler</button>
+      </div>
+    </form>
+  )
+}

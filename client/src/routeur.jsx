@@ -11,6 +11,10 @@ import { Partie } from './pages/Partie.jsx'
 import { Preparation } from './pages/Preparation.jsx'
 import { Profil } from './pages/Profil.jsx'
 import { Resultat } from './pages/Resultat.jsx'
+import { EditeurQuiz } from './pages/createur/EditeurQuiz.jsx'
+import { MesQuiz } from './pages/createur/MesQuiz.jsx'
+import { NouveauQuiz } from './pages/createur/NouveauQuiz.jsx'
+import { Statistiques } from './pages/createur/Statistiques.jsx'
 import { BientotDisponible } from './pages/BientotDisponible.jsx'
 import { ErreurInattendue } from './pages/ErreurInattendue.jsx'
 import { PageIntrouvable } from './pages/PageIntrouvable.jsx'
@@ -39,7 +43,12 @@ export const routeur = createBrowserRouter([
       // Créateur ou admin
       {
         element: <RouteProtegee roles={['CREATEUR', 'ADMIN']} />,
-        children: [{ path: 'createur', element: <BientotDisponible titre="Mes quiz" /> }],
+        children: [
+          { path: 'createur', element: <MesQuiz /> },
+          { path: 'createur/nouveau', element: <NouveauQuiz /> },
+          { path: 'createur/quiz/:id', element: <EditeurQuiz /> },
+          { path: 'createur/quiz/:id/statistiques', element: <Statistiques /> },
+        ],
       },
       // Admin
       {

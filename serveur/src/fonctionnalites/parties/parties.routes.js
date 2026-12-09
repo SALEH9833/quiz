@@ -45,6 +45,20 @@ routesParties.post('/parties', limiteParties, async (req, res) => {
   res.status(201).json(partie);
 });
 
+// Examen : même cookie « partie » que pour un quiz, c'est lui qui prouve le navigateur de l'élève
+routesParties.post('/parties/examen', limiteParties, async (req, res) => {
+  const partie = await service.demarrerExamen(req.utilisateur, lireClePartie(req), req.body ?? {});
+  const cle = jwt.sign({ pid: partie.partieId }, config.jwtSecret, {
+    algorithm: 'HS256', audience: AUDIENCE, expiresIn: '2h',
+  });
+  res.cookie(COOKIE_PARTIE, cle, cookiePartie);
+  res.status(201).json(partie);
+});
+
+routesParties.post('/parties/:id/incidents', async (req, res) => {
+  res.json(await service.signalerIncident(req.utilisateur, req.params.id, req.body ?? {}));
+});
+
 routesParties.get('/parties/:id', async (req, res) => {
   res.json(await service.etat(req.utilisateur, lireClePartie(req), req.params.id));
 });

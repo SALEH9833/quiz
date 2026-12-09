@@ -64,7 +64,7 @@ export async function listerPartiesDuJoueur(joueurId) {
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id) AS nombre_questions
      FROM partie p
      JOIN quiz z ON z.id = p.quiz_id
-     WHERE p.joueur_id = $1 AND p.terminee_le IS NOT NULL
+     WHERE p.joueur_id = $1 AND p.terminee_le IS NOT NULL AND z.mode = 'PUBLIC'   -- les examens ont leur page
      ORDER BY p.terminee_le DESC
      LIMIT 50`,
     [joueurId]

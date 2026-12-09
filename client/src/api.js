@@ -4,10 +4,11 @@
 const BASE = '/api/v1'
 
 export class ErreurApi extends Error {
-  constructor(statut, message) {
+  constructor(statut, message, code) {
     super(message)
     this.name = 'ErreurApi'
     this.statut = statut // 0 = serveur injoignable
+    this.code = code     // facultatif : un cas précis signalé par le serveur (ex. « EXCLU »)
   }
 }
 
@@ -34,7 +35,7 @@ async function requete(methode, chemin, corps, { signal } = {}) {
     if (!donnees && reponse.status >= 500) {
       throw new ErreurApi(0, 'Le serveur ne répond pas. Réessayez dans un instant.')
     }
-    throw new ErreurApi(reponse.status, donnees?.erreur ?? `Erreur ${reponse.status}`)
+    throw new ErreurApi(reponse.status, donnees?.erreur ?? `Erreur ${reponse.status}`, donnees?.code)
   }
   return donnees
 }

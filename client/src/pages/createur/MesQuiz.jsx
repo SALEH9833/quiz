@@ -56,6 +56,7 @@ export function MesQuiz() {
                   <BadgeStatut statut={q.statut} />
                 </div>
                 <div className="carte-element-meta">
+                  {q.mode === 'EXAMEN' && <span className="badge badge-examen"><Icone nom="examen" taille={13} /> Examen · {pluriel(q.nombreEleves, 'élève')}</span>}
                   <BadgeNiveau niveau={q.niveau} />
                   <span>{pluriel(q.nombreQuestions, 'question')}</span>
                 </div>
@@ -68,7 +69,12 @@ export function MesQuiz() {
                       ? <><Icone nom="modifier" taille={16} /> Modifier</>
                       : <>Ouvrir <Icone nom="fleche" taille={16} /></>}
                   </Link>
-                  {['PUBLIE', 'ARCHIVE'].includes(q.statut) && (
+                  {q.mode === 'EXAMEN' && (
+                    <Link to={`/createur/examens/${q.id}`} className="bouton bouton-secondaire bouton-petit">
+                      <Icone nom="utilisateurs" taille={16} /> Élèves et résultats
+                    </Link>
+                  )}
+                  {q.mode !== 'EXAMEN' && ['PUBLIE', 'ARCHIVE'].includes(q.statut) && (
                     <Link to={`/createur/quiz/${q.id}/statistiques`} className="bouton bouton-secondaire bouton-petit">
                       <Icone nom="rapport" taille={16} /> Rapport
                     </Link>

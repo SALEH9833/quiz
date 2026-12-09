@@ -5,7 +5,7 @@ const base = { query: requete };
 
 export async function trouverQuizJouable(id) {
   const { rows } = await requete(
-    `SELECT id, titre, temps_par_question FROM quiz WHERE id = $1 AND statut = 'PUBLIE'`,
+    `SELECT id, titre, temps_par_question FROM quiz WHERE id = $1 AND statut = 'PUBLIE' AND mode = 'PUBLIC'`,
     [id]
   );
   return rows[0] ?? null;
@@ -19,17 +19,21 @@ export async function creerPartie({ quizId, joueurId, jetonPartage }, c = base) 
   return rows[0].id;
 }
 
-// La prochaine question sans réponse, SANS les bonnes réponses (BNF-03), réponses mélangées
+// La prochaine question sans réponse, SANS les bonnes réponses (BNF-03), réponses mélangées.
+// L'ordre des questions est tiré au hasard pour CHAQUE partie (md5 de la partie + la question) :
+// deux joueurs côte à côte n'ont pas la même question au même moment, et l'ordre d'une partie
+// reste stable si on recharge la page. « position » : le rang de la question dans CETTE partie.
 export async function questionSuivante(quizId, partieId, c = base) {
   const { rows } = await c.query(
     `SELECT q.id, q.ordre, q.enonce, q.type, q.image, q.extrait_code,
             (SELECT count(*)::int FROM question WHERE quiz_id = $1) AS nombre_questions,
+            (SELECT count(*)::int + 1 FROM reponse_jouee WHERE partie_id = $2) AS position,
             (SELECT json_agg(json_build_object('id', r.id, 'texte', r.texte) ORDER BY random())
                FROM reponse r WHERE r.question_id = q.id) AS reponses
      FROM question q
      WHERE q.quiz_id = $1
        AND NOT EXISTS (SELECT 1 FROM reponse_jouee rj WHERE rj.partie_id = $2 AND rj.question_id = q.id)
-     ORDER BY q.ordre
+     ORDER BY md5($2::text || q.id::text)
      LIMIT 1`,
     [quizId, partieId]
   );
@@ -44,7 +48,7 @@ export async function marquerQuestionEnvoyee(partieId, c = base) {
 export async function chargerPartie(id, c = base, { verrouiller = false } = {}) {
   const { rows } = await c.query(
     `SELECT p.id, p.quiz_id, p.joueur_id, p.score, p.duree_secondes, p.jeton_partage, p.terminee_le,
-            z.titre, z.temps_par_question,
+            p.exclue_le, z.titre, z.temps_par_question, z.mode,
             EXTRACT(EPOCH FROM (now() - p.question_envoyee_le)) AS ecoule
      FROM partie p
      JOIN quiz z ON z.id = p.quiz_id
@@ -127,7 +131,7 @@ export async function trouverPartage(jeton) {
      FROM partie p
      JOIN quiz z ON z.id = p.quiz_id
      LEFT JOIN utilisateur u ON u.id = p.joueur_id
-     WHERE p.jeton_partage = $1 AND p.terminee_le IS NOT NULL`,
+     WHERE p.jeton_partage = $1 AND p.terminee_le IS NOT NULL AND z.mode = 'PUBLIC'`,
     [jeton]
   );
   return rows[0] ?? null;
@@ -160,7 +164,7 @@ export async function classementGeneral() {
      FROM (
        SELECT DISTINCT ON (p.joueur_id, p.quiz_id) p.joueur_id, p.score
        FROM partie p
-       JOIN quiz z ON z.id = p.quiz_id AND z.statut = 'PUBLIE'
+       JOIN quiz z ON z.id = p.quiz_id AND z.statut = 'PUBLIE' AND z.mode = 'PUBLIC'
        WHERE p.joueur_id IS NOT NULL AND p.terminee_le IS NOT NULL AND p.retiree_du_classement = false
        ORDER BY p.joueur_id, p.quiz_id, p.score DESC
      ) m
@@ -170,4 +174,36 @@ export async function classementGeneral() {
      LIMIT 20`
   );
   return rows;
+}
+
+// ---------- Examens ----------
+
+// Exclure : l'incident est noté, la partie s'arrête là (son score reste celui du moment).
+// Sans effet sur une partie déjà terminée : renvoie false.
+export async function exclurePartie(partieId, type, c = base) {
+  const { rowCount } = await c.query(
+    `UPDATE partie SET
+       exclue_le = now(), terminee_le = now(), question_envoyee_le = NULL,
+       duree_secondes = EXTRACT(EPOCH FROM (now() - commencee_le))::int
+     WHERE id = $1 AND terminee_le IS NULL`,
+    [partieId]
+  );
+  if (rowCount > 0) await c.query('INSERT INTO incident (partie_id, type) VALUES ($1, $2)', [partieId, type]);
+  return rowCount > 0;
+}
+
+// Un examen ouvert que cet élève a le droit de passer, avec ses parties déjà commencées
+export async function examenDeLEleve(quizId, eleveId, c = base) {
+  const { rows: [examen] } = await c.query(
+    `SELECT z.id, z.titre, z.temps_par_question, z.statut, e.tentatives
+     FROM quiz z JOIN examen_eleve e ON e.quiz_id = z.id AND e.eleve_id = $2
+     WHERE z.id = $1 AND z.mode = 'EXAMEN'`,
+    [quizId, eleveId]
+  );
+  if (!examen) return null;
+  const { rows: parties } = await c.query(
+    'SELECT id, terminee_le, exclue_le FROM partie WHERE quiz_id = $1 AND joueur_id = $2 ORDER BY commencee_le',
+    [quizId, eleveId]
+  );
+  return { ...examen, parties };
 }

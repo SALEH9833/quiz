@@ -19,7 +19,17 @@ const COLONNES_PARTIE = [
   { titre: 'Date', valeur: (p) => new Date(p.termineeLe), largeur: 18 },
 ]
 
-const colonnes = (groupe) => (groupe ? [...COLONNES_GROUPE, ...COLONNES_PARTIE] : COLONNES_PARTIE)
+// Pour un examen : le statut de l'élève et ses écarts signalés
+const COLONNES_EXAMEN = [
+  { titre: 'Statut', valeur: (p) => p.statut, largeur: 12 },
+  { titre: 'Écarts signalés', valeur: (p) => p.incidents || 'aucun', largeur: 40 },
+]
+
+const colonnes = (groupe, examen) => [
+  ...(groupe ? COLONNES_GROUPE : []),
+  ...(examen ? COLONNES_PARTIE.filter((c) => c.titre !== 'Compte') : COLONNES_PARTIE),
+  ...(examen ? COLONNES_EXAMEN : []),
+]
 
 const dateFr = (d) => d.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
 
@@ -43,8 +53,8 @@ function telecharger(blob, nom) {
 // (injection CSV). On la préfixe d'une apostrophe pour qu'elle reste du texte.
 const sansFormule = (texte) => (/^[=+\-@\t\r]/.test(texte) ? `'${texte}` : texte)
 
-export function exporterCsv(parties, titreQuiz, { groupe = false } = {}) {
-  const COLONNES = colonnes(groupe)
+export function exporterCsv(parties, titreQuiz, { groupe = false, examen = false } = {}) {
+  const COLONNES = colonnes(groupe, examen)
   const cellule = (v) => {
     if (typeof v === 'number') return String(v)        // les nombres restent des nombres dans Excel
     const texte = v instanceof Date ? dateFr(v) : String(v)
@@ -58,8 +68,8 @@ export function exporterCsv(parties, titreQuiz, { groupe = false } = {}) {
   telecharger(new Blob(['﻿' + lignes.join('\r\n')], { type: 'text/csv;charset=utf-8' }), nomDeFichier(titreQuiz, 'csv'))
 }
 
-export async function exporterExcel(parties, titreQuiz, { groupe = false } = {}) {
-  const COLONNES = colonnes(groupe)
+export async function exporterExcel(parties, titreQuiz, { groupe = false, examen = false } = {}) {
+  const COLONNES = colonnes(groupe, examen)
   const { default: ecrireExcel } = await import('write-excel-file/browser')
   const entete = COLONNES.map((c) => ({ value: c.titre, fontWeight: 'bold', backgroundColor: '#EEF6C4' }))
   const lignes = parties.map((p, i) => COLONNES.map((c) => {
@@ -75,8 +85,8 @@ export async function exporterExcel(parties, titreQuiz, { groupe = false } = {})
   telecharger(blob, nomDeFichier(titreQuiz, 'xlsx'))
 }
 
-export async function exporterPdf(parties, titreQuiz, ordre, { groupe = false } = {}) {
-  const COLONNES = colonnes(groupe)
+export async function exporterPdf(parties, titreQuiz, ordre, { groupe = false, examen = false } = {}) {
+  const COLONNES = colonnes(groupe, examen)
   const [{ jsPDF }, { autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')])
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
   doc.setFont('helvetica', 'bold').setFontSize(16).setTextColor(46, 33, 24)
@@ -90,7 +100,7 @@ export async function exporterPdf(parties, titreQuiz, ordre, { groupe = false } 
       const v = c.valeur(p, i)
       return v instanceof Date ? dateFr(v) : String(v)
     })),
-    styles: { font: 'helvetica', fontSize: groupe ? 8 : 9, cellPadding: 2.2, textColor: [46, 33, 24] },
+    styles: { font: 'helvetica', fontSize: groupe || examen ? 8 : 9, cellPadding: 2.2, textColor: [46, 33, 24] },
     headStyles: { fillColor: [58, 39, 25], textColor: [251, 247, 239] },
     alternateRowStyles: { fillColor: [244, 239, 230] },
     margin: { left: 14, right: 14 },

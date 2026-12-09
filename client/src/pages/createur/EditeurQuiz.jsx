@@ -84,6 +84,13 @@ export function EditeurQuiz() {
             </span>
             <span className="progression-barre"><span style={{ width: `${Math.min(100, (questions.length / MINIMUM_QUESTIONS) * 100)}%` }} /></span>
           </div>
+          {quiz.mode === 'EXAMEN' ? (
+            <div className="actions-gauche">
+              <Link to={`/createur/examens/${id}`} className="bouton bouton-pilule">
+                <Icone nom="examen" taille={16} /> Élèves et ouverture de l’examen
+              </Link>
+            </div>
+          ) : (
           <div className="actions-gauche">
             <button type="button" className="bouton bouton-pilule" disabled={manque > 0 || action.envoi || edition !== null}
               onClick={() => agir(() => api.post(`/createur/quiz/${id}/soumettre`), { confirmation: 'Soumettre ce quiz à validation ?' })}>
@@ -96,6 +103,7 @@ export function EditeurQuiz() {
               </button>
             )}
           </div>
+          )}
         </div>
       )}
 
@@ -189,6 +197,14 @@ export function EditeurQuiz() {
 }
 
 function Bandeau({ quiz }) {
+  if (quiz.mode === 'EXAMEN' && quiz.statut !== 'BROUILLON') {
+    return (
+      <p className="alerte alerte-info">
+        Examen {quiz.statut === 'PUBLIE' ? 'ouvert' : 'fermé'} : les questions ne sont plus modifiables.{' '}
+        <Link to={`/createur/examens/${quiz.id}`}>Élèves et résultats</Link>
+      </p>
+    )
+  }
   if (quiz.statut === 'REFUSE') {
     return <p className="alerte alerte-erreur"><span><strong>Refusé :</strong> {quiz.motifRefus}</span></p>
   }

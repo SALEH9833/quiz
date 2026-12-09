@@ -16,11 +16,19 @@ export function GabaritEspace() {
       <Groupe titre="Création">
         <Lien to="/createur" icone="quiz" fin>Mes quiz</Lien>
         <Lien to="/createur/nouveau" icone="plus">Nouveau quiz</Lien>
+        <LienExamens key={pathname} />
         <Lien to="/createur/categories" icone="etiquette">Catégories</Lien>
         <Lien to="/createur/rapports" icone="rapport">Rapports</Lien>
       </Groupe>
     </GabaritLateral>
   )
+}
+
+// Le compteur : les écarts d'élèves que le professeur n'a pas encore vus
+function LienExamens() {
+  const examens = useApi('/createur/examens')
+  const nouveaux = examens.donnees?.reduce((t, x) => t + x.incidentsNonVus, 0)
+  return <Lien to="/createur/examens" icone="examen" compteur={nouveaux}>Examens</Lien>
 }
 
 function Administration() {

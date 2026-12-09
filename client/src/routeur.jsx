@@ -16,6 +16,7 @@ import { PageIntrouvable } from './pages/PageIntrouvable.jsx'
 // Les autres groupes sont des fichiers séparés, téléchargés la première fois qu'on en a besoin.
 const jeu = () => import('./pages/jeu.js')
 const joueur = () => import('./pages/joueur/index.js')
+const examen = () => import('./pages/examen/index.js')
 const createur = () => import('./pages/createur/index.js')
 const admin = () => import('./pages/admin/index.js')
 
@@ -52,6 +53,13 @@ export const routeur = createBrowserRouter([
     ],
   },
 
+  // ---------- La salle d'examen : une interface à part, sans en-tête ni barre latérale ----------
+  {
+    element: <RouteProtegee />,
+    errorElement: <ErreurInattendue />,
+    children: [{ path: 'examen/:id', element: protegee(examen, 'SalleExamen') }],
+  },
+
   // ---------- L'espace du joueur : même gabarit à barre latérale que l'équipe ----------
   {
     element: <RouteProtegee />,
@@ -62,6 +70,7 @@ export const routeur = createBrowserRouter([
         children: [
           { path: 'profil', element: protegee(joueur, 'TableauJoueur') },
           { path: 'profil/compte', element: protegee(joueur, 'MonCompte') },
+          { path: 'profil/examens', element: protegee(joueur, 'MesExamens') },
         ],
       },
     ],
@@ -80,6 +89,8 @@ export const routeur = createBrowserRouter([
           { path: 'createur/nouveau', element: protegee(createur, 'NouveauQuiz') },
           { path: 'createur/rapports', element: protegee(createur, 'Rapports') },
           { path: 'createur/categories', element: protegee(createur, 'Categories') },
+          { path: 'createur/examens', element: protegee(createur, 'Examens') },
+          { path: 'createur/examens/:id', element: protegee(createur, 'Examen') },
           { path: 'createur/quiz/:id', element: protegee(createur, 'EditeurQuiz') },
           { path: 'createur/quiz/:id/statistiques', element: protegee(createur, 'Statistiques') },
           {

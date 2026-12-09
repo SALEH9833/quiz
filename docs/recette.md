@@ -96,3 +96,15 @@ Astuce : une **fenêtre de navigation privée** par compte, pour en avoir plusie
 | Où | Étapes pour reproduire | Attendu | Obtenu |
 | --- | --- | --- | --- |
 | | | | |
+
+## Mode examen
+
+Compte de démo : un examen « Contrôle : les bases de JavaScript » est déjà ouvert pour yasmine (à passer), karim_dev (rendu) et lina (exclue).
+
+1. **createur@exemple.com** → Examens → l'examen : 3 élèves, l'écart de lina est signalé (« a changé d'onglet »).
+2. **yasmine@exemple.com** → Mes examens → Passer l'examen → cocher les règles → Commencer : la page passe en plein écran.
+3. Pendant l'examen, appuyer sur Échap (ou changer d'onglet) : yasmine est exclue tout de suite.
+4. Retour au compte du professeur : yasmine est « Exclu » avec l'heure de l'écart → « Autoriser une nouvelle tentative ».
+5. yasmine recommence et va jusqu'au bout : « Examen terminé », score sans correction ; le professeur voit la copie rendue.
+6. Ouvrir l'examen dans un 2e navigateur pendant qu'il est en cours : exclusion « a utilisé un autre navigateur ».
+7. Export CSV / Excel / PDF depuis la page de l'examen : colonnes Statut et Écarts signalés.

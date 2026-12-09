@@ -850,3 +850,48 @@ button.barre-lien { font: inherit; background: none; border: none; width: 100%; 
 .champ-nu { flex: 1; min-width: 0; font: inherit; font-size: 1rem; border: none; background: none; color: var(--texte); outline: none; padding: 0.4rem 0; }
 .champ-encadre { width: 100%; padding: 0.55rem 0.9rem; border: 1px solid var(--accent); border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 4px var(--citron-doux); }
 .renommer { display: flex; flex-direction: column; gap: 0.75rem; height: 100%; }
+
+/* ---------- Mode examen ---------- */
+.choix-mode { border: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+.choix-mode legend { font-weight: 500; font-size: 0.9rem; margin-bottom: 0.3rem; padding: 0; }
+.choix-mode-option { display: flex; gap: 0.8rem; align-items: flex-start; padding: 0.9rem 1rem; border-radius: 16px; border: 2px solid var(--bordure); background: var(--fond); cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+.choix-mode-option input { position: absolute; opacity: 0; pointer-events: none; }
+.choix-mode-option strong { display: block; color: var(--accent); }
+.choix-mode-option small { color: var(--texte-doux); font-size: 0.85rem; line-height: 1.35; }
+.choix-mode-option.actif { border-color: var(--accent); background: var(--surface); }
+.choix-mode-option:focus-within { box-shadow: 0 0 0 4px var(--citron-doux); }
+@media (max-width: 640px) { .choix-mode { grid-template-columns: 1fr; } }
+.badge-examen { display: inline-flex; align-items: center; gap: 0.3rem; background: var(--accent); color: var(--citron); }
+.texte-danger { color: var(--erreur); font-weight: 700; }
+
+.examen-resultat { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; }
+.examen-resultat .reussite { flex: 1; min-width: 140px; }
+.examen-resultat small { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--texte-doux); }
+.carte-exclue { border-color: var(--erreur-doux); }
+.incidents { list-style: none; padding: 0.6rem 0.7rem; margin: 0; border-radius: 12px; background: var(--erreur-doux); color: var(--erreur); font-size: 0.85rem; display: flex; flex-direction: column; gap: 0.25rem; }
+.incidents li { display: flex; align-items: center; gap: 0.4rem; }
+.incidents li.nouveau { font-weight: 800; }
+.incidents li.nouveau::after { content: 'nouveau'; margin-left: auto; padding: 0 0.45rem; border-radius: 999px; background: var(--erreur); color: #fff; font-size: 0.72rem; }
+.plateau-surveille { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.85rem; }
+
+/* La salle d'examen : tout l'écran, rien d'autre */
+.salle-examen { min-height: 100vh; display: flex; flex-direction: column; background: var(--fond); }
+.salle-entete { display: flex; align-items: center; gap: 0.8rem; padding: 0.9rem 1.5rem; background: var(--surface); border-bottom: 1px solid var(--bordure); }
+.salle-entete strong { color: var(--accent); font-size: 1.05rem; }
+.salle-badge { margin-left: auto; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.8rem; border-radius: 999px; background: var(--accent); color: var(--citron); font-weight: 800; font-size: 0.85rem; }
+.salle-contenu { flex: 1; display: flex; flex-direction: column; justify-content: center; width: 100%; max-width: 900px; margin: 0 auto; padding: 2rem 1.2rem; }
+.salle-contenu .partie { margin-top: 0; }
+.salle-regles h1 { margin-bottom: 0.2rem; }
+.salle-regles .liste-icones { margin-bottom: 1.2rem; }
+.salle-avertissement { display: block; }
+.salle-avertissement ul { margin: 0.4rem 0; padding-left: 1.2rem; }
+.case-compris { display: flex; gap: 0.6rem; align-items: flex-start; margin: 1rem 0; font-weight: 650; color: var(--accent); cursor: pointer; }
+.case-compris input { width: 1.2rem; height: 1.2rem; margin-top: 0.15rem; accent-color: var(--accent); }
+.salle-fin { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.7rem; }
+.salle-fin h1 { margin: 0; }
+.salle-fin p { margin: 0; max-width: 520px; color: var(--texte-doux); }
+.salle-score { display: flex; flex-direction: column; align-items: center; margin: 0.5rem 0; }
+.salle-score strong { font-size: 3.5rem; font-weight: 900; color: var(--accent); line-height: 1; }
+.salle-score strong small { font-size: 1rem; color: var(--texte-doux); }
+.salle-score span { color: var(--texte-doux); }
+.salle-accueil { width: 100%; max-width: 680px; margin: 0 auto; }

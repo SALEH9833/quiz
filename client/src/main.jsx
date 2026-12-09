@@ -5,6 +5,9 @@ import { RouterProvider } from 'react-router/dom'
 import { routeur } from './routeur.jsx'
 import { SessionProvider } from './session/SessionProvider.jsx'
 import './index.css'
+import { annoncerOnglet } from './outils/onglets.js'
+
+annoncerOnglet()   // pendant un examen, l'ouverture d'un autre onglet du site est un écart
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

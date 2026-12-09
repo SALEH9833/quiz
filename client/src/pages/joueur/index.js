@@ -2,3 +2,4 @@
 export { GabaritJoueur } from './GabaritJoueur.jsx'
 export { TableauJoueur } from './TableauJoueur.jsx'
 export { PageMonCompte as MonCompte } from '../../composants/PageMonCompte.jsx'
+export { MesExamens } from './MesExamens.jsx'

@@ -1,6 +1,6 @@
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, BadgeCheck, ChartColumn, Check, ChevronDown, ChevronRight, Globe,
-  CircleAlert, Download, FileChartColumn, FileSpreadsheet, FileText, House, LayoutDashboard, List, ListChecks,
+  CircleAlert, Download, GraduationCap, Eye, FileChartColumn, FileSpreadsheet, FileText, House, LayoutDashboard, List, ListChecks,
   LogOut, Medal, Pencil, Play, Plus, RotateCcw, Search, ShieldCheck, Tag, Timer, Trash2, Trophy, User, UserCog, Users, X, Zap,
 } from 'lucide-react'
 
@@ -25,6 +25,8 @@ const ICONES = {
   graphique: ChartColumn,
   etiquette: Tag,
   bouclier: ShieldCheck,
+  examen: GraduationCap,
+  surveille: Eye,
   verifie: BadgeCheck,
   juste: Check,
   faux: X,

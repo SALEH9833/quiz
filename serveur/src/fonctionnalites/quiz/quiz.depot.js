@@ -1,7 +1,7 @@
 import { requete, transaction } from '../../db.js';
 
 const COLONNES_QUIZ = `id, createur_id, categorie_id, titre, description, niveau,
-  temps_par_question, statut, motif_refus, cree_le, publie_le`;
+  temps_par_question, statut, motif_refus, cree_le, publie_le, mode`;
 
 // ---------- Catégories ----------
 
@@ -43,20 +43,21 @@ export async function renommerCategorie(id, nom, creePar) {
 
 // ---------- Espace créateur ----------
 
-export async function creerQuiz({ createurId, categorieId, titre, description, niveau, tempsParQuestion }) {
+export async function creerQuiz({ createurId, categorieId, titre, description, niveau, tempsParQuestion, mode = 'PUBLIC' }) {
   const { rows } = await requete(
-    `INSERT INTO quiz (createur_id, categorie_id, titre, description, niveau, temps_par_question)
-     VALUES ($1, $2, $3, $4, $5, $6)
+    `INSERT INTO quiz (createur_id, categorie_id, titre, description, niveau, temps_par_question, mode)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
      RETURNING ${COLONNES_QUIZ}`,
-    [createurId, categorieId, titre, description, niveau, tempsParQuestion]
+    [createurId, categorieId, titre, description, niveau, tempsParQuestion, mode]
   );
   return rows[0];
 }
 
 export async function listerQuizDuCreateur(createurId) {
   const { rows } = await requete(
-    `SELECT q.id, q.titre, q.niveau, q.statut, q.motif_refus, q.cree_le, q.categorie_id, c.nom AS categorie,
-            (SELECT count(*)::int FROM question WHERE quiz_id = q.id) AS nombre_questions
+    `SELECT q.id, q.titre, q.niveau, q.statut, q.motif_refus, q.cree_le, q.categorie_id, c.nom AS categorie, q.mode,
+            (SELECT count(*)::int FROM question WHERE quiz_id = q.id) AS nombre_questions,
+            (SELECT count(*)::int FROM examen_eleve WHERE quiz_id = q.id) AS nombre_eleves
      FROM quiz q
      JOIN categorie c ON c.id = q.categorie_id
      WHERE q.createur_id = $1
@@ -91,7 +92,7 @@ export async function listerQuestionsAvecReponses(quizId) {
 }
 
 // Un champ non fourni (undefined → NULL) garde sa valeur grâce à COALESCE
-export async function modifierQuiz(id, { categorieId, titre, description, niveau, tempsParQuestion }) {
+export async function modifierQuiz(id, { categorieId, titre, description, niveau, tempsParQuestion, mode }) {
   const { rows } = await requete(
     `UPDATE quiz SET
        categorie_id       = COALESCE($2, categorie_id),
@@ -99,10 +100,11 @@ export async function modifierQuiz(id, { categorieId, titre, description, niveau
        description        = COALESCE($4, description),
        niveau             = COALESCE($5, niveau),
        temps_par_question = COALESCE($6, temps_par_question),
+       mode               = COALESCE($7, mode),
        statut             = 'BROUILLON'      -- un quiz refusé puis modifié redevient brouillon (RG-01)
      WHERE id = $1
      RETURNING ${COLONNES_QUIZ}`,
-    [id, categorieId, titre, description, niveau, tempsParQuestion]
+    [id, categorieId, titre, description, niveau, tempsParQuestion, mode]
   );
   return rows[0];
 }
@@ -174,7 +176,7 @@ const FILTRES_PUBLICS = `
   FROM quiz q
   JOIN categorie c ON c.id = q.categorie_id
   JOIN utilisateur u ON u.id = q.createur_id
-  WHERE q.statut = 'PUBLIE'
+  WHERE q.statut = 'PUBLIE' AND q.mode = 'PUBLIC'     -- un examen n'est jamais public
     AND ($1::uuid    IS NULL OR q.categorie_id = $1)
     AND ($2::varchar IS NULL OR q.niveau = $2)
     AND ($3::text    IS NULL OR q.titre ILIKE '%' || $3 || '%' ESCAPE '\\')`;
@@ -197,7 +199,7 @@ export async function trouverQuizPublic(id) {
      FROM quiz q
      JOIN categorie c ON c.id = q.categorie_id
      JOIN utilisateur u ON u.id = q.createur_id
-     WHERE q.id = $1 AND q.statut = 'PUBLIE'`,
+     WHERE q.id = $1 AND q.statut = 'PUBLIE' AND q.mode = 'PUBLIC'`,
     [id]
   );
   return rows[0] ?? null;

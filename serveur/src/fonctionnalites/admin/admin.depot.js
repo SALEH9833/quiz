@@ -5,7 +5,7 @@ const COLONNES_QUIZ = `id, createur_id, categorie_id, titre, description, niveau
 
 export async function listerQuiz(statut) {
   const { rows } = await requete(
-    `SELECT q.id, q.titre, q.niveau, q.statut, q.cree_le, q.publie_le,
+    `SELECT q.id, q.titre, q.niveau, q.statut, q.cree_le, q.publie_le, q.categorie_id,
             u.pseudo AS createur, c.nom AS categorie,
             (SELECT count(*)::int FROM question WHERE quiz_id = q.id) AS nombre_questions
      FROM quiz q
@@ -118,20 +118,31 @@ export async function retirerPartie(id, retiree) {
   return rows[0] ?? null;
 }
 
-// Le rapport d'un quiz : toutes ses parties terminées (500 au plus), retirées et invités compris.
-// Sert à l'admin (scores suspects) et au créateur (rapport de son quiz). Jamais d'e-mail.
-export async function listerParties(quizId) {
+// Les parties terminées, filtrées par quiz, par catégorie et/ou par créateur du quiz (2000 au plus),
+// retirées et invités compris. Sert à l'admin (scores suspects) et au créateur (ses rapports, ses exports).
+// Jamais d'e-mail. Triées par catégorie, puis quiz, puis meilleur score.
+export async function listerPartiesFiltrees({ quizId = null, categorieId = null, createurId = null }) {
   const { rows } = await requete(
     `SELECT p.id, p.score, p.duree_secondes, p.terminee_le, p.retiree_du_classement,
             COALESCE(u.pseudo, 'Invité') AS joueur, p.joueur_id IS NULL AS invite,
+            q.id AS quiz_id, q.titre AS quiz, c.id AS categorie_id, c.nom AS categorie,
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id AND correcte) AS bonnes_reponses,
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id) AS nombre_questions
      FROM partie p
+     JOIN quiz q ON q.id = p.quiz_id
+     JOIN categorie c ON c.id = q.categorie_id
      LEFT JOIN utilisateur u ON u.id = p.joueur_id
-     WHERE p.quiz_id = $1 AND p.terminee_le IS NOT NULL
-     ORDER BY p.score DESC, p.duree_secondes ASC
-     LIMIT 500`,
-    [quizId]
+     WHERE p.terminee_le IS NOT NULL
+       AND ($1::uuid IS NULL OR p.quiz_id = $1)
+       AND ($2::uuid IS NULL OR q.categorie_id = $2)
+       AND ($3::uuid IS NULL OR q.createur_id = $3)
+     ORDER BY c.nom, q.titre, p.score DESC, p.duree_secondes ASC
+     LIMIT 2000`,
+    [quizId, categorieId, createurId]
   );
   return rows;
+}
+
+export function listerParties(quizId) {
+  return listerPartiesFiltrees({ quizId });
 }

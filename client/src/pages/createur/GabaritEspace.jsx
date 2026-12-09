@@ -10,12 +10,13 @@ export function GabaritEspace() {
   const { pathname } = useLocation()
   const admin = utilisateur.role === 'ADMIN'
   return (
-    <GabaritLateral accueil={accueilEspace(utilisateur)} lienCompte="/compte">
+    <GabaritLateral accueil={accueilEspace(utilisateur)} lienCompte="/compte" lienSite>
       {/* key : le compteur « à valider » se recharge à chaque changement de page */}
       {admin && <Administration key={pathname} />}
       <Groupe titre="Création">
         <Lien to="/createur" icone="quiz" fin>Mes quiz</Lien>
         <Lien to="/createur/nouveau" icone="plus">Nouveau quiz</Lien>
+        <Lien to="/createur/categories" icone="etiquette">Catégories</Lien>
         <Lien to="/createur/rapports" icone="rapport">Rapports</Lien>
       </Groupe>
     </GabaritLateral>
@@ -29,7 +30,6 @@ function Administration() {
       <Lien to="/admin" icone="tableau" fin>Tableau de bord</Lien>
       <Lien to="/admin/quiz" icone="bouclier" compteur={aValider.donnees?.length}>Quiz à valider</Lien>
       <Lien to="/admin/utilisateurs" icone="utilisateurs">Utilisateurs</Lien>
-      <Lien to="/admin/categories" icone="etiquette">Catégories</Lien>
       <Lien to="/admin/parties" icone="liste">Scores</Lien>
     </Groupe>
   )

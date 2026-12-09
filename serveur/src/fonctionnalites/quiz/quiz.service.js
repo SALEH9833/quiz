@@ -1,6 +1,6 @@
 import { ErreurApi } from '../../middlewares/erreurs.js';
 import * as depot from './quiz.depot.js';
-import { listerParties } from '../admin/admin.depot.js';
+import { listerParties, listerPartiesFiltrees } from '../admin/admin.depot.js';
 
 const NIVEAUX = ['FACILE', 'MOYEN', 'DIFFICILE'];
 const TYPES = ['QCM_UNIQUE', 'VRAI_FAUX', 'QCM_MULTIPLE'];
@@ -121,6 +121,50 @@ function categorieInconnue(err) {
 
 export function listerCategories() {
   return depot.listerCategories();
+}
+
+function nomCategorie(nom) {
+  const propre = typeof nom === 'string' ? nom.trim() : '';
+  if (propre.length < 2 || propre.length > 50) throw new ErreurApi(400, 'Nom de catégorie : de 2 à 50 caractères');
+  return propre;
+}
+
+function categorieEnDouble(err) {
+  if (err.code === '23505') throw new ErreurApi(409, 'Cette catégorie existe déjà');
+  throw err;
+}
+
+// Toutes les catégories, avec « modifiable » : l'admin peut tout renommer, un créateur seulement les siennes
+export async function listerCategoriesEspace(utilisateur) {
+  const categories = await depot.listerCategoriesDetaillees();
+  return categories.map(({ cree_par: creePar, ...c }) => ({
+    ...c,
+    parMoi: creePar === utilisateur.id,
+    modifiable: utilisateur.role === 'ADMIN' || creePar === utilisateur.id,
+  }));
+}
+
+export async function creerCategorie(utilisateur, { nom } = {}) {
+  const propre = nomCategorie(nom);
+  const c = await depot.creerCategorie(propre, utilisateur.id).catch(categorieEnDouble);
+  return { id: c.id, nom: c.nom };
+}
+
+export async function renommerCategorie(utilisateur, id, { nom } = {}) {
+  const propre = nomCategorie(nom);
+  const restriction = utilisateur.role === 'ADMIN' ? null : utilisateur.id;
+  const c = await depot.renommerCategorie(id, propre, restriction).catch(categorieEnDouble);
+  // Anti-IDOR : la catégorie d'un autre créateur répond 404, comme une catégorie inexistante
+  if (!c) throw new ErreurApi(404, 'Catégorie introuvable');
+  return { id: c.id, nom: c.nom };
+}
+
+// Les parties de MES quiz, éventuellement d'une seule catégorie : jamais celles des quiz d'un autre
+export async function mesParties(utilisateur, { categorieId } = {}) {
+  if (categorieId !== undefined && (typeof categorieId !== 'string' || !UUID.test(categorieId))) {
+    throw new ErreurApi(400, 'Identifiant de catégorie invalide');
+  }
+  return { parties: await listerPartiesFiltrees({ categorieId: categorieId ?? null, createurId: utilisateur.id }) };
 }
 
 export function listerMesQuiz(utilisateur) {

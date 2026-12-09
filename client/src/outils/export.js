@@ -1,7 +1,13 @@
 // Export d'une liste de parties en CSV, Excel ou PDF, dans l'ordre affiché à l'écran.
 // Excel et PDF utilisent des bibliothèques lourdes : elles ne sont téléchargées qu'au clic (import()).
 
-const COLONNES = [
+// Pour un export qui regroupe plusieurs quiz : la catégorie et le quiz en tête de chaque ligne
+const COLONNES_GROUPE = [
+  { titre: 'Catégorie', valeur: (p) => p.categorie, largeur: 18 },
+  { titre: 'Quiz', valeur: (p) => p.quiz, largeur: 30 },
+]
+
+const COLONNES_PARTIE = [
   { titre: 'N°', valeur: (p, i) => i + 1, largeur: 6 },
   { titre: 'Joueur', valeur: (p) => p.joueur, largeur: 22 },
   { titre: 'Compte', valeur: (p) => (p.invite ? 'Invité' : 'Inscrit'), largeur: 10 },
@@ -12,6 +18,8 @@ const COLONNES = [
   { titre: 'Durée (s)', valeur: (p) => p.dureeSecondes, largeur: 10 },
   { titre: 'Date', valeur: (p) => new Date(p.termineeLe), largeur: 18 },
 ]
+
+const colonnes = (groupe) => (groupe ? [...COLONNES_GROUPE, ...COLONNES_PARTIE] : COLONNES_PARTIE)
 
 const dateFr = (d) => d.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
 
@@ -35,7 +43,8 @@ function telecharger(blob, nom) {
 // (injection CSV). On la préfixe d'une apostrophe pour qu'elle reste du texte.
 const sansFormule = (texte) => (/^[=+\-@\t\r]/.test(texte) ? `'${texte}` : texte)
 
-export function exporterCsv(parties, titreQuiz) {
+export function exporterCsv(parties, titreQuiz, { groupe = false } = {}) {
+  const COLONNES = colonnes(groupe)
   const cellule = (v) => {
     if (typeof v === 'number') return String(v)        // les nombres restent des nombres dans Excel
     const texte = v instanceof Date ? dateFr(v) : String(v)
@@ -49,7 +58,8 @@ export function exporterCsv(parties, titreQuiz) {
   telecharger(new Blob(['﻿' + lignes.join('\r\n')], { type: 'text/csv;charset=utf-8' }), nomDeFichier(titreQuiz, 'csv'))
 }
 
-export async function exporterExcel(parties, titreQuiz) {
+export async function exporterExcel(parties, titreQuiz, { groupe = false } = {}) {
+  const COLONNES = colonnes(groupe)
   const { default: ecrireExcel } = await import('write-excel-file/browser')
   const entete = COLONNES.map((c) => ({ value: c.titre, fontWeight: 'bold', backgroundColor: '#EEF6C4' }))
   const lignes = parties.map((p, i) => COLONNES.map((c) => {
@@ -65,7 +75,8 @@ export async function exporterExcel(parties, titreQuiz) {
   telecharger(blob, nomDeFichier(titreQuiz, 'xlsx'))
 }
 
-export async function exporterPdf(parties, titreQuiz, ordre) {
+export async function exporterPdf(parties, titreQuiz, ordre, { groupe = false } = {}) {
+  const COLONNES = colonnes(groupe)
   const [{ jsPDF }, { autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')])
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
   doc.setFont('helvetica', 'bold').setFontSize(16).setTextColor(46, 33, 24)
@@ -79,7 +90,7 @@ export async function exporterPdf(parties, titreQuiz, ordre) {
       const v = c.valeur(p, i)
       return v instanceof Date ? dateFr(v) : String(v)
     })),
-    styles: { font: 'helvetica', fontSize: 9, cellPadding: 2.2, textColor: [46, 33, 24] },
+    styles: { font: 'helvetica', fontSize: groupe ? 8 : 9, cellPadding: 2.2, textColor: [46, 33, 24] },
     headStyles: { fillColor: [58, 39, 25], textColor: [251, 247, 239] },
     alternateRowStyles: { fillColor: [244, 239, 230] },
     margin: { left: 14, right: 14 },

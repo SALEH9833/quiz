@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useNavigation } from 'react-router'
+import { Link, NavLink, Outlet, useNavigate, useNavigation } from 'react-router'
 import { accueilEspace, estEquipe } from '../outils/espace.js'
 import { useSession } from '../session/useSession.js'
 import { Avatar } from './Avatar.jsx'
@@ -8,14 +8,8 @@ import { Logo } from './Logo.jsx'
 
 // Le gabarit des pages publiques (joueurs et invités) : en-tête, contenu, pied de page
 export function MiseEnPage() {
-  const { utilisateur } = useSession()
-  const { pathname } = useLocation()
   // Pendant qu'une page lazy se télécharge, une fine barre s'anime en haut de l'écran
   const enCours = useNavigation().state === 'loading'
-
-  // L'équipe n'a rien à faire sur le site public : elle va directement dans son espace
-  // (la page de connexion choisit elle-même où l'envoyer)
-  if (estEquipe(utilisateur) && pathname !== '/connexion') return <Navigate to={accueilEspace(utilisateur)} replace />
 
   return (
     <div className="application">
@@ -41,7 +35,12 @@ function EnTete() {
         <NavLink to="/classement">Classements</NavLink>
       </nav>
       <div className="compte">
-        {utilisateur === undefined ? null : utilisateur ? (
+        {utilisateur === undefined ? null : estEquipe(utilisateur) ? (
+          // L'équipe visite le site depuis son espace : un bouton pour y revenir
+          <Link to={accueilEspace(utilisateur)} className="bouton bouton-pilule bouton-citron">
+            <Icone nom="retour" taille={16} /> Retour à mon espace
+          </Link>
+        ) : utilisateur ? (
           <Link to="/profil" className="pilule-compte">
             <Avatar utilisateur={utilisateur} />
             <span>{utilisateur.pseudo}</span>
@@ -100,7 +99,7 @@ function PiedDePage() {
           <p className="pied-titre">Mon compte</p>
           {utilisateur ? (
             <>
-              <Link to="/profil">Mon espace</Link>
+              <Link to={estEquipe(utilisateur) ? accueilEspace(utilisateur) : '/profil'}>Mon espace</Link>
               <button type="button" className="bouton-lien-pied" onClick={() => { naviguer('/'); deconnecter() }}>Se déconnecter</button>
             </>
           ) : (

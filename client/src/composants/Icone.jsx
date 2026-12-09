@@ -1,5 +1,5 @@
 import {
-  ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, BadgeCheck, ChartColumn, Check, ChevronDown, ChevronRight,
+  ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, BadgeCheck, ChartColumn, Check, ChevronDown, ChevronRight, Globe,
   CircleAlert, Download, FileChartColumn, FileSpreadsheet, FileText, House, LayoutDashboard, List, ListChecks,
   LogOut, Medal, Pencil, Play, Plus, RotateCcw, Search, ShieldCheck, Tag, Timer, Trash2, Trophy, User, UserCog, Users, X, Zap,
 } from 'lucide-react'
@@ -18,6 +18,7 @@ const ICONES = {
   fleche: ArrowRight,
   retour: ArrowLeft,
   accueil: House,
+  site: Globe,
   tableau: LayoutDashboard,
   quiz: ListChecks,
   plus: Plus,
@@ -30,7 +31,7 @@ const ICONES = {
   alerte: CircleAlert,
   liste: List,
   rapport: FileChartColumn,
-  chevron: ChevronRight,
+  chevron: ChevronRight, Globe,
   bas: ChevronDown,
   tri: ArrowUpDown,
   triMonte: ArrowUp,

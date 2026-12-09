@@ -17,6 +17,18 @@ routesQuiz.get('/quiz/:id', async (req, res) => {
 const createur = Router();
 createur.use(exigerRole('CREATEUR', 'ADMIN'));
 
+createur.get('/categories', async (req, res) => {
+  res.json(await service.listerCategoriesEspace(req.utilisateur));
+});
+createur.post('/categories', async (req, res) => {
+  res.status(201).json(await service.creerCategorie(req.utilisateur, req.body ?? {}));
+});
+createur.patch('/categories/:id', async (req, res) => {
+  res.json(await service.renommerCategorie(req.utilisateur, req.params.id, req.body ?? {}));
+});
+createur.get('/parties', async (req, res) => {
+  res.json(await service.mesParties(req.utilisateur, req.query));
+});
 createur.get('/quiz', async (req, res) => {
   res.json(await service.listerMesQuiz(req.utilisateur));
 });

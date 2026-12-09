@@ -54,7 +54,7 @@ function FormulaireInfos() {
       <h3>Pseudo et avatar</h3>
       <MessageErreur erreur={erreur} />
       <Succes texte={succes} />
-      <Champ label="Pseudo" required minLength={3} maxLength={30} pattern="[A-Za-z0-9_\-]{3,30}" value={pseudo} onChange={(e) => setPseudo(e.target.value)} />
+      <Champ label="Pseudo" required minLength={3} maxLength={30} pattern="[A-Za-z0-9_]{3,30}" aide="Lettres, chiffres ou _." value={pseudo} onChange={(e) => setPseudo(e.target.value)} />
       <Champ label="Avatar (adresse d’une image)" type="url" placeholder="https://…" maxLength={500}
         aide="Une adresse https://. Laissez vide pour retirer l’avatar." value={avatar} onChange={(e) => setAvatar(e.target.value)} />
       <button type="submit" className="bouton bouton-pilule" disabled={envoi}>Enregistrer</button>

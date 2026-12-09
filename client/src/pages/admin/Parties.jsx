@@ -6,12 +6,18 @@ import { Chargement } from '../../composants/Chargement.jsx'
 import { EnTetePage } from '../../composants/EnTetePage.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { ListeParties } from '../../composants/ListeParties.jsx'
+import { Segments } from '../../composants/BarreOutils.jsx'
+import { ExportGroupe } from '../../composants/ExportGroupe.jsx'
+import { categoriesDe } from '../../outils/categories.js'
 
 // BF-A06 : toutes les parties d'un quiz, triables ; retirer (ou réintégrer) un score frauduleux
 export function Parties() {
   const [url, setUrl] = useSearchParams()
   const publies = useApi('/admin/quiz?statut=PUBLIE')
-  const quizId = url.get('quiz') ?? publies.donnees?.[0]?.id ?? ''
+  const categories = categoriesDe(publies.donnees ?? [])
+  const categorieId = url.get('categorie') ?? ''
+  const dansCategorie = (publies.donnees ?? []).filter((q) => !categorieId || q.categorieId === categorieId)
+  const quizId = url.get('quiz') ?? dansCategorie[0]?.id ?? ''
   const liste = useApi(quizId ? `/admin/parties?quizId=${quizId}` : null)
   const envoi = useEnvoi()
 
@@ -34,14 +40,27 @@ export function Parties() {
         resume="Un score impossible (trop rapide, trop parfait) ? Retirez-le du classement : la partie reste dans l’historique du joueur." />
       <MessageErreur erreur={envoi.erreur ?? liste.erreur ?? publies.erreur} />
       {publies.donnees?.length > 0 && (
-        <div className="filtres-boutons" role="tablist" aria-label="Choisir un quiz">
-          {publies.donnees.map((q) => (
-            <button key={q.id} type="button" role="tab" aria-selected={q.id === quizId}
-              className={`pastille-bouton${q.id === quizId ? ' actif' : ''}`} onClick={() => setUrl({ quiz: q.id })}>
-              {q.titre}
-            </button>
-          ))}
-        </div>
+        <>
+          <div className="barre-outils">
+            <Segments libelle="Catégorie" valeur={categorieId} changer={(c) => setUrl(c ? { categorie: c } : {})}
+              options={[{ valeur: '', libelle: 'Toutes', nombre: publies.donnees.length },
+                ...categories.map((c) => ({ valeur: c.id, libelle: c.nom, nombre: c.nombre }))]} />
+          </div>
+          {categorieId && (
+            <ExportGroupe key={categorieId} chemin={`/admin/parties?categorieId=${categorieId}`}
+              nom={categories.find((c) => c.id === categorieId)?.nom ?? 'catégorie'}
+              description="tous les créateurs, triés par quiz puis score" />
+          )}
+          <div className="filtres-boutons" role="tablist" aria-label="Choisir un quiz">
+            {dansCategorie.map((q) => (
+              <button key={q.id} type="button" role="tab" aria-selected={q.id === quizId}
+                className={`pastille-bouton${q.id === quizId ? ' actif' : ''}`}
+                onClick={() => setUrl({ ...(categorieId && { categorie: categorieId }), quiz: q.id })}>
+                {q.titre}
+              </button>
+            ))}
+          </div>
+        </>
       )}
       {liste.chargement && !liste.donnees && <Chargement />}
       {liste.donnees && (

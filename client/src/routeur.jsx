@@ -3,10 +3,13 @@ import { MiseEnPage } from './composants/MiseEnPage.jsx'
 import { RouteProtegee } from './composants/RouteProtegee.jsx'
 import { Catalogue } from './pages/Catalogue.jsx'
 import { Classement } from './pages/Classement.jsx'
+import { Connexion } from './pages/Connexion.jsx'
 import { FicheQuiz } from './pages/FicheQuiz.jsx'
+import { Inscription } from './pages/Inscription.jsx'
 import { Partage } from './pages/Partage.jsx'
 import { Partie } from './pages/Partie.jsx'
 import { Preparation } from './pages/Preparation.jsx'
+import { Profil } from './pages/Profil.jsx'
 import { Resultat } from './pages/Resultat.jsx'
 import { BientotDisponible } from './pages/BientotDisponible.jsx'
 import { ErreurInattendue } from './pages/ErreurInattendue.jsx'
@@ -25,13 +28,13 @@ export const routeur = createBrowserRouter([
       { path: 'partie/:id/resultat', element: <Resultat /> },
       { path: 'partage/:jeton', element: <Partage /> },
       { path: 'classement', element: <Classement /> },
-      { path: 'connexion', element: <BientotDisponible titre="Connexion" /> },
-      { path: 'inscription', element: <BientotDisponible titre="Inscription" /> },
+      { path: 'connexion', element: <Connexion /> },
+      { path: 'inscription', element: <Inscription /> },
 
       // Connecté
       {
         element: <RouteProtegee />,
-        children: [{ path: 'profil', element: <BientotDisponible titre="Mon profil" /> }],
+        children: [{ path: 'profil', element: <Profil /> }],
       },
       // Créateur ou admin
       {

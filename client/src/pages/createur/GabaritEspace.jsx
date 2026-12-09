@@ -6,10 +6,11 @@ import { Avatar } from '../../composants/Avatar.jsx'
 import { Chargement } from '../../composants/Chargement.jsx'
 import { Icone } from '../../composants/Icone.jsx'
 import { MarqueLogo } from '../../composants/Logo.jsx'
+import { accueilEspace } from '../../outils/espace.js'
 
 const ROLES = { ADMIN: 'Administrateur', CREATEUR: 'Créateur' }
 
-// Le gabarit de l'espace créateur et admin : une barre latérale organisée par groupes, comme un back-office
+// Le gabarit de l'espace de l'équipe (créateurs et admins) : une barre latérale, rien du site public
 export function GabaritEspace() {
   const { utilisateur } = useSession()
   const { pathname } = useLocation()
@@ -18,27 +19,23 @@ export function GabaritEspace() {
   return (
     <div className="espace">
       <aside className="barre-laterale">
-        <Link to="/" className="barre-logo">
+        <Link to={accueilEspace(utilisateur)} className="barre-logo">
           <MarqueLogo taille={32} />
           <span className="logo-nom">Quiz</span>
-          <span className="barre-etiquette">Espace</span>
+          <span className="barre-etiquette">{admin ? 'Admin' : 'Créateur'}</span>
         </Link>
 
         {/* key : les compteurs se rechargent à chaque changement de page */}
         <nav className="barre-nav" aria-label="Espace">
-          <Groupe titre="Mes quiz">
+          {admin && <Administration key={pathname} />}
+          <Groupe titre="Création">
             <Lien to="/createur" icone="quiz" fin>Mes quiz</Lien>
             <Lien to="/createur/nouveau" icone="plus">Nouveau quiz</Lien>
             <Lien to="/createur/rapports" icone="rapport">Rapports</Lien>
           </Groupe>
-          {admin && <Administration key={pathname} />}
-          <Groupe titre="Le site">
-            <Lien to="/" icone="accueil" fin>Les quiz</Lien>
-            <Lien to="/classement" icone="trophee">Classements</Lien>
-          </Groupe>
         </nav>
 
-        <CarteUtilisateur utilisateur={utilisateur} role={ROLES[utilisateur.role]} />
+        <BlocCompte utilisateur={utilisateur} role={ROLES[utilisateur.role]} />
       </aside>
 
       <main className="espace-contenu">
@@ -82,21 +79,23 @@ function Lien({ to, icone, fin = false, compteur, children }) {
   )
 }
 
-function CarteUtilisateur({ utilisateur, role }) {
+// En bas de la barre : qui est connecté, et les deux actions du compte, bien visibles
+function BlocCompte({ utilisateur, role }) {
   const { deconnecter } = useSession()
   const naviguer = useNavigate()
   return (
-    <div className="carte-utilisateur">
-      <Link to="/profil" className="carte-utilisateur-lien">
+    <div className="bloc-compte">
+      <div className="carte-utilisateur">
         <Avatar utilisateur={utilisateur} />
         <span>
           <strong>{utilisateur.pseudo}</strong>
           <small>{role}</small>
         </span>
-      </Link>
-      <button type="button" className="bouton-icone" aria-label="Se déconnecter" title="Se déconnecter"
-        onClick={() => { naviguer('/'); deconnecter() }}>
+      </div>
+      <Lien to="/compte" icone="compte">Mon compte</Lien>
+      <button type="button" className="barre-lien barre-lien-sortie" onClick={() => { naviguer('/connexion'); deconnecter() }}>
         <Icone nom="sortie" taille={18} />
+        <span>Se déconnecter</span>
       </button>
     </div>
   )

@@ -1,31 +1,27 @@
 import { Icone } from './Icone.jsx'
-import { Confettis, Medaille } from './Decor.jsx'
 
 const AVANTAGES = [
-  ['trophee', 'Votre pseudo au classement de chaque quiz'],
-  ['graphique', 'L’historique de vos parties et vos meilleurs scores'],
-  ['chrono', 'Toujours gratuit, et les invités peuvent jouer sans compte'],
+  ['trophee', 'Votre pseudo dans le classement de chaque quiz'],
+  ['graphique', 'L’historique de vos parties et de vos scores'],
+  ['chrono', 'Les invités peuvent jouer sans compte, hors classement'],
 ]
 
-// Gabarit commun à la connexion et à l'inscription : le plateau d'un côté, le formulaire de l'autre
-export function PageAcces({ surTitre, titre, children }) {
+// Gabarit commun à la connexion et à l'inscription : le formulaire, et à côté ce qu'apporte un compte
+export function PageAcces({ titre, children }) {
   return (
     <section className="page-acces">
+      <div className="acces-formulaire">
+        <h1 className="titre-geant titre-moyen">{titre}</h1>
+        {children}
+      </div>
       <aside className="plateau plateau-acces">
-        <Confettis style={{ top: -40, right: 60 }} />
-        <Medaille numero={1} style={{ top: -30, right: -20, transform: 'rotate(10deg)' }} />
-        <p className="plateau-categorie">{surTitre}</p>
-        <p className="plateau-question">Montez sur le podium.</p>
+        <p className="plateau-categorie">Avec un compte</p>
         <ul className="regles-plateau">
           {AVANTAGES.map(([icone, texte]) => (
             <li key={icone}><Icone nom={icone} /> {texte}</li>
           ))}
         </ul>
       </aside>
-      <div className="acces-formulaire">
-        <h1 className="titre-geant titre-moyen">{titre}</h1>
-        {children}
-      </div>
     </section>
   )
 }

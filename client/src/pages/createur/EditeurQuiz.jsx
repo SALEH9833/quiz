@@ -10,6 +10,9 @@ import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { MINIMUM_QUESTIONS, MODIFIABLES, TYPES_QUESTION } from '../../outils/statuts.js'
 import { EditeurQuestion } from './EditeurQuestion.jsx'
 import { FormulaireQuiz } from './FormulaireQuiz.jsx'
+import { LienRetour } from '../../composants/LienRetour.jsx'
+import { EnTetePage } from '../../composants/EnTetePage.jsx'
+import { Icone } from '../../composants/Icone.jsx'
 
 // BF-C01 à BF-C04 : modifier un quiz, gérer ses questions, le soumettre
 export function EditeurQuiz() {
@@ -25,7 +28,7 @@ export function EditeurQuiz() {
     return (
       <section className="page">
         <h1>Quiz introuvable</h1>
-        <Link to="/createur">← Mes quiz</Link>
+        <LienRetour to="/createur">Mes quiz</LienRetour>
       </section>
     )
   }
@@ -61,12 +64,11 @@ export function EditeurQuiz() {
   }
 
   return (
-    <section className="page">
-      <p className="fil"><Link to="/createur">← Mes quiz</Link></p>
-      <div className="titre-actions">
-        <h1>{quiz.titre}</h1>
+    <section>
+      <LienRetour to="/createur">Mes quiz</LienRetour>
+      <EnTetePage titre={quiz.titre} surTitre="Modifier un quiz">
         <BadgeStatut statut={quiz.statut} />
-      </div>
+      </EnTetePage>
 
       <Bandeau quiz={quiz} />
       <MessageErreur erreur={action.erreur} />
@@ -112,8 +114,8 @@ export function EditeurQuiz() {
                 <p className="apercu-enonce">{q.enonce}</p>
                 {q.extraitCode && <pre className="code"><code>{q.extraitCode}</code></pre>}
                 <ul className="correction-reponses">
-                  {q.reponses.map((r) => (
-                    <li key={r.id} className={r.estCorrecte ? 'est-correcte' : ''}>{r.estCorrecte ? '✔ ' : '· '}{r.texte}</li>
+                  {q.reponses.map((r, i) => (
+                    <li key={r.id} className={r.estCorrecte ? 'est-correcte' : ''}><span className="lettre-mini">{'ABCDEF'[i]}</span>{r.texte}{r.estCorrecte && <Icone nom="juste" taille={16} className="icone-juste" />}</li>
                   ))}
                 </ul>
               </article>

@@ -52,7 +52,7 @@ export function TableauDeBord() {
         ))}
       </div>
 
-      <div className="rapport-grille">
+      <div className="rapport-grille grille-deux">
         <section className="carte">
           <h2 className="titre-carte">Quiz par statut</h2>
           <ul className="barres-statut">

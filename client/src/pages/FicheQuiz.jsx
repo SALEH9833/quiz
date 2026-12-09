@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router'
 import { useApi } from '../hooks/useApi.js'
 import { BadgeNiveau } from '../composants/BadgeNiveau.jsx'
 import { Chargement } from '../composants/Chargement.jsx'
-import { BulleQuestion } from '../composants/Decor.jsx'
+import { LienRetour } from '../composants/LienRetour.jsx'
 import { Icone } from '../composants/Icone.jsx'
 import { MessageErreur } from '../composants/MessageErreur.jsx'
 import { PodiumJoueurs } from '../composants/PodiumJoueurs.jsx'
@@ -18,7 +18,7 @@ export function FicheQuiz() {
   if (fiche.erreur?.statut === 404 || fiche.erreur?.statut === 400) {
     return (
       <section className="page page-centree">
-        <BulleQuestion style={{ position: 'relative', display: 'block', margin: '0 auto 1rem' }} />
+        <span className="icone-tuile"><Icone nom="alerte" taille={28} /></span>
         <h1>Quiz introuvable</h1>
         <p>Ce quiz n’existe pas ou n’est plus publié.</p>
         <Link to="/" className="bouton bouton-pilule">Voir les quiz</Link>
@@ -33,7 +33,7 @@ export function FicheQuiz() {
     <section className="fiche">
       <div className="fiche-grille">
         <div>
-          <p className="fil"><Link to="/">Les quiz</Link> › <Link to={`/?categorie=${quiz.categorieId}#les-quiz`}>{quiz.categorie}</Link></p>
+          <LienRetour to="/">Tous les quiz</LienRetour>
           <h1 className="titre-geant titre-moyen">{quiz.titre}</h1>
           {quiz.description && <p className="introduction">{quiz.description}</p>}
           <dl className="faits faits-ligne">
@@ -47,7 +47,7 @@ export function FicheQuiz() {
 
         <div className="plateau plateau-appel">
           <p className="plateau-categorie">{quiz.categorie}</p>
-          <p className="plateau-question">Prêt à relever le défi ?</p>
+          <p className="plateau-question">Comment ça se passe</p>
           <ul className="regles-plateau">
             <li><Icone nom="quiz" taille={18} /> {pluriel(quiz.nombreQuestions, 'question')}</li>
             <li><Icone nom="chrono" taille={18} /> {formaterDuree(quiz.tempsParQuestion)} pour chacune</li>
@@ -61,13 +61,13 @@ export function FicheQuiz() {
 
       <section className="fiche-classement">
         <div className="titre-actions">
-          <h2 className="titre-serif feuille-titre">Le podium</h2>
-          {lignes.length > 0 && <Link to={`/classement?quiz=${quiz.id}`} className="lien-fort">Tout le classement ({lignes.length})</Link>}
+          <h2>Meilleurs scores</h2>
+          {lignes.length > 0 && <Link to={`/classement?quiz=${quiz.id}`} className="lien-fort">Voir le classement complet</Link>}
         </div>
         {classement.chargement && <Chargement />}
         <MessageErreur erreur={classement.erreur} reessayer={classement.recharger} />
         {classement.donnees && (lignes.length === 0
-          ? <p className="vide">Personne n’est encore classé. Jouez en étant connecté pour prendre la première place !</p>
+          ? <p className="vide">Personne n’est encore classé sur ce quiz.</p>
           : <PodiumJoueurs lignes={lignes} unite="pts" />)}
       </section>
     </section>

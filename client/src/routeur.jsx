@@ -66,6 +66,7 @@ export const routeur = createBrowserRouter([
         element: protegee(createur, 'GabaritEspace'),
         children: [
           { path: 'createur', element: protegee(createur, 'MesQuiz') },
+          { path: 'compte', element: protegee(createur, 'MonCompte') },
           { path: 'createur/nouveau', element: protegee(createur, 'NouveauQuiz') },
           { path: 'createur/rapports', element: protegee(createur, 'Rapports') },
           { path: 'createur/quiz/:id', element: protegee(createur, 'EditeurQuiz') },

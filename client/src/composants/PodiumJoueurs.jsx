@@ -1,5 +1,3 @@
-import { Confettis } from './Decor.jsx'
-
 // Le numéro de rang, en pastille (citron pour le premier)
 export function Rang({ n }) {
   return <span className={`rang rang-${n <= 3 ? n : 'autre'}`}>{n}</span>
@@ -18,7 +16,6 @@ export function PodiumJoueurs({ lignes, unite }) {
   )
   return (
     <div className="podium-joueurs">
-      <Confettis style={{ top: '-75px', left: '50%', transform: 'translateX(-50%)' }} />
       {marche(deuxieme, 2)}
       {marche(premier, 1)}
       {marche(troisieme, 3)}

@@ -1,21 +1,33 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { useApi } from '../../hooks/useApi.js'
 import { BadgeNiveau } from '../../composants/BadgeNiveau.jsx'
 import { BadgeStatut } from '../../composants/BadgeStatut.jsx'
+import { Segments } from '../../composants/BarreOutils.jsx'
 import { Chargement } from '../../composants/Chargement.jsx'
 import { EnTetePage } from '../../composants/EnTetePage.jsx'
 import { Icone } from '../../composants/Icone.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
-import { formaterDate, pluriel } from '../../outils/format.js'
+import { formaterDateCourte, pluriel } from '../../outils/format.js'
+
+const FILTRES = [
+  { valeur: 'TOUS', libelle: 'Tous' },
+  { valeur: 'BROUILLON', libelle: 'Brouillons' },
+  { valeur: 'SOUMIS', libelle: 'En attente' },
+  { valeur: 'REFUSE', libelle: 'Refusés' },
+  { valeur: 'PUBLIE', libelle: 'Publiés' },
+  { valeur: 'ARCHIVE', libelle: 'Archivés' },
+]
 
 // BF-C04 : la liste de mes quiz, avec leur statut et le motif d'un refus
 export function MesQuiz() {
   const { donnees, erreur, chargement, recharger } = useApi('/createur/quiz')
+  const [filtre, setFiltre] = useState('TOUS')
 
   return (
     <section>
       <EnTetePage titre="Mes quiz"
-        resume={donnees ? `${pluriel(donnees.length, 'quiz')}, dont ${donnees.filter((q) => q.statut === 'PUBLIE').length} publié(s).` : null}>
+        resume="Créez un quiz, ajoutez au moins 5 questions, puis soumettez-le : un administrateur le valide avant publication.">
         <Link to="/createur/nouveau" className="bouton bouton-pilule"><Icone nom="plus" taille={16} /> Nouveau quiz</Link>
       </EnTetePage>
 
@@ -28,29 +40,44 @@ export function MesQuiz() {
         </div>
       )}
       {donnees?.length > 0 && (
-        <ul className="liste-quiz">
-          {donnees.map((q) => (
-            <li key={q.id} className="carte">
-              <div className="liste-quiz-ligne">
-                <div>
-                  <h3><Link to={`/createur/quiz/${q.id}`}>{q.titre}</Link></h3>
-                  <p className="meta">
-                    {q.categorie} · <BadgeNiveau niveau={q.niveau} /> · {pluriel(q.nombreQuestions, 'question')} · créé le {formaterDate(q.creeLe)}
-                  </p>
+        <>
+          <div className="barre-outils">
+            <Segments libelle="Filtrer par statut" valeur={filtre} changer={setFiltre}
+              options={FILTRES.map((f) => ({ ...f, nombre: f.valeur === 'TOUS' ? donnees.length : donnees.filter((q) => q.statut === f.valeur).length }))} />
+          </div>
+          <ul className="grille-cartes grille-cartes-larges">
+            {donnees.filter((q) => filtre === 'TOUS' || q.statut === filtre).map((q) => (
+              <li key={q.id} className="carte-element">
+                <div className="carte-element-haut">
+                  <div className="carte-element-titre">
+                    <strong>{q.titre}</strong>
+                    <small>{q.categorie} · créé le {formaterDateCourte(q.creeLe)}</small>
+                  </div>
+                  <BadgeStatut statut={q.statut} />
                 </div>
-                <BadgeStatut statut={q.statut} />
-              </div>
-              {q.statut === 'REFUSE' && q.motifRefus && (
-                <p className="alerte alerte-erreur"><span><strong>Motif du refus :</strong> {q.motifRefus}</span></p>
-              )}
-              <div className="actions-gauche">
-                <Link to={`/createur/quiz/${q.id}`}>{['BROUILLON', 'REFUSE'].includes(q.statut) ? 'Modifier' : 'Voir'}</Link>
-                {['PUBLIE', 'ARCHIVE'].includes(q.statut) && <Link to={`/createur/quiz/${q.id}/statistiques`}>Rapport</Link>}
-                {q.statut === 'PUBLIE' && <Link to={`/quiz/${q.id}`}>Fiche publique</Link>}
-              </div>
-            </li>
-          ))}
-        </ul>
+                <div className="carte-element-meta">
+                  <BadgeNiveau niveau={q.niveau} />
+                  <span>{pluriel(q.nombreQuestions, 'question')}</span>
+                </div>
+                {q.statut === 'REFUSE' && q.motifRefus && (
+                  <p className="alerte alerte-erreur"><span><strong>Motif du refus :</strong> {q.motifRefus}</span></p>
+                )}
+                <div className="carte-actions">
+                  <Link to={`/createur/quiz/${q.id}`} className="bouton bouton-petit">
+                    {['BROUILLON', 'REFUSE'].includes(q.statut)
+                      ? <><Icone nom="modifier" taille={16} /> Modifier</>
+                      : <>Ouvrir <Icone nom="fleche" taille={16} /></>}
+                  </Link>
+                  {['PUBLIE', 'ARCHIVE'].includes(q.statut) && (
+                    <Link to={`/createur/quiz/${q.id}/statistiques`} className="bouton bouton-secondaire bouton-petit">
+                      <Icone nom="rapport" taille={16} /> Rapport
+                    </Link>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </section>
   )

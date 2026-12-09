@@ -1,4 +1,6 @@
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
+import { EnTetePage } from '../../composants/EnTetePage.jsx'
+import { LienRetour } from '../../composants/LienRetour.jsx'
 import { api } from '../../api.js'
 import { FormulaireQuiz } from './FormulaireQuiz.jsx'
 
@@ -9,10 +11,9 @@ export function NouveauQuiz() {
     naviguer(`/createur/quiz/${quiz.id}`, { replace: true })   // on enchaîne sur l'ajout des questions
   }
   return (
-    <section className="page">
-      <p className="fil"><Link to="/createur">← Mes quiz</Link></p>
-      <h1>Nouveau quiz</h1>
-      <p className="introduction">Commencez par les informations générales ; vous ajouterez les questions ensuite.</p>
+    <section>
+      <LienRetour to="/createur">Mes quiz</LienRetour>
+      <EnTetePage titre="Nouveau quiz" resume="D’abord les informations générales, ensuite les questions." />
       <FormulaireQuiz enregistrer={creer} libelle="Créer et ajouter des questions" />
     </section>
   )

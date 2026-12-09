@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link, NavLink, Outlet, useNavigate, useNavigation } from 'react-router'
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useNavigation } from 'react-router'
+import { accueilEspace, estEquipe } from '../outils/espace.js'
 import { useSession } from '../session/useSession.js'
 import { Avatar } from './Avatar.jsx'
 import { Icone } from './Icone.jsx'
@@ -7,8 +8,15 @@ import { Logo } from './Logo.jsx'
 
 // Le gabarit des pages publiques (joueurs et invités) : en-tête, contenu, pied de page
 export function MiseEnPage() {
+  const { utilisateur } = useSession()
+  const { pathname } = useLocation()
   // Pendant qu'une page lazy se télécharge, une fine barre s'anime en haut de l'écran
   const enCours = useNavigation().state === 'loading'
+
+  // L'équipe n'a rien à faire sur le site public : elle va directement dans son espace
+  // (la page de connexion choisit elle-même où l'envoyer)
+  if (estEquipe(utilisateur) && pathname !== '/connexion') return <Navigate to={accueilEspace(utilisateur)} replace />
+
   return (
     <div className="application">
       {enCours && <div className="barre-chargement" role="progressbar" aria-label="Chargement de la page" />}
@@ -23,7 +31,6 @@ export function MiseEnPage() {
 
 function EnTete() {
   const { utilisateur } = useSession()
-  const espace = utilisateur && ['CREATEUR', 'ADMIN'].includes(utilisateur.role)
 
   return (
     <header className="entete">
@@ -32,7 +39,6 @@ function EnTete() {
       <nav className="navigation" aria-label="Navigation principale">
         <NavLink to="/" end>Les quiz</NavLink>
         <NavLink to="/classement">Classements</NavLink>
-        {espace && <NavLink to={utilisateur.role === 'ADMIN' ? '/admin' : '/createur'}>Mon espace</NavLink>}
       </nav>
       <div className="compte">
         {utilisateur === undefined ? null : utilisateur ? (
@@ -82,8 +88,8 @@ function PiedDePage() {
     <footer className="pied">
       <div className="pied-colonnes">
         <div>
-          <Logo sousTitre={false} />
-          <p>Des quiz chronométrés sur la programmation, le web, les maths et la cybersécurité. Les invités jouent sans compte.</p>
+          <Logo />
+          <p>Quiz de programmation, web, mathématiques et cybersécurité.</p>
         </div>
         <nav aria-label="Pied de page">
           <p className="pied-titre">Jouer</p>
@@ -95,7 +101,6 @@ function PiedDePage() {
           {utilisateur ? (
             <>
               <Link to="/profil">Mon profil et mes parties</Link>
-              {['CREATEUR', 'ADMIN'].includes(utilisateur.role) && <Link to="/createur">Créer un quiz</Link>}
               <button type="button" className="bouton-lien-pied" onClick={() => { naviguer('/'); deconnecter() }}>Se déconnecter</button>
             </>
           ) : (
@@ -108,8 +113,7 @@ function PiedDePage() {
       </div>
       <div className="pied-bas">
         <span>© 2026 Quiz. Projet LP-ISIR, EST Safi.</span>
-        <span>Bonne réponse : 100 points, et jusqu’à 50 de bonus si vous êtes rapide.</span>
-      </div>
+              </div>
     </footer>
   )
 }

@@ -40,8 +40,7 @@ export function Inscription() {
   }
 
   return (
-    <PageAcces surTitre="Inscription gratuite" titre="Créer un compte">
-      <p className="introduction">Pour apparaître au classement et retrouver l’historique de vos parties.</p>
+    <PageAcces titre="Créer un compte">
       <form className="carte formulaire" onSubmit={soumettre}>
         <MessageErreur erreur={erreurLocale ?? erreur} />
         <Champ label="Pseudo" autoComplete="username" required minLength={3} maxLength={30} pattern="[A-Za-z0-9_\-]{3,30}"

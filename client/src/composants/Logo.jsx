@@ -11,12 +11,11 @@ export function MarqueLogo({ taille = 36 }) {
   )
 }
 
-export function Logo({ sousTitre = true }) {
+export function Logo() {
   return (
     <Link to="/" className="logo" aria-label="Quiz, accueil">
       <MarqueLogo />
       <span className="logo-nom">Quiz</span>
-      {sousTitre && <span className="logo-sous-titre">Quiz chronométrés<br />pour apprendre en jouant</span>}
     </Link>
   )
 }

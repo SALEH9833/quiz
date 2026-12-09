@@ -7,6 +7,7 @@ import { PageAcces } from '../composants/PageAcces.jsx'
 import { Champ } from '../composants/Champ.jsx'
 import { MessageErreur } from '../composants/MessageErreur.jsx'
 import { adresseDeRetour } from '../outils/retour.js'
+import { destinationApresConnexion } from '../outils/espace.js'
 
 export function Connexion() {
   const { utilisateur, connecter } = useSession()
@@ -17,21 +18,21 @@ export function Connexion() {
   const [motDePasse, setMotDePasse] = useState('')
   const { envoyer, envoi, erreur } = useEnvoi()
 
-  if (utilisateur) return <Navigate to={retour} replace />    // déjà connecté
+  if (utilisateur) return <Navigate to={destinationApresConnexion(utilisateur, retour)} replace />    // déjà connecté
 
   async function soumettre(e) {
     e.preventDefault()
     try {
       const u = await envoyer(() => api.post('/comptes/connexion', { email, motDePasse }))
       connecter(u)
-      naviguer(retour, { replace: true })
+      naviguer(destinationApresConnexion(u, retour), { replace: true })
     } catch {
       setMotDePasse('')            // l'erreur s'affiche ; on vide seulement le mot de passe
     }
   }
 
   return (
-    <PageAcces surTitre="Bon retour" titre="Connexion">
+    <PageAcces titre="Connexion">
       <form className="carte formulaire" onSubmit={soumettre}>
         <MessageErreur erreur={erreur} />
         <Champ label="E-mail" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />

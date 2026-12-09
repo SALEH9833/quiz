@@ -2,6 +2,7 @@
 
 Toutes les routes commencent par `/api/v1`. Les réponses sont en JSON.
 Identifiants : UUID v7. Un identifiant mal formé renvoie 400.
+Noms des champs JSON : camelCase, en entrée comme en sortie (la base de données garde le snake_case).
 Session : JWT dans un cookie httpOnly. Erreurs : 400 données invalides, 401 non connecté, 403 rôle insuffisant, 404 introuvable, 409 conflit avec une règle de gestion.
 
 ## Comptes — `fonctionnalites/comptes`

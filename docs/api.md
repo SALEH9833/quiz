@@ -58,10 +58,11 @@ Toutes ces routes exigent le rôle CREATEUR ou ADMIN (sinon 403). Un quiz qui n'
 
 | Méthode | Route | Accès | Besoin |
 | --- | --- | --- | --- |
+| GET | `/admin/quiz/:id` | Admin | BF-A01 |
 | GET | `/admin/quiz?statut=SOUMIS` | Admin | BF-A01 |
 | PATCH | `/admin/quiz/:id` | Admin | BF-A01, BF-A02 |
 | POST | `/admin/categories` | Admin | BF-A03 |
-| PATCH | `/admin/categories/:id` | Admin | BF-A03 |
+| PATCH | `/admin/quiz/:id` — `{ decision: valider \| refuser \| publier \| depublier \| archiver, motif? }` | Admin | BF-A01, BF-A02, RG-01, RG-05 |
 | DELETE | `/admin/categories/:id` | Admin | BF-A03 |
 | GET | `/admin/utilisateurs` | Admin | BF-A04 |
 | PATCH | `/admin/utilisateurs/:id` | Admin | BF-A04 |

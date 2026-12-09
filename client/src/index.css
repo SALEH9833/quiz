@@ -109,10 +109,66 @@ code, pre { font-family: ui-monospace, Consolas, monospace; }
 .alerte p { margin: 0; }
 .alerte-erreur { background: var(--erreur-doux); color: var(--erreur); }
 
+/* ---------- Formulaires ---------- */
+.champ { display: flex; flex-direction: column; gap: 0.3rem; font-weight: 500; font-size: 0.9rem; }
+.champ input, .champ select, .champ textarea {
+  font: inherit; font-weight: 400; padding: 0.55rem 0.7rem;
+  border: 1px solid var(--bordure); border-radius: var(--rayon);
+  background: var(--surface); color: var(--texte);
+}
+.champ input, .champ select { height: 2.6rem; }
+.filtres { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; margin-bottom: 1.25rem; }
+.champ-large { flex: 1; min-width: 220px; }
+
+/* ---------- Catalogue ---------- */
+.resultats { color: var(--texte-doux); font-size: 0.9rem; }
+.grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
+.carte-quiz { position: relative; display: flex; flex-direction: column; gap: 0.4rem; transition: border-color 0.15s; }
+.carte-quiz:hover { border-color: var(--accent); }
+.carte-quiz h3 { margin: 0.2rem 0 0; font-size: 1.1rem; }
+.carte-quiz-haut { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.lien-etire { color: var(--texte); text-decoration: none; }
+.lien-etire::after { content: ''; position: absolute; inset: 0; border-radius: var(--rayon); }
+.description { margin: 0; color: var(--texte-doux); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.meta { margin: auto 0 0; padding-top: 0.4rem; color: var(--texte-doux); font-size: 0.85rem; }
+.categorie { color: var(--accent); font-size: 0.85rem; font-weight: 600; }
+.vide { color: var(--texte-doux); padding: 1.5rem 0; }
+
+.badge { padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+.badge-facile { background: #dcf5e7; color: #0d6b3d; }
+.badge-moyen { background: #fff1d6; color: #8a5a00; }
+.badge-difficile { background: #fde4e1; color: #a2261a; }
+@media (prefers-color-scheme: dark) {
+  .badge-facile { background: #143526; color: #6fe0a5; }
+  .badge-moyen { background: #3a2d10; color: #ffcf6b; }
+  .badge-difficile { background: #3d1a17; color: #ff9c8f; }
+}
+
+.pagination { display: flex; justify-content: center; align-items: center; gap: 1rem; margin-top: 1.5rem; }
+
+/* ---------- Fiche d'un quiz ---------- */
+.fil { font-size: 0.9rem; color: var(--texte-doux); }
+.fil a { color: var(--texte-doux); }
+.infos { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.75rem; margin: 1.25rem 0 0.5rem; }
+.infos div { background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.75rem; }
+.infos dt { font-size: 0.8rem; color: var(--texte-doux); }
+.infos dd { margin: 0.2rem 0 0; font-weight: 700; font-size: 1.1rem; }
+.appel { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1.25rem; }
+.appel p { margin: 0; }
+.bouton-grand { padding: 0.75rem 1.75rem; font-size: 1.05rem; }
+
+/* ---------- Classements ---------- */
+.tableau { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: var(--rayon); overflow: hidden; border: 1px solid var(--bordure); }
+.tableau th, .tableau td { padding: 0.65rem 0.9rem; text-align: left; border-bottom: 1px solid var(--bordure); }
+.tableau th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texte-doux); }
+.tableau tr:last-child td { border-bottom: none; }
+.tableau .nombre { text-align: right; font-variant-numeric: tabular-nums; }
+
 /* ---------- Petits écrans ---------- */
 @media (max-width: 640px) {
   .entete { gap: 0.75rem; }
   .compte { margin-left: auto; }
   .navigation { order: 3; flex-basis: 100%; }
   h1 { font-size: 1.5rem; }
+  .appel { flex-direction: column; align-items: stretch; }
 }

@@ -1,7 +1,9 @@
 import { createBrowserRouter } from 'react-router'
 import { MiseEnPage } from './composants/MiseEnPage.jsx'
 import { RouteProtegee } from './composants/RouteProtegee.jsx'
-import { Accueil } from './pages/Accueil.jsx'
+import { Catalogue } from './pages/Catalogue.jsx'
+import { Classement } from './pages/Classement.jsx'
+import { FicheQuiz } from './pages/FicheQuiz.jsx'
 import { BientotDisponible } from './pages/BientotDisponible.jsx'
 import { ErreurInattendue } from './pages/ErreurInattendue.jsx'
 import { PageIntrouvable } from './pages/PageIntrouvable.jsx'
@@ -12,8 +14,10 @@ export const routeur = createBrowserRouter([
     element: <MiseEnPage />,
     errorElement: <ErreurInattendue />,
     children: [
-      { index: true, element: <Accueil /> },
-      { path: 'classement', element: <BientotDisponible titre="Classement" /> },
+      { index: true, element: <Catalogue /> },
+      { path: 'quiz/:id', element: <FicheQuiz /> },
+      { path: 'jouer/:id', element: <BientotDisponible titre="Jouer" /> },
+      { path: 'classement', element: <Classement /> },
       { path: 'connexion', element: <BientotDisponible titre="Connexion" /> },
       { path: 'inscription', element: <BientotDisponible titre="Inscription" /> },
 

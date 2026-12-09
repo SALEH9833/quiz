@@ -111,10 +111,15 @@ Compte de démo : un examen « Contrôle : les bases de JavaScript » est déjà
 
 ## Sessions en direct (sans compte)
 
-1. **createur@exemple.com** → Sessions en direct → choisir un quiz, cocher « Téléphone » seulement → Lancer.
+1. **createur@exemple.com** → Sessions en direct → choisir un quiz, choisir « Téléphone seulement » → « Ouvrir la salle d'attente ».
 2. Projeter la page (bouton « Projeter en plein écran ») : code, lien et QR code s'affichent en grand.
-3. Depuis un ordinateur, ouvrir le lien : « Cette session ne se passe pas sur ordinateur ».
-4. Depuis un téléphone (même Wi-Fi, `npm run dev:client:reseau`) : scanner le QR code, taper un nom, jouer.
-   Le participant apparaît dans le tableau, son score et sa barre d'avancement bougent toutes les 2 secondes.
-5. Relancer une session « Surveillance » cochée : changer d'application sur le téléphone exclut le participant.
-6. Exporter la liste (CSV / Excel / PDF), puis « Fermer la session ».
+3. Depuis un ordinateur, ouvrir le lien : « Cette session se passe uniquement sur téléphone », impossible d'entrer.
+4. Depuis deux ou trois téléphones (même Wi-Fi, `npm run dev:client:reseau`) : scanner le QR code, taper un nom.
+   Chacun voit « Vous êtes dans la salle » avec la liste des noms ; le professeur voit les noms arriver.
+5. Rejoindre une deuxième fois avec un autre nom, puis cliquer sur la corbeille à côté de ce nom chez le professeur :
+   le téléphone affiche « Vous avez été retiré de la session ».
+6. « Lancer le test » : tous les téléphones passent à la question 1 ; plus personne ne peut être retiré.
+   Le tableau montre les scores et les barres d'avancement toutes les 2 secondes.
+7. Avec « Surveillance » cochée, chaque élève clique « Commencer le test » (plein écran) ; changer d'application exclut.
+8. « Terminer et afficher le podium » : podium des 3 meilleurs (les exclus n'y sont pas), carte « Écarts détectés »
+   (exclus et signalés, avec l'heure), classement complet, export CSV / Excel / PDF.

@@ -21,8 +21,10 @@ async function maSession(utilisateur, id) {
 export async function lancer(utilisateur, { quizId, surveillee = false, appareils = APPAREILS } = {}) {
   identifiant(quizId, 'Quiz');
   if (typeof surveillee !== 'boolean') throw new ErreurApi(400, 'surveillee : true ou false');
-  if (!Array.isArray(appareils) || appareils.length === 0 || appareils.some((a) => !APPAREILS.includes(a))) {
-    throw new ErreurApi(400, `appareils : au moins un parmi ${APPAREILS.join(', ')}`);
+  // Soit un seul type d'appareil, soit les trois
+  const choisis = Array.isArray(appareils) ? [...new Set(appareils)] : [];
+  if (![1, 3].includes(choisis.length) || choisis.some((a) => !APPAREILS.includes(a))) {
+    throw new ErreurApi(400, `appareils : un seul parmi ${APPAREILS.join(', ')}, ou les trois`);
   }
   const quiz = await depot.quizDeLHote(quizId, utilisateur.id);
   if (!quiz) throw new ErreurApi(404, 'Quiz introuvable');
@@ -32,7 +34,7 @@ export async function lancer(utilisateur, { quizId, surveillee = false, appareil
   for (let essai = 0; essai < 10; essai++) {
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
     try {
-      return await depot.creerSession({ quizId, hoteId: utilisateur.id, code, surveillee, appareils: [...new Set(appareils)] });
+      return await depot.creerSession({ quizId, hoteId: utilisateur.id, code, surveillee, appareils: choisis });
     } catch (err) {
       if (err.code !== '23505') throw err;
     }
@@ -45,14 +47,37 @@ export function lister(utilisateur) {
 }
 
 function statut(p) {
+  if (!p.partie_id) return 'ATTENTE';
   if (p.exclu) return 'EXCLU';
   return p.terminee_le ? 'TERMINE' : 'EN_COURS';
+}
+
+// La session : ATTENTE (salle d'attente) → EN_COURS (test lancé) → TERMINEE
+function etape(s) {
+  if (!s.ouverte) return 'TERMINEE';
+  return s.lancee_le ? 'EN_COURS' : 'ATTENTE';
 }
 
 export async function obtenir(utilisateur, id) {
   const session = await maSession(utilisateur, id);
   const liste = await depot.participants(id);
-  return { session, participants: liste.map((p) => ({ ...p, statut: statut(p) })) };
+  return {
+    session: { ...session, etape: etape(session) },
+    participants: liste.map((p) => ({ ...p, score: p.score ?? 0, statut: statut(p) })),
+  };
+}
+
+export async function lancerTest(utilisateur, id) {
+  await maSession(utilisateur, id);
+  if (!(await depot.lancerTest(id))) throw new ErreurApi(409, 'Le test est déjà lancé, ou la session est terminée');
+}
+
+export async function retirerParticipant(utilisateur, id, participantId) {
+  await maSession(utilisateur, id);
+  identifiant(participantId, 'Participant');
+  if (!(await depot.retirerParticipant(id, participantId))) {
+    throw new ErreurApi(409, 'Impossible : ce participant a déjà commencé le test (ou n’est plus dans la session)');
+  }
 }
 
 export async function fermer(utilisateur, id) {

@@ -23,6 +23,7 @@ rectangle "Application Quiz" {
   usecase "Modifier son compte" as P11
   usecase "Rejoindre une session en direct\n(code, lien ou QR code)" as S01
   usecase "Vérifier l'appareil autorisé" as S02
+  usecase "Attendre dans la salle\njusqu'au lancement" as S03
   usecase "Voir ses examens" as E01
   usecase "Passer un examen\nen plein écran surveillé" as E02
   usecase "Être exclu et signalé" as E03
@@ -45,7 +46,8 @@ P04 .> P05 : <<include>>
 P06 .> P04 : <<extend>>
 P07 .> P06 : <<extend>>
 S01 .> S02 : <<include>>
-S01 .> P05 : <<include>>
+S01 .> S03 : <<include>>
+S03 .> P05 : <<include>>
 E02 .> P05 : <<include>>
 E03 .> E02 : <<extend>>
 E03 .> S01 : <<extend>>

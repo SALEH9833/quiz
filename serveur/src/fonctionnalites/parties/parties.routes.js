@@ -13,7 +13,7 @@ const cookiePartie = {
   httpOnly: true,
   sameSite: 'strict',
   secure: config.production,
-  path: '/api/v1/parties',      // envoyé seulement aux routes des parties
+  path: '/api/v1',              // les parties, et les sessions (reprendre un test commencé)
   maxAge: 2 * 60 * 60 * 1000,   // 2 heures
 };
 
@@ -59,17 +59,39 @@ routesParties.post('/parties/:id/incidents', async (req, res) => {
   res.json(await service.signalerIncident(req.utilisateur, lireClePartie(req), req.params.id, req.body ?? {}));
 });
 
-// Sessions en direct : on les rejoint sans compte, avec le code donné par le professeur
+// ---------- Sessions en direct : on les rejoint sans compte ----------
+// Le cookie « participant » prouve qu'on est bien celui qui a rejoint (comme le cookie « partie » pour une partie)
+const COOKIE_PARTICIPANT = 'participant';
+const AUDIENCE_PARTICIPANT = 'participant';
+const cookieParticipant = { ...cookiePartie, maxAge: 6 * 60 * 60 * 1000 };
+
+function lireParticipant(req) {
+  const jeton = req.cookies?.[COOKIE_PARTICIPANT];
+  if (!jeton) return null;
+  try {
+    return jwt.verify(jeton, config.jwtSecret, { algorithms: ['HS256'], audience: AUDIENCE_PARTICIPANT }).pid;
+  } catch {
+    return null;
+  }
+}
+
+routesParties.get('/sessions/participant', async (req, res) => {
+  res.json(await service.etatParticipant(lireParticipant(req)));
+});
+routesParties.post('/sessions/participant/commencer', async (req, res) => {
+  const partie = await service.commencerSession(req.utilisateur, lireParticipant(req), lireClePartie(req));
+  const cle = jwt.sign({ pid: partie.partieId }, config.jwtSecret, { algorithm: 'HS256', audience: AUDIENCE, expiresIn: '2h' });
+  res.cookie(COOKIE_PARTIE, cle, cookiePartie);
+  res.status(partie.reprise ? 200 : 201).json(partie);
+});
 routesParties.get('/sessions/:code', async (req, res) => {
   res.json(await service.infosSession(req.params.code));
 });
-routesParties.post('/parties/session', limiteParties, async (req, res) => {
-  const partie = await service.demarrerSession(req.utilisateur, req.body ?? {}, req.get('user-agent'));
-  const cle = jwt.sign({ pid: partie.partieId }, config.jwtSecret, {
-    algorithm: 'HS256', audience: AUDIENCE, expiresIn: '2h',
-  });
-  res.cookie(COOKIE_PARTIE, cle, cookiePartie);
-  res.status(201).json(partie);
+routesParties.post('/sessions/:code/participants', limiteParties, async (req, res) => {
+  const p = await service.rejoindreSession({ ...(req.body ?? {}), code: req.params.code }, req.get('user-agent'));
+  const cle = jwt.sign({ pid: p.participantId }, config.jwtSecret, { algorithm: 'HS256', audience: AUDIENCE_PARTICIPANT, expiresIn: '6h' });
+  res.cookie(COOKIE_PARTICIPANT, cle, cookieParticipant);
+  res.status(201).json(p);
 });
 
 routesParties.get('/parties/:id', async (req, res) => {

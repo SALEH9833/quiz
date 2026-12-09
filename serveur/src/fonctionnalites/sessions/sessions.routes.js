@@ -16,6 +16,14 @@ hote.post('/', async (req, res) => {
 hote.get('/:id', async (req, res) => {
   res.json(await service.obtenir(req.utilisateur, req.params.id));
 });
+hote.post('/:id/lancer', async (req, res) => {
+  await service.lancerTest(req.utilisateur, req.params.id);
+  res.status(204).end();
+});
+hote.delete('/:id/participants/:participantId', async (req, res) => {
+  await service.retirerParticipant(req.utilisateur, req.params.id, req.params.participantId);
+  res.status(204).end();
+});
 hote.post('/:id/fermer', async (req, res) => {
   await service.fermer(req.utilisateur, req.params.id);
   res.status(204).end();

@@ -30,7 +30,16 @@ after(fermerConnexions);
 
 const lancer = (corps) => prof.post(`${API}/createur/sessions`).send(corps);
 const rejoindre = (agent, code, participant, ua = UA.ORDINATEUR, appareil) =>
-  agent.post(`${API}/parties/session`).set('User-Agent', ua).send({ code, participant, appareil });
+  agent.post(`${API}/sessions/${code}/participants`).set('User-Agent', ua).send({ participant, appareil });
+const commencer = (agent) => agent.post(`${API}/sessions/participant/commencer`);
+const lancerTest = (s) => prof.post(`${API}/createur/sessions/${s.id}/lancer`).expect(204);
+
+// Rejoint, attend le lancement, commence : renvoie le départ de la partie
+async function entrer(s, nom, agent = invite()) {
+  await rejoindre(agent, s.code, nom).expect(201);
+  const { body } = await commencer(agent).expect(201);
+  return { agent, depart: body };
+}
 
 describe('Type d’appareil', () => {
   it('reconnaît ordinateur, téléphone, tablette Android et iPad (qui se présente comme un Mac)', () => {
@@ -55,6 +64,7 @@ describe('Lancer une session (professeur)', () => {
 
   it('400 : appareils vides ou inconnus, surveillance qui n’est pas un booléen', async () => {
     await lancer({ quizId: brouillon.id, appareils: [] }).expect(400);
+    await lancer({ quizId: brouillon.id, appareils: ['ORDINATEUR', 'TABLETTE'] }).expect(400);   // un seul, ou les trois
     await lancer({ quizId: brouillon.id, appareils: ['CONSOLE'] }).expect(400);
     await lancer({ quizId: brouillon.id, surveillee: 'oui' }).expect(400);
   });
@@ -66,8 +76,8 @@ describe('Rejoindre sans compte', () => {
     const { body: infos } = await invite().get(`${API}/sessions/${s.code}`).expect(200);
     assert.equal(infos.nombreQuestions, 5);
 
-    const agent = invite();
-    const { body: depart } = await rejoindre(agent, s.code, 'Amina B.').expect(201);
+    await lancerTest(s);
+    const { agent, depart } = await entrer(s, 'Amina B.');
     let question = depart.question;
     while (question) {
       ({ body: { questionSuivante: question } } = await agent.post(`${API}/parties/${depart.partieId}/reponses`)
@@ -109,16 +119,73 @@ describe('Rejoindre sans compte', () => {
 
   it('la partie reste liée au navigateur : un autre navigateur ne peut pas répondre à sa place', async () => {
     const { body: s } = await lancer({ quizId: brouillon.id }).expect(201);
-    const { body: d } = await rejoindre(invite(), s.code, 'Sara').expect(201);
+    await lancerTest(s);
+    const { depart: d } = await entrer(s, 'Sara');
     await invite().post(`${API}/parties/${d.partieId}/reponses`).send({ questionId: d.question.id, reponseIds: [] }).expect(404);
+  });
+});
+
+describe('Salle d’attente (comme Wayground)', () => {
+  it('on attend le lancement du professeur ; on voit les noms des autres ; le prof voit « ATTENTE »', async () => {
+    const { body: s } = await lancer({ quizId: brouillon.id }).expect(201);
+    const a = invite();
+    const b = invite();
+    await rejoindre(a, s.code, 'Alice').expect(201);
+    await rejoindre(b, s.code, 'Bilal').expect(201);
+    const { body: etat } = await a.get(`${API}/sessions/participant`).expect(200);
+    assert.equal(etat.statut, 'ATTENTE');
+    assert.deepEqual(etat.participants, ['Alice', 'Bilal']);
+    const res = await commencer(a).expect(409);
+    assert.equal(res.body.code, 'ATTENTE');
+
+    const { body: live } = await prof.get(`${API}/createur/sessions/${s.id}`).expect(200);
+    assert.equal(live.session.etape, 'ATTENTE');
+    assert.deepEqual(live.participants.map((p) => p.statut), ['ATTENTE', 'ATTENTE']);
+
+    await lancerTest(s);
+    assert.equal((await a.get(`${API}/sessions/participant`).expect(200)).body.statut, 'LANCEE');
+    await commencer(a).expect(201);
+    await prof.post(`${API}/createur/sessions/${s.id}/lancer`).expect(409);         // déjà lancé
+  });
+
+  it('le professeur retire un participant avant qu’il commence ; pas après', async () => {
+    const { body: s } = await lancer({ quizId: brouillon.id }).expect(201);
+    const doublon = invite();
+    const { body: j } = await rejoindre(doublon, s.code, 'Karim 2').expect(201);
+    await prof.delete(`${API}/createur/sessions/${s.id}/participants/${j.participantId}`).expect(204);
+    const res = await doublon.get(`${API}/sessions/participant`).expect(404);
+    assert.equal(res.body.code, 'RETIRE');
+    await commencer(doublon).expect(404);
+
+    await lancerTest(s);
+    const vrai = invite();
+    const { body: k } = await rejoindre(vrai, s.code, 'Karim').expect(201);
+    await commencer(vrai).expect(201);
+    await prof.delete(`${API}/createur/sessions/${s.id}/participants/${k.participantId}`).expect(409);
+    await autreProf.delete(`${API}/createur/sessions/${s.id}/participants/${k.participantId}`).expect(404);
+  });
+
+  it('recharger la page : on reprend (session libre) ; exclusion (session surveillée)', async () => {
+    const { body: libre } = await lancer({ quizId: brouillon.id }).expect(201);
+    await lancerTest(libre);
+    const { agent, depart } = await entrer(libre, 'Reprise');
+    const { body: reprise } = await commencer(agent).expect(200);
+    assert.equal(reprise.reprise, true);
+    assert.equal(reprise.question.id, depart.question.id);
+
+    const { body: surveillee } = await lancer({ quizId: brouillon.id, surveillee: true }).expect(201);
+    await lancerTest(surveillee);
+    const { agent: tricheur } = await entrer(surveillee, 'Recharge');
+    const res = await commencer(tricheur).expect(409);
+    assert.equal(res.body.code, 'EXCLU');
   });
 });
 
 describe('Session surveillée et fermeture', () => {
   it('surveillée : un écart exclut le participant, le professeur le voit', async () => {
     const { body: s } = await lancer({ quizId: brouillon.id, surveillee: true }).expect(201);
-    const agent = invite();
-    const { body: d } = await rejoindre(agent, s.code, 'Omar').expect(201);
+    await lancerTest(s);
+    const { agent, depart: d } = await entrer(s, 'Omar');
     await agent.post(`${API}/parties/${d.partieId}/incidents`).send({ type: 'ONGLET_CACHE' }).expect(200);
     const res = await agent.post(`${API}/parties/${d.partieId}/reponses`).send({ questionId: d.question.id, reponseIds: [] }).expect(409);
     assert.equal(res.body.code, 'EXCLU');
@@ -129,14 +196,15 @@ describe('Session surveillée et fermeture', () => {
 
   it('non surveillée : pas d’incident possible', async () => {
     const { body: s } = await lancer({ quizId: brouillon.id }).expect(201);
-    const agent = invite();
-    const { body: d } = await rejoindre(agent, s.code, 'Libre').expect(201);
+    await lancerTest(s);
+    const { agent, depart: d } = await entrer(s, 'Libre');
     await agent.post(`${API}/parties/${d.partieId}/incidents`).send({ type: 'ONGLET_CACHE' }).expect(404);
   });
 
   it('fermer : plus personne ne rejoint, les parties en cours s’arrêtent', async () => {
     const { body: s } = await lancer({ quizId: brouillon.id }).expect(201);
-    await rejoindre(invite(), s.code, 'Ines').expect(201);
+    await lancerTest(s);
+    await entrer(s, 'Ines');
     await prof.post(`${API}/createur/sessions/${s.id}/fermer`).expect(204);
     await rejoindre(invite(), s.code, 'Trop tard').expect(404);
     const { body: live } = await prof.get(`${API}/createur/sessions/${s.id}`).expect(200);

@@ -103,11 +103,23 @@ class Session {
   id : uuid
   code : texte (6 chiffres)
   surveillee : booléen
-  appareils : Appareil [1..3]
+  appareils : Appareil [1 ou 3]
   ouverte : booléen
   creeeLe : date
+  lanceeLe : date
   fermeeLe : date
+  + etape() : ATTENTE | EN_COURS | TERMINEE
+  + retirer(p : Participant)
+  + lancer()
   + fermer()
+}
+
+class Participant {
+  id : uuid
+  nom : texte
+  appareil : Appareil
+  rejointLe : date
+  + commencer() : Partie
 }
 
 class Partie {
@@ -150,6 +162,8 @@ Utilisateur "1" -- "0..*" InscriptionExamen : élève >
 Utilisateur "1" -- "0..*" Session : anime >
 Quiz "1" -- "0..*" Session : est lancé dans >
 Session "0..1" o-- "0..*" Partie : regroupe >
+Session "1" *-- "0..*" Participant : accueille >
+Participant "1" -- "0..1" Partie : joue >
 Utilisateur "0..1" -- "0..*" Partie : joue >
 Quiz "1" -- "0..*" Partie : est joué dans >
 Partie "1" *-- "0..*" ReponseJouee : enregistre >

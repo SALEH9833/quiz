@@ -511,11 +511,30 @@ button.case-reponse:disabled { cursor: wait; opacity: 0.75; }
 .a-traiter-icone { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 12px; background: var(--citron-doux); color: var(--citron-fonce); }
 .page-centree { margin: 4rem auto; text-align: center; }
 
+/* Téléphone et tablette : une barre en haut, le menu glisse depuis la gauche */
+.barre-mobile, .voile-menu, .bouton-menu.bouton-fermer-menu { display: none; }
+.barre-haut { display: flex; align-items: center; justify-content: space-between; }
+.bouton-menu { display: grid; place-items: center; width: 2.7rem; height: 2.7rem; border: 1px solid var(--bordure); border-radius: 14px; background: var(--surface); color: var(--accent); cursor: pointer; }
+.bouton-menu:hover { background: var(--fond); }
+body.sans-defilement { overflow: hidden; }
 @media (max-width: 900px) {
-  .espace { grid-template-columns: 1fr; }
-  .barre-laterale { position: static; height: auto; }
+  .espace { grid-template-columns: 1fr; gap: 0; padding: 0; }
+  .barre-mobile {
+    display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 30;
+    padding: 0.6rem 1rem; background: rgb(244 239 230 / 0.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--bordure);
+  }
+  .barre-laterale {
+    position: fixed; inset: 0 auto 0 0; z-index: 50; width: min(300px, 86vw); height: 100dvh; border-radius: 0 24px 24px 0;
+    transform: translateX(-105%); transition: transform 0.25s ease; box-shadow: var(--ombre-papier);
+  }
+  .espace.menu-ouvert .barre-laterale { transform: none; }
+  .bouton-menu.bouton-fermer-menu { display: grid; }
+  .voile-menu { display: block; position: fixed; inset: 0; z-index: 45; background: rgb(46 33 24 / 0.45); opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+  .espace.menu-ouvert .voile-menu { opacity: 1; pointer-events: auto; }
+  .espace-contenu { padding: 1rem 1rem 3rem; }
   .rapport-grille { grid-template-columns: 1fr; }
 }
+@media (prefers-reduced-motion: reduce) { .barre-laterale, .voile-menu { transition: none; } }
 
 /* ---------- Classements : podium et tableau ---------- */
 .titre-moyen { font-size: clamp(2rem, 4.2vw, 3rem); }
@@ -737,7 +756,7 @@ button.barre-lien { font: inherit; background: none; border: none; width: 100%; 
 .carte .grille-cartes .carte-element { background: var(--fond); border-color: transparent; }
 .carte .grille-cartes .carte-element:hover { background: var(--surface); border-color: var(--accent); }
 .carte .carte-element .reussite-barre { background: var(--surface); }
-@media (max-width: 900px) { .espace-contenu { padding: 1rem 0 3rem; } }
+
 
 /* ---------- Mouvement : les pages et les cartes apparaissent en douceur ----------
    À chaque changement de page, React recrée le contenu : les animations se rejouent.
@@ -1133,3 +1152,19 @@ button.barre-lien { font: inherit; background: none; border: none; width: 100%; 
 .coche-appareil { position: absolute; top: 0.4rem; right: 0.4rem; display: grid; place-items: center; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: var(--citron); color: var(--accent); }
 .resume-appareils { grid-column: 1 / -1; margin: 0.1rem 0 0; font-size: 0.85rem; }
 @media (max-width: 560px) { .choix-appareils { grid-template-columns: repeat(2, 1fr); } }
+
+/* ---------- Téléphone : moins de cadres imbriqués, filtres qui défilent au doigt ---------- */
+.segments { max-width: 100%; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.segments::-webkit-scrollbar { display: none; }
+.segments button { white-space: nowrap; flex-shrink: 0; }
+@media (max-width: 640px) {
+  /* Le catalogue : plus de grande feuille autour des cartes, les cartes prennent toute la largeur */
+  .feuille { background: none; box-shadow: none; border-radius: 0; padding: 0.5rem 0 1rem; }
+  .feuille-entete { margin-bottom: 1rem; padding-bottom: 0.8rem; }
+  .feuille .carte-quiz { background: var(--surface); box-shadow: var(--ombre); padding: 1.1rem 1.15rem; }
+  .carte { padding: 1.1rem 1rem; border-radius: 20px; }
+  .titre-actions { gap: 0.6rem; }
+  .barre-outils .champ-recherche { flex-basis: 100%; }
+  .grille-cartes, .grille-cartes-larges { grid-template-columns: minmax(0, 1fr); }
+  .carte-actions { flex-wrap: wrap; }
+}

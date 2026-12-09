@@ -22,7 +22,7 @@ export async function creerSession({ quizId, hoteId, code, surveillee, appareils
 export async function listerSessions(hoteId) {
   const { rows } = await requete(
     `SELECT s.id, s.code, s.ouverte, s.surveillee, s.appareils, s.creee_le, s.fermee_le, z.titre,
-            (SELECT count(*)::int FROM partie WHERE session_id = s.id) AS participants
+            (SELECT count(*)::int FROM participant WHERE session_id = s.id) AS participants, s.lancee_le
      FROM session s JOIN quiz z ON z.id = s.quiz_id
      WHERE s.hote_id = $1
      ORDER BY s.creee_le DESC
@@ -34,7 +34,7 @@ export async function listerSessions(hoteId) {
 
 export async function trouverSession(id, hoteId) {
   const { rows } = await requete(
-    `SELECT s.id, s.code, s.ouverte, s.surveillee, s.appareils, s.creee_le, s.fermee_le,
+    `SELECT s.id, s.code, s.ouverte, s.surveillee, s.appareils, s.creee_le, s.fermee_le, s.lancee_le,
             z.id AS quiz_id, z.titre, z.mode = 'EXAMEN' AS examen,
             (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions
      FROM session s JOIN quiz z ON z.id = s.quiz_id
@@ -44,21 +44,39 @@ export async function trouverSession(id, hoteId) {
   return rows[0] ?? null;
 }
 
-// Le tableau en direct : chaque participant, où il en est, son score et ses écarts
+// Le tableau en direct : chaque participant (même s'il attend encore), où il en est, son score, ses écarts
 export async function participants(sessionId) {
   const { rows } = await requete(
-    `SELECT p.id, p.participant AS nom, p.appareil, p.score, p.duree_secondes, p.commencee_le, p.terminee_le,
-            p.exclue_le IS NOT NULL AS exclu,
+    `SELECT pa.id, pa.nom, pa.appareil, pa.rejoint_le, pa.partie_id,
+            p.score, p.duree_secondes, p.commencee_le, p.terminee_le,
+            COALESCE(p.exclue_le IS NOT NULL, false) AS exclu,
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id) AS repondues,
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id AND correcte) AS bonnes_reponses,
             COALESCE((SELECT json_agg(json_build_object('type', i.type, 'survenuLe', i.survenu_le) ORDER BY i.survenu_le)
                       FROM incident i WHERE i.partie_id = p.id), '[]') AS incidents
-     FROM partie p
-     WHERE p.session_id = $1
-     ORDER BY p.score DESC, p.commencee_le`,
+     FROM participant pa
+     LEFT JOIN partie p ON p.id = pa.partie_id
+     WHERE pa.session_id = $1
+     ORDER BY p.id IS NULL, p.exclue_le IS NOT NULL, p.score DESC NULLS LAST, p.duree_secondes NULLS LAST, pa.rejoint_le`,
     [sessionId]
   );
   return rows;
+}
+
+// Lancer le test : les participants en salle d'attente peuvent commencer
+export async function lancerTest(id) {
+  const { rowCount } = await requete(
+    'UPDATE session SET lancee_le = now() WHERE id = $1 AND ouverte AND lancee_le IS NULL', [id]
+  );
+  return rowCount > 0;
+}
+
+// Retirer un participant qui n'a pas encore commencé (doublon, intrus…)
+export async function retirerParticipant(sessionId, participantId) {
+  const { rowCount } = await requete(
+    'DELETE FROM participant WHERE id = $1 AND session_id = $2 AND partie_id IS NULL', [participantId, sessionId]
+  );
+  return rowCount > 0;
 }
 
 // Fermer : plus personne ne rejoint, les parties en cours s'arrêtent avec le score du moment

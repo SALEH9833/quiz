@@ -292,19 +292,25 @@ export function typeAppareil(userAgent = '', annonce) {
   return type;
 }
 
+// Ce qu'un participant voit de la session (jamais rien sur les autres, sauf leurs noms)
+function infos(s) {
+  return {
+    code: s.code, titre: s.titre, hote: s.hote, examen: s.examen,
+    nombreQuestions: s.nombre_questions, tempsParQuestion: s.temps_par_question,
+    surveillee: s.surveillee, appareils: s.appareils, lancee: Boolean(s.lancee_le),
+  };
+}
+
 export async function infosSession(code) {
   if (typeof code !== 'string' || !/^[0-9]{6}$/.test(code)) throw new ErreurApi(404, 'Aucune session ouverte avec ce code');
   const session = await depot.trouverSessionOuverte(code);
   if (!session) throw new ErreurApi(404, 'Aucune session ouverte avec ce code');
-  return {
-    code: session.code, titre: session.titre, hote: session.hote, examen: session.examen,
-    nombreQuestions: session.nombre_questions, tempsParQuestion: session.temps_par_question,
-    surveillee: session.surveillee, appareils: session.appareils,
-  };
+  return infos(session);
 }
 
-export async function demarrerSession(utilisateur, { code, participant, appareil } = {}, userAgent) {
-  const infos = await infosSession(code);
+// 1. Rejoindre : le participant entre dans la salle d'attente (pas encore de partie, pas de chrono)
+export async function rejoindreSession({ code, participant, appareil } = {}, userAgent) {
+  await infosSession(code);
   const session = await depot.trouverSessionOuverte(code);
   const nom = typeof participant === 'string' ? participant.trim().replace(/\s+/g, ' ') : '';
   if (!NOM.test(nom)) {
@@ -315,13 +321,57 @@ export async function demarrerSession(utilisateur, { code, participant, appareil
     const permis = session.appareils.map((a) => LIBELLES_APPAREILS[a]).join(' ou ');
     throw new ErreurApi(403, `Cette session se passe sur ${permis}. Vous êtes sur ${LIBELLES_APPAREILS[type]}.`, 'APPAREIL_INTERDIT');
   }
-  if (await depot.nomPrisDansSession(session.id, nom)) {
-    throw new ErreurApi(409, 'Ce nom est déjà utilisé dans la session : ajoutez une initiale', 'NOM_PRIS');
+  const participantId = await depot.creerParticipant(session.id, nom, type);
+  if (!participantId) throw new ErreurApi(409, 'Ce nom est déjà utilisé dans la session : ajoutez une initiale', 'NOM_PRIS');
+  return { participantId, nom, session: infos(session) };
+}
+
+async function participantConnu(participantId) {
+  if (!participantId) throw new ErreurApi(404, 'Vous ne participez à aucune session', 'RETIRE');
+  const p = await depot.chargerParticipant(participantId);
+  // Retiré par le professeur (ou session supprimée) : la ligne n'existe plus
+  if (!p) throw new ErreurApi(404, 'Le professeur vous a retiré de la session', 'RETIRE');
+  return p;
+}
+
+// 2. Attendre : le participant interroge régulièrement ; il voit les noms des autres et le lancement
+export async function etatParticipant(participantId) {
+  const p = await participantConnu(participantId);
+  let statut = 'ATTENTE';
+  if (p.lancee_le) statut = 'LANCEE';
+  if (!p.ouverte) statut = 'FERMEE';
+  return {
+    statut,
+    nom: p.nom,
+    session: infos(p),
+    participants: await depot.nomsParticipants(p.session_id),
+    partieId: p.partie_id,
+    partieTerminee: Boolean(p.terminee_le),
+  };
+}
+
+// 3. Commencer : seulement après le lancement par le professeur. Le chrono démarre à ce moment-là.
+export async function commencerSession(utilisateur, participantId, clePartie) {
+  const p = await participantConnu(participantId);
+  if (!p.ouverte) throw new ErreurApi(409, 'Cette session est terminée', 'FERMEE');
+  if (!p.lancee_le) throw new ErreurApi(409, 'Le professeur n’a pas encore lancé le test', 'ATTENTE');
+
+  if (p.partie_id) {
+    if (p.terminee_le) throw new ErreurApi(409, 'Vous avez déjà terminé ce test', 'DEJA_PASSE');
+    // Une partie en cours : page rechargée (ou ouverte ailleurs). Surveillée : exclusion ; sinon on reprend.
+    if (p.surveillee) {
+      await depot.exclurePartie(p.partie_id, clePartie === p.partie_id ? 'PAGE_QUITTEE' : 'AUTRE_NAVIGATEUR');
+      throw exclu();
+    }
+    if (clePartie !== p.partie_id) throw new ErreurApi(409, 'Ce test a été commencé dans un autre navigateur', 'AUTRE_NAVIGATEUR');
+    return { ...(await etat(utilisateur, clePartie, p.partie_id)), reprise: true };
   }
+
   const partie = await lancer(
-    { id: session.quiz_id, titre: session.titre, temps_par_question: session.temps_par_question },
+    { id: p.quiz_id, titre: p.titre, temps_par_question: p.temps_par_question },
     utilisateur?.id ?? null,
-    { sessionId: session.id, participant: nom, appareil: type },
+    { sessionId: p.session_id, participant: p.nom, appareil: p.appareil },
   );
-  return { ...partie, session: infos };
+  await depot.lierPartie(p.id, partie.partieId);
+  return partie;
 }

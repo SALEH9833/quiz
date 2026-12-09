@@ -26,6 +26,9 @@ rectangle "Application Quiz" {
   usecase "Choisir les appareils autorisés\net la surveillance" as L02
   usecase "Projeter le code, le QR code\net le classement en direct" as L03
   usecase "Fermer la session" as L04
+  usecase "Retirer un participant\n(avant le lancement)" as L05
+  usecase "Lancer le test\npour toute la salle" as L06
+  usecase "Voir le podium\net les tricheurs" as L07
 }
 
 Createur -- C01
@@ -40,6 +43,8 @@ Createur -- X03
 Createur -- L01
 Createur -- L03
 Createur -- L04
+Createur -- L05
+Createur -- L06
 
 C03 .> C02 : <<extend>>
 C04 .> RG03 : <<include>>
@@ -49,4 +54,5 @@ C07 .> X03 : <<extend>>
 C07 .> L03 : <<extend>>
 X04 .> X03 : <<extend>>
 L01 .> L02 : <<include>>
+L04 .> L07 : <<include>>
 @enduml

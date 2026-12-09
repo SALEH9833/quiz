@@ -79,7 +79,19 @@ entity session {
   * ouverte : boolean = true
   * creee_le : timestamptz
   fermee_le : timestamptz
+  lancee_le : timestamptz (NULL = salle d'attente, 005)
   .. (004) ..
+}
+
+entity participant {
+  * id : uuid <<PK>> = uuidv7()
+  --
+  * session_id : uuid <<FK, CASCADE>>
+  * nom : varchar(30) (unique par session, sans casse)
+  * appareil : ORDINATEUR | TABLETTE | TELEPHONE
+  * rejoint_le : timestamptz
+  partie_id : uuid <<FK, SET NULL>> (NULL = pas encore commencé)
+  .. (005) ..
 }
 
 entity partie {
@@ -138,6 +150,8 @@ utilisateur ||--o{ session : anime
 quiz ||--o{ partie : est joué
 utilisateur |o--o{ partie : joue
 session |o--o{ partie : regroupe
+session ||--o{ participant : accueille
+participant |o--o| partie : joue
 partie ||--o{ incident : signale
 partie ||--o{ reponse_jouee : enregistre
 question ||--o{ reponse_jouee : concerne

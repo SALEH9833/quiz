@@ -1,0 +1,26 @@
+@startuml
+title États - Session en direct
+hide empty description
+
+[*] --> SalleAttente : le professeur ouvre la salle\n(code, lien, QR code)
+state "Salle d'attente" as SalleAttente : les participants rejoignent\nle professeur peut en retirer
+state "Test en cours" as EnCours : chacun joue à son rythme\nplus de retrait possible
+state "Terminée" as Terminee : podium des 3 meilleurs\nécarts détectés, export
+
+SalleAttente --> SalleAttente : un participant rejoint / est retiré
+SalleAttente --> EnCours : « Lancer le test »
+SalleAttente --> Terminee : « Fermer »
+EnCours --> Terminee : « Terminer et afficher le podium »
+Terminee --> [*]
+
+state "Participant" as P {
+  [*] --> Attente : entre dans la salle
+  Attente --> Retire : retiré par le professeur
+  Attente --> Joue : test lancé, « Commencer »
+  Joue --> Fini : dernière question
+  Joue --> Exclu : change d'onglet / recharge\n[session surveillée]
+  Retire --> [*]
+  Fini --> [*]
+  Exclu --> [*]
+}
+@enduml

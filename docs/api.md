@@ -105,19 +105,25 @@ navigateur, ou un nouveau départ pendant une partie en cours, exclut l'élève 
 ## Sessions en direct — `fonctionnalites/sessions` et `fonctionnalites/parties`
 
 Comme Wayground (ex-Quizizz) : le professeur lance un de ses quiz (même non publié), les participants rejoignent
-**sans compte** avec un code à 6 chiffres, un lien ou un QR code, et jouent chacun à leur rythme.
+**sans compte** avec un code à 6 chiffres, un lien ou un QR code. Ils attendent dans une **salle d'attente** jusqu'à ce
+que le professeur lance le test, puis jouent chacun à leur rythme. À la fin : podium des 3 meilleurs et liste des écarts.
 
 | Méthode | Route | Accès | Corps / paramètres |
 | --- | --- | --- | --- |
-| POST | `/createur/sessions` | Professeur | `{ quizId, surveillee?, appareils? }` (appareils : ORDINATEUR, TABLETTE, TELEPHONE) |
+| POST | `/createur/sessions` | Professeur | `{ quizId, surveillee?, appareils? }` : un seul appareil (ORDINATEUR, TABLETTE ou TELEPHONE) ou les trois |
 | GET | `/createur/sessions` | Professeur | — : ses 50 dernières sessions |
-| GET | `/createur/sessions/:id` | Professeur | — : la session et ses participants (score, avancement, appareil, écarts) |
+| GET | `/createur/sessions/:id` | Professeur | — : la session (`etape` : ATTENTE, EN_COURS, TERMINEE) et ses participants (statut, score, avancement, appareil, écarts) |
+| DELETE | `/createur/sessions/:id/participants/:participantId` | Professeur | — : retire un participant (doublon, intrus) ; 409 s'il a déjà commencé |
+| POST | `/createur/sessions/:id/lancer` | Professeur | — : ouvre le test à toute la salle ; 409 si déjà lancé |
 | POST | `/createur/sessions/:id/fermer` | Professeur | — : plus personne ne rejoint, les parties en cours s'arrêtent |
-| GET | `/sessions/:code` | Public | — : le quiz, les appareils autorisés, la surveillance |
-| POST | `/parties/session` | Public | `{ code, participant, appareil? }` : 403 `APPAREIL_INTERDIT`, 409 `NOM_PRIS` |
+| GET | `/sessions/:code` | Public | — : le quiz, les appareils autorisés, la surveillance, `lancee` |
+| POST | `/sessions/:code/participants` | Public | `{ participant, appareil? }` : entre dans la salle (cookie « participant », 6 h) ; 403 `APPAREIL_INTERDIT`, 409 `NOM_PRIS` |
+| GET | `/sessions/participant` | Cookie participant | — : `statut` ATTENTE, LANCEE ou FERMEE, noms de la salle ; 404 `RETIRE` si le professeur l'a retiré |
+| POST | `/sessions/participant/commencer` | Cookie participant | — : démarre sa partie (201) ou la reprend (200) ; 409 `ATTENTE`, `FERMEE`, `DEJA_PASSE`, `EXCLU` |
 
 L'appareil est déduit du User-Agent par le serveur (la page ne peut annoncer que « TABLETTE » pour un iPad, qui se présente
-comme un Mac). Une session surveillée applique les règles d'un examen. Les parties de session n'entrent pas dans les classements.
+comme un Mac). Le chronomètre ne démarre qu'au `commencer`. Une session surveillée applique les règles d'un examen :
+recharger la page après avoir commencé exclut le participant. Les parties de session n'entrent pas dans les classements.
 
 Images (BF-C03) : en V1, une adresse `https://` uniquement ; le téléversement de fichiers viendra en V2.
 

@@ -8,10 +8,15 @@ import { EnTetePage } from '../../composants/EnTetePage.jsx'
 import { EtatVide } from '../../composants/EtatVide.jsx'
 import { Icone } from '../../composants/Icone.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
-import { LIBELLES_APPAREILS } from '../../outils/appareil.js'
 import { formaterDateCourte, pluriel } from '../../outils/format.js'
 
-const APPAREILS = ['ORDINATEUR', 'TABLETTE', 'TELEPHONE']
+// Soit tous les appareils, soit un seul type
+const CHOIX_APPAREILS = [
+  { valeur: 'TOUS', libelle: 'Tous les appareils', icone: 'participants', appareils: ['ORDINATEUR', 'TABLETTE', 'TELEPHONE'] },
+  { valeur: 'ORDINATEUR', libelle: 'Ordinateur seulement', icone: 'ORDINATEUR', appareils: ['ORDINATEUR'] },
+  { valeur: 'TABLETTE', libelle: 'Tablette seulement', icone: 'TABLETTE', appareils: ['TABLETTE'] },
+  { valeur: 'TELEPHONE', libelle: 'Téléphone seulement', icone: 'TELEPHONE', appareils: ['TELEPHONE'] },
+]
 
 // Les sessions en direct (comme Wayground) : lancer un de mes quiz, les élèves rejoignent sans compte
 export function Sessions() {
@@ -37,7 +42,7 @@ export function Sessions() {
                     <strong>{s.titre}</strong>
                     <small>code {s.code} · {formaterDateCourte(s.creeLe)}</small>
                   </div>
-                  <span className={`badge ${s.ouverte ? 'statut-publie' : 'statut-archive'}`}>{s.ouverte ? 'Ouverte' : 'Fermée'}</span>
+                  <span className={`badge ${s.ouverte ? 'statut-publie' : 'statut-archive'}`}>{!s.ouverte ? 'Terminée' : s.lanceeLe ? 'En cours' : 'Salle d’attente'}</span>
                 </div>
                 <div className="carte-element-meta">
                   <span>{pluriel(s.participants, 'participant')}</span>
@@ -64,10 +69,9 @@ function Lancement({ quizInitial }) {
   const action = useEnvoi()
   const [quizId, setQuizId] = useState(quizInitial)
   const [surveillee, setSurveillee] = useState(false)
-  const [appareils, setAppareils] = useState(APPAREILS)
+  const [choix, setChoix] = useState('TOUS')
+  const appareils = CHOIX_APPAREILS.find((c) => c.valeur === choix).appareils
   const jouables = mesQuiz.donnees?.filter((q) => q.nombreQuestions > 0) ?? []
-
-  const basculer = (a) => setAppareils((liste) => (liste.includes(a) ? liste.filter((x) => x !== a) : [...liste, a]))
 
   function lancer(e) {
     e.preventDefault()
@@ -90,12 +94,12 @@ function Lancement({ quizInitial }) {
       </div>
 
       <fieldset className="choix-appareils">
-        <legend>Appareils autorisés</legend>
-        {APPAREILS.map((a) => (
-          <label key={a} className={`choix-appareil${appareils.includes(a) ? ' actif' : ''}`}>
-            <input type="checkbox" checked={appareils.includes(a)} onChange={() => basculer(a)} />
-            <Icone nom={a} taille={26} />
-            <span>{LIBELLES_APPAREILS[a]}</span>
+        <legend>Sur quel appareil se passe le test ?</legend>
+        {CHOIX_APPAREILS.map((c) => (
+          <label key={c.valeur} className={`choix-appareil${choix === c.valeur ? ' actif' : ''}`}>
+            <input type="radio" name="appareils" value={c.valeur} checked={choix === c.valeur} onChange={() => setChoix(c.valeur)} />
+            <Icone nom={c.icone} taille={26} />
+            <span>{c.libelle}</span>
           </label>
         ))}
       </fieldset>
@@ -107,8 +111,8 @@ function Lancement({ quizInitial }) {
         </span>
       </label>
 
-      <button type="submit" className="bouton bouton-pilule bouton-citron" disabled={!quizId || appareils.length === 0 || action.envoi}>
-        <Icone nom="direct" taille={16} /> Lancer la session
+      <button type="submit" className="bouton bouton-pilule bouton-citron" disabled={!quizId || action.envoi}>
+        <Icone nom="direct" taille={16} /> Ouvrir la salle d’attente
       </button>
     </form>
   )

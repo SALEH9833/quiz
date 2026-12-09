@@ -956,3 +956,38 @@ button.barre-lien { font: inherit; background: none; border: none; width: 100%; 
 @media (max-width: 1000px) { .session-direct { grid-template-columns: 1fr; } }
 .salle-badge { white-space: nowrap; flex-shrink: 0; }
 .salle-entete strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
+/* Session en direct : salle d'attente (hôte) */
+.pastille-attente { padding: 0.3rem 0.75rem; border-radius: 999px; background: var(--citron-doux); color: var(--citron-fonce); font-weight: 800; font-size: 0.85rem; }
+.salle-noms { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.salle-noms li { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.4rem 0.35rem 0.8rem; border-radius: 999px; background: var(--fond); font-weight: 700; color: var(--accent); animation: apparaitre 0.35s ease-out both; }
+.salle-noms .retirer { display: inline-grid; place-items: center; width: 1.8rem; height: 1.8rem; border: 0; border-radius: 50%; background: transparent; color: var(--texte-doux); cursor: pointer; transition: background 0.15s, color 0.15s; }
+.salle-noms .retirer:hover, .salle-noms .retirer:focus-visible { background: var(--erreur-doux); color: var(--erreur); }
+.session-direct:fullscreen .salle-noms li { font-size: 1.2rem; padding: 0.5rem 0.5rem 0.5rem 1rem; }
+.session-outils .aide { flex-basis: 100%; }
+
+/* Session terminée : podium + écarts */
+.session-resultats { display: flex; flex-direction: column; gap: 1.2rem; }
+.session-resultats-entete { text-align: center; }
+.session-resultats-entete h1 { margin: 0.2rem 0; }
+.session-resultats-entete .resume { color: var(--texte-doux); margin: 0; }
+.session-podium { padding-top: 2rem; }
+.carte-triche { border-left: 5px solid var(--erreur); }
+.carte-triche .titre-carte { display: flex; align-items: center; gap: 0.4rem; color: var(--erreur); }
+.liste-triche { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.liste-triche li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.7rem; padding: 0.6rem 0.8rem; border-radius: 12px; background: var(--fond); }
+.liste-triche li > span:last-child { color: var(--texte-doux); font-size: 0.88rem; }
+.ligne-reussite { color: var(--texte-doux); font-weight: 700; text-align: right; }
+.statut-attente { opacity: 0.6; }
+
+/* Session en direct : salle d'attente (élève) */
+.salle-attente { display: flex; flex-direction: column; align-items: center; gap: 0.9rem; text-align: center; padding: 2rem 1.4rem; }
+.salle-attente h1 { margin: 0; font-size: clamp(1.4rem, 4vw, 1.9rem); }
+.salle-attente p { margin: 0; color: var(--texte-doux); }
+.attente-anneau { width: 64px; height: 64px; border-radius: 50%; border: 6px solid var(--citron-doux); border-top-color: var(--citron-fonce); animation: tourner 1.1s linear infinite; }
+.attente-noms { width: 100%; margin-top: 0.6rem; padding-top: 1rem; border-top: 1px solid var(--fond-2); }
+.attente-noms strong { display: block; margin-bottom: 0.6rem; color: var(--accent); }
+.attente-noms ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; }
+.attente-noms li { padding: 0.3rem 0.75rem; border-radius: 999px; background: var(--fond); font-weight: 700; color: var(--accent); animation: apparaitre 0.35s ease-out both; }
+.attente-noms li.moi { background: var(--citron); color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .attente-anneau { animation-duration: 3s; } }

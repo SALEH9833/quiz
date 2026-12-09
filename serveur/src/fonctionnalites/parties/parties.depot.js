@@ -216,7 +216,7 @@ export async function examenDeLEleve(quizId, eleveId, c = base) {
 
 export async function trouverSessionOuverte(code) {
   const { rows } = await requete(
-    `SELECT s.id, s.code, s.surveillee, s.appareils, z.id AS quiz_id, z.titre, z.temps_par_question,
+    `SELECT s.id, s.code, s.surveillee, s.appareils, s.lancee_le, z.id AS quiz_id, z.titre, z.temps_par_question,
             z.mode = 'EXAMEN' AS examen, u.pseudo AS hote,
             (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions
      FROM session s JOIN quiz z ON z.id = s.quiz_id JOIN utilisateur u ON u.id = s.hote_id
@@ -226,10 +226,44 @@ export async function trouverSessionOuverte(code) {
   return rows[0] ?? null;
 }
 
-export async function nomPrisDansSession(sessionId, participant) {
+// Rejoindre la salle d'attente : null si le nom est déjà pris dans la session
+export async function creerParticipant(sessionId, nom, appareil) {
+  try {
+    const { rows } = await requete(
+      'INSERT INTO participant (session_id, nom, appareil) VALUES ($1, $2, $3) RETURNING id',
+      [sessionId, nom, appareil]
+    );
+    return rows[0].id;
+  } catch (err) {
+    if (err.code === '23505') return null;
+    throw err;
+  }
+}
+
+// Un participant et tout ce qu'il faut savoir de sa session
+export async function chargerParticipant(id) {
   const { rows } = await requete(
-    'SELECT 1 FROM partie WHERE session_id = $1 AND lower(participant) = lower($2)',
-    [sessionId, participant]
+    `SELECT pa.id, pa.nom, pa.appareil, pa.partie_id, pa.session_id,
+            s.code, s.ouverte, s.lancee_le, s.surveillee, s.appareils, s.quiz_id,
+            z.titre, z.temps_par_question, z.mode = 'EXAMEN' AS examen, u.pseudo AS hote,
+            (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions,
+            pt.terminee_le, pt.exclue_le
+     FROM participant pa
+     JOIN session s ON s.id = pa.session_id
+     JOIN quiz z ON z.id = s.quiz_id
+     JOIN utilisateur u ON u.id = s.hote_id
+     LEFT JOIN partie pt ON pt.id = pa.partie_id
+     WHERE pa.id = $1`,
+    [id]
   );
-  return rows.length > 0;
+  return rows[0] ?? null;
+}
+
+export async function nomsParticipants(sessionId) {
+  const { rows } = await requete('SELECT nom FROM participant WHERE session_id = $1 ORDER BY rejoint_le', [sessionId]);
+  return rows.map((r) => r.nom);
+}
+
+export async function lierPartie(participantId, partieId) {
+  await requete('UPDATE participant SET partie_id = $2 WHERE id = $1', [participantId, partieId]);
 }

@@ -9,35 +9,64 @@ database "PostgreSQL" as DB
 participant "Téléphone\nde l'élève" as Tel
 actor "Élève" as El
 
-P -> T : choisit un quiz, les appareils, la surveillance
+== Ouverture de la salle d'attente ==
+P -> T : choisit un quiz, un appareil (ou les trois), la surveillance
 T -> E : POST /createur/sessions { quizId, appareils, surveillee }
-E -> DB : INSERT session (code à 6 chiffres aléatoire)
+E -> DB : INSERT session (code à 6 chiffres, lancee_le = NULL)
 E --> T : 201 { id, code }
-T -> T : affiche code, lien et QR code\n(qrcode-generator)
+T -> T : affiche code, lien et QR code
 
-El -> Tel : scanne le QR code\n(/rejoindre/{code})
+El -> Tel : scanne le QR code (/rejoindre/{code})
 Tel -> E : GET /sessions/{code}
 E --> Tel : quiz, appareils autorisés, surveillance
-El -> Tel : tape son nom, « Rejoindre »
-Tel -> E : POST /parties/session { code, participant }
+El -> Tel : tape son nom, « Entrer dans la salle »
+Tel -> E : POST /sessions/{code}/participants { participant }
 E -> E : typeAppareil(User-Agent)
 alt appareil non autorisé
   E --> Tel : 403 APPAREIL_INTERDIT
 else nom déjà pris
   E --> Tel : 409 NOM_PRIS
 else
-  E -> DB : INSERT partie (session, participant, appareil)
-  E --> Tel : 201 { partieId, question } + cookie « partie »
+  E -> DB : INSERT participant (session, nom, appareil)
+  E --> Tel : 201 + cookie « participant »
 end
+
+par toutes les 2 secondes
+  Tel -> E : GET /sessions/participant
+  E --> Tel : ATTENTE + noms de la salle
+else
+  T -> E : GET /createur/sessions/{id}
+  E --> T : participants (etape ATTENTE)
+end
+
+opt doublon ou intrus
+  P -> T : corbeille à côté du nom
+  T -> E : DELETE /createur/sessions/{id}/participants/{pid}
+  E -> DB : DELETE participant (si partie_id IS NULL)
+  Tel -> E : GET /sessions/participant
+  E --> Tel : 404 RETIRE
+end
+
+== Lancement ==
+P -> T : « Lancer le test »
+T -> E : POST /createur/sessions/{id}/lancer
+E -> DB : lancee_le = now()
+Tel -> E : GET /sessions/participant
+E --> Tel : LANCEE
+Tel -> E : POST /sessions/participant/commencer
+E -> DB : INSERT partie ; participant.partie_id
+E --> Tel : 201 { partieId, question } + cookie « partie »
 
 loop toutes les 2 secondes
   T -> E : GET /createur/sessions/{id}
-  E -> DB : participants : score, réponses données, écarts
-  E --> T : classement en direct
+  E --> T : classement en direct (score, réponses, écarts)
 end
 
-P -> T : « Exporter la liste » (CSV, Excel, PDF)
-P -> T : « Fermer la session »
+== Fin ==
+P -> T : « Terminer et afficher le podium »
 T -> E : POST /createur/sessions/{id}/fermer
 E -> DB : ouverte = false ; termine les parties en cours
+T -> E : GET /createur/sessions/{id}
+E --> T : etape TERMINEE
+T -> T : podium des 3 meilleurs (hors exclus),\nécarts détectés, export CSV / Excel / PDF
 @enduml

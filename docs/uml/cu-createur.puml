@@ -29,6 +29,9 @@ rectangle "Application Quiz" {
   usecase "Retirer un participant\n(avant le lancement)" as L05
   usecase "Lancer le test\npour toute la salle" as L06
   usecase "Voir le podium\net les tricheurs" as L07
+  usecase "Afficher ou cacher\nl'anti-triche" as L08
+  usecase "Effacer l'historique\ndes sessions" as L09
+  usecase "Demander la suppression\nd'une catégorie" as C08
 }
 
 Createur -- C01
@@ -45,6 +48,8 @@ Createur -- L03
 Createur -- L04
 Createur -- L05
 Createur -- L06
+Createur -- L09
+Createur -- C08
 
 C03 .> C02 : <<extend>>
 C04 .> RG03 : <<include>>
@@ -55,4 +60,5 @@ C07 .> L03 : <<extend>>
 X04 .> X03 : <<extend>>
 L01 .> L02 : <<include>>
 L04 .> L07 : <<include>>
+L08 .> L07 : <<extend>>
 @enduml

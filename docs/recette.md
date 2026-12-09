@@ -125,6 +125,26 @@ Compte de démo : un examen « Contrôle : les bases de JavaScript » est déjà
    L'élève exclu reste sur la session : il voit la progression des autres. Revenir sur /rejoindre avec le même navigateur
    le ramène à son exclusion (impossible de revenir sous un autre nom).
    Un élève qui a fini voit aussi la progression de la salle, en direct.
+   En session surveillée sur ordinateur, « Entrer dans la salle » passe en plein écran ; le test démarre tout seul
+   au lancement (aucun clic). Un élève qui n'est plus en plein écran au départ voit un voile « Passez en plein écran »
+   tant qu'il n'y est pas revenu ; ensuite Échap l'exclut. Chaque arrivée s'annonce chez tous (« Karim a rejoint la salle »).
+   Session **libre** (sans « Surveillance ») : changer d'onglet ou essayer de copier affiche « Le professeur a été prévenu »
+   à l'élève, qui continue ; chez le professeur, l'élève a un badge « n alertes » et la carte « Anti-triche » montre
+   chaque écart avec l'heure, dès qu'il arrive.
 8. « Terminer et afficher le podium » : podium des 3 meilleurs (les exclus n'y sont pas), carte « Écarts détectés »
    (exclus et signalés, avec l'heure), classement complet, export CSV / Excel / PDF.
    Sur les téléphones, le podium et le classement final s'affichent aussi.
+   La carte « Tricheurs » résume, pour chacun : exclu ou signalé, les types d'écart (×n) et l'heure de chacun ;
+   « Aucune triche détectée » sinon.
+9. Après la fin, « Rejoindre une autre session » (ou recharger /rejoindre) ramène à la saisie du code.
+
+## Historique, catégories, mot de passe oublié
+
+1. **Sessions en direct** → une session terminée → « Effacer » ; « Effacer les sessions terminées » (les ouvertes restent).
+   Sur la page de résultats : « Afficher l'anti-triche » cache ou montre les alertes et la carte Tricheurs (mémorisé).
+2. **createur@** → Catégories → « Demander la suppression » sur une catégorie : bandeau « Suppression demandée par vous »,
+   « Annuler ma demande ». **admin@** → compteur sur « Catégories », la demande est en tête : « Refuser la demande » ou « Supprimer »
+   (impossible si des quiz l'utilisent).
+3. Connexion → « Mot de passe oublié ? » → e-mail de **lina@** → le lien s'affiche dans la console du serveur → l'ouvrir,
+   choisir un nouveau mot de passe → se connecter avec. Le lien ne marche qu'une fois, 30 minutes.
+4. **admin@** → Utilisateurs → « Mot de passe oublié » sur un compte : un lien valable 24 h, à copier et transmettre.

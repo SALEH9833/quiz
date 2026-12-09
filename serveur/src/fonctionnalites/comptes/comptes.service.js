@@ -1,7 +1,9 @@
+import { createHash, randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { config } from '../../config.js';
 import { ErreurApi } from '../../middlewares/erreurs.js';
+import { envoyerCourriel } from '../../courriel.js';
 import * as depot from './comptes.depot.js';
 
 const COUT_BCRYPT = 12;
@@ -123,4 +125,50 @@ export async function modifierProfil(utilisateur, donnees) {
 
 export function historique(utilisateur) {                                      // BF-P10
   return depot.listerPartiesDuJoueur(utilisateur.id);
+}
+
+// ---------- Mot de passe oublié ----------
+// Le lien contient un jeton aléatoire de 256 bits ; la base n'en garde que l'empreinte SHA-256.
+const DUREE_LIEN_MINUTES = 30;
+const DUREE_LIEN_ADMIN_MINUTES = 24 * 60;
+const empreinte = (jeton) => createHash('sha256').update(jeton).digest('hex');
+
+async function nouveauLien(utilisateurId, minutes) {
+  const jeton = randomBytes(32).toString('base64url');
+  const expireLe = await depot.creerReinitialisation(utilisateurId, empreinte(jeton), minutes);
+  return { lien: `${config.urlSite}/reinitialiser/${jeton}`, expireLe };
+}
+
+// Toujours la même réponse, que l'e-mail existe ou non : on ne révèle pas qui a un compte
+export async function motDePasseOublie({ email } = {}) {
+  if (typeof email !== 'string' || email.length > 255 || !EMAIL.test(email)) {
+    throw new ErreurApi(400, 'Adresse e-mail invalide');
+  }
+  const utilisateur = await depot.trouverParEmailAvecHache(email.toLowerCase());
+  if (!utilisateur?.actif) return;
+  const { lien } = await nouveauLien(utilisateur.id, DUREE_LIEN_MINUTES);
+  await envoyerCourriel({
+    a: utilisateur.email,
+    sujet: 'Réinitialiser votre mot de passe',
+    texte: `Bonjour ${utilisateur.pseudo},\n\nPour choisir un nouveau mot de passe, ouvrez ce lien (valable ${DUREE_LIEN_MINUTES} minutes, une seule fois) :\n${lien}\n\nSi vous n'avez rien demandé, ignorez ce message.`,
+  });
+}
+
+// L'admin crée un lien pour un utilisateur (valable 24 h) et le lui transmet lui-même
+export async function lienAdmin(id) {
+  if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) throw new ErreurApi(400, 'Utilisateur : identifiant invalide');
+  const utilisateur = await depot.trouverParId(id);
+  if (!utilisateur) throw new ErreurApi(404, 'Utilisateur introuvable');
+  if (!utilisateur.actif) throw new ErreurApi(409, 'Compte désactivé : réactivez-le d’abord');
+  return nouveauLien(utilisateur.id, DUREE_LIEN_ADMIN_MINUTES);
+}
+
+export async function reinitialiser({ jeton, nouveauMotDePasse } = {}) {
+  if (typeof jeton !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(jeton)) {
+    throw new ErreurApi(400, 'Lien invalide ou expiré : demandez-en un nouveau', 'LIEN_INVALIDE');
+  }
+  validerMotDePasse(nouveauMotDePasse);
+  const hache = await bcrypt.hash(nouveauMotDePasse, COUT_BCRYPT);
+  const id = await depot.utiliserReinitialisation(empreinte(jeton), hache);
+  if (!id) throw new ErreurApi(400, 'Lien invalide ou expiré : demandez-en un nouveau', 'LIEN_INVALIDE');
 }

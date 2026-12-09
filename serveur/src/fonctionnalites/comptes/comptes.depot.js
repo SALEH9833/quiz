@@ -1,4 +1,4 @@
-import { requete } from '../../db.js';
+import { requete, transaction } from '../../db.js';
 
 // Jamais le haché du mot de passe dans ce qui sort de la base, sauf pour la connexion
 const COLONNES_PUBLIQUES = 'id, pseudo, email, role, avatar, actif, cree_le';
@@ -70,4 +70,45 @@ export async function listerPartiesDuJoueur(joueurId) {
     [joueurId]
   );
   return rows;
+}
+
+// Pour la session : l'utilisateur et la date du dernier changement de mot de passe par réinitialisation
+export async function trouverPourSession(id) {
+  const { rows } = await requete(
+    `SELECT ${COLONNES_PUBLIQUES}, mot_de_passe_change_le FROM utilisateur WHERE id = $1`,
+    [id]
+  );
+  return rows[0] ?? null;
+}
+
+// ---------- Mot de passe oublié ----------
+export async function creerReinitialisation(utilisateurId, empreinte, minutes) {
+  const { rows } = await requete(
+    `INSERT INTO reinitialisation (utilisateur_id, empreinte, expire_le)
+     VALUES ($1, $2, now() + make_interval(mins => $3)) RETURNING expire_le`,
+    [utilisateurId, empreinte, minutes]
+  );
+  return rows[0].expire_le;
+}
+
+// Utilise le lien : nouveau mot de passe, lien grillé, et tous les autres liens de ce compte aussi
+export async function utiliserReinitialisation(empreinte, motDePasseHache) {
+  return transaction(async (c) => {
+    const { rows: [lien] } = await c.query(
+      `SELECT r.id, r.utilisateur_id FROM reinitialisation r JOIN utilisateur u ON u.id = r.utilisateur_id
+       WHERE r.empreinte = $1 AND r.utilise_le IS NULL AND r.expire_le > now() AND u.actif
+       FOR UPDATE OF r`,
+      [empreinte]
+    );
+    if (!lien) return null;
+    await c.query(
+      'UPDATE utilisateur SET mot_de_passe_hache = $2, mot_de_passe_change_le = now() WHERE id = $1',
+      [lien.utilisateur_id, motDePasseHache]
+    );
+    await c.query(
+      'UPDATE reinitialisation SET utilise_le = now() WHERE utilisateur_id = $1 AND utilise_le IS NULL',
+      [lien.utilisateur_id]
+    );
+    return lien.utilisateur_id;
+  });
 }

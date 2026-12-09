@@ -8,10 +8,10 @@ import { Chargement } from '../../composants/Chargement.jsx'
 import { EnTetePage } from '../../composants/EnTetePage.jsx'
 import { Icone } from '../../composants/Icone.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
-import { pluriel } from '../../outils/format.js'
+import { formaterDateCourte, pluriel } from '../../outils/format.js'
 
-// BF-A03 : tout créateur peut ajouter une catégorie et renommer les siennes ;
-// l'admin peut renommer toutes les catégories et supprimer celles qu'aucun quiz n'utilise
+// BF-A03 : tout créateur peut ajouter une catégorie et renommer les siennes ; pour en supprimer une,
+// il le demande à l'admin. L'admin renomme toutes les catégories, accepte (supprime) ou refuse les demandes.
 export function Categories() {
   const { utilisateur } = useSession()
   const admin = utilisateur.role === 'ADMIN'
@@ -34,6 +34,15 @@ export function Categories() {
     if (!window.confirm(`Supprimer la catégorie « ${c.nom} » ?`)) return
     action.envoyer(() => api.supprimer(`/admin/categories/${c.id}`)).then(recharger).catch(() => {})
   }
+  function demander(c) {
+    if (!window.confirm(`Demander à l’administrateur de supprimer « ${c.nom} » ?`)) return
+    action.envoyer(() => api.post(`/createur/categories/${c.id}/suppression`)).then(recharger).catch(() => {})
+  }
+  // Le créateur annule sa demande ; l'admin la refuse
+  function retirerDemande(c) {
+    action.envoyer(() => api.supprimer(`/createur/categories/${c.id}/suppression`)).then(recharger).catch(() => {})
+  }
+  const demandes = donnees?.filter((c) => c.demandeSuppression).length ?? 0
 
   const texte = recherche.trim().toLowerCase()
   const visibles = donnees?.filter((c) => !texte || c.nom.toLowerCase().includes(texte)) ?? []
@@ -43,7 +52,10 @@ export function Categories() {
       <EnTetePage titre="Catégories"
         resume={admin
           ? 'Renommez n’importe quelle catégorie. Une catégorie utilisée par un quiz ne peut pas être supprimée.'
-          : 'Ajoutez les catégories dont vos quiz ont besoin. Vous pouvez renommer celles que vous avez créées.'} />
+          : 'Ajoutez les catégories dont vos quiz ont besoin et renommez les vôtres. Pour en supprimer une, demandez-le à l’administrateur.'} />
+      {admin && demandes > 0 && (
+        <p className="alerte alerte-info"><strong>{pluriel(demandes, 'demande', 'demandes')} de suppression</strong> en attente : elles sont en tête de liste.</p>
+      )}
 
       <form className="carte carte-ajout-ligne" onSubmit={ajouter}>
         <span className="icone-tuile"><Icone nom="plus" /></span>
@@ -61,7 +73,7 @@ export function Categories() {
       {chargement && !donnees && <Chargement />}
       <ul className="grille-cartes grille-cartes-larges">
         {visibles.map((c) => (
-          <li key={c.id} className="carte-element">
+          <li key={c.id} className={`carte-element${c.demandeSuppression ? ' carte-demande' : ''}`}>
             {edition?.id === c.id ? (
               <form className="renommer" onSubmit={renommer}>
                 <input className="champ-nu champ-encadre" aria-label={`Nouveau nom pour ${c.nom}`} autoFocus
@@ -80,21 +92,40 @@ export function Categories() {
                     <small>{pluriel(c.nombreQuiz, 'quiz')} · {c.parMoi ? 'créée par vous' : c.createur ? `créée par ${c.createur}` : 'catégorie de départ'}</small>
                   </div>
                 </div>
-                {(c.modifiable || admin) && (
-                  <div className="carte-actions">
-                    {c.modifiable && (
-                      <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={() => setEdition({ id: c.id, nom: c.nom })}>
-                        <Icone nom="modifier" taille={16} /> Renommer
-                      </button>
-                    )}
-                    {admin && (
-                      <button type="button" className="bouton bouton-danger bouton-petit pousse-droite" disabled={action.envoi || c.nombreQuiz > 0}
-                        title={c.nombreQuiz > 0 ? 'Utilisée par des quiz' : undefined} onClick={() => supprimer(c)}>
-                        <Icone nom="supprimer" taille={16} /> Supprimer
-                      </button>
-                    )}
-                  </div>
+                {c.demandeSuppression && (
+                  <p className="bandeau-demande">
+                    <Icone nom="supprimer" taille={14} />
+                    Suppression demandée {c.demandeSuppression.parMoi ? 'par vous' : `par ${c.demandeSuppression.par}`} le {formaterDateCourte(c.demandeSuppression.le)}
+                  </p>
                 )}
+                <div className="carte-actions">
+                  {c.modifiable && (
+                    <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={() => setEdition({ id: c.id, nom: c.nom })}>
+                      <Icone nom="modifier" taille={16} /> Renommer
+                    </button>
+                  )}
+                  {admin && c.demandeSuppression && (
+                    <button type="button" className="bouton bouton-secondaire bouton-petit" disabled={action.envoi} onClick={() => retirerDemande(c)}>
+                      Refuser la demande
+                    </button>
+                  )}
+                  {admin && (
+                    <button type="button" className="bouton bouton-danger bouton-petit pousse-droite" disabled={action.envoi || c.nombreQuiz > 0}
+                      title={c.nombreQuiz > 0 ? 'Utilisée par des quiz : changez d’abord leur catégorie' : undefined} onClick={() => supprimer(c)}>
+                      <Icone nom="supprimer" taille={16} /> Supprimer
+                    </button>
+                  )}
+                  {!admin && !c.demandeSuppression && (
+                    <button type="button" className="bouton bouton-secondaire bouton-petit pousse-droite" disabled={action.envoi} onClick={() => demander(c)}>
+                      <Icone nom="supprimer" taille={16} /> Demander la suppression
+                    </button>
+                  )}
+                  {!admin && c.demandeSuppression?.parMoi && (
+                    <button type="button" className="bouton bouton-secondaire bouton-petit pousse-droite" disabled={action.envoi} onClick={() => retirerDemande(c)}>
+                      Annuler ma demande
+                    </button>
+                  )}
+                </div>
               </>
             )}
           </li>

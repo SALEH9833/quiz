@@ -20,6 +20,8 @@ export const config = Object.freeze({
   databaseUrl: obligatoire('DATABASE_URL'),
   jwtSecret,
   production: process.env.NODE_ENV === 'production',
+  // L'adresse du site (pour les liens envoyés par e-mail) : jamais déduite de la requête, qu'un attaquant peut falsifier
+  urlSite: (process.env.URL_SITE ?? 'http://localhost:5173').replace(/\/+$/, ''),
   test: process.env.NODE_ENV === 'test',
   // Limites de débit coupées pour les tests et le remplissage de démo, JAMAIS en production
   sansLimites: process.env.NODE_ENV !== 'production'

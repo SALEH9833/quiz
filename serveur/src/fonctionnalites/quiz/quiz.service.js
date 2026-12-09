@@ -142,11 +142,33 @@ function categorieEnDouble(err) {
 // Toutes les catégories, avec « modifiable » : l'admin peut tout renommer, un créateur seulement les siennes
 export async function listerCategoriesEspace(utilisateur) {
   const categories = await depot.listerCategoriesDetaillees();
-  return categories.map(({ cree_par: creePar, ...c }) => ({
+  return categories.map(({ cree_par: creePar, suppression_demandee_par: demandeurId, demandeur, suppression_demandee_le: le, ...c }) => ({
     ...c,
     parMoi: creePar === utilisateur.id,
     modifiable: utilisateur.role === 'ADMIN' || creePar === utilisateur.id,
+    // Seul l'admin supprime ; un créateur en fait la demande. La demande en cours, s'il y en a une :
+    demandeSuppression: le ? { par: demandeur ?? 'un compte supprimé', le, parMoi: demandeurId === utilisateur.id } : null,
   }));
+}
+
+function idCategorie(id) {
+  if (typeof id !== 'string' || !UUID.test(id)) throw new ErreurApi(400, 'Catégorie : identifiant invalide');
+}
+
+export async function demanderSuppressionCategorie(utilisateur, id) {
+  idCategorie(id);
+  if (utilisateur.role === 'ADMIN') throw new ErreurApi(400, 'L’admin supprime directement la catégorie');
+  if (!(await depot.categorieExiste(id))) throw new ErreurApi(404, 'Catégorie introuvable');
+  if (!(await depot.demanderSuppression(id, utilisateur.id))) {
+    throw new ErreurApi(409, 'La suppression de cette catégorie est déjà demandée', 'DEJA_DEMANDEE');
+  }
+}
+
+// Le créateur annule sa demande ; l'admin la refuse
+export async function retirerDemandeSuppression(utilisateur, id) {
+  idCategorie(id);
+  const restriction = utilisateur.role === 'ADMIN' ? null : utilisateur.id;
+  if (!(await depot.retirerDemande(id, restriction))) throw new ErreurApi(404, 'Aucune demande de suppression à retirer');
 }
 
 export async function creerCategorie(utilisateur, { nom } = {}) {

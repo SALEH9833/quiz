@@ -13,6 +13,7 @@ entity utilisateur {
   avatar : text
   * actif : boolean = true
   * cree_le : timestamptz
+  mot_de_passe_change_le : timestamptz (008)
 }
 
 entity categorie {
@@ -20,6 +21,19 @@ entity categorie {
   --
   * nom : varchar(50) <<UNIQUE>>
   cree_par : uuid <<FK, SET NULL>> (002)
+  suppression_demandee_par : uuid <<FK, SET NULL>> (008)
+  suppression_demandee_le : timestamptz (008)
+}
+
+entity reinitialisation {
+  * id : uuid <<PK>> = uuidv7()
+  --
+  * utilisateur_id : uuid <<FK, CASCADE>>
+  * empreinte : char(64) <<UNIQUE>> (SHA-256 du jeton)
+  * cree_le : timestamptz
+  * expire_le : timestamptz
+  utilise_le : timestamptz
+  .. (008) ..
 }
 
 entity quiz {
@@ -119,10 +133,11 @@ entity incident {
   * id : uuid <<PK>> = uuidv7()
   --
   * partie_id : uuid <<FK, CASCADE>>
-  * type : varchar(20) (6 types d'écart, voir le diagramme de classes)
+  * type : varchar(20) (7 types d'écart, dont COPIE en 007)
   * survenu_le : timestamptz
   * vu : boolean = false
-  .. (003) ..
+  * exclusion : boolean = false (l'écart qui a exclu ; sinon simple alerte, 007)
+  .. (003, 007) ..
 }
 
 entity reponse_jouee {
@@ -160,4 +175,6 @@ partie ||--o{ reponse_jouee : enregistre
 question ||--o{ reponse_jouee : concerne
 reponse_jouee ||--o{ reponse_choisie : choisit
 reponse ||--o{ reponse_choisie : est choisie
+utilisateur ||--o{ reinitialisation : demande
+utilisateur |o--o{ categorie : demande la suppression
 @enduml

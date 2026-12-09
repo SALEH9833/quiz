@@ -6,6 +6,7 @@ import { RouteProtegee } from './composants/RouteProtegee.jsx'
 import { Catalogue } from './pages/Catalogue.jsx'
 import { Classement } from './pages/Classement.jsx'
 import { Connexion } from './pages/Connexion.jsx'
+import { MotDePasseOublie, Reinitialiser } from './pages/MotDePasseOublie.jsx'
 import { ErreurInattendue } from './pages/ErreurInattendue.jsx'
 import { FicheQuiz } from './pages/FicheQuiz.jsx'
 import { Inscription } from './pages/Inscription.jsx'
@@ -42,6 +43,8 @@ export const routeur = createBrowserRouter([
       { path: 'classement', element: <Classement /> },
       { path: 'connexion', element: <Connexion /> },
       { path: 'inscription', element: <Inscription /> },
+      { path: 'mot-de-passe-oublie', element: <MotDePasseOublie /> },
+      { path: 'reinitialiser/:jeton', element: <Reinitialiser /> },
 
       // Jouer : groupe « jeu »
       { path: 'jouer/:id', lazy: page(jeu, 'Preparation') },

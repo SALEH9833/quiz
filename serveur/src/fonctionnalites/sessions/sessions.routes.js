@@ -13,6 +13,14 @@ hote.get('/', async (req, res) => {
 hote.post('/', async (req, res) => {
   res.status(201).json(await service.lancer(req.utilisateur, req.body ?? {}));
 });
+// L'historique : effacer toutes les sessions terminées, ou une seule
+hote.delete('/', async (req, res) => {
+  res.json(await service.viderHistorique(req.utilisateur));
+});
+hote.delete('/:id', async (req, res) => {
+  await service.supprimer(req.utilisateur, req.params.id);
+  res.status(204).end();
+});
 hote.get('/:id', async (req, res) => {
   res.json(await service.obtenir(req.utilisateur, req.params.id));
 });

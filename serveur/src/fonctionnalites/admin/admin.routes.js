@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { exigerRole } from '../../middlewares/droits.js';
 import * as service from './admin.service.js';
+import * as comptes from '../comptes/comptes.service.js';
 
 export const routesAdmin = Router();
 
@@ -25,6 +26,9 @@ admin.delete('/categories/:id', async (req, res) => {
   res.status(204).end();
 });
 
+admin.post('/utilisateurs/:id/reinitialisation', async (req, res) => {
+  res.status(201).json(await comptes.lienAdmin(req.params.id));
+});
 admin.get('/utilisateurs', async (req, res) => {
   res.json(await service.listerUtilisateurs(req.query));
 });

@@ -70,6 +70,7 @@ function Deroule({ examen }) {
       exclure(type)
       api.post(`/parties/${partie.partieId}/incidents`, { type }).catch(() => {})
     },
+    alerte: (type) => { api.post(`/parties/${partie.partieId}/incidents`, { type }).catch(() => {}) },
   })
 
   // Une partie était déjà en cours : la page a été rechargée (ou ouverte ailleurs). Le serveur tranche.

@@ -54,7 +54,7 @@ export async function participants(sessionId) {
             COALESCE(p.exclue_le IS NOT NULL, false) AS exclu,
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id) AS repondues,
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id AND correcte) AS bonnes_reponses,
-            COALESCE((SELECT json_agg(json_build_object('type', i.type, 'survenuLe', i.survenu_le) ORDER BY i.survenu_le)
+            COALESCE((SELECT json_agg(json_build_object('type', i.type, 'survenuLe', i.survenu_le, 'exclusion', i.exclusion) ORDER BY i.survenu_le)
                       FROM incident i WHERE i.partie_id = p.id), '[]') AS incidents
      FROM participant pa
      LEFT JOIN partie p ON p.id = pa.partie_id
@@ -92,4 +92,14 @@ export async function fermerSession(id) {
       [id]
     );
   });
+}
+
+// Effacer l'historique : une session terminée (ses participants et leurs parties partent avec elle)
+export async function supprimerSession(id, hoteId) {
+  const { rowCount } = await requete('DELETE FROM session WHERE id = $1 AND hote_id = $2 AND NOT ouverte', [id, hoteId]);
+  return rowCount > 0;
+}
+export async function supprimerSessionsTerminees(hoteId) {
+  const { rowCount } = await requete('DELETE FROM session WHERE hote_id = $1 AND NOT ouverte', [hoteId]);
+  return rowCount;
 }

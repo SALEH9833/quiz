@@ -436,7 +436,6 @@ button.case-reponse:disabled { cursor: wait; opacity: 0.75; }
   padding: 1.2rem 0.9rem; border-radius: 26px; background: var(--surface); box-shadow: var(--ombre); overflow-y: auto;
 }
 .barre-logo { display: flex; align-items: center; gap: 0.55rem; padding: 0 0.4rem; color: var(--accent); text-decoration: none; }
-.barre-etiquette { margin-left: auto; font-size: 0.85rem; color: var(--texte-doux); }
 .barre-nav { flex: 1; display: flex; flex-direction: column; gap: 1rem; }
 .barre-groupe { display: flex; flex-direction: column; gap: 0.15rem; }
 .barre-titre { margin: 0 0 0.25rem 0.6rem; font-size: 0.82rem; color: var(--texte-doux); }
@@ -739,3 +738,103 @@ button.barre-lien { font: inherit; background: none; border: none; width: 100%; 
 .carte .grille-cartes .carte-element:hover { background: var(--surface); border-color: var(--accent); }
 .carte .carte-element .reussite-barre { background: var(--surface); }
 @media (max-width: 900px) { .espace-contenu { padding: 1rem 0 3rem; } }
+
+/* ---------- Mouvement : les pages et les cartes apparaissent en douceur ----------
+   À chaque changement de page, React recrée le contenu : les animations se rejouent.
+   Les cartes d'une liste arrivent l'une après l'autre (décalage de 45 ms). */
+@keyframes apparaitre { from { opacity: 0; transform: translateY(14px) scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes glisser { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+@keyframes monter { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+.espace-contenu > *, .contenu > * { animation: apparaitre 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.espace-contenu > :nth-child(2), .contenu > :nth-child(2) { animation-delay: 60ms; }
+.espace-contenu > :nth-child(3), .contenu > :nth-child(3) { animation-delay: 120ms; }
+.espace-contenu > :nth-child(4) { animation-delay: 180ms; }
+
+.grille-cartes > *, .cartes-joueurs > *, .cartes-chiffres > *, .grille > *, .grille-formulaires > *, .correction > *, .anime-liste > * {
+  animation: apparaitre 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.grille-cartes, .cartes-joueurs, .cartes-chiffres, .grille, .grille-formulaires, .correction { counter-reset: none; }
+.grille-cartes > :nth-child(2) { animation-delay: 45ms; }
+.grille-cartes > :nth-child(3) { animation-delay: 90ms; }
+.grille-cartes > :nth-child(4) { animation-delay: 135ms; }
+.grille-cartes > :nth-child(5) { animation-delay: 180ms; }
+.grille-cartes > :nth-child(6) { animation-delay: 225ms; }
+.grille-cartes > :nth-child(7) { animation-delay: 270ms; }
+.grille-cartes > :nth-child(8) { animation-delay: 315ms; }
+.grille-cartes > :nth-child(9) { animation-delay: 360ms; }
+.grille-cartes > :nth-child(10) { animation-delay: 405ms; }
+.grille-cartes > :nth-child(11) { animation-delay: 450ms; }
+.grille-cartes > :nth-child(12) { animation-delay: 495ms; }
+.cartes-joueurs > :nth-child(2) { animation-delay: 45ms; }
+.cartes-joueurs > :nth-child(3) { animation-delay: 90ms; }
+.cartes-joueurs > :nth-child(4) { animation-delay: 135ms; }
+.cartes-joueurs > :nth-child(5) { animation-delay: 180ms; }
+.cartes-joueurs > :nth-child(6) { animation-delay: 225ms; }
+.cartes-joueurs > :nth-child(7) { animation-delay: 270ms; }
+.cartes-joueurs > :nth-child(8) { animation-delay: 315ms; }
+.cartes-joueurs > :nth-child(9) { animation-delay: 360ms; }
+.cartes-joueurs > :nth-child(10) { animation-delay: 405ms; }
+.cartes-joueurs > :nth-child(11) { animation-delay: 450ms; }
+.cartes-joueurs > :nth-child(12) { animation-delay: 495ms; }
+.cartes-chiffres > :nth-child(2) { animation-delay: 45ms; }
+.cartes-chiffres > :nth-child(3) { animation-delay: 90ms; }
+.cartes-chiffres > :nth-child(4) { animation-delay: 135ms; }
+.cartes-chiffres > :nth-child(5) { animation-delay: 180ms; }
+.cartes-chiffres > :nth-child(6) { animation-delay: 225ms; }
+.cartes-chiffres > :nth-child(7) { animation-delay: 270ms; }
+.cartes-chiffres > :nth-child(8) { animation-delay: 315ms; }
+.cartes-chiffres > :nth-child(9) { animation-delay: 360ms; }
+.cartes-chiffres > :nth-child(10) { animation-delay: 405ms; }
+.cartes-chiffres > :nth-child(11) { animation-delay: 450ms; }
+.cartes-chiffres > :nth-child(12) { animation-delay: 495ms; }
+.grille > :nth-child(2) { animation-delay: 45ms; }
+.grille > :nth-child(3) { animation-delay: 90ms; }
+.grille > :nth-child(4) { animation-delay: 135ms; }
+.grille > :nth-child(5) { animation-delay: 180ms; }
+.grille > :nth-child(6) { animation-delay: 225ms; }
+.grille > :nth-child(7) { animation-delay: 270ms; }
+.grille > :nth-child(8) { animation-delay: 315ms; }
+.grille > :nth-child(9) { animation-delay: 360ms; }
+.grille > :nth-child(10) { animation-delay: 405ms; }
+.grille > :nth-child(11) { animation-delay: 450ms; }
+.grille > :nth-child(12) { animation-delay: 495ms; }
+.grille-formulaires > :nth-child(2) { animation-delay: 45ms; }
+.grille-formulaires > :nth-child(3) { animation-delay: 90ms; }
+.grille-formulaires > :nth-child(4) { animation-delay: 135ms; }
+.grille-formulaires > :nth-child(5) { animation-delay: 180ms; }
+.grille-formulaires > :nth-child(6) { animation-delay: 225ms; }
+.grille-formulaires > :nth-child(7) { animation-delay: 270ms; }
+.grille-formulaires > :nth-child(8) { animation-delay: 315ms; }
+.grille-formulaires > :nth-child(9) { animation-delay: 360ms; }
+.grille-formulaires > :nth-child(10) { animation-delay: 405ms; }
+.grille-formulaires > :nth-child(11) { animation-delay: 450ms; }
+.grille-formulaires > :nth-child(12) { animation-delay: 495ms; }
+.correction > :nth-child(2) { animation-delay: 45ms; }
+.correction > :nth-child(3) { animation-delay: 90ms; }
+.correction > :nth-child(4) { animation-delay: 135ms; }
+.correction > :nth-child(5) { animation-delay: 180ms; }
+.correction > :nth-child(6) { animation-delay: 225ms; }
+.correction > :nth-child(7) { animation-delay: 270ms; }
+.correction > :nth-child(8) { animation-delay: 315ms; }
+.correction > :nth-child(9) { animation-delay: 360ms; }
+.correction > :nth-child(10) { animation-delay: 405ms; }
+.correction > :nth-child(11) { animation-delay: 450ms; }
+.correction > :nth-child(12) { animation-delay: 495ms; }
+
+.barre-nav .barre-lien { animation: glisser 0.35s ease-out both; }
+.barres-statut span span, .barre-statut > span { transform-origin: left; }
+.barre-statut > span, .reussite-barre span, .progression-barre span, .taux-remplissage { animation: grandir 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; transform-origin: left; }
+@keyframes grandir { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.marche-socle { animation: monter 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; transform-origin: bottom; }
+.marche-1 .marche-socle { animation-delay: 0.15s; }
+.marche-3 .marche-socle { animation-delay: 0.3s; }
+
+/* Au survol : la carte se soulève */
+.carte-element, .carte-joueur, .carte-chiffre { transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease; }
+.carte-element:hover, .carte-joueur:hover, .carte-chiffre:hover { transform: translateY(-3px); box-shadow: var(--ombre-papier); }
+.bouton, .puce-tri, .segments button, .barre-lien { transition: background 0.18s, color 0.18s, border-color 0.18s, transform 0.12s, box-shadow 0.18s; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

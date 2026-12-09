@@ -10,7 +10,7 @@ export function GabaritEspace() {
   const { pathname } = useLocation()
   const admin = utilisateur.role === 'ADMIN'
   return (
-    <GabaritLateral accueil={accueilEspace(utilisateur)} etiquette={admin ? 'Admin' : 'Créateur'} lienCompte="/compte">
+    <GabaritLateral accueil={accueilEspace(utilisateur)} lienCompte="/compte">
       {/* key : le compteur « à valider » se recharge à chaque changement de page */}
       {admin && <Administration key={pathname} />}
       <Groupe titre="Création">

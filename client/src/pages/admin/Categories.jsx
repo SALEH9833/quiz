@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { api } from '../../api.js'
 import { useApi } from '../../hooks/useApi.js'
 import { useEnvoi } from '../../hooks/useEnvoi.js'
-import { Champ } from '../../composants/Champ.jsx'
 import { Chargement } from '../../composants/Chargement.jsx'
 import { EnTetePage } from '../../composants/EnTetePage.jsx'
+import { Icone } from '../../composants/Icone.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
+import { pluriel } from '../../outils/format.js'
 
 // BF-A03
 export function Categories() {
@@ -23,25 +24,33 @@ export function Categories() {
   }
 
   return (
-    <div className="page">
-      <EnTetePage titre="Catégories" resume={donnees ? `${donnees.length} catégories pour ranger les quiz.` : null} />
-      <form className="carte formulaire formulaire-ligne" onSubmit={ajouter}>
-        <Champ label="Nouvelle catégorie" required minLength={2} maxLength={50} value={nom} onChange={(e) => setNom(e.target.value)} />
-        <button type="submit" className="bouton" disabled={action.envoi}>Ajouter</button>
+    <>
+      <EnTetePage titre="Catégories" resume="Une catégorie déjà utilisée par un quiz ne peut pas être supprimée." />
+      <form className="barre-outils" onSubmit={ajouter}>
+        <label className="champ-recherche">
+          <Icone nom="etiquette" taille={18} />
+          <input placeholder="Nouvelle catégorie" aria-label="Nouvelle catégorie" required minLength={2} maxLength={50}
+            value={nom} onChange={(e) => setNom(e.target.value)} />
+        </label>
+        <button type="submit" className="bouton bouton-pilule" disabled={action.envoi}><Icone nom="plus" taille={16} /> Ajouter</button>
+        {donnees && <span className="liste-compte">{pluriel(donnees.length, 'catégorie')}</span>}
       </form>
       <MessageErreur erreur={action.erreur ?? erreur} reessayer={erreur ? recharger : undefined} />
       {chargement && !donnees && <Chargement />}
       {donnees && (
-        <ul className="liste-simple">
+        <ul className="grille-cartes grille-cartes-petites">
           {donnees.map((c) => (
-            <li key={c.id}>
-              <span>{c.nom}</span>
-              <button type="button" className="bouton bouton-lien danger" disabled={action.envoi} onClick={() => supprimer(c)}>Supprimer</button>
+            <li key={c.id} className="carte-element carte-element-ligne">
+              <span className="icone-tuile"><Icone nom="etiquette" /></span>
+              <strong>{c.nom}</strong>
+              <button type="button" className="bouton-icone bouton-icone-danger" disabled={action.envoi} onClick={() => supprimer(c)}
+                aria-label={`Supprimer ${c.nom}`} title="Supprimer">
+                <Icone nom="faux" taille={18} />
+              </button>
             </li>
           ))}
         </ul>
       )}
-      <p className="aide">Une catégorie utilisée par au moins un quiz ne peut pas être supprimée.</p>
-    </div>
+    </>
   )
 }

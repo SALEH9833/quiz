@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import { Link, Navigate, Outlet, useLocation } from 'react-router'
 import { useSession } from '../session/useSession.js'
 import { Chargement } from './Chargement.jsx'
+import { accueilEspace, estEquipe } from '../outils/espace.js'
 
 // Protège un groupe de pages : <RouteProtegee roles={['ADMIN']} /> autour des routes enfants.
 // Ce n'est qu'un confort d'affichage : la VRAIE protection reste côté serveur (401/403).
@@ -19,7 +20,9 @@ export function RouteProtegee({ roles }) {
       <section className="page page-centree">
         <h1>Accès réservé</h1>
         <p>Cette page n’est pas accessible avec votre rôle ({utilisateur.role.toLowerCase()}).</p>
-        <Link to="/" className="bouton bouton-pilule">Retour aux quiz</Link>
+        <Link to={estEquipe(utilisateur) ? accueilEspace(utilisateur) : '/'} className="bouton bouton-pilule">
+          {estEquipe(utilisateur) ? 'Retour à mon espace' : 'Retour aux quiz'}
+        </Link>
       </section>
     )
   }

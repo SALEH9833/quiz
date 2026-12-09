@@ -61,7 +61,7 @@ export function Classement() {
       <MessageErreur erreur={actif.erreur} reessayer={actif.recharger} />
       {lignes && (lignes.length === 0 ? (
         <div className="carte vide-classement">
-          <p>Personne n’est encore classé {quizId ? 'sur ce quiz' : ''}. Jouez en étant connecté pour prendre la première place !</p>
+          <p>Personne n’est encore classé {quizId ? 'sur ce quiz' : ''}. Seules les parties jouées avec un compte sont classées.</p>
           <Link to={quizId ? `/jouer/${quizId}` : '/'} className="bouton bouton-pilule">{quizId ? 'Jouer à ce quiz' : 'Choisir un quiz'}</Link>
         </div>
       ) : (

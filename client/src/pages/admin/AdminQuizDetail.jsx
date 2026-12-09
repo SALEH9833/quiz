@@ -11,6 +11,9 @@ import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { ZoneTexte } from '../../composants/ZoneTexte.jsx'
 import { formaterDuree, pluriel } from '../../outils/format.js'
 import { TYPES_QUESTION } from '../../outils/statuts.js'
+import { LienRetour } from '../../composants/LienRetour.jsx'
+import { EnTetePage } from '../../composants/EnTetePage.jsx'
+import { Icone } from '../../composants/Icone.jsx'
 
 const MESSAGES = {
   valider: 'Quiz validé : il est publié.',
@@ -31,7 +34,7 @@ export function AdminQuizDetail() {
   const [refus, setRefus] = useState(null)        // null = formulaire fermé, sinon le texte du motif
 
   if (!quiz && chargement) return <Chargement />
-  if (erreur) return <><MessageErreur erreur={erreur} /><Link to="/admin/quiz">← Quiz</Link></>
+  if (erreur) return <><LienRetour to="/admin/quiz">Quiz à valider</LienRetour><MessageErreur erreur={erreur} /></>
 
   function decider(decision, motif) {
     const confirmations = { archiver: 'Archiver ce quiz ? Il disparaîtra du catalogue.', depublier: 'Dépublier ce quiz ?' }
@@ -44,12 +47,11 @@ export function AdminQuizDetail() {
 
   const categorie = categories.donnees?.find((c) => c.id === quiz.categorieId)?.nom
   return (
-    <div className="page">
-      <p className="fil"><Link to="/admin/quiz">← Quiz</Link></p>
-      <div className="titre-actions">
-        <h1>{quiz.titre}</h1>
+    <div>
+      <LienRetour to="/admin/quiz">Quiz à valider</LienRetour>
+      <EnTetePage titre={quiz.titre} surTitre="Relecture">
         <BadgeStatut statut={quiz.statut} />
-      </div>
+      </EnTetePage>
       <p className="meta">
         {categorie} · <BadgeNiveau niveau={quiz.niveau} /> · {pluriel(quiz.nombreQuestions, 'question')} · {formaterDuree(quiz.tempsParQuestion)} par question
       </p>
@@ -98,8 +100,8 @@ export function AdminQuizDetail() {
             {q.extraitCode && <pre className="code"><code>{q.extraitCode}</code></pre>}
             {q.image && <img className="illustration" src={q.image} alt="" referrerPolicy="no-referrer" />}
             <ul className="correction-reponses">
-              {q.reponses.map((r) => (
-                <li key={r.id} className={r.estCorrecte ? 'est-correcte' : ''}>{r.estCorrecte ? '✔ ' : '· '}{r.texte}</li>
+              {q.reponses.map((r, i) => (
+                <li key={r.id} className={r.estCorrecte ? 'est-correcte' : ''}><span className="lettre-mini">{'ABCDEF'[i]}</span>{r.texte}{r.estCorrecte && <Icone nom="juste" taille={16} className="icone-juste" />}</li>
               ))}
             </ul>
             {q.explication ? <p className="retour-explication">{q.explication}</p> : <p className="aide">Pas d’explication.</p>}

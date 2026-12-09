@@ -1,5 +1,4 @@
-import '@fontsource-variable/hanken-grotesk'
-import '@fontsource/instrument-serif/400-italic.css'
+import '@fontsource-variable/nunito'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router/dom'

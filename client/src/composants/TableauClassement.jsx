@@ -5,7 +5,7 @@ const MEDAILLES = { 1: '🥇', 2: '🥈', 3: '🥉' }
 // colonnes : la dernière colonne change selon le classement (durée d'un quiz, ou nombre de quiz joués)
 export function TableauClassement({ lignes, derniereColonne }) {
   if (lignes.length === 0) {
-    return <p className="vide">Personne n’est encore classé. Jouez en étant connecté pour apparaître ici !</p>
+    return <p className="vide">Personne n’est encore classé.</p>
   }
   return (
     <table className="tableau">

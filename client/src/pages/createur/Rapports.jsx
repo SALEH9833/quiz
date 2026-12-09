@@ -29,7 +29,7 @@ export function Rapports() {
               </button>
             ))}
           </div>
-          <RapportQuiz key={quizId} quizId={quizId} />
+          <RapportQuiz key={quizId} quizId={quizId} titreQuiz={jouables.find((q) => q.id === quizId)?.titre ?? 'quiz'} />
         </>
       )}
     </>

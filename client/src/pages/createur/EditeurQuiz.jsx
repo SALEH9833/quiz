@@ -10,6 +10,9 @@ import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { MINIMUM_QUESTIONS, MODIFIABLES, TYPES_QUESTION } from '../../outils/statuts.js'
 import { EditeurQuestion } from './EditeurQuestion.jsx'
 import { FormulaireQuiz } from './FormulaireQuiz.jsx'
+import { LienRetour } from '../../composants/LienRetour.jsx'
+import { EnTetePage } from '../../composants/EnTetePage.jsx'
+import { Icone } from '../../composants/Icone.jsx'
 
 // BF-C01 à BF-C04 : modifier un quiz, gérer ses questions, le soumettre
 export function EditeurQuiz() {
@@ -25,7 +28,7 @@ export function EditeurQuiz() {
     return (
       <section className="page">
         <h1>Quiz introuvable</h1>
-        <Link to="/createur">← Mes quiz</Link>
+        <LienRetour to="/createur">Mes quiz</LienRetour>
       </section>
     )
   }
@@ -61,95 +64,124 @@ export function EditeurQuiz() {
   }
 
   return (
-    <section className="page">
-      <p className="fil"><Link to="/createur">← Mes quiz</Link></p>
-      <div className="titre-actions">
-        <h1>{quiz.titre}</h1>
+    <section>
+      <LienRetour to="/createur">Mes quiz</LienRetour>
+      <EnTetePage titre={quiz.titre} surTitre="Modifier un quiz">
         <BadgeStatut statut={quiz.statut} />
-      </div>
+      </EnTetePage>
 
       <Bandeau quiz={quiz} />
       <MessageErreur erreur={action.erreur} />
 
+      {quiz.statut === 'BROUILLON' && (
+        <div className="carte carte-progression">
+          <div className="progression-texte">
+            <strong>{questions.length} / {MINIMUM_QUESTIONS} questions minimum</strong>
+            <span>
+              {manque > 0
+                ? `Encore ${manque} question${manque > 1 ? 's' : ''} avant de pouvoir soumettre.`
+                : 'Prêt à être soumis. Pendant la validation, le quiz ne sera plus modifiable.'}
+            </span>
+            <span className="progression-barre"><span style={{ width: `${Math.min(100, (questions.length / MINIMUM_QUESTIONS) * 100)}%` }} /></span>
+          </div>
+          <div className="actions-gauche">
+            <button type="button" className="bouton bouton-pilule" disabled={manque > 0 || action.envoi || edition !== null}
+              onClick={() => agir(() => api.post(`/createur/quiz/${id}/soumettre`), { confirmation: 'Soumettre ce quiz à validation ?' })}>
+              Soumettre à validation
+            </button>
+            {utilisateur.role === 'ADMIN' && (
+              <button type="button" className="bouton bouton-pilule bouton-secondaire" disabled={manque > 0 || action.envoi || edition !== null}
+                onClick={() => agir(() => api.patch(`/admin/quiz/${id}`, { decision: 'publier' }), { confirmation: 'Publier directement ce quiz ?' })}>
+                Publier directement
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {modifiable && (
         <>
-          <h2>Informations</h2>
+          <h2 className="titre-section">Informations</h2>
           <FormulaireQuiz quiz={quiz} libelle="Enregistrer"
             enregistrer={(champs) => api.patch(`/createur/quiz/${id}`, champs).then(recharger)} />
         </>
       )}
 
-      <div className="titre-actions">
-        <h2>Questions ({questions.length})</h2>
+      <div className="titre-actions titre-section">
+        <h2>Questions <span className="segments-nombre">{questions.length}</span></h2>
         {modifiable && edition === null && (
-          <button type="button" className="bouton" onClick={() => setEdition('nouvelle')}>+ Ajouter une question</button>
+          <button type="button" className="bouton bouton-pilule" onClick={() => setEdition('nouvelle')}>
+            <Icone nom="plus" taille={16} /> Ajouter une question
+          </button>
         )}
       </div>
 
       {questions.length === 0 && edition === null && <p className="vide">Aucune question pour l’instant.</p>}
 
-      <ol className="questions-editeur">
+      <ol className="grille-cartes grille-cartes-larges">
         {questions.map((q, i) => (
-          <li key={q.id}>
-            {edition === q.id ? (
+          edition === q.id ? (
+            <li key={q.id} className="carte-pleine-largeur">
               <EditeurQuestion question={q} enregistrer={enregistrerQuestion} annuler={() => setEdition(null)} />
-            ) : (
-              <article className="carte apercu-question">
-                <div className="apercu-entete">
-                  <span className="meta">Question {q.ordre} · {TYPES_QUESTION.find((t) => t.valeur === q.type)?.libelle}</span>
-                  {modifiable && edition === null && (
-                    <span className="outils">
-                      <button type="button" className="bouton-icone" disabled={i === 0 || action.envoi} onClick={() => deplacer(i, -1)} aria-label={`Monter la question ${q.ordre}`}>↑</button>
-                      <button type="button" className="bouton-icone" disabled={i === questions.length - 1 || action.envoi} onClick={() => deplacer(i, 1)} aria-label={`Descendre la question ${q.ordre}`}>↓</button>
-                      <button type="button" className="bouton bouton-lien" onClick={() => setEdition(q.id)}>Modifier</button>
-                      <button type="button" className="bouton bouton-lien danger"
-                        onClick={() => agir(() => api.supprimer(`/createur/questions/${q.id}`), { confirmation: `Supprimer la question ${q.ordre} ?` })}>
-                        Supprimer
-                      </button>
-                    </span>
-                  )}
+            </li>
+          ) : (
+            <li key={q.id} className="carte-element">
+              <div className="carte-element-haut">
+                <span className="icone-tuile numero-question">{q.ordre}</span>
+                <div className="carte-element-titre">
+                  <strong>{q.enonce}</strong>
+                  <small>{TYPES_QUESTION.find((t) => t.valeur === q.type)?.libelle}</small>
                 </div>
-                <p className="apercu-enonce">{q.enonce}</p>
-                {q.extraitCode && <pre className="code"><code>{q.extraitCode}</code></pre>}
-                <ul className="correction-reponses">
-                  {q.reponses.map((r) => (
-                    <li key={r.id} className={r.estCorrecte ? 'est-correcte' : ''}>{r.estCorrecte ? '✔ ' : '· '}{r.texte}</li>
-                  ))}
-                </ul>
-              </article>
-            )}
-          </li>
+              </div>
+              {q.extraitCode && <pre className="code"><code>{q.extraitCode}</code></pre>}
+              <ul className="correction-reponses">
+                {q.reponses.map((r, j) => (
+                  <li key={r.id} className={r.estCorrecte ? 'est-correcte' : ''}>
+                    <span className="lettre-mini">{'ABCDEF'[j]}</span>{r.texte}
+                    {r.estCorrecte && <Icone nom="juste" taille={16} className="icone-juste" />}
+                  </li>
+                ))}
+              </ul>
+              {modifiable && edition === null && (
+                <div className="carte-actions">
+                  <button type="button" className="bouton-icone" disabled={i === 0 || action.envoi} onClick={() => deplacer(i, -1)}
+                    aria-label={`Monter la question ${q.ordre}`} title="Monter"><Icone nom="triMonte" taille={16} /></button>
+                  <button type="button" className="bouton-icone" disabled={i === questions.length - 1 || action.envoi} onClick={() => deplacer(i, 1)}
+                    aria-label={`Descendre la question ${q.ordre}`} title="Descendre"><Icone nom="triDescend" taille={16} /></button>
+                  <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={() => setEdition(q.id)}>
+                    <Icone nom="modifier" taille={16} /> Modifier
+                  </button>
+                  <button type="button" className="bouton-icone bouton-icone-danger pousse-droite" title="Supprimer"
+                    aria-label={`Supprimer la question ${q.ordre}`}
+                    onClick={() => agir(() => api.supprimer(`/createur/questions/${q.id}`), { confirmation: `Supprimer la question ${q.ordre} ?` })}>
+                    <Icone nom="faux" taille={18} />
+                  </button>
+                </div>
+              )}
+            </li>
+          )
         ))}
+        {modifiable && edition === null && (
+          <li>
+            <button type="button" className="carte-ajout" onClick={() => setEdition('nouvelle')}>
+              <span className="icone-tuile"><Icone nom="plus" /></span>
+              Ajouter une question
+            </button>
+          </li>
+        )}
       </ol>
 
-      {edition === 'nouvelle' && <EditeurQuestion enregistrer={enregistrerQuestion} annuler={() => setEdition(null)} />}
+      {edition === 'nouvelle' && <div className="carte-pleine-largeur"><EditeurQuestion enregistrer={enregistrerQuestion} annuler={() => setEdition(null)} /></div>}
+
+      {quiz.statut === 'REFUSE' && (
+        <p className="alerte alerte-info">Modifiez le quiz pour tenir compte du motif : il redeviendra un brouillon, que vous pourrez soumettre à nouveau.</p>
+      )}
 
       {modifiable && (
-        <div className="carte zone-soumission">
-          {quiz.statut === 'BROUILLON' ? (
-            <>
-              <p>
-                {manque > 0
-                  ? `Encore ${manque} question${manque > 1 ? 's' : ''} avant de pouvoir soumettre (minimum ${MINIMUM_QUESTIONS}).`
-                  : 'Votre quiz est prêt : soumettez-le à un administrateur. Il ne sera plus modifiable pendant la validation.'}
-              </p>
-              <div className="actions-gauche">
-                <button type="button" className="bouton" disabled={manque > 0 || action.envoi || edition !== null}
-                  onClick={() => agir(() => api.post(`/createur/quiz/${id}/soumettre`), { confirmation: 'Soumettre ce quiz à validation ?' })}>
-                  Soumettre à validation
-                </button>
-                {utilisateur.role === 'ADMIN' && (
-                  <button type="button" className="bouton bouton-secondaire" disabled={manque > 0 || action.envoi || edition !== null}
-                    onClick={() => agir(() => api.patch(`/admin/quiz/${id}`, { decision: 'publier' }), { confirmation: 'Publier directement ce quiz ?' })}>
-                    Publier directement
-                  </button>
-                )}
-                <button type="button" className="bouton bouton-lien danger" disabled={action.envoi} onClick={supprimerQuiz}>Supprimer le quiz</button>
-              </div>
-            </>
-          ) : (
-            <p>Modifiez le quiz pour tenir compte du motif : il redeviendra un brouillon, que vous pourrez soumettre à nouveau.</p>
-          )}
+        <div className="zone-danger">
+          <button type="button" className="bouton bouton-lien danger" disabled={action.envoi} onClick={supprimerQuiz}>
+            <Icone nom="faux" taille={16} /> Supprimer ce quiz
+          </button>
         </div>
       )}
     </section>
@@ -166,7 +198,7 @@ function Bandeau({ quiz }) {
   if (quiz.statut === 'PUBLIE') {
     return (
       <p className="alerte alerte-info">
-        Publié : il n’est plus modifiable. <Link to={`/quiz/${quiz.id}`}>Fiche publique</Link> · <Link to={`/createur/quiz/${quiz.id}/statistiques`}>Statistiques</Link>
+        Publié : il n’est plus modifiable. <Link to={`/createur/quiz/${quiz.id}/statistiques`}>Voir le rapport</Link>
       </p>
     )
   }

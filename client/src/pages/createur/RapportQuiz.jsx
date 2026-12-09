@@ -1,12 +1,11 @@
 import { useApi } from '../../hooks/useApi.js'
 import { Chargement } from '../../composants/Chargement.jsx'
-import { colonnesParties } from '../../outils/colonnesParties.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
-import { TableTriable } from '../../composants/TableTriable.jsx'
-import { formaterDuree, pluriel } from '../../outils/format.js'
+import { ListeParties } from '../../composants/ListeParties.jsx'
+import { formaterDuree } from '../../outils/format.js'
 
 // BF-C05 : le rapport complet d'un quiz — chiffres, réussite par question, et qui l'a passé
-export function RapportQuiz({ quizId }) {
+export function RapportQuiz({ quizId, titreQuiz }) {
   const stats = useApi(`/createur/quiz/${quizId}/statistiques`)
   const parties = useApi(`/createur/quiz/${quizId}/parties`)
 
@@ -32,18 +31,12 @@ export function RapportQuiz({ quizId }) {
         ))}
       </div>
 
-      <div className="rapport-grille">
-        <section className="carte">
-          <h2 className="titre-carte">Qui a passé ce quiz</h2>
-          <p className="aide">{pluriel(parties.donnees.parties.length, 'partie terminée', 'parties terminées')}. Cliquez sur un titre de colonne pour trier.</p>
-          <TableTriable
-            colonnes={colonnesParties()}
-            lignes={parties.donnees.parties}
-            triInitial={{ cle: 'score', sens: 'desc' }}
-            vide="Personne n’a encore terminé ce quiz."
-          />
-        </section>
+      <section className="carte">
+        <h2 className="titre-carte">Les joueurs</h2>
+        <ListeParties parties={parties.donnees.parties} titreQuiz={titreQuiz} />
+      </section>
 
+      <div className="rapport-grille">
         <section className="carte">
           <h2 className="titre-carte">Réussite par question</h2>
           {s.parties === 0 ? <p className="vide">Pas encore de réponses.</p> : (

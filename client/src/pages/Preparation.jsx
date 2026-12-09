@@ -5,7 +5,7 @@ import { useApi } from '../hooks/useApi.js'
 import { useSession } from '../session/useSession.js'
 import { Chargement } from '../composants/Chargement.jsx'
 import { MessageErreur } from '../composants/MessageErreur.jsx'
-import { Buzzer } from '../composants/Decor.jsx'
+import { LienRetour } from '../composants/LienRetour.jsx'
 import { Icone } from '../composants/Icone.jsx'
 import { formaterDuree, pluriel } from '../outils/format.js'
 
@@ -41,23 +41,26 @@ export function Preparation() {
   return (
     <section className="preparation">
       <div className="preparation-texte">
-        <p className="fil"><Link to={`/quiz/${quiz.id}`}>← {quiz.titre}</Link></p>
-        <h1 className="titre-geant">Prêt ?</h1>
-        <p className="introduction">Le chrono démarre dès que vous cliquez sur « Commencer ».</p>
-        <Buzzer style={{ position: 'relative', display: 'block', marginTop: '2rem' }} />
+        <LienRetour to={`/quiz/${quiz.id}`}>Fiche du quiz</LienRetour>
+        <h1 className="titre-geant titre-moyen">{quiz.titre}</h1>
+        <p className="introduction">Le chrono démarre quand vous cliquez sur « Commencer ».</p>
+        <ul className="liste-icones">
+          <li><span className="icone-tuile"><Icone nom="quiz" /></span>{pluriel(quiz.nombreQuestions, 'question')}</li>
+          <li><span className="icone-tuile"><Icone nom="chrono" /></span>{formaterDuree(quiz.tempsParQuestion)} par question</li>
+          <li><span className="icone-tuile"><Icone nom="trophee" /></span>jusqu’à {quiz.nombreQuestions * 150} points</li>
+        </ul>
       </div>
 
       <div className="plateau plateau-regles">
-        <p className="plateau-categorie">Les règles du jeu</p>
+        <p className="plateau-categorie">Règles</p>
         <ol className="regles-numerotees">
-          <li><strong>{pluriel(quiz.nombreQuestions, 'question')}</strong>, {formaterDuree(quiz.tempsParQuestion)} pour chacune.</li>
-          <li>Bonne réponse : <strong>100 points</strong>, plus un bonus jusqu’à <strong>50</strong> si vous êtes rapide.</li>
-          <li>Plusieurs bonnes réponses ? Il faut <strong>toutes</strong> les trouver, sans erreur.</li>
-          <li>Temps écoulé : la question compte <strong>0 point</strong>.</li>
+                    <li>Une bonne réponse vaut <strong>100 points</strong>, plus un bonus de rapidité jusqu’à <strong>50 points</strong>.</li>
+          <li>Quand plusieurs réponses sont justes, il faut cocher <strong>toutes</strong> les bonnes et aucune fausse.</li>
+          <li>Si le temps est écoulé, la question vaut <strong>0 point</strong>.</li>
         </ol>
         {!utilisateur && (
           <p className="alerte alerte-plateau">
-            Vous jouez en invité : votre score n’entrera pas au classement.{' '}
+            Sans compte, votre score n’apparaîtra pas au classement.{' '}
             <Link to={`/connexion?retour=${encodeURIComponent(`/jouer/${id}`)}`}>Se connecter</Link>
           </p>
         )}

@@ -1,0 +1,88 @@
+// Export d'une liste de parties en CSV, Excel ou PDF, dans l'ordre affiché à l'écran.
+// Excel et PDF utilisent des bibliothèques lourdes : elles ne sont téléchargées qu'au clic (import()).
+
+const COLONNES = [
+  { titre: 'N°', valeur: (p, i) => i + 1, largeur: 6 },
+  { titre: 'Joueur', valeur: (p) => p.joueur, largeur: 22 },
+  { titre: 'Compte', valeur: (p) => (p.invite ? 'Invité' : 'Inscrit'), largeur: 10 },
+  { titre: 'Score', valeur: (p) => p.score, largeur: 9 },
+  { titre: 'Bonnes réponses', valeur: (p) => p.bonnesReponses, largeur: 16 },
+  { titre: 'Questions', valeur: (p) => p.nombreQuestions, largeur: 11 },
+  { titre: 'Réussite (%)', valeur: (p) => (p.nombreQuestions ? Math.round((p.bonnesReponses / p.nombreQuestions) * 100) : 0), largeur: 13 },
+  { titre: 'Durée (s)', valeur: (p) => p.dureeSecondes, largeur: 10 },
+  { titre: 'Date', valeur: (p) => new Date(p.termineeLe), largeur: 18 },
+]
+
+const dateFr = (d) => d.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
+
+// « Les bases de JavaScript » → « les-bases-de-javascript »
+function nomDeFichier(titre, extension) {
+  const slug = titre.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+  const jour = new Date().toISOString().slice(0, 10)
+  return `rapport-${slug || 'quiz'}-${jour}.${extension}`
+}
+
+function telecharger(blob, nom) {
+  const url = URL.createObjectURL(blob)
+  const lien = Object.assign(document.createElement('a'), { href: url, download: nom })
+  document.body.append(lien)
+  lien.click()
+  lien.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+// Sécurité : une cellule qui commence par = + - @ serait exécutée comme une formule par Excel
+// (injection CSV). On la préfixe d'une apostrophe pour qu'elle reste du texte.
+const sansFormule = (texte) => (/^[=+\-@\t\r]/.test(texte) ? `'${texte}` : texte)
+
+export function exporterCsv(parties, titreQuiz) {
+  const cellule = (v) => {
+    if (typeof v === 'number') return String(v)        // les nombres restent des nombres dans Excel
+    const texte = v instanceof Date ? dateFr(v) : String(v)
+    return `"${sansFormule(texte).replaceAll('"', '""')}"`
+  }
+  const lignes = [
+    COLONNES.map((c) => cellule(c.titre)).join(';'),
+    ...parties.map((p, i) => COLONNES.map((c) => cellule(c.valeur(p, i))).join(';')),
+  ]
+  // BOM + point-virgule : Excel en français ouvre le fichier avec les accents et les bonnes colonnes
+  telecharger(new Blob(['﻿' + lignes.join('\r\n')], { type: 'text/csv;charset=utf-8' }), nomDeFichier(titreQuiz, 'csv'))
+}
+
+export async function exporterExcel(parties, titreQuiz) {
+  const { default: ecrireExcel } = await import('write-excel-file/browser')
+  const entete = COLONNES.map((c) => ({ value: c.titre, fontWeight: 'bold', backgroundColor: '#EEF6C4' }))
+  const lignes = parties.map((p, i) => COLONNES.map((c) => {
+    const v = c.valeur(p, i)
+    if (v instanceof Date) return { value: v, type: Date, format: 'dd/mm/yyyy hh:mm' }
+    return { value: typeof v === 'string' ? sansFormule(v) : v }
+  }))
+  const blob = await ecrireExcel([entete, ...lignes], {
+    columns: COLONNES.map((c) => ({ width: c.largeur })),
+    sheet: 'Rapport',
+    stickyRowsCount: 1,
+  }).toBlob()
+  telecharger(blob, nomDeFichier(titreQuiz, 'xlsx'))
+}
+
+export async function exporterPdf(parties, titreQuiz, ordre) {
+  const [{ jsPDF }, { autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')])
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
+  doc.setFont('helvetica', 'bold').setFontSize(16).setTextColor(46, 33, 24)
+  doc.text(`Rapport : ${titreQuiz}`, 14, 16)
+  doc.setFont('helvetica', 'normal').setFontSize(10).setTextColor(122, 102, 85)
+  doc.text(`${parties.length} partie(s) · trié par ${ordre} · exporté le ${dateFr(new Date())}`, 14, 23)
+  autoTable(doc, {
+    startY: 28,
+    head: [COLONNES.map((c) => c.titre)],
+    body: parties.map((p, i) => COLONNES.map((c) => {
+      const v = c.valeur(p, i)
+      return v instanceof Date ? dateFr(v) : String(v)
+    })),
+    styles: { font: 'helvetica', fontSize: 9, cellPadding: 2.2, textColor: [46, 33, 24] },
+    headStyles: { fillColor: [58, 39, 25], textColor: [251, 247, 239] },
+    alternateRowStyles: { fillColor: [244, 239, 230] },
+    margin: { left: 14, right: 14 },
+  })
+  doc.save(nomDeFichier(titreQuiz, 'pdf'))
+}

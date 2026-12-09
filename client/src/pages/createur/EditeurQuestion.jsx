@@ -3,6 +3,7 @@ import { useEnvoi } from '../../hooks/useEnvoi.js'
 import { Champ } from '../../composants/Champ.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { ZoneTexte } from '../../composants/ZoneTexte.jsx'
+import { Icone } from '../../composants/Icone.jsx'
 import { TYPES_QUESTION } from '../../outils/statuts.js'
 
 const nouvelleReponse = (texte = '', estCorrecte = false) => ({ cle: crypto.randomUUID(), texte, estCorrecte })
@@ -116,13 +117,13 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
             />
             {!vraiFaux && reponses.length > 2 && (
               <button type="button" className="bouton-icone" aria-label={`Retirer la réponse ${i + 1}`}
-                onClick={() => setReponses(reponses.filter((x) => x.cle !== r.cle))}>×</button>
+                onClick={() => setReponses(reponses.filter((x) => x.cle !== r.cle))}><Icone nom="faux" taille={16} /></button>
             )}
           </div>
         ))}
         {!vraiFaux && reponses.length < 6 && (
           <button type="button" className="bouton bouton-secondaire" onClick={() => setReponses([...reponses, nouvelleReponse()])}>
-            + Ajouter une réponse
+            <Icone nom="plus" taille={16} /> Ajouter une réponse
           </button>
         )}
       </fieldset>

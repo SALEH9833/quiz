@@ -5,6 +5,7 @@ import { useApi } from '../hooks/useApi.js'
 import { Chargement } from '../composants/Chargement.jsx'
 import { Chrono } from '../composants/Chrono.jsx'
 import { MessageErreur } from '../composants/MessageErreur.jsx'
+import { Icone } from '../composants/Icone.jsx'
 
 // BF-P04, BF-P05. On recharge toujours l'état depuis le serveur :
 // actualiser la page reprend la question en cours SANS relancer le chrono.
@@ -112,7 +113,7 @@ function Jeu({ partieId, depart, resynchroniser }) {
                 disabled={envoi}
                 onClick={() => (multiple ? basculer(r.id) : repondre([r.id]))}
               >
-                <span className="lettre">{multiple && cochee ? '✓' : 'ABCDEF'[i]}</span>
+                <span className="lettre">{multiple && cochee ? <Icone nom="juste" taille={16} /> : 'ABCDEF'[i]}</span>
                 {r.texte}
               </button>
             )
@@ -133,13 +134,13 @@ function Jeu({ partieId, depart, resynchroniser }) {
 function Retour({ retour }) {
   const bonnes = retour.question.reponses.filter((r) => retour.bonnesReponses.includes(r.id)).map((r) => r.texte)
   let titre
-  if (retour.correcte) titre = `Bonne réponse ! +${retour.points} points`
+  if (retour.correcte) titre = `Bonne réponse : +${retour.points} points`
   else if (retour.horsTemps || retour.choisies.length === 0) titre = 'Temps écoulé : pas de réponse'
   else titre = 'Mauvaise réponse'
 
   return (
     <div className={`retour ${retour.correcte ? 'retour-juste' : 'retour-faux'}`} role="status">
-      <p className="retour-titre">{retour.correcte ? '✔' : '✘'} {titre}</p>
+      <p className="retour-titre"><Icone nom={retour.correcte ? 'juste' : 'faux'} taille={18} /> {titre}</p>
       {!retour.correcte && <p>Il fallait répondre : <strong>{bonnes.join(', ')}</strong></p>}
       {retour.explication && <p className="retour-explication">{retour.explication}</p>}
     </div>

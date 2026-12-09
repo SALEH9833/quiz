@@ -9,3 +9,6 @@ node_modules/
 # Fichiers temporaires
 *.bak
 .DS_Store
+
+# Le site construit (npm run build) : refait par Render à chaque déploiement
+client/dist/

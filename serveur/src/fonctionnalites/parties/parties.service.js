@@ -21,6 +21,10 @@ function verifierAcces(partie, utilisateur, clePartie) {
   if (!autorise) throw new ErreurApi(404, 'Partie introuvable');
 }
 
+function infosQuiz(partie) {
+  return { id: partie.quiz_id, titre: partie.titre, tempsParQuestion: partie.temps_par_question };
+}
+
 function restant(temps, ecoule) {
   return Math.max(0, Math.floor(temps - ecoule));
 }
@@ -59,10 +63,11 @@ export async function demarrer(utilisateur, { quizId } = {}) {                 /
 export async function etat(utilisateur, clePartie, id) {
   const partie = await partieAccessible(utilisateur, clePartie, id);
   if (partie.terminee_le) {
-    return { partieId: partie.id, score: partie.score, terminee: true, question: null, tempsRestant: 0 };
+    return { partieId: partie.id, quiz: infosQuiz(partie), score: partie.score, terminee: true, question: null, tempsRestant: 0 };
   }
   return {
     partieId: partie.id,
+    quiz: infosQuiz(partie),
     score: partie.score,
     terminee: false,
     question: await depot.questionSuivante(partie.quiz_id, partie.id),
@@ -143,6 +148,7 @@ export async function resultat(utilisateur, clePartie, id) {                   /
   const questions = await depot.detailPartie(partie.id);
   return {
     partieId: partie.id,
+    quizId: partie.quiz_id,
     quiz: partie.titre,
     score: partie.score,
     dureeSecondes: partie.duree_secondes,

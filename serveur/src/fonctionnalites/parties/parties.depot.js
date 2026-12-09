@@ -120,7 +120,7 @@ export async function detailPartie(partieId) {
 // Le partage public : pseudo (ou « Invité »), jamais l'e-mail (RG-15)
 export async function trouverPartage(jeton) {
   const { rows } = await requete(
-    `SELECT COALESCE(u.pseudo, 'Invité') AS joueur, z.titre AS quiz, p.score, p.duree_secondes,
+    `SELECT COALESCE(u.pseudo, 'Invité') AS joueur, z.id AS quiz_id, z.titre AS quiz, p.score, p.duree_secondes,
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id AND correcte) AS bonnes_reponses,
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id) AS nombre_questions,
             p.terminee_le

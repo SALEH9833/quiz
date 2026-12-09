@@ -1,15 +1,15 @@
 import { useNavigate } from 'react-router'
-import { useSession } from '../../session/useSession.js'
-import { Avatar } from '../../composants/Avatar.jsx'
-import { EnTetePage } from '../../composants/EnTetePage.jsx'
-import { FormulairesCompte } from '../../composants/FormulairesCompte.jsx'
-import { Icone } from '../../composants/Icone.jsx'
-import { formaterDate } from '../../outils/format.js'
+import { useSession } from '../session/useSession.js'
+import { Avatar } from './Avatar.jsx'
+import { EnTetePage } from './EnTetePage.jsx'
+import { FormulairesCompte } from './FormulairesCompte.jsx'
+import { Icone } from './Icone.jsx'
+import { formaterDate } from '../outils/format.js'
 
-const ROLES = { ADMIN: 'Administrateur', CREATEUR: 'Créateur' }
+const ROLES = { ADMIN: 'Administrateur', CREATEUR: 'Créateur', JOUEUR: 'Joueur' }
 
-// « Mon compte » pour l'équipe : ses informations et la déconnexion, sans quitter l'espace
-export function MonCompte() {
+// « Mon compte », le même pour tous les espaces : ses informations, leur modification et la déconnexion
+export function PageMonCompte() {
   const { utilisateur, deconnecter } = useSession()
   const naviguer = useNavigate()
   return (
@@ -24,7 +24,7 @@ export function MonCompte() {
           <div><dt>Rôle</dt><dd>{ROLES[utilisateur.role]}</dd></div>
           <div><dt>Membre depuis</dt><dd>{formaterDate(utilisateur.creeLe)}</dd></div>
         </dl>
-        <button type="button" className="bouton bouton-secondaire" onClick={() => { naviguer('/connexion'); deconnecter() }}>
+        <button type="button" className="bouton bouton-secondaire" onClick={() => { naviguer('/'); deconnecter() }}>
           <Icone nom="sortie" taille={18} /> Se déconnecter
         </button>
       </div>

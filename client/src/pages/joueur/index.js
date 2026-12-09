@@ -1,0 +1,4 @@
+// L'espace joueur : téléchargé seulement par un joueur connecté
+export { GabaritJoueur } from './GabaritJoueur.jsx'
+export { TableauJoueur } from './TableauJoueur.jsx'
+export { PageMonCompte as MonCompte } from '../../composants/PageMonCompte.jsx'

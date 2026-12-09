@@ -453,7 +453,7 @@ button.case-reponse:disabled { cursor: wait; opacity: 0.75; }
 .carte-utilisateur-lien span { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
 .carte-utilisateur-lien strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .carte-utilisateur-lien small { color: var(--texte-doux); }
-.espace-contenu { min-width: 0; padding: 1.2rem 1rem 3rem; max-width: 1200px; }
+.espace-contenu { min-width: 0; width: 100%; max-width: 1240px; padding: 1.2rem 1.5rem 3rem 0.5rem; }
 
 .entete-page { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
 .entete-page h1 { margin: 0; }
@@ -721,3 +721,21 @@ button.barre-lien { font: inherit; background: none; border: none; width: 100%; 
 .pousse-droite { margin-left: auto; }
 .zone-danger { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--bordure); }
 .zone-danger .bouton-lien { display: inline-flex; align-items: center; gap: 0.35rem; }
+
+/* ---------- États vides, boutons de suppression ---------- */
+.etat-vide {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.5rem;
+  padding: 2.5rem 1.5rem; border-radius: 20px; background: var(--surface); border: 1px dashed var(--bordure);
+}
+.carte .etat-vide { background: var(--fond); }
+.etat-vide strong { font-size: 1.15rem; color: var(--accent); margin-top: 0.4rem; }
+.etat-vide p { margin: 0; color: var(--texte-doux); max-width: 420px; }
+.etat-vide-actions { margin-top: 0.8rem; display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; }
+.bouton-danger { background: var(--surface); color: var(--erreur); border-color: var(--erreur-doux); }
+.bouton-danger:hover:not(:disabled) { background: var(--erreur); color: #fff; border-color: var(--erreur); box-shadow: none; }
+.carte > .titre-carte + .barre-tri, .carte > .titre-carte + .liste-parties { margin-top: 0.4rem; }
+.carte .barre-tri { margin-bottom: 0.9rem; }
+.carte .grille-cartes .carte-element { background: var(--fond); border-color: transparent; }
+.carte .grille-cartes .carte-element:hover { background: var(--surface); border-color: var(--accent); }
+.carte .carte-element .reussite-barre { background: var(--surface); }
+@media (max-width: 900px) { .espace-contenu { padding: 1rem 0 3rem; } }

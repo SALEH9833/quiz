@@ -24,3 +24,26 @@ export function Segments({ options, valeur, changer, libelle }) {
     </div>
   )
 }
+
+// La barre « Trier par » : un clic choisit le critère, un second clic inverse le sens
+// tris : [{ cle, libelle, sens }] (sens = celui du premier clic)
+export function BarreTri({ tris, tri, changer, compte }) {
+  function choisir(x) {
+    changer(tri.cle === x.cle ? { cle: x.cle, sens: tri.sens === 'asc' ? 'desc' : 'asc' } : { cle: x.cle, sens: x.sens })
+  }
+  return (
+    <div className="barre-tri" role="group" aria-label="Trier par">
+      <span>Trier par</span>
+      {tris.map((x) => {
+        const actif = x.cle === tri.cle
+        return (
+          <button key={x.cle} type="button" aria-pressed={actif} className={`puce-tri${actif ? ' actif' : ''}`} onClick={() => choisir(x)}>
+            {x.libelle}
+            {actif && <Icone nom={tri.sens === 'asc' ? 'triMonte' : 'triDescend'} taille={14} />}
+          </button>
+        )
+      })}
+      {compte && <span className="liste-compte" aria-live="polite">{compte}</span>}
+    </div>
+  )
+}

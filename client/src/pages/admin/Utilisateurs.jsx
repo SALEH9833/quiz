@@ -11,6 +11,7 @@ import { EnTetePage } from '../../composants/EnTetePage.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { Pagination } from '../../composants/Pagination.jsx'
 import { formaterDateCourte, pluriel } from '../../outils/format.js'
+import { EtatVide } from '../../composants/EtatVide.jsx'
 
 const ROLES = [
   { valeur: 'JOUEUR', libelle: 'Joueur' },
@@ -46,7 +47,7 @@ export function Utilisateurs() {
 
       <MessageErreur erreur={action.erreur ?? liste.erreur} reessayer={liste.erreur ? liste.recharger : undefined} />
       {liste.chargement && !liste.donnees && <Chargement />}
-      {liste.donnees?.utilisateurs.length === 0 && <p className="vide">Aucun compte ne correspond.</p>}
+      {liste.donnees?.utilisateurs.length === 0 && <EtatVide icone="recherche" titre="Aucun compte ne correspond" texte="Modifiez la recherche ou le filtre." />}
       {liste.donnees?.utilisateurs.length > 0 && (
         <>
           <ul className="grille-cartes">

@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { Icone } from './Icone.jsx'
 import { BarreReussite } from './BarreReussite.jsx'
 import { MessageErreur } from './MessageErreur.jsx'
-import { ChampRecherche, Segments } from './BarreOutils.jsx'
+import { BarreTri, ChampRecherche, Segments } from './BarreOutils.jsx'
+import { EtatVide } from './EtatVide.jsx'
+import { trier } from '../outils/tri.js'
 import { exporterCsv, exporterExcel, exporterPdf } from '../outils/export.js'
 import { formaterDateCourte, formaterDuree, pluriel } from '../outils/format.js'
 
@@ -31,18 +33,10 @@ export function ListeParties({ parties, titreQuiz, action, vide = 'Personne n’
 
   const t = TRIS.find((x) => x.cle === tri.cle)
   const texte = recherche.trim().toLowerCase()
-  const visibles = parties
-    .filter(FILTRES.find((f) => f.cle === filtre).garder)
-    .filter((p) => !texte || p.joueur.toLowerCase().includes(texte))
-    .sort((a, b) => {
-      const [x, y] = [t.valeur(a), t.valeur(b)]
-      const ordre = typeof x === 'string' ? x.localeCompare(y, 'fr', { sensitivity: 'base' }) : x - y
-      return tri.sens === 'asc' ? ordre : -ordre
-    })
-
-  function trierPar(x) {
-    setTri(tri.cle === x.cle ? { cle: x.cle, sens: tri.sens === 'asc' ? 'desc' : 'asc' } : { cle: x.cle, sens: x.sens })
-  }
+  const visibles = trier(
+    parties.filter(FILTRES.find((f) => f.cle === filtre).garder).filter((p) => !texte || p.joueur.toLowerCase().includes(texte)),
+    TRIS, tri,
+  )
 
   async function exporter(format) {
     setErreur(null)
@@ -59,7 +53,7 @@ export function ListeParties({ parties, titreQuiz, action, vide = 'Personne n’
     }
   }
 
-  if (parties.length === 0) return <p className="vide">{vide}</p>
+  if (parties.length === 0) return <EtatVide icone="utilisateurs" titre="Aucun joueur pour l’instant" texte={vide} />
 
   return (
     <div className="liste-parties">
@@ -81,23 +75,11 @@ export function ListeParties({ parties, titreQuiz, action, vide = 'Personne n’
         </div>
       </div>
 
-      <div className="barre-tri" role="group" aria-label="Trier par">
-        <span>Trier par</span>
-        {TRIS.map((x) => {
-          const actif = x.cle === tri.cle
-          return (
-            <button key={x.cle} type="button" aria-pressed={actif} className={`puce-tri${actif ? ' actif' : ''}`} onClick={() => trierPar(x)}>
-              {x.libelle}
-              {actif && <Icone nom={tri.sens === 'asc' ? 'triMonte' : 'triDescend'} taille={14} />}
-            </button>
-          )
-        })}
-        <span className="liste-compte" aria-live="polite">{pluriel(visibles.length, 'joueur', 'joueurs')}</span>
-      </div>
+      <BarreTri tris={TRIS} tri={tri} changer={setTri} compte={pluriel(visibles.length, 'joueur', 'joueurs')} />
 
       <MessageErreur erreur={erreur} />
 
-      {visibles.length === 0 ? <p className="vide">Aucun joueur ne correspond.</p> : (
+      {visibles.length === 0 ? <EtatVide icone="recherche" titre="Aucun joueur ne correspond" texte="Modifiez la recherche ou le filtre." /> : (
         <ul className="cartes-joueurs">
           {visibles.map((p, i) => (
             <li key={p.id} className={`carte-joueur${p.retireeDuClassement ? ' inactif' : ''}`}>

@@ -116,7 +116,11 @@ export async function supprimerQuestion(questionId, createurId) {
 
 export async function changerStatut(id, statut) {
   const { rows } = await requete(
-    `UPDATE quiz SET statut = $2 WHERE id = $1 RETURNING ${COLONNES_QUIZ}`,
+    `UPDATE quiz SET
+       statut      = $2::varchar,
+       motif_refus = CASE WHEN $2::varchar = 'SOUMIS' THEN NULL ELSE motif_refus END
+     WHERE id = $1
+     RETURNING ${COLONNES_QUIZ}`,
     [id, statut]
   );
   return rows[0];

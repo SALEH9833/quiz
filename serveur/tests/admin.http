@@ -1,0 +1,81 @@
+@api = http://localhost:3001/api/v1
+@quizId = {{aValider.response.body.$[0].id}}
+
+### 00. Inscription de l'admin de test (une seule fois)
+POST {{api}}/comptes/inscription
+Content-Type: application/json
+
+{ "pseudo": "admintest", "email": "admin-test@exemple.com", "motDePasse": "mot-de-passe-admin-test" }
+
+### 0. Connexion de l'admin
+POST {{api}}/comptes/connexion
+Content-Type: application/json
+
+{ "email": "admin-test@exemple.com", "motDePasse": "mot-de-passe-admin-test" }
+
+### 1. Les quiz à valider
+# @name aValider
+GET {{api}}/admin/quiz?statut=SOUMIS
+
+### 2. Relire le quiz complet
+GET {{api}}/admin/quiz/{{quizId}}
+
+### 3. Décision piège (400)
+PATCH {{api}}/admin/quiz/{{quizId}}
+Content-Type: application/json
+
+{ "decision": "constructor" }
+
+### 4. Refuser sans motif (400)
+PATCH {{api}}/admin/quiz/{{quizId}}
+Content-Type: application/json
+
+{ "decision": "refuser" }
+
+### 5. Refuser avec un motif (200, REFUSE)
+PATCH {{api}}/admin/quiz/{{quizId}}
+Content-Type: application/json
+
+{ "decision": "refuser", "motif": "Les 5 questions sont identiques : variez-les." }
+
+### 6. Valider un quiz refusé (409, RG-01)
+PATCH {{api}}/admin/quiz/{{quizId}}
+Content-Type: application/json
+
+{ "decision": "valider" }
+
+### 7. Statut inconnu (400)
+GET {{api}}/admin/quiz?statut=PIRATE
+
+### 8. Le créateur se reconnecte
+POST {{api}}/comptes/connexion
+Content-Type: application/json
+
+{ "email": "testeur@exemple.com", "motDePasse": "mot-de-passe-de-test" }
+
+### 9. Un créateur sur /admin (403)
+GET {{api}}/admin/quiz
+
+### 10. Le créateur lit le motif du refus
+GET {{api}}/createur/quiz
+
+### 11. Il corrige le quiz : il redevient BROUILLON (RG-01)
+PATCH {{api}}/createur/quiz/{{quizId}}
+Content-Type: application/json
+
+{ "titre": "Les bases de JavaScript" }
+
+### 12. Il le soumet à nouveau (200, SOUMIS)
+POST {{api}}/createur/quiz/{{quizId}}/soumettre
+
+### 13. L'admin se reconnecte
+POST {{api}}/comptes/connexion
+Content-Type: application/json
+
+{ "email": "admin-test@exemple.com", "motDePasse": "mot-de-passe-admin-test" }
+
+### 14. Il valide (200, PUBLIE, publie_le rempli)
+PATCH {{api}}/admin/quiz/{{quizId}}
+Content-Type: application/json
+
+{ "decision": "valider" }

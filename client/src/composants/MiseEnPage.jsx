@@ -100,7 +100,7 @@ function PiedDePage() {
           <p className="pied-titre">Mon compte</p>
           {utilisateur ? (
             <>
-              <Link to="/profil">Mon profil et mes parties</Link>
+              <Link to="/profil">Mon espace</Link>
               <button type="button" className="bouton-lien-pied" onClick={() => { naviguer('/'); deconnecter() }}>Se déconnecter</button>
             </>
           ) : (

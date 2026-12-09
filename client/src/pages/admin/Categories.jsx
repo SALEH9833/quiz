@@ -40,13 +40,16 @@ export function Categories() {
       {donnees && (
         <ul className="grille-cartes grille-cartes-petites">
           {donnees.map((c) => (
-            <li key={c.id} className="carte-element carte-element-ligne">
-              <span className="icone-tuile"><Icone nom="etiquette" /></span>
-              <strong>{c.nom}</strong>
-              <button type="button" className="bouton-icone bouton-icone-danger" disabled={action.envoi} onClick={() => supprimer(c)}
-                aria-label={`Supprimer ${c.nom}`} title="Supprimer">
-                <Icone nom="faux" taille={18} />
-              </button>
+            <li key={c.id} className="carte-element">
+              <div className="carte-element-haut">
+                <span className="icone-tuile"><Icone nom="etiquette" /></span>
+                <div className="carte-element-titre"><strong>{c.nom}</strong></div>
+              </div>
+              <div className="carte-actions">
+                <button type="button" className="bouton bouton-danger bouton-petit" disabled={action.envoi} onClick={() => supprimer(c)}>
+                  <Icone nom="supprimer" taille={16} /> Supprimer
+                </button>
+              </div>
             </li>
           ))}
         </ul>

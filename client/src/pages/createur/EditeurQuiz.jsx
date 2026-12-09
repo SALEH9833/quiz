@@ -116,7 +116,7 @@ export function EditeurQuiz() {
         )}
       </div>
 
-      {questions.length === 0 && edition === null && <p className="vide">Aucune question pour l’instant.</p>}
+      
 
       <ol className="grille-cartes grille-cartes-larges">
         {questions.map((q, i) => (
@@ -151,10 +151,10 @@ export function EditeurQuiz() {
                   <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={() => setEdition(q.id)}>
                     <Icone nom="modifier" taille={16} /> Modifier
                   </button>
-                  <button type="button" className="bouton-icone bouton-icone-danger pousse-droite" title="Supprimer"
+                  <button type="button" className="bouton bouton-danger bouton-petit pousse-droite"
                     aria-label={`Supprimer la question ${q.ordre}`}
                     onClick={() => agir(() => api.supprimer(`/createur/questions/${q.id}`), { confirmation: `Supprimer la question ${q.ordre} ?` })}>
-                    <Icone nom="faux" taille={18} />
+                    <Icone nom="supprimer" taille={16} /> Supprimer
                   </button>
                 </div>
               )}
@@ -179,8 +179,8 @@ export function EditeurQuiz() {
 
       {modifiable && (
         <div className="zone-danger">
-          <button type="button" className="bouton bouton-lien danger" disabled={action.envoi} onClick={supprimerQuiz}>
-            <Icone nom="faux" taille={16} /> Supprimer ce quiz
+          <button type="button" className="bouton bouton-danger" disabled={action.envoi} onClick={supprimerQuiz}>
+            <Icone nom="supprimer" taille={16} /> Supprimer ce quiz
           </button>
         </div>
       )}

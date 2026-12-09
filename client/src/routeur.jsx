@@ -15,7 +15,7 @@ import { PageIntrouvable } from './pages/PageIntrouvable.jsx'
 // Les pages publiques ci-dessus sont dans le fichier principal : c'est là qu'arrivent les visiteurs.
 // Les autres groupes sont des fichiers séparés, téléchargés la première fois qu'on en a besoin.
 const jeu = () => import('./pages/jeu.js')
-const profil = () => import('./pages/Profil.jsx')
+const joueur = () => import('./pages/joueur/index.js')
 const createur = () => import('./pages/createur/index.js')
 const admin = () => import('./pages/admin/index.js')
 
@@ -48,12 +48,22 @@ export const routeur = createBrowserRouter([
       { path: 'partie/:id/resultat', lazy: page(jeu, 'Resultat') },
       { path: 'partage/:jeton', lazy: page(jeu, 'Partage') },
 
-      // Connecté
-      {
-        element: <RouteProtegee />,
-        children: [{ path: 'profil', element: protegee(profil, 'Profil') }],
-      },
       { path: '*', element: <PageIntrouvable /> },
+    ],
+  },
+
+  // ---------- L'espace du joueur : même gabarit à barre latérale que l'équipe ----------
+  {
+    element: <RouteProtegee />,
+    errorElement: <ErreurInattendue />,
+    children: [
+      {
+        element: protegee(joueur, 'GabaritJoueur'),
+        children: [
+          { path: 'profil', element: protegee(joueur, 'TableauJoueur') },
+          { path: 'profil/compte', element: protegee(joueur, 'MonCompte') },
+        ],
+      },
     ],
   },
 

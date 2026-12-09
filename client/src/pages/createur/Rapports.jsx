@@ -4,6 +4,7 @@ import { Chargement } from '../../composants/Chargement.jsx'
 import { EnTetePage } from '../../composants/EnTetePage.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { RapportQuiz } from './RapportQuiz.jsx'
+import { EtatVide } from '../../composants/EtatVide.jsx'
 
 // Choisir un de mes quiz déjà jouables, et voir son rapport
 export function Rapports() {
@@ -18,7 +19,9 @@ export function Rapports() {
       <EnTetePage titre="Rapports" resume="Pour chaque quiz publié : les chiffres, la réussite par question et la liste des joueurs." />
       {chargement && !donnees && <Chargement />}
       <MessageErreur erreur={erreur} reessayer={recharger} />
-      {donnees && jouables.length === 0 && <p className="vide">Aucun de vos quiz n’est encore publié.</p>}
+      {donnees && jouables.length === 0 && (
+        <EtatVide icone="rapport" titre="Pas encore de rapport" texte="Un rapport apparaît dès qu’un de vos quiz est publié." />
+      )}
       {jouables.length > 0 && (
         <>
           <div className="filtres-boutons" role="tablist" aria-label="Choisir un quiz">

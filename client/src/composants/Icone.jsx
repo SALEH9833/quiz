@@ -1,7 +1,7 @@
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, BadgeCheck, ChartColumn, Check, ChevronDown, ChevronRight,
   CircleAlert, Download, FileChartColumn, FileSpreadsheet, FileText, House, LayoutDashboard, List, ListChecks,
-  LogOut, Medal, Pencil, Plus, Search, ShieldCheck, Tag, Timer, Trophy, User, UserCog, Users, X, Zap,
+  LogOut, Medal, Pencil, Play, Plus, RotateCcw, Search, ShieldCheck, Tag, Timer, Trash2, Trophy, User, UserCog, Users, X, Zap,
 } from 'lucide-react'
 
 // Les icônes du site (Lucide) : une seule famille, un seul trait, partout
@@ -39,6 +39,9 @@ const ICONES = {
   excel: FileSpreadsheet,
   pdf: FileText,
   modifier: Pencil,
+  supprimer: Trash2,
+  jouer: Play,
+  rejouer: RotateCcw,
 }
 
 export function Icone({ nom, taille = 20, className = '' }) {

@@ -117,7 +117,7 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
             />
             {!vraiFaux && reponses.length > 2 && (
               <button type="button" className="bouton-icone" aria-label={`Retirer la réponse ${i + 1}`}
-                onClick={() => setReponses(reponses.filter((x) => x.cle !== r.cle))}><Icone nom="faux" taille={16} /></button>
+                onClick={() => setReponses(reponses.filter((x) => x.cle !== r.cle))}><Icone nom="supprimer" taille={16} /></button>
             )}
           </div>
         ))}

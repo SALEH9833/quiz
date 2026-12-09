@@ -8,6 +8,7 @@ import { EnTetePage } from '../../composants/EnTetePage.jsx'
 import { Icone } from '../../composants/Icone.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { formaterDateCourte, pluriel } from '../../outils/format.js'
+import { EtatVide } from '../../composants/EtatVide.jsx'
 
 const FILTRES = [
   { valeur: 'SOUMIS', libelle: 'À valider' },
@@ -36,7 +37,10 @@ export function AdminQuiz() {
 
       {chargement && <Chargement />}
       <MessageErreur erreur={erreur} reessayer={recharger} />
-      {donnees?.length === 0 && <p className="vide">{statut === 'SOUMIS' ? 'Aucun quiz à valider pour le moment.' : 'Aucun quiz.'}</p>}
+      {donnees?.length === 0 && (
+        <EtatVide icone="bouclier" titre={statut === 'SOUMIS' ? 'Rien à valider' : 'Aucun quiz'}
+          texte={statut === 'SOUMIS' ? 'Les quiz soumis par les créateurs apparaîtront ici.' : 'Aucun quiz n’a ce statut.'} />
+      )}
       {donnees?.length > 0 && (
         <ul className="grille-cartes">
           {donnees.map((q) => (

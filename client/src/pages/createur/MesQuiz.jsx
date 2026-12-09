@@ -9,6 +9,7 @@ import { EnTetePage } from '../../composants/EnTetePage.jsx'
 import { Icone } from '../../composants/Icone.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { formaterDateCourte, pluriel } from '../../outils/format.js'
+import { EtatVide } from '../../composants/EtatVide.jsx'
 
 const FILTRES = [
   { valeur: 'TOUS', libelle: 'Tous' },
@@ -34,10 +35,9 @@ export function MesQuiz() {
       {chargement && <Chargement />}
       <MessageErreur erreur={erreur} reessayer={recharger} />
       {donnees?.length === 0 && (
-        <div className="carte vide">
-          <p>Vous n’avez encore créé aucun quiz.</p>
-          <Link to="/createur/nouveau" className="bouton">Créer mon premier quiz</Link>
-        </div>
+        <EtatVide titre="Aucun quiz pour l’instant" texte="Commencez par le titre et la catégorie, vous ajouterez les questions ensuite.">
+          <Link to="/createur/nouveau" className="bouton bouton-pilule"><Icone nom="plus" taille={16} /> Créer un quiz</Link>
+        </EtatVide>
       )}
       {donnees?.length > 0 && (
         <>

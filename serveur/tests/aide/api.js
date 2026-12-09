@@ -1,4 +1,5 @@
 // Outils partagés par les tests de l'API
+import { readFile } from 'node:fs/promises';
 import request from 'supertest';
 import { app } from '../../src/app.js';
 import { requete, fermerConnexions } from '../../src/db.js';
@@ -12,7 +13,9 @@ export const invite = () => request.agent(app);
 
 // Chaque fichier de test repart d'une base vide (les catégories restent)
 export async function viderBase() {
+  // CASCADE vide aussi « categorie » (elle référence son créateur) : on remet les catégories de départ
   await requete(`TRUNCATE utilisateur, quiz, question, reponse, partie, reponse_jouee, reponse_choisie CASCADE`);
+  await requete(await readFile(new URL('../../donnees/categories.sql', import.meta.url), 'utf8'));
 }
 
 export { fermerConnexions, requete };

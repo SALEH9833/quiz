@@ -22,6 +22,13 @@ npm run dev:client    # React sur http://localhost:5173
 ```
 Ouvrir **http://localhost:5173**. Vite renvoie `/api` vers Express : une seule origine, donc les cookies `httpOnly` passent sans CORS.
 
+## Mettre la base à jour
+
+Après un `git pull` qui ajoute un fichier dans `serveur/migrations/` :
+```bash
+npm run migrer -w serveur   # applique seulement les migrations qui manquent (table « migration »)
+```
+
 ## Données de démonstration
 
 ```bash

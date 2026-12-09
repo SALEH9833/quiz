@@ -56,6 +56,11 @@ Toutes ces routes exigent le rôle CREATEUR ou ADMIN (sinon 403). Un quiz qui n'
 | PUT | `/createur/quiz/:id/ordre` | Auteur | `{ questionIds }` : toutes les questions, dans le nouvel ordre | BF-C02 |
 | POST | `/createur/quiz/:id/soumettre` | Auteur | — | BF-C04, RG-03 |
 | GET | `/createur/quiz/:id/statistiques` | Auteur | — | BF-C05 |
+| GET | `/createur/quiz/:id/parties` | Auteur | — : toutes les parties terminées du quiz (rapport) | BF-C05 |
+| GET | `/createur/parties` | Créateur | `?categorieId=` facultatif : les parties de SES quiz seulement (export) | BF-C05 |
+| GET | `/createur/categories` | Créateur | — : toutes les catégories, avec `modifiable`, `parMoi`, `nombreQuiz` | BF-A03 |
+| POST | `/createur/categories` | Créateur | `{ nom }` (409 si elle existe déjà) | BF-A03 |
+| PATCH | `/createur/categories/:id` | Créateur | `{ nom }` : les siennes seulement (404 sinon) ; l'admin, toutes | BF-A03 |
 
 Une question ou un quiz déjà joué (puis dépublié) ne peut plus être supprimé ni avoir ses réponses remplacées : 409.
 
@@ -73,6 +78,7 @@ Toutes ces routes exigent le rôle ADMIN.
 | GET | `/admin/utilisateurs` | `?role=&q=&page=` (20 par page ; q cherche dans le pseudo et l'e-mail) | BF-A04 |
 | PATCH | `/admin/utilisateurs/:id` | `{ role?, actif? }` (409 sur son propre compte) | BF-A04, RG-17 |
 | GET | `/admin/tableau-de-bord` | — | BF-A05 |
+| GET | `/admin/parties` | `?quizId=` ou `?categorieId=` (tous créateurs confondus) | BF-A06 |
 | PATCH | `/admin/parties/:id` | `{ retireeDuClassement: true \| false }` | BF-A06 |
 
 Images (BF-C03) : en V1, une adresse `https://` uniquement ; le téléversement de fichiers viendra en V2.

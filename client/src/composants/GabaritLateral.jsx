@@ -10,7 +10,7 @@ const ROLES = { ADMIN: 'Administrateur', CREATEUR: 'Créateur', JOUEUR: 'Joueur'
 
 // Le gabarit commun à tous les espaces connectés (joueur, créateur, admin) :
 // une barre latérale à gauche (logo, groupes de liens, le compte en bas) et la page à droite
-export function GabaritLateral({ accueil, lienCompte, children }) {
+export function GabaritLateral({ accueil, lienCompte, lienSite = false, children }) {
   const { utilisateur } = useSession()
   const enCours = useNavigation().state === 'loading'
   return (
@@ -22,7 +22,7 @@ export function GabaritLateral({ accueil, lienCompte, children }) {
           <span className="logo-nom">Quiz</span>
         </Link>
         <nav className="barre-nav" aria-label="Menu">{children}</nav>
-        <BlocCompte utilisateur={utilisateur} lienCompte={lienCompte} />
+        <BlocCompte utilisateur={utilisateur} lienCompte={lienCompte} lienSite={lienSite} />
       </aside>
       <main className="espace-contenu">
         <Suspense fallback={<Chargement />}>
@@ -53,7 +53,7 @@ export function Lien({ to, icone, fin = false, compteur, children }) {
 }
 
 // En bas de la barre : qui est connecté, et les deux actions du compte, bien visibles
-function BlocCompte({ utilisateur, lienCompte }) {
+function BlocCompte({ utilisateur, lienCompte, lienSite }) {
   const { deconnecter } = useSession()
   const naviguer = useNavigate()
   return (
@@ -65,6 +65,8 @@ function BlocCompte({ utilisateur, lienCompte }) {
           <small>{ROLES[utilisateur.role]}</small>
         </span>
       </div>
+      {/* L'équipe peut aller voir le site public ; un bouton « Retour à mon espace » l'y attend */}
+      {lienSite && <Lien to="/" icone="site" fin>Voir le site</Lien>}
       <Lien to={lienCompte} icone="compte" fin>Mon compte</Lien>
       <button type="button" className="barre-lien barre-lien-sortie" onClick={() => { naviguer('/'); deconnecter() }}>
         <Icone nom="sortie" taille={18} />

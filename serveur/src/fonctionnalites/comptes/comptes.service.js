@@ -9,12 +9,12 @@ const DUREE_SESSION = '1d';
 // Sert à comparer même quand l'e-mail n'existe pas : même temps de réponse
 const HACHE_FACTICE = bcrypt.hashSync('mot-de-passe-factice', COUT_BCRYPT);
 
-const PSEUDO = /^[A-Za-z0-9_-]{3,30}$/;
+const PSEUDO = /^[A-Za-z0-9_]{3,30}$/;     // pas de tiret : un pseudo « -… » serait dangereux dans un export CSV
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function validerPseudo(pseudo) {
   if (typeof pseudo !== 'string' || !PSEUDO.test(pseudo)) {
-    throw new ErreurApi(400, 'Pseudo : 3 à 30 caractères (lettres, chiffres, _ ou -)');
+    throw new ErreurApi(400, 'Pseudo : 3 à 30 caractères (lettres, chiffres ou _)');
   }
 }
 

@@ -1,5 +1,5 @@
 import { lazy } from 'react'
-import { createBrowserRouter } from 'react-router'
+import { createBrowserRouter, Navigate } from 'react-router'
 import { Chargement } from './composants/Chargement.jsx'
 import { MiseEnPage } from './composants/MiseEnPage.jsx'
 import { RouteProtegee } from './composants/RouteProtegee.jsx'
@@ -79,6 +79,7 @@ export const routeur = createBrowserRouter([
           { path: 'compte', element: protegee(createur, 'MonCompte') },
           { path: 'createur/nouveau', element: protegee(createur, 'NouveauQuiz') },
           { path: 'createur/rapports', element: protegee(createur, 'Rapports') },
+          { path: 'createur/categories', element: protegee(createur, 'Categories') },
           { path: 'createur/quiz/:id', element: protegee(createur, 'EditeurQuiz') },
           { path: 'createur/quiz/:id/statistiques', element: protegee(createur, 'Statistiques') },
           {
@@ -88,7 +89,7 @@ export const routeur = createBrowserRouter([
               { path: 'admin/quiz', element: protegee(admin, 'AdminQuiz') },
               { path: 'admin/quiz/:id', element: protegee(admin, 'AdminQuizDetail') },
               { path: 'admin/utilisateurs', element: protegee(admin, 'Utilisateurs') },
-              { path: 'admin/categories', element: protegee(admin, 'Categories') },
+              { path: 'admin/categories', element: <Navigate to="/createur/categories" replace /> },
               { path: 'admin/parties', element: protegee(admin, 'Parties') },
             ],
           },

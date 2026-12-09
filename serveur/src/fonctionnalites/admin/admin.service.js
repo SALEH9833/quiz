@@ -158,8 +158,12 @@ export async function retirerPartie(id, { retireeDuClassement } = {}) {
   return partie;
 }
 
-export async function listerParties({ quizId } = {}) {
-  if (typeof quizId !== 'string') throw new ErreurApi(400, 'quizId est obligatoire');
+// Les parties d'un quiz (?quizId=) ou de toute une catégorie (?categorieId=), tous créateurs confondus
+export async function listerParties({ quizId, categorieId } = {}) {
+  if (typeof categorieId === 'string' && quizId === undefined) {
+    return { parties: await depot.listerPartiesFiltrees({ categorieId }) };
+  }
+  if (typeof quizId !== 'string') throw new ErreurApi(400, 'quizId ou categorieId est obligatoire');
   const quiz = await depot.trouverQuiz(quizId);
   if (!quiz) throw new ErreurApi(404, 'Quiz introuvable');
   return { quiz: { id: quiz.id, titre: quiz.titre }, parties: await depot.listerParties(quizId) };

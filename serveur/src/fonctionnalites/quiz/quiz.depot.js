@@ -10,6 +10,37 @@ export async function listerCategories() {
   return rows;
 }
 
+// Pour l'espace : qui a créé chaque catégorie, et combien de quiz l'utilisent
+export async function listerCategoriesDetaillees() {
+  const { rows } = await requete(
+    `SELECT c.id, c.nom, c.cree_par, u.pseudo AS createur,
+            (SELECT count(*)::int FROM quiz q WHERE q.categorie_id = c.id) AS nombre_quiz
+     FROM categorie c
+     LEFT JOIN utilisateur u ON u.id = c.cree_par
+     ORDER BY c.nom`
+  );
+  return rows;
+}
+
+export async function creerCategorie(nom, creePar) {
+  const { rows } = await requete(
+    'INSERT INTO categorie (nom, cree_par) VALUES ($1, $2) RETURNING id, nom, cree_par',
+    [nom, creePar]
+  );
+  return rows[0];
+}
+
+// creePar = null : pas de restriction (admin) ; sinon, seulement une catégorie créée par cette personne
+export async function renommerCategorie(id, nom, creePar) {
+  const { rows } = await requete(
+    `UPDATE categorie SET nom = $2
+     WHERE id = $1 AND ($3::uuid IS NULL OR cree_par = $3)
+     RETURNING id, nom, cree_par`,
+    [id, nom, creePar]
+  );
+  return rows[0] ?? null;
+}
+
 // ---------- Espace créateur ----------
 
 export async function creerQuiz({ createurId, categorieId, titre, description, niveau, tempsParQuestion }) {
@@ -24,7 +55,7 @@ export async function creerQuiz({ createurId, categorieId, titre, description, n
 
 export async function listerQuizDuCreateur(createurId) {
   const { rows } = await requete(
-    `SELECT q.id, q.titre, q.niveau, q.statut, q.motif_refus, q.cree_le, c.nom AS categorie,
+    `SELECT q.id, q.titre, q.niveau, q.statut, q.motif_refus, q.cree_le, q.categorie_id, c.nom AS categorie,
             (SELECT count(*)::int FROM question WHERE quiz_id = q.id) AS nombre_questions
      FROM quiz q
      JOIN categorie c ON c.id = q.categorie_id

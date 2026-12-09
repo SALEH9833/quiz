@@ -43,8 +43,8 @@ export function Inscription() {
     <PageAcces titre="Créer un compte">
       <form className="carte formulaire" onSubmit={soumettre}>
         <MessageErreur erreur={erreurLocale ?? erreur} />
-        <Champ label="Pseudo" autoComplete="username" required minLength={3} maxLength={30} pattern="[A-Za-z0-9_\-]{3,30}"
-          aide="3 à 30 caractères : lettres, chiffres, _ ou -. Visible au classement."
+        <Champ label="Pseudo" autoComplete="username" required minLength={3} maxLength={30} pattern="[A-Za-z0-9_]{3,30}"
+          aide="3 à 30 caractères : lettres, chiffres ou _ (sans espace ni tiret). Visible au classement."
           value={form.pseudo} onChange={modifier('pseudo')} />
         <Champ label="E-mail" type="email" autoComplete="email" required maxLength={255}
           aide="Jamais affiché publiquement." value={form.email} onChange={modifier('email')} />

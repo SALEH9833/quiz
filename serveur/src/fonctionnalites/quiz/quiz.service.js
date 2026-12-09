@@ -101,6 +101,16 @@ async function quizModifiable(id, utilisateur) {
   return quiz;
 }
 
+// Une question ou un quiz déjà joué (puis dépublié) est référencé par des parties
+function dejaJoue(err) {
+  if (err.code === '23503') {
+    throw new ErreurApi(409, 'Déjà joué dans des parties : suppression ou modification impossible');
+  }
+  throw err;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function categorieInconnue(err) {
   if (err.code === '23503') throw new ErreurApi(400, 'Catégorie inconnue');   // clé étrangère
   throw err;
@@ -138,7 +148,7 @@ export async function supprimerQuiz(utilisateur, id) {                        //
   if (quiz.statut !== 'BROUILLON') {
     throw new ErreurApi(409, 'Seul un brouillon peut être supprimé (RG-01)');
   }
-  await depot.supprimerQuiz(id);
+  await depot.supprimerQuiz(id).catch(dejaJoue);
 }
 
 export async function ajouterQuestion(utilisateur, quizId, donnees) {          // BF-C02, BF-C03
@@ -147,7 +157,7 @@ export async function ajouterQuestion(utilisateur, quizId, donnees) {          /
 }
 
 export async function supprimerQuestion(utilisateur, questionId) {            // BF-C02
-  const supprimee = await depot.supprimerQuestion(questionId, utilisateur.id);
+  const supprimee = await depot.supprimerQuestion(questionId, utilisateur.id).catch(dejaJoue);
   if (!supprimee) throw new ErreurApi(404, 'Question introuvable ou quiz non modifiable');
 }
 
@@ -162,6 +172,36 @@ export async function soumettre(utilisateur, id) {                            //
       `Il faut au moins ${MINIMUM_QUESTIONS} questions pour soumettre (${nombre} pour l'instant, RG-03)`);
   }
   return depot.changerStatut(id, 'SOUMIS');
+}
+
+export async function modifierQuestion(utilisateur, questionId, donnees) {         // BF-C02
+  const existante = await depot.trouverQuestionDuCreateur(questionId, utilisateur.id);
+  if (!existante) throw new ErreurApi(404, 'Question introuvable');
+  if (!MODIFIABLES.includes(existante.statut)) {
+    throw new ErreurApi(409, 'Ce quiz ne peut plus être modifié (RG-04)');
+  }
+  return depot.remplacerQuestion(questionId, validerQuestion(donnees)).catch(dejaJoue);
+}
+
+// Corps : { questionIds: [...] } — toutes les questions du quiz, dans le nouvel ordre
+export async function ordonnerQuestions(utilisateur, quizId, { questionIds } = {}) {   // BF-C02
+  await quizModifiable(quizId, utilisateur);
+  if (!Array.isArray(questionIds) || questionIds.some((id) => typeof id !== 'string' || !UUID.test(id))) {
+    throw new ErreurApi(400, 'questionIds : un tableau d’identifiants de questions');
+  }
+  const actuelles = await depot.idsDesQuestions(quizId);
+  const demandees = new Set(questionIds.map((id) => id.toLowerCase()));
+  if (demandees.size !== questionIds.length || questionIds.length !== actuelles.length
+      || actuelles.some((id) => !demandees.has(id))) {
+    throw new ErreurApi(400, 'questionIds doit contenir chaque question du quiz, une seule fois');
+  }
+  await depot.reordonner(quizId, questionIds);
+  return depot.listerQuestionsAvecReponses(quizId);
+}
+
+export async function statistiques(utilisateur, quizId) {                     // BF-C05
+  const quiz = await quizDuCreateur(quizId, utilisateur);
+  return { quizId: quiz.id, titre: quiz.titre, statut: quiz.statut, ...(await depot.statistiquesQuiz(quizId)) };
 }
 
 // ---------- Catalogue public (BF-P01 à BF-P03) ----------

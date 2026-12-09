@@ -43,3 +43,77 @@ export async function changerStatut(id, statutsAutorises, nouveauStatut, motif) 
   );
   return rows[0] ?? null;
 }
+// ---------- Catégories (BF-A03) ----------
+
+export async function creerCategorie(nom) {
+  const { rows } = await requete('INSERT INTO categorie (nom) VALUES ($1) RETURNING id, nom', [nom]);
+  return rows[0];
+}
+
+export async function supprimerCategorie(id) {
+  const { rowCount } = await requete('DELETE FROM categorie WHERE id = $1', [id]);
+  return rowCount > 0;
+}
+
+// ---------- Utilisateurs (BF-A04) ----------
+
+const COLONNES_UTILISATEUR = 'id, pseudo, email, role, avatar, actif, cree_le';
+
+const FILTRES_UTILISATEURS = `
+  FROM utilisateur
+  WHERE ($1::varchar IS NULL OR role = $1)
+    AND ($2::text IS NULL OR pseudo ILIKE '%' || $2 || '%' ESCAPE '\\'
+                          OR email  ILIKE '%' || $2 || '%' ESCAPE '\\')`;
+
+export async function listerUtilisateurs({ role, recherche, limite, decalage }) {
+  const filtres = [role, recherche];
+  const [liste, compte] = await Promise.all([
+    requete(
+      `SELECT ${COLONNES_UTILISATEUR},
+              (SELECT count(*)::int FROM quiz WHERE createur_id = utilisateur.id) AS nombre_quiz,
+              (SELECT count(*)::int FROM partie WHERE joueur_id = utilisateur.id AND terminee_le IS NOT NULL)
+                AS nombre_parties
+       ${FILTRES_UTILISATEURS} ORDER BY cree_le DESC LIMIT $3 OFFSET $4`,
+      [...filtres, limite, decalage]
+    ),
+    requete(`SELECT count(*)::int AS total ${FILTRES_UTILISATEURS}`, filtres),
+  ]);
+  return { utilisateurs: liste.rows, total: compte.rows[0].total };
+}
+
+export async function modifierUtilisateur(id, { role, actif }) {
+  const { rows } = await requete(
+    `UPDATE utilisateur SET role = COALESCE($2, role), actif = COALESCE($3, actif)
+     WHERE id = $1 RETURNING ${COLONNES_UTILISATEUR}`,
+    [id, role ?? null, actif ?? null]
+  );
+  return rows[0] ?? null;
+}
+
+// ---------- Tableau de bord (BF-A05) ----------
+
+export async function tableauDeBord() {
+  const [utilisateurs, quiz, parties] = await Promise.all([
+    requete(`SELECT role, count(*)::int AS total, count(*) FILTER (WHERE actif)::int AS actifs
+             FROM utilisateur GROUP BY role`),
+    requete('SELECT statut, count(*)::int AS total FROM quiz GROUP BY statut'),
+    requete(`SELECT count(*)::int AS total,
+                    count(*) FILTER (WHERE terminee_le IS NOT NULL)::int AS terminees,
+                    count(*) FILTER (WHERE joueur_id IS NULL)::int AS invites,
+                    count(*) FILTER (WHERE commencee_le > now() - interval '7 days')::int AS sept_derniers_jours,
+                    count(*) FILTER (WHERE retiree_du_classement)::int AS retirees
+             FROM partie`),
+  ]);
+  return { utilisateurs: utilisateurs.rows, quiz: quiz.rows, parties: parties.rows[0] };
+}
+
+// ---------- Scores frauduleux (BF-A06) ----------
+
+export async function retirerPartie(id, retiree) {
+  const { rows } = await requete(
+    `UPDATE partie SET retiree_du_classement = $2 WHERE id = $1
+     RETURNING id, quiz_id, joueur_id, score, duree_secondes, terminee_le, retiree_du_classement`,
+    [id, retiree]
+  );
+  return rows[0] ?? null;
+}

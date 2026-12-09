@@ -151,3 +151,21 @@ export async function classementQuiz(quizId) {
   );
   return rows;
 }
+// Classement général : pour chaque joueur, la somme de sa meilleure partie sur chaque quiz publié (RG-14)
+export async function classementGeneral() {
+  const { rows } = await requete(
+    `SELECT u.pseudo, sum(m.score)::int AS score, count(*)::int AS quiz_joues
+     FROM (
+       SELECT DISTINCT ON (p.joueur_id, p.quiz_id) p.joueur_id, p.score
+       FROM partie p
+       JOIN quiz z ON z.id = p.quiz_id AND z.statut = 'PUBLIE'
+       WHERE p.joueur_id IS NOT NULL AND p.terminee_le IS NOT NULL AND p.retiree_du_classement = false
+       ORDER BY p.joueur_id, p.quiz_id, p.score DESC
+     ) m
+     JOIN utilisateur u ON u.id = m.joueur_id AND u.actif
+     GROUP BY u.id, u.pseudo
+     ORDER BY score DESC, u.pseudo
+     LIMIT 20`
+  );
+  return rows;
+}

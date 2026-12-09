@@ -169,3 +169,7 @@ export async function classement(quizId) {                                    //
   const lignes = await depot.classementQuiz(quizId);
   return { quiz: quiz.titre, classement: lignes.map((l, i) => ({ rang: i + 1, ...l })) };
 }
+export async function classementGeneral() {                                   // BF-P08
+  const lignes = await depot.classementGeneral();
+  return lignes.map((l, i) => ({ rang: i + 1, ...l }));
+}

@@ -1,0 +1,160 @@
+import { describe, it, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  API, UUID_INCONNU, QUESTIONS, invite, creerCompte, creerBrouillon, creerQuizPublie, bonnesReponses,
+  viderBase, fermerConnexions,
+} from './aide/api.js';
+
+let admin;
+let createur;
+let autreCreateur;
+
+before(async () => {
+  await viderBase();
+  ({ agent: admin } = await creerCompte('ADMIN'));
+  ({ agent: createur } = await creerCompte('CREATEUR'));
+  ({ agent: autreCreateur } = await creerCompte('CREATEUR'));
+});
+after(fermerConnexions);
+
+// Joue une partie complète en invité ; bien(q) dit s'il faut répondre juste
+async function jouer(quiz, bien = () => true) {
+  const agent = invite();
+  const { body } = await agent.post(`${API}/parties`).send({ quizId: quiz.id }).expect(201);
+  let question = body.question;
+  while (question) {
+    const choix = bien(question) ? bonnesReponses(quiz, question.id) : [];
+    const { body: r } = await agent.post(`${API}/parties/${body.partieId}/reponses`)
+      .send({ questionId: question.id, reponseIds: choix }).expect(200);
+    question = r.questionSuivante;
+  }
+}
+
+describe('Modifier une question (BF-C02)', () => {
+  const nouvelle = {
+    type: 'VRAI_FAUX', enonce: 'NaN === NaN', explication: 'NaN est différent de tout, même de lui-même.',
+    reponses: [{ texte: 'Vrai' }, { texte: 'Faux', estCorrecte: true }],
+  };
+
+  it('remplace l’énoncé et les réponses, garde la position', async () => {
+    const quiz = await creerBrouillon(createur, { questions: QUESTIONS.slice(0, 2) });
+    const cible = quiz.questions[1];
+    const res = await createur.patch(`${API}/createur/questions/${cible.id}`).send(nouvelle).expect(200);
+    assert.equal(res.body.id, cible.id);
+    assert.equal(res.body.ordre, 2);
+    assert.equal(res.body.enonce, 'NaN === NaN');
+    assert.equal(res.body.type, 'VRAI_FAUX');
+    assert.deepEqual(res.body.reponses.map((r) => [r.texte, r.estCorrecte]), [['Vrai', false], ['Faux', true]]);
+
+    const { body } = await createur.get(`${API}/createur/quiz/${quiz.id}`).expect(200);
+    assert.equal(body.questions[1].reponses.length, 2);              // les anciennes ont disparu
+  });
+
+  it('mêmes règles qu’à la création (RG-06 à RG-08)', async () => {
+    const quiz = await creerBrouillon(createur, { questions: QUESTIONS.slice(0, 1) });
+    await createur.patch(`${API}/createur/questions/${quiz.questions[0].id}`)
+      .send({ ...nouvelle, reponses: [{ texte: 'Vrai', estCorrecte: true }, { texte: 'Faux', estCorrecte: true }] })
+      .expect(400);
+  });
+
+  it('404 pour la question d’un autre créateur ou inconnue, 400 si mal formée', async () => {
+    const quiz = await creerBrouillon(createur, { questions: QUESTIONS.slice(0, 1) });
+    await autreCreateur.patch(`${API}/createur/questions/${quiz.questions[0].id}`).send(nouvelle).expect(404);
+    await createur.patch(`${API}/createur/questions/${UUID_INCONNU}`).send(nouvelle).expect(404);
+    await createur.patch(`${API}/createur/questions/abc`).send(nouvelle).expect(400);
+  });
+
+  it('409 si le quiz est soumis (RG-04)', async () => {
+    const quiz = await creerBrouillon(createur);
+    await createur.post(`${API}/createur/quiz/${quiz.id}/soumettre`).expect(200);
+    await createur.patch(`${API}/createur/questions/${quiz.questions[0].id}`).send(nouvelle).expect(409);
+  });
+});
+
+describe('Réordonner les questions (BF-C02)', () => {
+  it('applique le nouvel ordre', async () => {
+    const quiz = await creerBrouillon(createur, { questions: QUESTIONS.slice(0, 3) });
+    const [a, b, c] = quiz.questions.map((q) => q.id);
+    const res = await createur.put(`${API}/createur/quiz/${quiz.id}/ordre`).send({ questionIds: [c, a, b] }).expect(200);
+    assert.deepEqual(res.body.map((q) => [q.ordre, q.id]), [[1, c], [2, a], [3, b]]);
+
+    // Une nouvelle question se place toujours à la fin
+    const { body } = await createur.post(`${API}/createur/quiz/${quiz.id}/questions`).send(QUESTIONS[3]).expect(201);
+    assert.equal(body.ordre, 4);
+  });
+
+  it('400 si la liste est incomplète, en double, étrangère ou mal formée', async () => {
+    const quiz = await creerBrouillon(createur, { questions: QUESTIONS.slice(0, 2) });
+    const autre = await creerBrouillon(createur, { questions: QUESTIONS.slice(0, 1) });
+    const [a, b] = quiz.questions.map((q) => q.id);
+    const ordonner = (questionIds) => createur.put(`${API}/createur/quiz/${quiz.id}/ordre`).send({ questionIds });
+
+    await ordonner([a]).expect(400);
+    await ordonner([a, a]).expect(400);
+    await ordonner([a, b, autre.questions[0].id]).expect(400);
+    await ordonner([a, autre.questions[0].id]).expect(400);
+    await ordonner(['abc', b]).expect(400);
+    await ordonner('a,b').expect(400);
+  });
+
+  it("404 sur le quiz d'un autre, 409 si soumis", async () => {
+    const quiz = await creerBrouillon(createur);
+    const ids = quiz.questions.map((q) => q.id).reverse();
+    await autreCreateur.put(`${API}/createur/quiz/${quiz.id}/ordre`).send({ questionIds: ids }).expect(404);
+    await createur.post(`${API}/createur/quiz/${quiz.id}/soumettre`).expect(200);
+    await createur.put(`${API}/createur/quiz/${quiz.id}/ordre`).send({ questionIds: ids }).expect(409);
+  });
+});
+
+describe('Statistiques (BF-C05)', () => {
+  it('parties, joueurs, scores et taux de réussite par question', async () => {
+    const quiz = await creerQuizPublie(createur, admin);
+    await jouer(quiz);                                         // 5/5
+    await jouer(quiz, (q) => q.ordre === 1);                   // 1/5
+    const { agent: joueur } = await creerCompte();
+    await joueur.post(`${API}/parties`).send({ quizId: quiz.id }).expect(201);   // pas finie : ignorée
+
+    const { body } = await createur.get(`${API}/createur/quiz/${quiz.id}/statistiques`).expect(200);
+    assert.equal(body.titre, 'Les bases de JavaScript');
+    assert.equal(body.statut, 'PUBLIE');
+    assert.equal(body.parties, 2);
+    assert.equal(body.partiesInvites, 2);
+    assert.equal(body.joueurs, 0);                             // les invités ne sont pas des joueurs inscrits
+    assert.ok(body.meilleurScore >= 500);
+    assert.ok(body.scoreMoyen > 0 && body.scoreMoyen < body.meilleurScore);
+    assert.deepEqual(body.questions.map((q) => [q.ordre, q.reponses, q.tauxReussite]),
+      [[1, 2, 100], [2, 2, 50], [3, 2, 50], [4, 2, 50], [5, 2, 50]]);
+  });
+
+  it('un quiz jamais joué : des zéros, pas de null', async () => {
+    const quiz = await creerBrouillon(createur, { questions: QUESTIONS.slice(0, 1) });
+    const { body } = await createur.get(`${API}/createur/quiz/${quiz.id}/statistiques`).expect(200);
+    assert.equal(body.parties, 0);
+    assert.equal(body.scoreMoyen, 0);
+    assert.equal(body.questions[0].tauxReussite, 0);
+  });
+
+  it("404 pour le quiz d'un autre créateur, 403 pour un joueur", async () => {
+    const quiz = await creerBrouillon(createur, { questions: [] });
+    await autreCreateur.get(`${API}/createur/quiz/${quiz.id}/statistiques`).expect(404);
+    const { agent: joueur } = await creerCompte();
+    await joueur.get(`${API}/createur/quiz/${quiz.id}/statistiques`).expect(403);
+  });
+});
+
+describe('Quiz déjà joué puis dépublié (correction d’un bug 500)', () => {
+  it('409 au lieu de 500 pour supprimer ou modifier ce qui a été joué', async () => {
+    const quiz = await creerQuizPublie(createur, admin);
+    await jouer(quiz);
+    await admin.patch(`${API}/admin/quiz/${quiz.id}`).send({ decision: 'depublier' }).expect(200);
+
+    const question = quiz.questions[0];
+    await createur.delete(`${API}/createur/questions/${question.id}`).expect(409);
+    await createur.patch(`${API}/createur/questions/${question.id}`).send(QUESTIONS[0]).expect(409);
+    await createur.delete(`${API}/createur/quiz/${quiz.id}`).expect(409);
+
+    // On peut toujours ajouter une question et changer le titre
+    await createur.post(`${API}/createur/quiz/${quiz.id}/questions`).send(QUESTIONS[1]).expect(201);
+    await createur.patch(`${API}/createur/quiz/${quiz.id}`).send({ titre: 'Nouveau titre' }).expect(200);
+  });
+});

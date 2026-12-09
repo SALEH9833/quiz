@@ -36,6 +36,15 @@ createur.delete('/quiz/:id', async (req, res) => {
 createur.post('/quiz/:id/questions', async (req, res) => {
   res.status(201).json(await service.ajouterQuestion(req.utilisateur, req.params.id, req.body ?? {}));
 });
+createur.patch('/questions/:id', async (req, res) => {
+  res.json(await service.modifierQuestion(req.utilisateur, req.params.id, req.body ?? {}));
+});
+createur.put('/quiz/:id/ordre', async (req, res) => {
+  res.json(await service.ordonnerQuestions(req.utilisateur, req.params.id, req.body ?? {}));
+});
+createur.get('/quiz/:id/statistiques', async (req, res) => {
+  res.json(await service.statistiques(req.utilisateur, req.params.id));
+});
 createur.delete('/questions/:id', async (req, res) => {
   await service.supprimerQuestion(req.utilisateur, req.params.id);
   res.status(204).end();

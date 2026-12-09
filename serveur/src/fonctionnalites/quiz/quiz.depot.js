@@ -171,3 +171,84 @@ export async function trouverQuizPublic(id) {
   );
   return rows[0] ?? null;
 }
+// ---------- Questions : modification et ordre (BF-C02) ----------
+
+export async function trouverQuestionDuCreateur(questionId, createurId) {
+  const { rows } = await requete(
+    `SELECT q.id, q.quiz_id, z.statut
+     FROM question q JOIN quiz z ON z.id = q.quiz_id
+     WHERE q.id = $1 AND z.createur_id = $2`,
+    [questionId, createurId]
+  );
+  return rows[0] ?? null;
+}
+
+// Remplace l'énoncé ET toutes les réponses, en une seule transaction
+export function remplacerQuestion(questionId, { enonce, type, image, extraitCode, explication, reponses }) {
+  return transaction(async (client) => {
+    const { rows: [question] } = await client.query(
+      `UPDATE question SET enonce = $2, type = $3, image = $4, extrait_code = $5, explication = $6
+       WHERE id = $1
+       RETURNING id, ordre, enonce, type, image, extrait_code, explication`,
+      [questionId, enonce, type, image, extraitCode, explication]
+    );
+    await client.query('DELETE FROM reponse WHERE question_id = $1', [questionId]);
+    question.reponses = [];
+    for (const r of reponses) {
+      const { rows: [reponse] } = await client.query(
+        `INSERT INTO reponse (question_id, texte, est_correcte) VALUES ($1, $2, $3)
+         RETURNING id, texte, est_correcte AS "estCorrecte"`,
+        [questionId, r.texte, r.estCorrecte]
+      );
+      question.reponses.push(reponse);
+    }
+    return question;
+  });
+}
+
+export async function idsDesQuestions(quizId) {
+  const { rows } = await requete('SELECT id FROM question WHERE quiz_id = $1', [quizId]);
+  return rows.map((r) => r.id);
+}
+
+// UNIQUE (quiz_id, ordre) : on décale d'abord tout, sinon deux questions auraient le même numéro
+export function reordonner(quizId, questionIds) {
+  return transaction(async (client) => {
+    await client.query('UPDATE question SET ordre = ordre + 10000 WHERE quiz_id = $1', [quizId]);
+    await client.query(
+      `UPDATE question q SET ordre = n.position
+       FROM unnest($2::uuid[]) WITH ORDINALITY AS n(id, position)
+       WHERE q.id = n.id AND q.quiz_id = $1`,
+      [quizId, questionIds]
+    );
+  });
+}
+
+// ---------- Statistiques d'un quiz (BF-C05) ----------
+
+export async function statistiquesQuiz(quizId) {
+  const { rows: [global] } = await requete(
+    `SELECT count(*)::int AS parties,
+            count(DISTINCT joueur_id)::int AS joueurs,
+            count(*) FILTER (WHERE joueur_id IS NULL)::int AS parties_invites,
+            COALESCE(round(avg(score)), 0)::int AS score_moyen,
+            COALESCE(max(score), 0)::int AS meilleur_score,
+            COALESCE(round(avg(duree_secondes)), 0)::int AS duree_moyenne_secondes
+     FROM partie
+     WHERE quiz_id = $1 AND terminee_le IS NOT NULL`,
+    [quizId]
+  );
+  const { rows: questions } = await requete(
+    `SELECT q.id, q.ordre, q.enonce,
+            count(rj.id)::int AS reponses,
+            COALESCE(round(100.0 * count(*) FILTER (WHERE rj.correcte) / NULLIF(count(rj.id), 0)), 0)::int
+              AS taux_reussite
+     FROM question q
+     LEFT JOIN reponse_jouee rj ON rj.question_id = q.id
+     WHERE q.quiz_id = $1
+     GROUP BY q.id
+     ORDER BY q.ordre`,
+    [quizId]
+  );
+  return { ...global, questions };
+}

@@ -17,4 +17,27 @@ admin.patch('/quiz/:id', async (req, res) => {
   res.json(await service.deciderQuiz(req.utilisateur, req.params.id, req.body ?? {}));
 });
 
+admin.post('/categories', async (req, res) => {
+  res.status(201).json(await service.creerCategorie(req.body ?? {}));
+});
+admin.delete('/categories/:id', async (req, res) => {
+  await service.supprimerCategorie(req.params.id);
+  res.status(204).end();
+});
+
+admin.get('/utilisateurs', async (req, res) => {
+  res.json(await service.listerUtilisateurs(req.query));
+});
+admin.patch('/utilisateurs/:id', async (req, res) => {
+  res.json(await service.modifierUtilisateur(req.utilisateur, req.params.id, req.body ?? {}));
+});
+
+admin.get('/tableau-de-bord', async (req, res) => {
+  res.json(await service.tableauDeBord());
+});
+
+admin.patch('/parties/:id', async (req, res) => {
+  res.json(await service.retirerPartie(req.params.id, req.body ?? {}));
+});
+
 routesAdmin.use('/admin', admin);

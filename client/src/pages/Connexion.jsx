@@ -1,0 +1,44 @@
+import { useState } from 'react'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
+import { api } from '../api.js'
+import { useEnvoi } from '../hooks/useEnvoi.js'
+import { useSession } from '../session/useSession.js'
+import { Champ } from '../composants/Champ.jsx'
+import { MessageErreur } from '../composants/MessageErreur.jsx'
+import { adresseDeRetour } from '../outils/retour.js'
+
+export function Connexion() {
+  const { utilisateur, connecter } = useSession()
+  const { search } = useLocation()
+  const naviguer = useNavigate()
+  const retour = adresseDeRetour(search)
+  const [email, setEmail] = useState('')
+  const [motDePasse, setMotDePasse] = useState('')
+  const { envoyer, envoi, erreur } = useEnvoi()
+
+  if (utilisateur) return <Navigate to={retour} replace />    // déjà connecté
+
+  async function soumettre(e) {
+    e.preventDefault()
+    try {
+      const u = await envoyer(() => api.post('/comptes/connexion', { email, motDePasse }))
+      connecter(u)
+      naviguer(retour, { replace: true })
+    } catch {
+      setMotDePasse('')            // l'erreur s'affiche ; on vide seulement le mot de passe
+    }
+  }
+
+  return (
+    <section className="page page-etroite">
+      <h1>Connexion</h1>
+      <form className="carte formulaire" onSubmit={soumettre}>
+        <MessageErreur erreur={erreur} />
+        <Champ label="E-mail" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Champ label="Mot de passe" type="password" autoComplete="current-password" required value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} />
+        <button type="submit" className="bouton" disabled={envoi}>{envoi ? 'Connexion…' : 'Se connecter'}</button>
+      </form>
+      <p>Pas encore de compte ? <Link to={`/inscription${search}`}>Créer un compte</Link></p>
+    </section>
+  )
+}

@@ -1,0 +1,43 @@
+@startuml
+title Séquence - Session en direct (sans compte, comme Wayground)
+autonumber
+
+actor "Professeur" as P
+participant "Tableau de bord\n(React, projeté)" as T
+participant "Express\n(API)" as E
+database "PostgreSQL" as DB
+participant "Téléphone\nde l'élève" as Tel
+actor "Élève" as El
+
+P -> T : choisit un quiz, les appareils, la surveillance
+T -> E : POST /createur/sessions { quizId, appareils, surveillee }
+E -> DB : INSERT session (code à 6 chiffres aléatoire)
+E --> T : 201 { id, code }
+T -> T : affiche code, lien et QR code\n(qrcode-generator)
+
+El -> Tel : scanne le QR code\n(/rejoindre/{code})
+Tel -> E : GET /sessions/{code}
+E --> Tel : quiz, appareils autorisés, surveillance
+El -> Tel : tape son nom, « Rejoindre »
+Tel -> E : POST /parties/session { code, participant }
+E -> E : typeAppareil(User-Agent)
+alt appareil non autorisé
+  E --> Tel : 403 APPAREIL_INTERDIT
+else nom déjà pris
+  E --> Tel : 409 NOM_PRIS
+else
+  E -> DB : INSERT partie (session, participant, appareil)
+  E --> Tel : 201 { partieId, question } + cookie « partie »
+end
+
+loop toutes les 2 secondes
+  T -> E : GET /createur/sessions/{id}
+  E -> DB : participants : score, réponses données, écarts
+  E --> T : classement en direct
+end
+
+P -> T : « Exporter la liste » (CSV, Excel, PDF)
+P -> T : « Fermer la session »
+T -> E : POST /createur/sessions/{id}/fermer
+E -> DB : ouverte = false ; termine les parties en cours
+@enduml

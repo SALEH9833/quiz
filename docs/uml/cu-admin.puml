@@ -11,11 +11,12 @@ rectangle "Application Quiz" {
   usecase "Refuser un quiz" as A01b
   usecase "Saisir un motif" as Motif
   usecase "Publier, dépublier ou archiver un quiz" as A02
-  usecase "Gérer les catégories" as A03
+  usecase "Renommer ou supprimer\nn'importe quelle catégorie" as A03
   usecase "Gérer les utilisateurs" as A04
-  usecase "Promouvoir un joueur en créateur" as A04b
+  usecase "Changer le rôle d'un compte" as A04b
   usecase "Voir le tableau de bord" as A05
   usecase "Retirer un score frauduleux" as A06
+  usecase "Exporter les scores\nd'une catégorie (tous créateurs)" as A07
 }
 
 Admin -- A01a
@@ -25,6 +26,7 @@ Admin -- A03
 Admin -- A04
 Admin -- A05
 Admin -- A06
+Admin -- A07
 
 A01b .> Motif : <<include>>
 A04b .> A04 : <<extend>>

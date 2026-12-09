@@ -1,0 +1,17 @@
+@startuml
+title États-transitions - Examen (quiz de mode EXAMEN)
+
+[*] --> BROUILLON : créer (professeur)
+
+BROUILLON --> PUBLIE : ouvrir\n[au moins 5 questions et 1 élève]
+BROUILLON --> [*] : supprimer
+
+PUBLIE --> ARCHIVE : fermer\n/ arrête les parties en cours
+ARCHIVE --> PUBLIE : rouvrir
+
+BROUILLON : questions et élèves modifiables
+BROUILLON : jamais soumis à l'admin
+PUBLIE : « ouvert » : les élèves inscrits\npeuvent le passer
+PUBLIE : jamais dans le catalogue\nni dans les classements
+ARCHIVE : « fermé » : résultats consultables
+@enduml

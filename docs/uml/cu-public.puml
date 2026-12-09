@@ -1,10 +1,12 @@
 @startuml
-title CU - Espace public
+title CU - Espace public et espace joueur
 left to right direction
 
 actor "Invité" as Invite
 actor "Joueur" as Joueur
+actor "Participant\n(sans compte)" as Participant
 Joueur --|> Invite
+Participant --|> Invite
 
 rectangle "Application Quiz" {
   usecase "Parcourir les quiz" as P01
@@ -17,8 +19,13 @@ rectangle "Application Quiz" {
   usecase "Consulter le classement" as P08
   usecase "Créer un compte" as P09a
   usecase "Se connecter" as P09b
-  usecase "Voir son historique" as P10
-  usecase "Modifier son profil" as P11
+  usecase "Voir son tableau de bord\net son historique" as P10
+  usecase "Modifier son compte" as P11
+  usecase "Rejoindre une session en direct\n(code, lien ou QR code)" as S01
+  usecase "Vérifier l'appareil autorisé" as S02
+  usecase "Voir ses examens" as E01
+  usecase "Passer un examen\nen plein écran surveillé" as E02
+  usecase "Être exclu et signalé" as E03
 }
 
 Invite -- P01
@@ -27,11 +34,19 @@ Invite -- P03
 Invite -- P04
 Invite -- P08
 Invite -- P09a
+Participant -- S01
 Joueur -- P09b
 Joueur -- P10
 Joueur -- P11
+Joueur -- E01
+Joueur -- E02
 
 P04 .> P05 : <<include>>
 P06 .> P04 : <<extend>>
 P07 .> P06 : <<extend>>
+S01 .> S02 : <<include>>
+S01 .> P05 : <<include>>
+E02 .> P05 : <<include>>
+E03 .> E02 : <<extend>>
+E03 .> S01 : <<extend>>
 @enduml

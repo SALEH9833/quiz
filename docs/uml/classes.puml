@@ -104,7 +104,7 @@ class Session {
   id : uuid
   code : texte (6 chiffres)
   surveillee : booléen
-  appareils : Appareil [1 ou 3]
+  appareils : Appareil [1..3]
   ouverte : booléen
   creeeLe : date
   lanceeLe : date

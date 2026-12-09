@@ -9,7 +9,7 @@ import { MarqueLogo } from '../../composants/Logo.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { Personnage } from '../../composants/Personnage.jsx'
 import { PodiumJoueurs } from '../../composants/PodiumJoueurs.jsx'
-import { appareilNavigateur, LIBELLES_APPAREILS } from '../../outils/appareil.js'
+import { appareilNavigateur, LIBELLES_APPAREILS, listeAppareils } from '../../outils/appareil.js'
 import { formaterDuree, pluriel } from '../../outils/format.js'
 import { AVERTISSEMENTS, RAISONS, pleinEcranPossible, quitterPleinEcran } from '../../outils/incidents.js'
 import { autreGraine, REACTIONS } from '../../outils/personnages.js'
@@ -235,13 +235,13 @@ function SaisieNom({ session, entre }) {
         <li><span className="icone-tuile"><Icone nom="chrono" /></span>{formaterDuree(session.tempsParQuestion)} par question, à votre rythme</li>
         <li>
           <span className="icone-tuile"><Icone nom={appareil} /></span>
-          {session.appareils.length === 3 ? 'Tous les appareils sont acceptés' : `Uniquement sur ${LIBELLES_APPAREILS[session.appareils[0]].toLowerCase()}`}
+          {session.appareils.length === 3 ? 'Tous les appareils sont acceptés' : `Uniquement sur ${listeAppareils(session.appareils)}`}
         </li>
       </ul>
 
       {!permis ? (
         <p className="alerte alerte-erreur">
-          Cette session se passe uniquement sur {LIBELLES_APPAREILS[session.appareils[0]].toLowerCase()} :
+          Cette session se passe uniquement sur {listeAppareils(session.appareils)} :
           vous êtes sur {LIBELLES_APPAREILS[appareil].toLowerCase()}. Rejoignez-la avec le bon appareil.
         </p>
       ) : (

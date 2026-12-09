@@ -10,7 +10,7 @@ participant "Téléphone\nde l'élève" as Tel
 actor "Élève" as El
 
 == Ouverture de la salle d'attente ==
-P -> T : choisit un quiz, un appareil (ou les trois), la surveillance
+P -> T : choisit un quiz, un, deux ou trois types d'appareil, la surveillance
 T -> E : POST /createur/sessions { quizId, appareils, surveillee }
 E -> DB : INSERT session (code à 6 chiffres, lancee_le = NULL)
 E --> T : 201 { id, code }

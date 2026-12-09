@@ -111,7 +111,7 @@ Compte de démo : un examen « Contrôle : les bases de JavaScript » est déjà
 
 ## Sessions en direct (sans compte)
 
-1. **createur@exemple.com** → Sessions en direct → choisir un quiz, choisir « Téléphone seulement » → « Ouvrir la salle d'attente ».
+1. **createur@exemple.com** → Sessions en direct → choisir un quiz, cliquer sur « Téléphone » (un seul appareil ; un 2e clic sur « Ordinateur » donnerait les deux, « Tous » remet les trois) → « Ouvrir la salle d'attente ».
 2. Projeter la page (bouton « Projeter en plein écran ») : code, lien et QR code s'affichent en grand.
 3. Depuis un ordinateur, ouvrir le lien : « Cette session se passe uniquement sur téléphone », impossible d'entrer.
 4. Depuis deux ou trois téléphones (même Wi-Fi, `npm run dev:client:reseau`) : scanner le QR code, taper un nom.

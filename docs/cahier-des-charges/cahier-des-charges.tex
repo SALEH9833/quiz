@@ -1,0 +1,373 @@
+% Cahier des charges de l'application de quiz — version 2 du document (fin de la V1 de l'application)
+% Compiler : pdflatex cahier-des-charges.tex (deux fois, pour la table des matières)
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{tabularx,booktabs,longtable,array}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{amssymb}
+\usepackage{needspace}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- Couleurs de l'application : marron, blanc cassé, vert citron ----------
+\definecolor{marron}{HTML}{3A2719}
+\definecolor{marrondoux}{HTML}{7A6655}
+\definecolor{citron}{HTML}{CFE84A}
+\definecolor{citrondoux}{HTML}{EEF6C4}
+\definecolor{citronfonce}{HTML}{556A05}
+\definecolor{sable}{HTML}{F4EFE6}
+\definecolor{orange}{HTML}{8A4B00}
+\definecolor{orangedoux}{HTML}{FBE7CF}
+
+\newcommand{\avantsection}{\needspace{12\baselineskip}}
+\titleformat{\section}{\Large\bfseries\color{marron}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{marron}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.4em}{0.6em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{marrondoux}Cahier des charges --- application de quiz}
+\fancyhead[R]{\small\color{marrondoux}Version 2 du document --- 9 décembre 2026}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\setlist{itemsep=0.25em, topsep=0.3em}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\LTpre}{0.4em}
+\setlength{\LTpost}{0.6em}
+
+% Les états d'avancement, en pastilles
+\newcommand{\fait}{\colorbox{citrondoux}{\textcolor{citronfonce}{\small\textbf{Fait}}}}
+\newcommand{\partiel}{\colorbox{orangedoux}{\textcolor{orange}{\small\textbf{Partiel}}}}
+\newcommand{\nouveau}{\textsuperscript{\textcolor{citronfonce}{\scriptsize\textbf{nouveau}}}}
+\newcommand{\code}[1]{\texttt{#1}}
+% Dans une colonne de code : le code, puis « nouveau » en dessous
+\newcommand{\codenouveau}[1]{\mbox{#1}\newline{\scriptsize\textcolor{citronfonce}{\textbf{nouveau}}}}
+
+% Un tableau de besoins : code, besoin, acteur, état
+\newenvironment{besoins}{%
+  \begin{longtable}{@{}p{2cm}p{9.4cm}p{2.1cm}l@{}}
+  \toprule
+  \textbf{Code} & \textbf{Besoin} & \textbf{Acteur} & \textbf{V1} \\
+  \midrule\endhead
+  \bottomrule\endfoot
+}{\end{longtable}}
+
+\begin{document}
+
+% ---------- Page de titre ----------
+\begin{titlepage}
+  \pagecolor{sable}
+  \centering
+  \vspace*{3cm}
+  {\color{marron}\Huge\bfseries Cahier des charges\par}
+  \vspace{0.6cm}
+  {\color{marron}\LARGE Application de quiz\par}
+  \vspace{0.4cm}
+  {\color{citronfonce}\large React \textperiodcentered{} Express \textperiodcentered{} PostgreSQL\par}
+  \vspace{2cm}
+  \begin{tabular}{rl}
+    \textbf{Auteur} & Saleh \\
+    \textbf{Dépôt} & \url{https://github.com/SALEH9833/quiz} \\
+    \textbf{Version du document} & 2 --- 9 décembre 2026 \\
+    \textbf{Version précédente} & 1 --- 8 décembre 2026 \\
+    \textbf{Application} & version 1 (fonctionnalités complètes) \\
+  \end{tabular}
+  \vfill
+  \begin{minipage}{0.82\textwidth}\small\color{marrondoux}
+    Cette version du cahier des charges reprend la première et l'aligne sur l'application réellement
+    construite : les besoins d'origine gardent leur code, les nouveaux besoins sont marqués
+    \nouveau{} et chaque besoin indique son état à la fin de la version~1.
+  \end{minipage}
+\end{titlepage}
+\pagecolor{white}
+
+\tableofcontents
+\newpage
+
+% =====================================================================
+\avantsection
+\section{Contexte et objectifs}
+
+L'application permet de créer des quiz éducatifs (programmation, développement web, mathématiques,
+réseau, cybersécurité) et d'y jouer en ligne, avec un classement et un partage du score.
+Elle sert aussi en classe : un professeur peut faire passer un \textbf{examen surveillé} à ses élèves,
+ou lancer une \textbf{session en direct} que la classe rejoint sans compte, avec un code ou un QR code,
+à la manière de Wayground (ex-Quizizz).
+
+Elle sert trois buts :
+\begin{itemize}
+  \item apprendre à construire une vraie application React, Express et PostgreSQL de A à Z, avec Git ;
+  \item prolonger le contenu éducatif publié sur TikTok, Instagram, YouTube Shorts et Facebook ;
+  \item animer des quiz en classe, en particulier pendant la présentation UML du groupe.
+\end{itemize}
+
+\textbf{Objectifs mesurables de la version 1}
+
+\begin{longtable}{@{}p{0.5cm}p{12.5cm}l@{}}
+  \toprule
+  & \textbf{Objectif} & \textbf{État} \\ \midrule
+  1 & Un visiteur joue à un quiz complet en moins de 3 clics depuis l'accueil. & \fait \\
+  2 & Un créateur publie un quiz de 10 questions en moins de 10 minutes. & \fait \\
+  3 & Le score d'une partie se partage par un lien. & \fait \\
+  4 & Le code est versionné sur GitHub, avec une branche par fonctionnalité et une fusion par pull request. & \fait \\
+  5 & Une classe rejoint une session en direct en moins d'une minute, sans créer de compte.\nouveau & \fait \\
+  6 & Le professeur voit en direct qui triche (changement d'onglet, sortie du plein écran, copie).\nouveau & \fait \\
+  \bottomrule
+\end{longtable}
+
+\textbf{Nom de l'application :} « Quiz » (nom provisoire).
+
+% =====================================================================
+\avantsection
+\section{Acteurs et rôles}
+
+Les acteurs avec compte héritent des droits de celui qui les précède dans le tableau.
+Le participant est à part : il n'a pas de compte et n'existe que le temps d'une session.
+
+\begin{longtable}{@{}p{3.2cm}p{3.4cm}p{9.1cm}@{}}
+  \toprule
+  \textbf{Acteur} & \textbf{Qui} & \textbf{Ce qu'il peut faire} \\ \midrule\endhead
+  Invité & Visiteur sans compte & Parcourir les quiz publiés, jouer, voir et partager son score. Son score n'entre pas au classement. \\
+  Participant\nouveau & Élève sans compte, dans une session en direct & Rejoindre avec un code, un lien ou un QR code ; choisir son personnage ; passer le test lancé par le professeur ; suivre la progression de la salle et le podium. \\
+  Joueur (élève) & Visiteur inscrit & Tout ce que fait l'invité, plus : historique de ses parties, entrée au classement, profil, examens auxquels un professeur l'a inscrit. \\
+  Créateur (professeur) & Joueur promu par l'admin & Créer ses quiz et les soumettre ; statistiques et rapports ; examens surveillés ; sessions en direct ; catégories (ajouter, renommer les siennes, demander une suppression). \\
+  Administrateur & Propriétaire de l'application & Tout ce que fait le créateur, plus : valider ou refuser les quiz, gérer les catégories et les comptes, retirer un score, créer un lien de nouveau mot de passe. \\
+  \bottomrule
+\end{longtable}
+
+% =====================================================================
+\avantsection
+\section{Besoins fonctionnels}
+
+Les 22 besoins d'origine gardent leur code ; 16 besoins se sont ajoutés pendant le développement (\nouveau).
+Chacun est un cas d'utilisation dans les diagrammes (\code{docs/uml}). La colonne V1 donne l'état
+à la fin de la version 1 : \fait{} ou \partiel{} (la partie restante est prévue en version 2).
+
+\subsection{Espace public (invité et joueur)}
+
+\begin{besoins}
+  BF-P01 & Parcourir les quiz publiés, filtrés par catégorie et par niveau (facile, moyen, difficile) & Invité & \fait \\
+  BF-P02 & Rechercher un quiz par titre & Invité & \fait \\
+  BF-P03 & Voir la fiche d'un quiz : description, nombre de questions, durée, niveau, meilleurs scores & Invité & \fait \\
+  BF-P04 & Jouer une partie : une question à la fois, chronomètre par question, \textbf{ordre des questions différent pour chaque joueur} & Invité & \fait \\
+  BF-P05 & Répondre aux trois types de questions (QCM à une bonne réponse, vrai/faux, plusieurs bonnes réponses), avec une image ou un extrait de code si la question en a & Invité & \fait \\
+  BF-P06 & Voir le résultat : score, temps, correction de chaque question avec explication (à la fin seulement, jamais pendant la partie) & Invité & \fait \\
+  BF-P07 & Partager son résultat par un lien public. \emph{L'image générée pour les réseaux sociaux passe en V2.} & Invité & \partiel \\
+  BF-P08 & Consulter le classement : par quiz et global & Invité & \fait \\
+  BF-P09 & Créer un compte, se connecter, se déconnecter & Invité & \fait \\
+  BF-P10 & Voir l'historique de ses parties et sa meilleure place au classement & Joueur & \fait \\
+  BF-P11 & Modifier son profil (pseudo, avatar, e-mail, mot de passe) & Joueur & \fait \\
+  \codenouveau{BF-P12} & Mot de passe oublié : recevoir un lien pour en choisir un nouveau & Invité & \fait \\
+  \codenouveau{BF-P13} & Voir ses examens et passer un examen en plein écran surveillé & Joueur & \fait \\
+\end{besoins}
+
+\subsection{Sessions en direct (participant sans compte)\nouveau}
+
+\begin{besoins}
+  BF-S01 & Rejoindre une session avec un code à 6 chiffres, un lien ou un QR code, en donnant seulement un nom & Participant & \fait \\
+  BF-S02 & Être refusé si l'appareil n'est pas parmi ceux que le professeur a choisis (ordinateur, tablette, téléphone) & Participant & \fait \\
+  BF-S03 & Attendre dans la salle : son personnage (qu'on peut changer), ceux des autres, les arrivées annoncées, des réactions (coucou, feu, rire, cool, bravo, fête) & Participant & \fait \\
+  BF-S04 & Commencer automatiquement quand le professeur lance le test, à son rythme & Participant & \fait \\
+  BF-S05 & Après le test (fini ou exclu) : son score, la progression de toute la salle en direct, puis le podium & Participant & \fait \\
+\end{besoins}
+
+
+\subsection{Espace créateur (professeur)}
+
+\begin{besoins}
+  BF-C01 & Créer un quiz : titre, description, catégorie, niveau, temps par question & Créateur & \fait \\
+  BF-C02 & Ajouter, modifier, supprimer et réordonner les questions et leurs réponses & Créateur & \fait \\
+  BF-C03 & Joindre une image ou un extrait de code à une question. \emph{Image par adresse \code{https://} ; le téléversement de fichiers passe en V2.} & Créateur & \partiel \\
+  BF-C04 & Soumettre un quiz à validation, voir son statut et le motif d'un refus & Créateur & \fait \\
+  BF-C05 & Voir les statistiques de ses quiz : parties jouées, score moyen, taux de réussite par question & Créateur & \fait \\
+  \codenouveau{BF-C06} & Catégories : en ajouter, renommer les siennes, demander à l'admin d'en supprimer une & Créateur & \fait \\
+  \codenouveau{BF-C07} & Rapports : la liste des joueurs de ses quiz, triable et filtrable par catégorie, exportée en CSV, Excel ou PDF & Créateur & \fait \\
+  \codenouveau{BF-C08} & Examens : un quiz privé pour les élèves choisis (un seul possible), surveillé, sans validation admin ; voir les copies et les écarts ; autoriser une nouvelle tentative & Créateur & \fait \\
+  \codenouveau{BF-C09} & Sessions en direct : choisir un quiz (même non publié), un, deux ou les trois types d'appareil, la surveillance ; projeter le code et le QR code ; retirer un participant avant le début ; lancer le test & Créateur & \fait \\
+  \codenouveau{BF-C10} & Suivre la session en direct : classement, avancement, alertes anti-triche au fil de l'eau ; afficher ou cacher l'anti-triche (pour la projection) & Créateur & \fait \\
+  \codenouveau{BF-C11} & Terminer la session : podium des 3 meilleurs, carte des tricheurs (quoi, combien de fois, à quelle heure), classement complet, export & Créateur & \fait \\
+  \codenouveau{BF-C12} & Effacer de l'historique une session terminée, ou toutes & Créateur & \fait \\
+\end{besoins}
+
+\subsection{Espace administrateur}
+
+\begin{besoins}
+  BF-A01 & Valider ou refuser un quiz soumis, avec un motif & Admin & \fait \\
+  BF-A02 & Publier, dépublier ou archiver un quiz & Admin & \fait \\
+  BF-A03 & Gérer les catégories : renommer, supprimer, accepter ou refuser les demandes de suppression des créateurs & Admin & \fait \\
+  BF-A04 & Gérer les utilisateurs : changer le rôle, désactiver un compte & Admin & \fait \\
+  BF-A05 & Voir un tableau de bord : nombre de parties, de joueurs, quiz les plus joués & Admin & \fait \\
+  BF-A06 & Retirer un score frauduleux du classement & Admin & \fait \\
+  \codenouveau{BF-A07} & Exporter les scores d'une catégorie, tous créateurs confondus & Admin & \fait \\
+  \codenouveau{BF-A08} & Créer pour un utilisateur un lien de nouveau mot de passe (valable 24 h) & Admin & \fait \\
+\end{besoins}
+
+% =====================================================================
+\avantsection
+\section{Règles de gestion}
+
+Ces règles fixent le comportement de l'application ; le serveur les vérifie toutes.
+Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se sont ajoutées.
+
+\subsection*{Quiz}
+\begin{itemize}
+  \item \textbf{RG-01} Un quiz passe par les états brouillon \(\rightarrow\) soumis \(\rightarrow\) publié ou refusé ; un quiz publié peut être dépublié ou archivé ; un quiz refusé revient en brouillon.
+  \item \textbf{RG-02} Seul un quiz publié est visible et jouable par le public.
+  \item \textbf{RG-03} Un quiz doit avoir au moins 5 questions pour être soumis.
+  \item \textbf{RG-04} Un créateur ne modifie que ses propres quiz, et seulement à l'état brouillon ou refusé.
+  \item \textbf{RG-05} Le quiz d'un administrateur peut être publié sans validation.
+\end{itemize}
+
+\subsection*{Questions}
+\begin{itemize}
+  \item \textbf{RG-06} Un QCM a de 2 à 6 réponses, dont exactement une correcte.
+  \item \textbf{RG-07} Une question « plusieurs bonnes réponses » a au moins 2 réponses correctes.
+  \item \textbf{RG-08} Une question vrai/faux a exactement deux réponses : Vrai et Faux.
+  \item \textbf{RG-09} Chaque question peut avoir une explication, affichée dans la correction.
+\end{itemize}
+
+\subsection*{Parties et scores}
+\begin{itemize}
+  \item \textbf{RG-10} Une bonne réponse rapporte 100 points, plus un bonus de rapidité jusqu'à 50 points selon le temps restant.
+  \item \textbf{RG-11} Une réponse partiellement juste (plusieurs bonnes réponses) ne rapporte aucun point.
+  \item \textbf{RG-12} Quand le chronomètre atteint zéro, la question est comptée fausse et la suivante s'affiche.
+  \item \textbf{RG-13} Le score est calculé par le serveur, jamais par le navigateur : le navigateur n'envoie que les réponses choisies.
+  \item \textbf{RG-14} Le classement d'un quiz garde la meilleure partie de chaque joueur inscrit ; les parties d'invités, d'examens et de sessions n'y entrent pas.
+  \item \textbf{RG-15} Le lien de partage montre le score, le quiz et le pseudo, jamais l'e-mail.
+  \item \textbf{RG-18}\nouveau{} L'ordre des questions est tiré au hasard pour chaque partie ; aucune correction ne s'affiche pendant la partie.
+\end{itemize}
+
+\subsection*{Comptes}
+\begin{itemize}
+  \item \textbf{RG-16} L'e-mail et le pseudo sont uniques.
+  \item \textbf{RG-17} Un compte désactivé ne peut plus se connecter ; ses scores sortent du classement.
+  \item \textbf{RG-19}\nouveau{} « Mot de passe oublié » répond la même chose que l'e-mail existe ou non. Le lien vaut 30 minutes (24 h s'il vient de l'admin), une seule fois ; la base n'en garde que l'empreinte SHA-256. Après le changement, les sessions ouvertes avant sont déconnectées.
+\end{itemize}
+
+\subsection*{Catégories\nouveau}
+\begin{itemize}
+  \item \textbf{RG-20} Un créateur renomme seulement les catégories qu'il a créées ; l'admin les renomme toutes.
+  \item \textbf{RG-21} Seul l'admin supprime une catégorie, et seulement si aucun quiz ne l'utilise. Un créateur en fait la demande ; l'admin accepte (supprime) ou refuse. Une seule demande en cours par catégorie.
+\end{itemize}
+
+\subsection*{Examens\nouveau}
+\begin{itemize}
+  \item \textbf{RG-22} Un examen n'est visible que des élèves que le professeur a inscrits ; il s'ouvre sans validation de l'admin.
+  \item \textbf{RG-23} Pendant un examen, le premier écart (changer d'onglet ou d'application, quitter le plein écran, ouvrir un autre onglet du site, recharger la page) exclut l'élève immédiatement et le signale au professeur. Le professeur peut autoriser une nouvelle tentative.
+  \item \textbf{RG-24} Une réponse qui vient d'un autre navigateur que celui qui a commencé la partie est refusée et signalée.
+\end{itemize}
+
+\subsection*{Sessions en direct\nouveau}
+\begin{itemize}
+  \item \textbf{RG-25} Le code de session a 6 chiffres tirés au hasard ; il est unique parmi les sessions ouvertes.
+  \item \textbf{RG-26} Le professeur autorise un, deux ou les trois types d'appareil (ordinateur, tablette, téléphone) ; le serveur vérifie l'appareil à l'entrée.
+  \item \textbf{RG-27} Le chronomètre d'un participant ne démarre qu'au lancement du test. Le professeur ne peut retirer un participant qu'avant le lancement.
+  \item \textbf{RG-28} Un navigateur ne compte qu'un participant par session : un participant exclu ne peut pas revenir sous un autre nom.
+  \item \textbf{RG-29} Session surveillée : le premier écart exclut (comme RG-23), et le plein écran est exigé sur ordinateur. Session libre : un écart alerte le professeur et avertit l'élève, qui continue. Une tentative de copie est bloquée et notée, sans exclure. Une même alerte compte au plus une fois toutes les 3 secondes.
+  \item \textbf{RG-30} Le podium montre les 3 meilleurs scores parmi les participants non exclus.
+  \item \textbf{RG-31} Seule une session terminée peut être effacée de l'historique ; ses résultats partent avec elle.
+\end{itemize}
+
+% =====================================================================
+\avantsection
+\section{Besoins non fonctionnels et contraintes techniques}
+
+\begin{longtable}{@{}p{3.3cm}p{7.6cm}p{4.7cm}@{}}
+  \toprule
+  \textbf{Code} & \textbf{Besoin} & \textbf{Mesure ou règle} \\ \midrule\endhead
+  BNF-01 Sécurité & Mots de passe hachés (bcrypt), session par JWT dans un cookie httpOnly et SameSite=Strict, droits vérifiés par le serveur à chaque requête & Un appel sans droit renvoie 401 ou 403 ; la ressource d'un autre renvoie 404 \\
+  BNF-02 Sécurité & Requêtes SQL paramétrées (\code{\$1}), entrées validées, limite d'essais (connexion, inscription, mot de passe oublié), exports protégés contre les formules & Aucune injection SQL ni XSS aux tests \\
+  BNF-03 Équité & Les bonnes réponses ne sont jamais envoyées au navigateur avant la fin de la question & Invisibles dans l'onglet Network \\
+  BNF-04 Performance & Page d'accueil rapide sur téléphone ; pages lourdes chargées à la demande (lazy) & Moins de 2 s en 4G \\
+  BNF-05 Adaptabilité & Utilisable sur téléphone, tablette et ordinateur & Dès 360 px de large \\
+  BNF-06 Accessibilité & Jouable au clavier, contrastes suffisants, animations réduites si le système le demande & Niveau WCAG AA visé \\
+  BNF-07 Langue & Interface en français & Arabe et anglais en V2 \\
+  BNF-08 Qualité & Tests automatiques (node:test et Supertest) sur le score, les droits, les examens, les sessions & 194 tests ; tous verts avant chaque fusion \\
+  \codenouveau{BNF-09} Temps réel & Les écrans de session se mettent à jour seuls & Toutes les 1,5 à 2 s \\
+  \codenouveau{BNF-10} Vie privée & Un participant de session ne donne que son nom ; l'e-mail n'apparaît dans aucun lien ni aucun export public & Aucun compte exigé pour rejoindre \\
+  \bottomrule
+\end{longtable}
+
+\subsection*{Contraintes techniques}
+\begin{itemize}
+  \item Interface : React 19 avec Vite et React Router ; icônes Lucide.
+  \item Serveur : Node.js 22 et Express 5, en modules par fonctionnalité.
+  \item Base de données : PostgreSQL 18 (identifiants \code{uuidv7()}), SQL écrit à la main.
+  \item Versionnement : Git et GitHub (dépôt SALEH9833/quiz), une branche par fonctionnalité, fusion par pull request ; la branche \code{main} est protégée.
+  \item Conception : Astah UML (\code{quiz.asta}) et diagrammes PlantUML (\code{docs/uml}).
+  \item Aucun secret dans le dépôt : \code{.env} exclu par \code{.gitignore}, modèles \code{.env.example}.
+\end{itemize}
+
+\subsection*{Maintenabilité}
+\begin{itemize}
+  \item Code rangé par fonctionnalité : comptes, quiz, parties, examens, sessions, admin. Une mise à jour touche un seul dossier.
+  \item Serveur en trois couches : routes (HTTP), services (règles de gestion), dépôts (SQL).
+  \item Base modifiée uniquement par des migrations numérotées (\code{001} à \code{008}), appliquées par \code{npm run migrer}.
+  \item API versionnée (\code{/api/v1/...}), documentée dans \code{docs/api.md}.
+  \item Tests lancés par GitHub Actions à chaque pull request, sur une base PostgreSQL 18 jetable ; on ne fusionne que si tout est vert.
+  \item Versions numérotées (1.0.0, 1.1.0...) avec un fichier CHANGELOG (à créer pour la sortie de la 1.0.0).
+\end{itemize}
+
+% =====================================================================
+\avantsection
+\section{Périmètre, livrables et suite}
+
+\subsection*{Périmètre de la version 1}
+La version 1 couvre les 38 besoins fonctionnels ci-dessus, en français : 36 sont faits, 2 sont partiels
+(BF-P07 et BF-C03). Les sessions en direct, d'abord hors périmètre (« quiz en direct à plusieurs »),
+sont entrées dans la version 1 pour servir pendant la présentation UML.
+
+\subsection*{Prévu pour la version 2}
+\begin{itemize}
+  \item Arabe et anglais (BNF-07).
+  \item Téléversement d'images pour les questions (fin de BF-C03).
+  \item Image de partage générée pour les réseaux sociaux (fin de BF-P07).
+  \item Application mobile native, paiement.
+\end{itemize}
+
+\subsection*{Livrables de la conception (\code{docs/uml})}
+\begin{longtable}{@{}p{11.4cm}l@{}}
+  \toprule
+  \textbf{Diagramme} & \textbf{État} \\ \midrule
+  Cas d'utilisation : espace public, créateur, administrateur & \fait \\
+  Diagramme de classes & \fait \\
+  Séquence : jouer une question, valider un quiz, examen surveillé, session en direct & \fait \\
+  États-transitions : quiz, partie, examen, session & \fait \\
+  Modèle relationnel (tables PostgreSQL) & \fait \\
+  \bottomrule
+\end{longtable}
+
+\needspace{12\baselineskip}
+\subsection*{Livrables du projet}
+\begin{longtable}{@{}p{11.4cm}l@{}}
+  \toprule
+  \textbf{Livrable} & \textbf{État} \\ \midrule
+  Dépôt GitHub avec README, API documentée (\code{docs/api.md}), recette (\code{docs/recette.md}) & \fait \\
+  Tests automatiques et intégration continue & \fait \\
+  Données de démonstration (\code{npm run semer}) & \fait \\
+  Recette manuelle complète, avec de vrais téléphones & à faire \\
+  Application en ligne (Render et Neon), avec un service d'envoi d'e-mails & à faire \\
+  CHANGELOG et étiquette \code{v1.0.0} & à faire \\
+  Court rapport & à faire \\
+  \bottomrule
+\end{longtable}
+
+\needspace{10\baselineskip}
+\subsection*{Fin de la version 1}
+Les fonctionnalités de la version 1 sont gelées : toute nouvelle idée va en version 2.
+La version 1 sera terminée quand ces trois étapes seront passées :
+\begin{enumerate}
+  \item la recette manuelle complète (\code{docs/recette.md}) est passée, avec de vrais téléphones ;
+  \item l'application est en ligne, avec \code{URL\_SITE} réglée et un service d'envoi d'e-mails branché ;
+  \item une session test complète a été répétée dans les conditions de la présentation UML.
+\end{enumerate}
+
+\end{document}

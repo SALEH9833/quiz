@@ -115,7 +115,7 @@ que le professeur lance le test, puis jouent chacun à leur rythme. À la fin : 
 
 | Méthode | Route | Accès | Corps / paramètres |
 | --- | --- | --- | --- |
-| POST | `/createur/sessions` | Professeur | `{ quizId, surveillee?, appareils? }` : un seul appareil (ORDINATEUR, TABLETTE ou TELEPHONE) ou les trois |
+| POST | `/createur/sessions` | Professeur | `{ quizId, surveillee?, appareils? }` : un, deux ou les trois parmi ORDINATEUR, TABLETTE, TELEPHONE (les trois par défaut) |
 | GET | `/createur/sessions` | Professeur | — : ses 50 dernières sessions |
 | GET | `/createur/sessions/:id` | Professeur | — : la session (`etape` : ATTENTE, EN_COURS, TERMINEE) et ses participants (statut, score, avancement, appareil, écarts) |
 | DELETE | `/createur/sessions/:id/participants/:participantId` | Professeur | — : retire un participant (doublon, intrus) ; 409 s'il a déjà commencé |

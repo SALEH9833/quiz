@@ -11,7 +11,7 @@ import { LienRetour } from '../../composants/LienRetour.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { Personnage } from '../../composants/Personnage.jsx'
 import { PodiumJoueurs } from '../../composants/PodiumJoueurs.jsx'
-import { LIBELLES_APPAREILS } from '../../outils/appareil.js'
+import { LIBELLES_APPAREILS, listeAppareils } from '../../outils/appareil.js'
 import { exporterCsv, exporterExcel, exporterPdf } from '../../outils/export.js'
 import { formaterDuree, pluriel } from '../../outils/format.js'
 import { LIBELLES_INCIDENT } from '../../outils/incidents.js'
@@ -96,7 +96,7 @@ function Direct({ session, participants, agir, envoi, voir }) {
             <span className="appareils-mini">
               {session.appareils.length === 3
                 ? <span><Icone nom="participants" taille={16} /> Tous les appareils</span>
-                : <span><Icone nom={session.appareils[0]} taille={16} /> {LIBELLES_APPAREILS[session.appareils[0]]} seulement</span>}
+                : <span>{session.appareils.map((a) => <Icone key={a} nom={a} taille={16} />)} {listeAppareils(session.appareils)} seulement</span>}
               {session.surveillee && <span><Icone nom="surveille" taille={16} /> Surveillée</span>}
             </span>
           </div>

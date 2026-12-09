@@ -64,7 +64,15 @@ describe('Lancer une session (professeur)', () => {
 
   it('400 : appareils vides ou inconnus, surveillance qui n’est pas un booléen', async () => {
     await lancer({ quizId: brouillon.id, appareils: [] }).expect(400);
-    await lancer({ quizId: brouillon.id, appareils: ['ORDINATEUR', 'TABLETTE'] }).expect(400);   // un seul, ou les trois
+    await lancer({ quizId: brouillon.id, appareils: [] }).expect(400);                            // au moins un
+    await lancer({ quizId: brouillon.id, appareils: ['ORDINATEUR', 'MONTRE'] }).expect(400);
+    const { body: deux } = await lancer({ quizId: brouillon.id, appareils: ['ORDINATEUR', 'TABLETTE', 'TABLETTE'] }).expect(201);
+    const { body: detail } = await prof.get(`${API}/createur/sessions/${deux.id}`).expect(200);
+    assert.deepEqual([...detail.session.appareils].sort(), ['ORDINATEUR', 'TABLETTE']);           // deux types : possible
+    await rejoindre(invite(), deux.code, 'Sur PC').expect(201);
+    const refus = await rejoindre(invite(), deux.code, 'Sur tel', UA.TELEPHONE).expect(403);
+    assert.equal(refus.body.code, 'APPAREIL_INTERDIT');
+    assert.match(refus.body.erreur, /ordinateur ou tablette/);
     await lancer({ quizId: brouillon.id, appareils: ['CONSOLE'] }).expect(400);
     await lancer({ quizId: brouillon.id, surveillee: 'oui' }).expect(400);
   });

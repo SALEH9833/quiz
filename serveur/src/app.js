@@ -7,13 +7,14 @@ import { routesQuiz } from './fonctionnalites/quiz/quiz.routes.js';
 import { routeIntrouvable, gestionnaireErreurs } from './middlewares/erreurs.js';
 import { routesAdmin } from './fonctionnalites/admin/admin.routes.js';
 import { routesParties } from './fonctionnalites/parties/parties.routes.js';
-
+import { reponsesEnCamelCase } from './middlewares/camelCase.js';
 export const app = express();
 
 app.disable('x-powered-by');                  // ne pas annoncer « Express » aux attaquants
 app.use(helmet());                            // en-têtes de sécurité
 app.use(express.json({ limit: '100kb' }));    // refuse les corps de requête trop gros
 app.use(cookieParser());                      // lit les cookies (dont la session)
+app.use(reponsesEnCamelCase);                // toutes les réponses JSON sont en camelCase
 
 // 1. On remplit le routeur de l'API…
 const api = express.Router();

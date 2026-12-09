@@ -31,9 +31,14 @@ else
   E --> Tel : 201 + cookie « participant »
 end
 
-par toutes les 2 secondes
+opt avant le lancement
+  El -> Tel : « Changer de personnage » / réaction
+  Tel -> E : PATCH /sessions/participant { avatar }\nou POST /sessions/participant/reaction
+end
+
+par toutes les 1,5 seconde
   Tel -> E : GET /sessions/participant
-  E --> Tel : ATTENTE + noms de la salle
+  E --> Tel : ATTENTE + personnages et réactions de la salle
 else
   T -> E : GET /createur/sessions/{id}
   E --> T : participants (etape ATTENTE)
@@ -60,6 +65,11 @@ E --> Tel : 201 { partieId, question } + cookie « partie »
 loop toutes les 2 secondes
   T -> E : GET /createur/sessions/{id}
   E --> T : classement en direct (score, réponses, écarts)
+end
+
+opt l'élève a fini ou est exclu
+  Tel -> E : GET /sessions/participant
+  E --> Tel : avancement et scores de toute la salle
 end
 
 == Fin ==

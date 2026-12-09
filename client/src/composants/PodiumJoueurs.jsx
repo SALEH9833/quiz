@@ -1,3 +1,5 @@
+import { Personnage } from './Personnage.jsx'
+
 // Le numéro de rang, en pastille (citron pour le premier)
 export function Rang({ n }) {
   return <span className={`rang rang-${n <= 3 ? n : 'autre'}`}>{n}</span>
@@ -8,7 +10,9 @@ export function PodiumJoueurs({ lignes, unite }) {
   const [premier, deuxieme, troisieme] = lignes
   const marche = (l, place) => l && (
     <div className={`marche marche-${place}`}>
-      <span className="marche-avatar">{l.pseudo[0].toUpperCase()}</span>
+      {l.graine === undefined
+        ? <span className="marche-avatar">{l.pseudo[0].toUpperCase()}</span>
+        : <span className="marche-perso"><Personnage graine={l.graine} taille={place === 1 ? 92 : 74} nom={l.pseudo} /></span>}
       <strong className="marche-pseudo">{l.pseudo}</strong>
       <span className="marche-score">{l.score} <small>{unite}</small></span>
       <div className="marche-socle">{place}</div>

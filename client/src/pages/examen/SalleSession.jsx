@@ -7,13 +7,16 @@ import { Icone } from '../../composants/Icone.jsx'
 import { JeuQuestions } from '../../composants/JeuQuestions.jsx'
 import { MarqueLogo } from '../../composants/Logo.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
+import { Personnage } from '../../composants/Personnage.jsx'
+import { PodiumJoueurs } from '../../composants/PodiumJoueurs.jsx'
 import { appareilNavigateur, LIBELLES_APPAREILS } from '../../outils/appareil.js'
 import { formaterDuree, pluriel } from '../../outils/format.js'
 import { RAISONS, pleinEcranPossible, quitterPleinEcran } from '../../outils/incidents.js'
+import { autreGraine, REACTIONS } from '../../outils/personnages.js'
 import { Fin } from './Fin.jsx'
 
 const RETOUR = { to: '/rejoindre', libelle: 'Rejoindre une autre session' }
-const ATTENTE_MS = 2000
+const ATTENTE_MS = 1500
 
 // Rejoindre une session en direct, comme Wayground :
 // code (ou lien / QR code) → nom → salle d'attente → le professeur lance → test → fin.
@@ -21,16 +24,17 @@ const ATTENTE_MS = 2000
 export function SalleSession() {
   const { code: codeUrl } = useParams()
   const [session, setSession] = useState(null)
-  const [etape, setEtape] = useState('verification')   // verification → code → nom → attente → en-cours → termine | exclu | retire | fermee
+  const [etape, setEtape] = useState('verification')   // verification → code → nom → attente → en-cours → suivi | retire | fermee
   const [partie, setPartie] = useState(null)
   const [raison, setRaison] = useState(null)
   const [erreur, setErreur] = useState(null)
   const finie = useRef(false)
 
+  // Exclu ou fini : on ne quitte pas la session, on suit la progression de la salle jusqu'au podium
   function exclure(type) {
     finie.current = true
     setRaison(type ?? null)
-    setEtape('exclu')
+    setEtape('suivi')
     quitterPleinEcran()
   }
 
@@ -41,7 +45,8 @@ export function SalleSession() {
       .then((e) => {
         if (codeUrl && e.session.code !== codeUrl) { setEtape('code'); return }
         setSession(e.session)
-        setEtape(e.statut === 'FERMEE' ? 'fermee' : e.partieTerminee ? 'termine-deja' : 'attente')
+        if (e.partieId && (e.partieTerminee || e.statut === 'FERMEE')) setEtape('suivi')
+        else setEtape(e.statut === 'FERMEE' ? 'fermee' : 'attente')
       })
       .catch(() => setEtape('code'))
   }, [etape, codeUrl])
@@ -58,7 +63,7 @@ export function SalleSession() {
       if (err.code === 'EXCLU') exclure()
       else if (err.code === 'RETIRE') setEtape('retire')
       else if (err.code === 'FERMEE') setEtape('fermee')
-      else if (err.code === 'DEJA_PASSE') setEtape('termine-deja')
+      else if (err.code === 'DEJA_PASSE') setEtape('suivi')
       else setErreur(err.statut === undefined ? new Error('Le plein écran est obligatoire pour cette session.') : err)
     }
   }
@@ -77,7 +82,7 @@ export function SalleSession() {
   let contenu
   if (etape === 'verification') contenu = <Chargement />
   else if (etape === 'code') contenu = <SaisieCode codeInitial={codeUrl ?? ''} trouve={(s) => { setSession(s); setEtape('nom') }} />
-  else if (etape === 'nom') contenu = <SaisieNom session={session} entre={() => setEtape('attente')} />
+  else if (etape === 'nom') contenu = <SaisieNom session={session} entre={() => setEtape('verification')} />
   else if (etape === 'attente') {
     contenu = (
       <SalleAttente session={session} commencer={commencer} erreur={erreur}
@@ -86,26 +91,15 @@ export function SalleSession() {
   } else if (etape === 'en-cours') {
     contenu = (
       <JeuQuestions key={partie.partieId} examen={session.examen} partieId={partie.partieId} depart={partie}
-        surFin={() => { finie.current = true; setEtape('termine'); quitterPleinEcran() }}
+        surFin={() => { finie.current = true; setEtape('suivi'); quitterPleinEcran() }}
         surErreur={(err) => { if (err.code !== 'EXCLU') return false; exclure(); return true }} />
     )
-  } else if (etape === 'termine' || etape === 'termine-deja') {
-    contenu = (
-      <Fin icone="juste" titre="Terminé !" texte="Vos réponses sont arrivées sur l’écran du professeur. Regardez le podium !" retour={RETOUR}>
-        {etape === 'termine' && !session.examen && (
-          <Link to={`/partie/${partie.partieId}/resultat`} className="bouton bouton-pilule bouton-citron">Voir mon score et la correction</Link>
-        )}
-      </Fin>
-    )
+  } else if (etape === 'suivi') {
+    contenu = <SuiviSession session={session} raisonLocale={raison} />
   } else if (etape === 'retire') {
     contenu = <Fin icone="alerte" danger titre="Vous avez été retiré de la session" texte="Le professeur vous a retiré de la salle. Demandez-lui le code si c’est une erreur." retour={RETOUR} />
-  } else if (etape === 'fermee') {
-    contenu = <Fin icone="alerte" titre="Session terminée" texte="Le professeur a terminé cette session." retour={RETOUR} />
   } else {
-    contenu = (
-      <Fin icone="alerte" danger titre="Vous avez été exclu de la session" retour={RETOUR}
-        texte={`${RAISONS[raison] ?? 'Vous avez quitté l’interface.'} Le professeur a été prévenu.`} />
-    )
+    contenu = <Fin icone="alerte" titre="Session terminée" texte="Le professeur a terminé cette session." retour={RETOUR} />
   }
 
   return (
@@ -172,7 +166,9 @@ function SaisieNom({ session, entre }) {
       await api.post(`/sessions/${session.code}/participants`, { participant: nom, appareil })
       entre()
     } catch (err) {
-      setErreur(err)
+      // Ce navigateur est déjà dans la session (par exemple exclu) : on y retourne, sans nouveau nom
+      if (err.code === 'DEJA_DANS_LA_SESSION') entre()
+      else setErreur(err)
     } finally {
       setEnvoi(false)
     }
@@ -224,11 +220,31 @@ function SaisieNom({ session, entre }) {
 }
 
 // La salle d'attente : on voit qui est là ; dès que le professeur lance, on commence
+// Interroge l'état du participant toutes les 1,5 s tant que « actif »
+function useEtatParticipant(actif, recu, echec) {
+  const surRecu = useEffectEvent(recu)
+  const surEchec = useEffectEvent(echec)
+  useEffect(() => {
+    if (!actif) return undefined
+    let vivant = true
+    const interroger = () => api.get('/sessions/participant')
+      .then((e) => { if (vivant) surRecu(e) })
+      .catch((err) => { if (vivant) surEchec(err) })
+    interroger()
+    const minuteur = setInterval(interroger, ATTENTE_MS)
+    return () => { vivant = false; clearInterval(minuteur) }
+  }, [actif])
+}
+
+// La salle d'attente : son personnage (qu'on peut changer), des réactions, et les autres qui arrivent
 function SalleAttente({ session, commencer, erreur, changer }) {
   const [etat, setEtat] = useState(null)
+  const [graine, setGraine] = useState(null)        // changement en cours, avant confirmation du serveur
+  const [maReaction, setMaReaction] = useState(null)
   const demarre = useRef(false)
+  const envois = useRef(0)
 
-  const recu = useEffectEvent((e) => {
+  useEtatParticipant(true, (e) => {
     setEtat(e)
     if (e.statut === 'FERMEE') changer('fermee')
     // Session libre : on commence tout seul au lancement. Surveillée : il faut un clic (plein écran).
@@ -236,26 +252,30 @@ function SalleAttente({ session, commencer, erreur, changer }) {
       demarre.current = true
       commencer()
     }
-  })
-  const echec = useEffectEvent((err) => { if (err.code === 'RETIRE') changer('retire') })
+  }, (err) => { if (err.code === 'RETIRE') changer('retire') })
 
-  useEffect(() => {
-    let actif = true
-    const interroger = () => api.get('/sessions/participant')
-      .then((e) => { if (actif) recu(e) })
-      .catch((err) => { if (actif) echec(err) })
-    interroger()
-    const minuteur = setInterval(interroger, ATTENTE_MS)
-    return () => { actif = false; clearInterval(minuteur) }
-  }, [])
+  function changerPersonnage() {
+    const g = autreGraine(graine ?? etat?.avatar)
+    setGraine(g)
+    api.patch('/sessions/participant', { avatar: g }).catch(() => setGraine(null))
+  }
+  function reagir(cle) {
+    envois.current += 1
+    setMaReaction({ cle, quand: envois.current })
+    api.post('/sessions/participant/reaction', { reaction: cle }).catch(() => {})
+  }
 
-  const lancee = etat?.statut === 'LANCEE'
+  if (!etat) return <Chargement />
+  const lancee = etat.statut === 'LANCEE'
+  const monAvatar = graine ?? etat.avatar
+  const autres = etat.participants.filter((p) => p.nom !== etat.nom)
+
   return (
     <section className="carte salle-attente">
       {lancee ? (
         <>
-          <span className="icone-tuile icone-tuile-grande"><Icone nom="jouer" taille={30} /></span>
-          <h1>C’est parti !</h1>
+          <Personnage graine={monAvatar} taille={110} nom={etat.nom} />
+          <h1>C’est parti, {etat.nom} !</h1>
           {session.surveillee
             ? <button type="button" className="bouton bouton-pilule bouton-citron bouton-grand" onClick={commencer}>Commencer le test <Icone nom="fleche" taille={18} /></button>
             : <Chargement texte="Ouverture du test…" />}
@@ -263,17 +283,104 @@ function SalleAttente({ session, commencer, erreur, changer }) {
         </>
       ) : (
         <>
-          <span className="attente-anneau" aria-hidden="true" />
-          <h1>Vous êtes dans la salle{etat ? `, ${etat.nom}` : ''} !</h1>
-          <p>En attente du lancement par {session.hote}. Ne fermez pas cette page.</p>
+          <div className="moi-perso">
+            <Personnage graine={monAvatar} taille={120} nom={etat.nom} reaction={maReaction?.cle} cleReaction={maReaction?.quand} />
+            <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={changerPersonnage}>
+              <Icone nom="de" taille={16} /> Changer de personnage
+            </button>
+          </div>
+          <h1>Vous êtes dans la salle, {etat.nom} !</h1>
+          <p className="attente-texte"><span className="points-attente" aria-hidden="true"><i /><i /><i /></span> En attente du lancement par {session.hote}</p>
+          <div className="reactions" role="group" aria-label="Envoyer une réaction à la salle">
+            {REACTIONS.map((r) => (
+              <button key={r.cle} type="button" className="reaction" title={r.libelle} aria-label={r.libelle} onClick={() => reagir(r.cle)}>{r.symbole}</button>
+            ))}
+          </div>
         </>
       )}
-      {etat && (
-        <div className="attente-noms">
-          <strong>{pluriel(etat.participants.length, 'participant')}</strong>
-          <ul>{etat.participants.map((n) => <li key={n} className={n === etat.nom ? 'moi' : ''}>{n}</li>)}</ul>
-        </div>
-      )}
+      <div className="attente-noms">
+        <strong>{pluriel(etat.participants.length, 'participant')}</strong>
+        {autres.length === 0
+          ? <p>Les autres apparaîtront ici dès qu’ils arriveront.</p>
+          : (
+            <ul className="grille-persos">
+              {autres.map((p) => (
+                <li key={p.nom}>
+                  <Personnage graine={p.avatar} taille={56} nom={p.nom} reaction={p.reaction} cleReaction={p.reactionLe} />
+                  <span>{p.nom}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+      </div>
     </section>
+  )
+}
+
+// Après le test (fini ou exclu) : son résultat, la progression de toute la salle, puis le podium
+function SuiviSession({ session, raisonLocale }) {
+  const [etat, setEtat] = useState(null)
+  const fermee = etat?.statut === 'FERMEE'
+  useEtatParticipant(!fermee, setEtat, () => {})
+
+  if (!etat) return <Chargement />
+  const n = session.nombreQuestions
+  const classes = etat.participants.filter((p) => p.commence && !p.exclu)
+  const raison = RAISONS[etat.raison ?? raisonLocale]
+  const statut = (p) => {
+    if (!p.commence) return 'Pas commencé'
+    if (p.exclu) return 'Exclu'
+    return p.termine ? 'Terminé' : 'En cours'
+  }
+
+  return (
+    <div className="suivi-session">
+      {etat.exclu ? (
+        <section className="carte suivi-moi suivi-exclu">
+          <Personnage graine={etat.avatar} taille={72} nom={etat.nom} />
+          <div>
+            <h1>Vous avez été exclu</h1>
+            <p>{raison ?? 'Vous avez quitté l’interface.'} Le professeur a été prévenu. Vous pouvez suivre la fin de la session.</p>
+          </div>
+        </section>
+      ) : (
+        <section className="carte suivi-moi">
+          <Personnage graine={etat.avatar} taille={72} nom={etat.nom} />
+          <div>
+            <h1>{fermee ? 'Session terminée' : 'Terminé !'}</h1>
+            <p>Votre score : <strong>{etat.score} pts</strong>.{!fermee && ' Les autres jouent encore : suivez leur progression.'}</p>
+          </div>
+          {!session.examen && etat.partieId && (
+            <Link to={`/partie/${etat.partieId}/resultat`} className="bouton bouton-pilule bouton-secondaire bouton-petit">Voir la correction</Link>
+          )}
+        </section>
+      )}
+
+      {fermee && classes.length > 0 && (
+        <section className="carte session-podium">
+          <PodiumJoueurs lignes={classes.slice(0, 3).map((p) => ({ pseudo: p.nom, score: p.score, graine: p.avatar }))} unite="pts" />
+        </section>
+      )}
+
+      <section className="carte">
+        <h2 className="titre-carte">{fermee ? 'Classement final' : <><span className="pastille-direct"><i /> En direct</span> Progression de la salle</>}</h2>
+        <ol className="tableau-direct">
+          {etat.participants.map((p) => (
+            <li key={p.nom} className={`ligne-direct${p.exclu ? ' statut-exclu' : ''}${p.nom === etat.nom ? ' ligne-moi' : ''}`}>
+              <span className="ligne-rang">{p.commence && !p.exclu ? classes.indexOf(p) + 1 : '–'}</span>
+              <span className="ligne-nom ligne-avec-perso">
+                <Personnage graine={p.avatar} taille={34} nom={p.nom} />
+                <span><strong>{p.nom}{p.nom === etat.nom && ' (vous)'}</strong><small>{statut(p)}</small></span>
+              </span>
+              <span className="ligne-progression" aria-label={`${p.repondues} sur ${n} questions`}>
+                <span style={{ width: `${Math.min(100, ((p.repondues ?? 0) / n) * 100)}%` }} />
+              </span>
+              <span className="ligne-score">{p.score}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <Link to={RETOUR.to} className="bouton bouton-pilule bouton-secondaire suivi-retour">{RETOUR.libelle}</Link>
+    </div>
   )
 }

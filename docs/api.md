@@ -117,13 +117,19 @@ que le professeur lance le test, puis jouent chacun à leur rythme. À la fin : 
 | POST | `/createur/sessions/:id/lancer` | Professeur | — : ouvre le test à toute la salle ; 409 si déjà lancé |
 | POST | `/createur/sessions/:id/fermer` | Professeur | — : plus personne ne rejoint, les parties en cours s'arrêtent |
 | GET | `/sessions/:code` | Public | — : le quiz, les appareils autorisés, la surveillance, `lancee` |
-| POST | `/sessions/:code/participants` | Public | `{ participant, appareil? }` : entre dans la salle (cookie « participant », 6 h) ; 403 `APPAREIL_INTERDIT`, 409 `NOM_PRIS` |
-| GET | `/sessions/participant` | Cookie participant | — : `statut` ATTENTE, LANCEE ou FERMEE, noms de la salle ; 404 `RETIRE` si le professeur l'a retiré |
+| POST | `/sessions/:code/participants` | Public | `{ participant, appareil? }` : entre dans la salle (cookie « participant », 6 h) ; 403 `APPAREIL_INTERDIT`, 409 `NOM_PRIS`, 409 `DEJA_DANS_LA_SESSION` si ce navigateur y est déjà (même exclu) |
+| GET | `/sessions/participant` | Cookie participant | — : `statut` ATTENTE, LANCEE ou FERMEE, son personnage, la salle (noms, personnages, réactions) ; une fois fini ou exclu, aussi l'avancement et les scores des autres ; 404 `RETIRE` si le professeur l'a retiré |
+| PATCH | `/sessions/participant` | Cookie participant | `{ avatar }` (0 à 9999) : change de personnage ; 409 `DEJA_COMMENCE` après le début |
+| POST | `/sessions/participant/reaction` | Cookie participant | `{ reaction }` : coucou, feu, rire, cool, bravo ou fete ; visible 4 s par la salle et le professeur |
 | POST | `/sessions/participant/commencer` | Cookie participant | — : démarre sa partie (201) ou la reprend (200) ; 409 `ATTENTE`, `FERMEE`, `DEJA_PASSE`, `EXCLU` |
 
 L'appareil est déduit du User-Agent par le serveur (la page ne peut annoncer que « TABLETTE » pour un iPad, qui se présente
 comme un Mac). Le chronomètre ne démarre qu'au `commencer`. Une session surveillée applique les règles d'un examen :
-recharger la page après avoir commencé exclut le participant. Les parties de session n'entrent pas dans les classements.
+recharger la page après avoir commencé exclut le participant. Un participant exclu ou qui a fini reste sur la session et suit
+la progression de la salle jusqu'au podium. Les parties de session n'entrent pas dans les classements.
+
+Personnages : le nombre `avatar` (0 à 9999) décrit un personnage dessiné côté client (`composants/Personnage.jsx`) :
+couleur, forme, yeux, bouche, accessoire, soit 1 728 combinaisons. Le serveur en tire un au hasard à l'entrée (migration 006).
 
 Images (BF-C03) : en V1, une adresse `https://` uniquement ; le téléversement de fichiers viendra en V2.
 

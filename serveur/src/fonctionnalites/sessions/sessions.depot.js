@@ -47,7 +47,9 @@ export async function trouverSession(id, hoteId) {
 // Le tableau en direct : chaque participant (même s'il attend encore), où il en est, son score, ses écarts
 export async function participants(sessionId) {
   const { rows } = await requete(
-    `SELECT pa.id, pa.nom, pa.appareil, pa.rejoint_le, pa.partie_id,
+    `SELECT pa.id, pa.nom, pa.appareil, pa.avatar, pa.rejoint_le, pa.partie_id,
+            CASE WHEN pa.reaction_le > now() - interval '4 seconds' THEN pa.reaction END AS reaction,
+            CASE WHEN pa.reaction_le > now() - interval '4 seconds' THEN pa.reaction_le END AS reaction_le,
             p.score, p.duree_secondes, p.commencee_le, p.terminee_le,
             COALESCE(p.exclue_le IS NOT NULL, false) AS exclu,
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id) AS repondues,

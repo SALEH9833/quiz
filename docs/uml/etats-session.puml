@@ -17,10 +17,13 @@ state "Participant" as P {
   [*] --> Attente : entre dans la salle
   Attente --> Retire : retiré par le professeur
   Attente --> Joue : test lancé, « Commencer »
+  Attente --> Attente : change de personnage / réagit
   Joue --> Fini : dernière question
   Joue --> Exclu : change d'onglet / recharge\n[session surveillée]
+  state "Suit la salle" as Suit : voit la progression des autres\npuis le podium
+  Fini --> Suit
+  Exclu --> Suit
   Retire --> [*]
-  Fini --> [*]
-  Exclu --> [*]
+  Suit --> [*] : session terminée
 }
 @enduml

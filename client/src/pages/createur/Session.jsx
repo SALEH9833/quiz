@@ -9,6 +9,7 @@ import { EtatVide } from '../../composants/EtatVide.jsx'
 import { Icone } from '../../composants/Icone.jsx'
 import { LienRetour } from '../../composants/LienRetour.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
+import { Personnage } from '../../composants/Personnage.jsx'
 import { PodiumJoueurs } from '../../composants/PodiumJoueurs.jsx'
 import { LIBELLES_APPAREILS } from '../../outils/appareil.js'
 import { exporterCsv, exporterExcel, exporterPdf } from '../../outils/export.js'
@@ -102,14 +103,14 @@ function Direct({ session, participants, agir, envoi }) {
           )}
 
           {attente && participants.length > 0 && (
-            <ul className="salle-noms">
+            <ul className="grille-persos grille-persos-hote">
               {participants.map((p) => (
                 <li key={p.id}>
-                  <Icone nom={p.appareil} taille={15} />
-                  <span>{p.nom}</span>
+                  <Personnage graine={p.avatar} taille={64} nom={p.nom} reaction={p.reaction} cleReaction={p.reactionLe} />
+                  <span className="perso-nom"><Icone nom={p.appareil} taille={13} /> {p.nom}</span>
                   <button type="button" className="retirer" disabled={envoi} title={`Retirer ${p.nom}`} aria-label={`Retirer ${p.nom}`}
                     onClick={() => agir(() => api.supprimer(`/createur/sessions/${session.id}/participants/${p.id}`), `Retirer ${p.nom} de la session ?`)}>
-                    <Icone nom="supprimer" taille={15} />
+                    <Icone nom="supprimer" taille={14} />
                   </button>
                 </li>
               ))}
@@ -121,12 +122,15 @@ function Direct({ session, participants, agir, envoi }) {
               {participants.map((p, i) => (
                 <li key={p.id} className={`ligne-direct statut-${p.statut.toLowerCase()}`}>
                   <span className="ligne-rang">{p.exclu || !p.partieId ? '–' : i + 1}</span>
-                  <span className="ligne-nom">
-                    <strong>{p.nom}</strong>
-                    <small>
-                      <Icone nom={p.appareil} taille={13} /> {STATUTS[p.statut]}
-                      {p.incidents.length > 0 && ` · ${LIBELLES_INCIDENT[p.incidents[0].type]}`}
-                    </small>
+                  <span className="ligne-nom ligne-avec-perso">
+                    <Personnage graine={p.avatar} taille={36} nom={p.nom} />
+                    <span>
+                      <strong>{p.nom}</strong>
+                      <small>
+                        <Icone nom={p.appareil} taille={13} /> {STATUTS[p.statut]}
+                        {p.incidents.length > 0 && ` · ${LIBELLES_INCIDENT[p.incidents[0].type]}`}
+                      </small>
+                    </span>
                   </span>
                   <span className="ligne-progression" aria-label={`${p.repondues} sur ${session.nombreQuestions} questions`}>
                     <span style={{ width: `${((p.repondues ?? 0) / session.nombreQuestions) * 100}%` }} />
@@ -171,7 +175,7 @@ function Resultats({ session, participants }) {
   const joueurs = participants.filter((p) => p.partieId)
   const classes = joueurs.filter((p) => !p.exclu)
   const tricheurs = joueurs.filter((p) => p.exclu || p.incidents.length > 0)
-  const podium = classes.slice(0, 3).map((p) => ({ pseudo: p.nom, score: p.score }))
+  const podium = classes.slice(0, 3).map((p) => ({ pseudo: p.nom, score: p.score, graine: p.avatar }))
 
   function exporter(format) {
     const lignes = participants.map((p) => ({
@@ -204,6 +208,7 @@ function Resultats({ session, participants }) {
           <ul className="liste-triche">
             {tricheurs.map((p) => (
               <li key={p.id}>
+                <Personnage graine={p.avatar} taille={32} nom={p.nom} />
                 <strong>{p.nom}</strong>
                 <span className={`badge ${p.exclu ? 'statut-refuse' : 'statut-soumis'}`}>{p.exclu ? 'Exclu' : 'Signalé'}</span>
                 <span>{p.incidents.map((i) => `${new Date(i.survenuLe).toLocaleTimeString('fr-FR')} ${LIBELLES_INCIDENT[i.type]}`).join(' · ')}</span>
@@ -229,10 +234,13 @@ function Resultats({ session, participants }) {
           {participants.map((p) => (
             <li key={p.id} className={`ligne-direct statut-${p.statut.toLowerCase()}`}>
               <span className="ligne-rang">{p.partieId && !p.exclu ? classes.indexOf(p) + 1 : '–'}</span>
-              <span className="ligne-nom">
-                <strong>{p.nom}</strong>
-                <small><Icone nom={p.appareil} taille={13} /> {p.partieId ? STATUTS[p.statut] : 'N’a pas commencé'}
-                  {p.dureeSecondes != null && ` · ${formaterDuree(p.dureeSecondes)}`}</small>
+              <span className="ligne-nom ligne-avec-perso">
+                <Personnage graine={p.avatar} taille={36} nom={p.nom} />
+                <span>
+                  <strong>{p.nom}</strong>
+                  <small><Icone nom={p.appareil} taille={13} /> {p.partieId ? STATUTS[p.statut] : 'N’a pas commencé'}
+                    {p.dureeSecondes != null && ` · ${formaterDuree(p.dureeSecondes)}`}</small>
+                </span>
               </span>
               <span className="ligne-reussite">{p.bonnesReponses ?? 0} / {session.nombreQuestions}</span>
               <span className="ligne-score">{p.score}</span>

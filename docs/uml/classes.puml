@@ -118,8 +118,12 @@ class Participant {
   id : uuid
   nom : texte
   appareil : Appareil
+  avatar : entier (0..9999)
   rejointLe : date
+  + changerPersonnage(avatar)
+  + reagir(reaction)
   + commencer() : Partie
+  + suivreLaSalle()
 }
 
 class Partie {

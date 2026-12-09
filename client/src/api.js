@@ -1,0 +1,54 @@
+// Le seul endroit qui parle au serveur : toutes les pages passent par ici.
+// Les cookies httpOnly (session, partie) sont envoyés automatiquement : même origine grâce au proxy Vite.
+
+const BASE = '/api/v1'
+
+export class ErreurApi extends Error {
+  constructor(statut, message) {
+    super(message)
+    this.name = 'ErreurApi'
+    this.statut = statut // 0 = serveur injoignable
+  }
+}
+
+async function requete(methode, chemin, corps, { signal } = {}) {
+  const options = { method: methode, credentials: 'same-origin', signal, headers: {} }
+  if (corps !== undefined) {
+    options.headers['Content-Type'] = 'application/json'
+    options.body = JSON.stringify(corps)
+  }
+
+  let reponse
+  try {
+    reponse = await fetch(BASE + chemin, options)
+  } catch (err) {
+    if (err.name === 'AbortError') throw err // la page a été quittée : pas une vraie erreur
+    throw new ErreurApi(0, 'Serveur injoignable : vérifiez votre connexion')
+  }
+
+  if (reponse.status === 204) return null
+  const donnees = await reponse.json().catch(() => null)
+  if (!reponse.ok) {
+    // Le serveur renvoie toujours { erreur: "message lisible" }
+    throw new ErreurApi(reponse.status, donnees?.erreur ?? `Erreur ${reponse.status}`)
+  }
+  return donnees
+}
+
+export const api = {
+  get: (chemin, options) => requete('GET', chemin, undefined, options),
+  post: (chemin, corps, options) => requete('POST', chemin, corps, options),
+  patch: (chemin, corps, options) => requete('PATCH', chemin, corps, options),
+  put: (chemin, corps, options) => requete('PUT', chemin, corps, options),
+  supprimer: (chemin, options) => requete('DELETE', chemin, undefined, options),
+}
+
+// Construit "?niveau=FACILE&page=2" en ignorant les valeurs vides
+export function parametres(objet) {
+  const recherche = new URLSearchParams()
+  for (const [cle, valeur] of Object.entries(objet)) {
+    if (valeur !== undefined && valeur !== null && valeur !== '') recherche.set(cle, valeur)
+  }
+  const texte = recherche.toString()
+  return texte ? `?${texte}` : ''
+}

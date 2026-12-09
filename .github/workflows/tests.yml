@@ -47,3 +47,22 @@ jobs:
 
       - name: Lancer les tests
         run: npm test
+
+  client:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Vérifier le code (ESLint)
+        run: npm run lint -w client
+
+      - name: Construire (Vite)
+        run: npm run build -w client

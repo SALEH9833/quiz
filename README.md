@@ -13,6 +13,15 @@ Application web pour créer des quiz éducatifs et y jouer : classement, chronom
 - [ ] Architecture et mise en place du projet
 - [ ] Développement
 
+## Lancer en développement
+
+Deux terminaux, depuis la racine :
+```bash
+npm run dev:serveur   # API Express sur http://localhost:3001
+npm run dev:client    # React sur http://localhost:5173
+```
+Ouvrir **http://localhost:5173**. Vite renvoie `/api` vers Express : une seule origine, donc les cookies `httpOnly` passent sans CORS.
+
 ## Tests automatiques (serveur)
 
 Lanceur intégré à Node (`node:test`) + [Supertest](https://github.com/ladjs/supertest) : l'API est appelée sans démarrer le serveur.

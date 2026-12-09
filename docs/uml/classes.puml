@@ -26,7 +26,7 @@ enum TypeQuestion {
 }
 
 class Utilisateur {
-  id : entier
+  id : uuid
   pseudo : texte {unique}
   email : texte {unique}
   motDePasseHache : texte
@@ -37,12 +37,12 @@ class Utilisateur {
 }
 
 class Categorie {
-  id : entier
+  id : uuid
   nom : texte {unique}
 }
 
 class Quiz {
-  id : entier
+  id : uuid
   titre : texte
   description : texte
   niveau : Niveau
@@ -57,7 +57,7 @@ class Quiz {
 }
 
 class Question {
-  id : entier
+  id : uuid
   ordre : entier
   enonce : texte
   type : TypeQuestion
@@ -67,13 +67,13 @@ class Question {
 }
 
 class Reponse {
-  id : entier
+  id : uuid
   texte : texte
   estCorrecte : booléen
 }
 
 class Partie {
-  id : entier
+  id : uuid
   score : entier
   dureeSecondes : entier
   jetonPartage : texte {unique}
@@ -85,7 +85,7 @@ class Partie {
 }
 
 class ReponseJouee {
-  id : entier
+  id : uuid
   tempsRestant : entier (s)
   correcte : booléen
   points : entier
@@ -96,8 +96,4 @@ Categorie "1" -- "0..*" Quiz : classe >
 Quiz "1" *-- "1..*" Question : contient >
 Question "1" *-- "2..6" Reponse : propose >
 Utilisateur "0..1" -- "0..*" Partie : joue >
-Quiz "1" -- "0..*" Partie : est joué dans >
-Partie "1" *-- "0..*" ReponseJouee : enregistre >
-ReponseJouee "0..*" -- "1" Question : répond à >
-ReponseJouee "0..*" -- "0..*" Reponse : choisit >
-@enduml
+Quiz "1" -- "0..*" Partie : est joué dans

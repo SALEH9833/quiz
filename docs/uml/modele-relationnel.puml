@@ -4,7 +4,7 @@ hide circle
 skinparam linetype ortho
 
 entity utilisateur {
-  * id : serial <<PK>>
+  * id : uuid <<PK>> = uuidv7()
   --
   * pseudo : varchar(30) <<UNIQUE>>
   * email : varchar(255) <<UNIQUE>>
@@ -16,16 +16,16 @@ entity utilisateur {
 }
 
 entity categorie {
-  * id : serial <<PK>>
+  * id : uuid <<PK>> = uuidv7()
   --
   * nom : varchar(50) <<UNIQUE>>
 }
 
 entity quiz {
-  * id : serial <<PK>>
+  * id : uuid <<PK>> = uuidv7()
   --
-  * createur_id : int <<FK>>
-  * categorie_id : int <<FK>>
+  * createur_id : uuid <<FK>>
+  * categorie_id : uuid <<FK>>
   * titre : varchar(120)
   description : text
   * niveau : FACILE | MOYEN | DIFFICILE
@@ -37,9 +37,9 @@ entity quiz {
 }
 
 entity question {
-  * id : serial <<PK>>
+  * id : uuid <<PK>> = uuidv7()
   --
-  * quiz_id : int <<FK, CASCADE>>
+  * quiz_id : uuid <<FK, CASCADE>>
   * ordre : int
   * enonce : text
   * type : QCM_UNIQUE | VRAI_FAUX | QCM_MULTIPLE
@@ -50,18 +50,18 @@ entity question {
 }
 
 entity reponse {
-  * id : serial <<PK>>
+  * id : uuid <<PK>> = uuidv7()
   --
-  * question_id : int <<FK, CASCADE>>
+  * question_id : uuid <<FK, CASCADE>>
   * texte : text
   * est_correcte : boolean
 }
 
 entity partie {
-  * id : serial <<PK>>
+  * id : uuid <<PK>> = uuidv7()
   --
-  * quiz_id : int <<FK>>
-  joueur_id : int <<FK>> (NULL = invité)
+  * quiz_id : uuid <<FK>>
+  joueur_id : uuid <<FK>> (NULL = invité)
   * score : int = 0
   duree_secondes : int
   * jeton_partage : varchar(32) <<UNIQUE>>
@@ -72,18 +72,19 @@ entity partie {
 }
 
 entity reponse_jouee {
-  * id : serial <<PK>>
+  * id : uuid <<PK>> = uuidv7()
   --
-  * partie_id : int <<FK, CASCADE>>
-  * question_id : int <<FK>>
+  * partie_id : uuid <<FK, CASCADE>>
+  * question_id : uuid <<FK>>
   * temps_restant : int
   * correcte : boolean
   * points : int
+  .. UNIQUE (partie_id, question_id) ..
 }
 
 entity reponse_choisie {
-  * reponse_jouee_id : int <<PK, FK, CASCADE>>
-  * reponse_id : int <<PK, FK>>
+  * reponse_jouee_id : uuid <<PK, FK, CASCADE>>
+  * reponse_id : uuid <<PK, FK>>
 }
 
 utilisateur ||--o{ quiz : crée

@@ -42,6 +42,9 @@ createur.patch('/questions/:id', async (req, res) => {
 createur.put('/quiz/:id/ordre', async (req, res) => {
   res.json(await service.ordonnerQuestions(req.utilisateur, req.params.id, req.body ?? {}));
 });
+createur.get('/quiz/:id/parties', async (req, res) => {
+  res.json(await service.rapport(req.utilisateur, req.params.id));
+});
 createur.get('/quiz/:id/statistiques', async (req, res) => {
   res.json(await service.statistiques(req.utilisateur, req.params.id));
 });

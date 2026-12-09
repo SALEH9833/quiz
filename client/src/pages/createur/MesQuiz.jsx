@@ -3,6 +3,8 @@ import { useApi } from '../../hooks/useApi.js'
 import { BadgeNiveau } from '../../composants/BadgeNiveau.jsx'
 import { BadgeStatut } from '../../composants/BadgeStatut.jsx'
 import { Chargement } from '../../composants/Chargement.jsx'
+import { EnTetePage } from '../../composants/EnTetePage.jsx'
+import { Icone } from '../../composants/Icone.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { formaterDate, pluriel } from '../../outils/format.js'
 
@@ -12,10 +14,10 @@ export function MesQuiz() {
 
   return (
     <section>
-      <div className="titre-actions">
-        <h1>Mes quiz</h1>
-        <Link to="/createur/nouveau" className="bouton">+ Nouveau quiz</Link>
-      </div>
+      <EnTetePage titre="Mes quiz"
+        resume={donnees ? `${pluriel(donnees.length, 'quiz')}, dont ${donnees.filter((q) => q.statut === 'PUBLIE').length} publié(s).` : null}>
+        <Link to="/createur/nouveau" className="bouton bouton-pilule"><Icone nom="plus" taille={16} /> Nouveau quiz</Link>
+      </EnTetePage>
 
       {chargement && <Chargement />}
       <MessageErreur erreur={erreur} reessayer={recharger} />
@@ -43,7 +45,7 @@ export function MesQuiz() {
               )}
               <div className="actions-gauche">
                 <Link to={`/createur/quiz/${q.id}`}>{['BROUILLON', 'REFUSE'].includes(q.statut) ? 'Modifier' : 'Voir'}</Link>
-                {['PUBLIE', 'ARCHIVE'].includes(q.statut) && <Link to={`/createur/quiz/${q.id}/statistiques`}>Statistiques</Link>}
+                {['PUBLIE', 'ARCHIVE'].includes(q.statut) && <Link to={`/createur/quiz/${q.id}/statistiques`}>Rapport</Link>}
                 {q.statut === 'PUBLIE' && <Link to={`/quiz/${q.id}`}>Fiche publique</Link>}
               </div>
             </li>

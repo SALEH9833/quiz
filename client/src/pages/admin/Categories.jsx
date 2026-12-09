@@ -4,6 +4,7 @@ import { useApi } from '../../hooks/useApi.js'
 import { useEnvoi } from '../../hooks/useEnvoi.js'
 import { Champ } from '../../composants/Champ.jsx'
 import { Chargement } from '../../composants/Chargement.jsx'
+import { EnTetePage } from '../../composants/EnTetePage.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 
 // BF-A03
@@ -23,6 +24,7 @@ export function Categories() {
 
   return (
     <div className="page">
+      <EnTetePage titre="Catégories" resume={donnees ? `${donnees.length} catégories pour ranger les quiz.` : null} />
       <form className="carte formulaire formulaire-ligne" onSubmit={ajouter}>
         <Champ label="Nouvelle catégorie" required minLength={2} maxLength={50} value={nom} onChange={(e) => setNom(e.target.value)} />
         <button type="submit" className="bouton" disabled={action.envoi}>Ajouter</button>

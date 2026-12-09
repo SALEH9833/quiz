@@ -21,4 +21,7 @@ export const config = Object.freeze({
   jwtSecret,
   production: process.env.NODE_ENV === 'production',
   test: process.env.NODE_ENV === 'test',
+  // Limites de débit coupées pour les tests et le remplissage de démo, JAMAIS en production
+  sansLimites: process.env.NODE_ENV !== 'production'
+    && (process.env.NODE_ENV === 'test' || process.env.QUIZ_SANS_LIMITES === '1'),
 });

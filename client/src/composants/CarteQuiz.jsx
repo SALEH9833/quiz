@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { BadgeNiveau } from './BadgeNiveau.jsx'
+import { Icone } from './Icone.jsx'
 import { formaterDuree, pluriel } from '../outils/format.js'
 
 export function CarteQuiz({ quiz }) {
@@ -14,9 +15,13 @@ export function CarteQuiz({ quiz }) {
         <Link to={`/quiz/${quiz.id}`} className="lien-etire">{quiz.titre}</Link>
       </h3>
       {quiz.description && <p className="description">{quiz.description}</p>}
-      <p className="meta">
-        {pluriel(quiz.nombreQuestions, 'question')} · {formaterDuree(quiz.tempsParQuestion)} par question · par {quiz.createur}
-      </p>
+      <div className="carte-quiz-bas">
+        <p className="meta">
+          {pluriel(quiz.nombreQuestions, 'question')} · <Icone nom="chrono" taille={14} /> {formaterDuree(quiz.tempsParQuestion)}<br />
+          par {quiz.createur}
+        </p>
+        <span className="rond-fleche" aria-hidden="true"><Icone nom="fleche" taille={18} /></span>
+      </div>
     </article>
   )
 }

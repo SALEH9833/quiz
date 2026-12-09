@@ -29,7 +29,11 @@ async function requete(methode, chemin, corps, { signal } = {}) {
   if (reponse.status === 204) return null
   const donnees = await reponse.json().catch(() => null)
   if (!reponse.ok) {
-    // Le serveur renvoie toujours { erreur: "message lisible" }
+    // Notre serveur renvoie toujours { erreur: "message lisible" }.
+    // Une erreur 5xx SANS ce JSON vient d'un intermédiaire (proxy, hébergeur) : Express ne répond pas.
+    if (!donnees && reponse.status >= 500) {
+      throw new ErreurApi(0, 'Le serveur ne répond pas. Réessayez dans un instant.')
+    }
     throw new ErreurApi(reponse.status, donnees?.erreur ?? `Erreur ${reponse.status}`)
   }
   return donnees

@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { api } from '../api.js'
 import { useEnvoi } from '../hooks/useEnvoi.js'
 import { useSession } from '../session/useSession.js'
+import { PageAcces } from '../composants/PageAcces.jsx'
 import { Champ } from '../composants/Champ.jsx'
 import { MessageErreur } from '../composants/MessageErreur.jsx'
 import { adresseDeRetour } from '../outils/retour.js'
@@ -39,8 +40,7 @@ export function Inscription() {
   }
 
   return (
-    <section className="page page-etroite">
-      <h1>Créer un compte</h1>
+    <PageAcces surTitre="Inscription gratuite" titre="Créer un compte">
       <p className="introduction">Pour apparaître au classement et retrouver l’historique de vos parties.</p>
       <form className="carte formulaire" onSubmit={soumettre}>
         <MessageErreur erreur={erreurLocale ?? erreur} />
@@ -53,9 +53,9 @@ export function Inscription() {
           aide="Au moins 10 caractères." value={form.motDePasse} onChange={modifier('motDePasse')} />
         <Champ label="Confirmer le mot de passe" type="password" autoComplete="new-password" required minLength={10}
           value={form.confirmation} onChange={modifier('confirmation')} />
-        <button type="submit" className="bouton" disabled={envoi}>{envoi ? 'Création…' : 'Créer mon compte'}</button>
+        <button type="submit" className="bouton bouton-pilule bouton-citron bouton-plein" disabled={envoi}>{envoi ? 'Création…' : 'Créer mon compte'}</button>
       </form>
-      <p>Déjà inscrit ? <Link to={`/connexion${search}`}>Se connecter</Link></p>
-    </section>
+      <p className="acces-bas">Déjà inscrit ? <Link to={`/connexion${search}`}>Se connecter</Link></p>
+    </PageAcces>
   )
 }

@@ -1,0 +1,98 @@
+# Recette : tester l'application à la main
+
+À faire avant chaque mise en ligne. Les tests automatiques (`npm test`) vérifient l'API ; cette liste vérifie **ce que voit l'utilisateur**.
+
+## Préparer
+
+```bash
+npm run semer -- --effacer   # remplit la base de DÉVELOPPEMENT (jamais celle des tests)
+npm run dev:serveur          # terminal 1
+npm run dev:client           # terminal 2
+```
+
+Ouvrir **http://localhost:5173**. Mot de passe de tous les comptes : `demo-quiz-2026`.
+
+| E-mail | Pseudo | Rôle | Particularité |
+| --- | --- | --- | --- |
+| admin@exemple.com | saleh_admin | Admin | |
+| createur@exemple.com | prof_amine | Créateur | 10 quiz dans tous les statuts |
+| yasmine@exemple.com | yasmine | Joueur | |
+| karim@exemple.com | karim_dev | Joueur | |
+| lina@exemple.com | lina | Joueur | |
+| omar@exemple.com | omar99 | Joueur | 1 score retiré du classement |
+| suspendu@exemple.com | compte_suspendu | Joueur | **Désactivé** : la connexion doit échouer |
+
+Astuce : une **fenêtre de navigation privée** par compte, pour en avoir plusieurs connectés en même temps.
+
+---
+
+## 1. Invité (non connecté)
+
+- [ ] Le catalogue affiche **6 quiz** (pas le brouillon, le soumis, le refusé ni l'archivé)
+- [ ] Filtres catégorie et niveau, recherche (« javascript », « JAVASCRIPT ») ; l'URL change
+- [ ] Bouton Retour du navigateur : le filtre précédent revient
+- [ ] Recherche sans résultat → « Effacer les filtres »
+- [ ] Fiche d'un quiz : infos + classement, **aucune question visible**
+- [ ] `/quiz/n-importe-quoi` → « Quiz introuvable »
+- [ ] Jouer en invité : l'avertissement « pas au classement » s'affiche
+- [ ] Partie complète : chrono, bandeau de correction, QCM multiple (cocher + Valider)
+- [ ] Laisser le temps s'écouler sur une question → « Temps écoulé : pas de réponse »
+- [ ] **F5 en pleine partie** → même question, le chrono ne repart pas de zéro
+- [ ] Résultat : score, correction, bouton Copier ; le lien de partage s'ouvre dans une autre fenêtre privée
+- [ ] Ouvrir l'adresse `/partie/…` dans une autre fenêtre → « Partie introuvable » (anti-IDOR)
+- [ ] `/profil`, `/createur`, `/admin` → redirection vers la connexion
+- [ ] Classement général : `compte_suspendu` **n'y est pas**
+
+## 2. Comptes
+
+- [ ] Inscription : pseudo trop court, e-mail invalide, mots de passe différents → messages clairs
+- [ ] Inscription avec le pseudo `lina` → « déjà utilisé »
+- [ ] Depuis un quiz, « Se connecter » → après connexion, retour **sur le quiz**
+- [ ] `suspendu@exemple.com` → « E-mail ou mot de passe incorrect »
+- [ ] Mauvais mot de passe → même message (on ne dit pas si l'e-mail existe)
+- [ ] `/connexion?retour=//google.com` → après connexion, on reste sur le site
+- [ ] Profil : historique des parties, lien « Correction »
+- [ ] Changer de pseudo → l'en-tête change tout de suite
+- [ ] Avatar en `http://…` → refusé ; en `https://…` → affiché
+- [ ] Changer l'e-mail avec un faux mot de passe actuel → refusé
+- [ ] Changer le mot de passe, se déconnecter, se reconnecter avec le nouveau
+- [ ] Jouer connecté → la partie apparaît dans l'historique et au classement du quiz
+
+## 3. Créateur (`createur@exemple.com`)
+
+- [ ] Mes quiz : 10 quiz, statuts en couleur, motif du refus de « Suites numériques »
+- [ ] Nouveau quiz → éditeur ; « Soumettre » grisé, « Encore 5 questions… »
+- [ ] QCM multiple avec une seule bonne réponse cochée → message avant l'envoi
+- [ ] Vrai/Faux : textes fixes, on choisit seulement la bonne
+- [ ] Ajouter 5 questions (avec du code et une explication), réordonner ↑ ↓, modifier, supprimer
+- [ ] Soumettre → lecture seule, « En attente de validation »
+- [ ] « Suites numériques » (refusé) : modifier le titre → redevient Brouillon → soumettre
+- [ ] Statistiques d'un quiz publié : chiffres + taux de réussite par question
+- [ ] En joueur (`lina`), `/createur` → « Accès réservé »
+
+## 4. Administration (`admin@exemple.com`)
+
+- [ ] Tableau de bord : bandeau « quiz en attente de validation »
+- [ ] Relire « Git au quotidien » : bonnes réponses visibles
+- [ ] Refuser sans motif → impossible ; avec motif → le créateur le voit dans « Mes quiz »
+- [ ] Valider → apparaît dans le catalogue public
+- [ ] Dépublier → disparaît du catalogue ; archiver un autre quiz
+- [ ] Utilisateurs : recherche « ya », filtre par rôle
+- [ ] Passer `lina` en Créateur → dans sa fenêtre, « Mes quiz » apparaît après rechargement
+- [ ] Désactiver `karim_dev` → dans sa fenêtre, après rechargement, il est déconnecté ; il sort du classement
+- [ ] Ta propre ligne : rôle et bouton verrouillés
+- [ ] Catégories : en ajouter une, la supprimer ; supprimer « JavaScript » → refusé (utilisée)
+- [ ] Scores : la partie suspecte d'`omar99` (6 s) est grisée ; la réintégrer puis la retirer
+
+## 5. Partout
+
+- [ ] Thème sombre (réglage de Windows) : tout reste lisible
+- [ ] Largeur mobile (F12 → icône téléphone) : menus et tableaux utilisables
+- [ ] Console du navigateur (F12) : **aucune erreur rouge** pendant tout le parcours
+- [ ] Couper le serveur (Ctrl+C) puis changer de page : « Le serveur ne répond pas », avec « Réessayer », pas de page blanche
+
+## Bugs trouvés
+
+| Où | Étapes pour reproduire | Attendu | Obtenu |
+| --- | --- | --- | --- |
+| | | | |

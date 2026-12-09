@@ -1,4 +1,5 @@
-import { Navigate, Outlet, useLocation } from 'react-router'
+import { Suspense } from 'react'
+import { Link, Navigate, Outlet, useLocation } from 'react-router'
 import { useSession } from '../session/useSession.js'
 import { Chargement } from './Chargement.jsx'
 
@@ -15,11 +16,17 @@ export function RouteProtegee({ roles }) {
   }
   if (roles && !roles.includes(utilisateur.role)) {
     return (
-      <section className="page">
+      <section className="page page-centree">
         <h1>Accès réservé</h1>
         <p>Cette page n’est pas accessible avec votre rôle ({utilisateur.role.toLowerCase()}).</p>
+        <Link to="/" className="bouton bouton-pilule">Retour aux quiz</Link>
       </section>
     )
   }
-  return <Outlet />
+  // Les pages protégées sont chargées à la demande : on affiche « Chargement… » le temps du téléchargement
+  return (
+    <Suspense fallback={<Chargement />}>
+      <Outlet />
+    </Suspense>
+  )
 }

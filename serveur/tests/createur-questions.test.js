@@ -126,6 +126,19 @@ describe('Statistiques (BF-C05)', () => {
       [[1, 2, 100], [2, 2, 50], [3, 2, 50], [4, 2, 50], [5, 2, 50]]);
   });
 
+  it('rapport : toutes les parties terminées, invités compris, sans e-mail', async () => {
+    const quiz = await creerQuizPublie(createur, admin);
+    await jouer(quiz);
+    await jouer(quiz, (q) => q.ordre <= 2);
+    const { body } = await createur.get(`${API}/createur/quiz/${quiz.id}/parties`).expect(200);
+    assert.equal(body.quiz.titre, 'Les bases de JavaScript');
+    assert.deepEqual(body.parties.map((p) => [p.joueur, p.invite, p.bonnesReponses, p.nombreQuestions]),
+      [['Invité', true, 5, 5], ['Invité', true, 2, 5]]);
+    assert.ok(body.parties.every((p) => p.termineeLe && typeof p.dureeSecondes === 'number'));
+    assert.doesNotMatch(JSON.stringify(body), /@/);
+    await autreCreateur.get(`${API}/createur/quiz/${quiz.id}/parties`).expect(404);
+  });
+
   it('un quiz jamais joué : des zéros, pas de null', async () => {
     const quiz = await creerBrouillon(createur, { questions: QUESTIONS.slice(0, 1) });
     const { body } = await createur.get(`${API}/createur/quiz/${quiz.id}/statistiques`).expect(200);

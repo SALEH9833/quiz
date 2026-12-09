@@ -269,6 +269,9 @@ describe('Classement (BF-P08, RG-14)', () => {
       [2, bob.utilisateur.pseudo],
     ]);
     assert.equal(body.classement[0].score, meilleure.score);
+    assert.equal(body.classement[0].bonnesReponses, 5);
+    assert.equal(body.classement[0].nombreQuestions, 5);
+    assert.ok(body.classement[0].termineeLe);
   });
 
   it('404 pour un quiz non publié', async () => {

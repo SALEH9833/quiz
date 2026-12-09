@@ -47,7 +47,7 @@ export function AdminQuizDetail() {
     <div className="page">
       <p className="fil"><Link to="/admin/quiz">← Quiz</Link></p>
       <div className="titre-actions">
-        <h2>{quiz.titre}</h2>
+        <h1>{quiz.titre}</h1>
         <BadgeStatut statut={quiz.statut} />
       </div>
       <p className="meta">

@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { api } from '../api.js'
 import { useEnvoi } from '../hooks/useEnvoi.js'
 import { useSession } from '../session/useSession.js'
+import { PageAcces } from '../composants/PageAcces.jsx'
 import { Champ } from '../composants/Champ.jsx'
 import { MessageErreur } from '../composants/MessageErreur.jsx'
 import { adresseDeRetour } from '../outils/retour.js'
@@ -30,15 +31,14 @@ export function Connexion() {
   }
 
   return (
-    <section className="page page-etroite">
-      <h1>Connexion</h1>
+    <PageAcces surTitre="Bon retour" titre="Connexion">
       <form className="carte formulaire" onSubmit={soumettre}>
         <MessageErreur erreur={erreur} />
         <Champ label="E-mail" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         <Champ label="Mot de passe" type="password" autoComplete="current-password" required value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} />
-        <button type="submit" className="bouton" disabled={envoi}>{envoi ? 'Connexion…' : 'Se connecter'}</button>
+        <button type="submit" className="bouton bouton-pilule bouton-citron bouton-plein" disabled={envoi}>{envoi ? 'Connexion…' : 'Se connecter'}</button>
       </form>
-      <p>Pas encore de compte ? <Link to={`/inscription${search}`}>Créer un compte</Link></p>
-    </section>
+      <p className="acces-bas">Pas encore de compte ? <Link to={`/inscription${search}`}>Créer un compte</Link></p>
+    </PageAcces>
   )
 }

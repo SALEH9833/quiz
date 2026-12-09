@@ -1,4 +1,4 @@
-import { Suspense } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate, useNavigation } from 'react-router'
 import { useSession } from '../session/useSession.js'
 import { Avatar } from './Avatar.jsx'
@@ -13,14 +13,44 @@ const ROLES = { ADMIN: 'Administrateur', CREATEUR: 'Créateur', JOUEUR: 'Joueur'
 export function GabaritLateral({ accueil, lienCompte, lienSite = false, children }) {
   const { utilisateur } = useSession()
   const enCours = useNavigation().state === 'loading'
+  // Sur téléphone, la barre latérale devient un menu qui glisse depuis la gauche (bouton ☰)
+  const [menuOuvert, setMenuOuvert] = useState(false)
+
+  useEffect(() => {
+    if (!menuOuvert) return undefined
+    const echap = (e) => { if (e.key === 'Escape') setMenuOuvert(false) }
+    document.addEventListener('keydown', echap)
+    document.body.classList.add('sans-defilement')
+    return () => { document.removeEventListener('keydown', echap); document.body.classList.remove('sans-defilement') }
+  }, [menuOuvert])
+
+  // Un clic sur un lien du menu (ou « Se déconnecter ») le referme
+  const fermerSurLien = (e) => { if (e.target.closest('a, button')) setMenuOuvert(false) }
+
   return (
-    <div className="espace">
+    <div className={`espace${menuOuvert ? ' menu-ouvert' : ''}`}>
       {enCours && <div className="barre-chargement" role="progressbar" aria-label="Chargement de la page" />}
-      <aside className="barre-laterale">
+      <header className="barre-mobile">
         <Link to={accueil} className="barre-logo">
-          <MarqueLogo taille={32} />
+          <MarqueLogo taille={30} />
           <span className="logo-nom">Quiz</span>
         </Link>
+        <button type="button" className="bouton-menu" aria-label="Ouvrir le menu" aria-expanded={menuOuvert} aria-controls="menu-espace"
+          onClick={() => setMenuOuvert(true)}>
+          <Icone nom="menu" taille={22} />
+        </button>
+      </header>
+      <div className="voile-menu" aria-hidden="true" onClick={() => setMenuOuvert(false)} />
+      <aside className="barre-laterale" id="menu-espace" onClick={fermerSurLien}>
+        <div className="barre-haut">
+          <Link to={accueil} className="barre-logo">
+            <MarqueLogo taille={32} />
+            <span className="logo-nom">Quiz</span>
+          </Link>
+          <button type="button" className="bouton-menu bouton-fermer-menu" aria-label="Fermer le menu" onClick={() => setMenuOuvert(false)}>
+            <Icone nom="faux" taille={22} />
+          </button>
+        </div>
         <nav className="barre-nav" aria-label="Menu">{children}</nav>
         <BlocCompte utilisateur={utilisateur} lienCompte={lienCompte} lienSite={lienSite} />
       </aside>

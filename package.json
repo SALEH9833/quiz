@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Application web pour créer des quiz éducatifs et y jouer : classement, chronomètre, partage du score.",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "npm test -w serveur"
   },
   "repository": {
     "type": "git",

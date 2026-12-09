@@ -13,7 +13,13 @@ export async function verifierConnexion() {
     'SELECT version FROM migration ORDER BY version DESC LIMIT 1'
   );
   return rows[0]?.version ?? 'aucune';
-}   
+}
+
+// Pour les tests : libère les connexions, sinon Node attend indéfiniment
+export function fermerConnexions() {
+  return pool.end();
+}
+
 // Tout ou rien : si une étape échoue, toutes les précédentes sont annulées
 export async function transaction(travail) {
   const client = await pool.connect();

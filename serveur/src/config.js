@@ -20,4 +20,5 @@ export const config = Object.freeze({
   databaseUrl: obligatoire('DATABASE_URL'),
   jwtSecret,
   production: process.env.NODE_ENV === 'production',
+  test: process.env.NODE_ENV === 'test',
 });

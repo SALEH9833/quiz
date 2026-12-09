@@ -3,6 +3,7 @@ node_modules/
 
 # Secrets : ne jamais publier
 .env
+.env.test
 *license*.xml
 
 # Fichiers temporaires

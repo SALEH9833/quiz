@@ -10,7 +10,7 @@ const ROLES = { ADMIN: 'Administrateur', CREATEUR: 'Créateur', JOUEUR: 'Joueur'
 
 // Le gabarit commun à tous les espaces connectés (joueur, créateur, admin) :
 // une barre latérale à gauche (logo, groupes de liens, le compte en bas) et la page à droite
-export function GabaritLateral({ accueil, etiquette, lienCompte, children }) {
+export function GabaritLateral({ accueil, lienCompte, children }) {
   const { utilisateur } = useSession()
   const enCours = useNavigation().state === 'loading'
   return (
@@ -20,7 +20,6 @@ export function GabaritLateral({ accueil, etiquette, lienCompte, children }) {
         <Link to={accueil} className="barre-logo">
           <MarqueLogo taille={32} />
           <span className="logo-nom">Quiz</span>
-          <span className="barre-etiquette">{etiquette}</span>
         </Link>
         <nav className="barre-nav" aria-label="Menu">{children}</nav>
         <BlocCompte utilisateur={utilisateur} lienCompte={lienCompte} />

@@ -8,7 +8,7 @@ export function GabaritJoueur() {
   const { utilisateur } = useSession()
   if (estEquipe(utilisateur)) return <Navigate to={accueilEspace(utilisateur)} replace />
   return (
-    <GabaritLateral accueil="/profil" etiquette="Joueur" lienCompte="/profil/compte">
+    <GabaritLateral accueil="/profil" lienCompte="/profil/compte">
       <Groupe titre="Mon espace">
         <Lien to="/profil" icone="tableau" fin>Tableau de bord</Lien>
       </Groupe>

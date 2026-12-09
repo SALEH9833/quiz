@@ -119,10 +119,11 @@ entity incident {
   * id : uuid <<PK>> = uuidv7()
   --
   * partie_id : uuid <<FK, CASCADE>>
-  * type : varchar(20) (6 types d'écart, voir le diagramme de classes)
+  * type : varchar(20) (7 types d'écart, dont COPIE en 007)
   * survenu_le : timestamptz
   * vu : boolean = false
-  .. (003) ..
+  * exclusion : boolean = false (l'écart qui a exclu ; sinon simple alerte, 007)
+  .. (003, 007) ..
 }
 
 entity reponse_jouee {

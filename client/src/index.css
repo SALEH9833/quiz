@@ -1047,3 +1047,38 @@ button.barre-lien { font: inherit; background: none; border: none; width: 100%; 
 .attente-noms .grille-persos li { padding: 0; background: none; }
 .attente-texte { display: flex; justify-content: center; flex-wrap: wrap; text-align: center; }
 @media (max-width: 420px) { .reactions { gap: 0.3rem; } .reaction { width: 2.55rem; height: 2.55rem; font-size: 1.15rem; } }
+
+/* Anti-triche : avertissement à l'élève (session libre) */
+.avertissement-triche { position: sticky; top: 0.6rem; z-index: 5; display: flex; align-items: center; gap: 0.5rem; width: min(720px, 100%); margin: 0 auto 0.8rem; padding: 0.75rem 1rem; border-radius: 14px; background: #fbe7cf; color: #8a4b00; font-weight: 800; box-shadow: var(--ombre); animation: apparaitre 0.3s ease-out both; }
+
+/* Anti-triche : écran du professeur */
+.badge-triche { display: inline-flex; align-items: center; gap: 0.2rem; margin-left: 0.35rem; padding: 0.08rem 0.5rem; border-radius: 999px; background: #fbe7cf; color: #8a4b00; font-size: 0.72rem; font-weight: 800; vertical-align: middle; white-space: nowrap; }
+.badge-exclu { background: var(--erreur); color: #fff; }
+.statut-signale { background: #fdf1e2 !important; }
+.fil-alertes { margin-top: 1.2rem; }
+.fil-alertes.fil-actif { border-left: 5px solid #d9822b; }
+.fil-entete { display: flex; align-items: center; gap: 0.4rem 0.9rem; flex-wrap: wrap; margin-bottom: 0.6rem; }
+.fil-entete .titre-carte { display: flex; align-items: center; gap: 0.4rem; margin: 0; }
+.compteur-alertes { margin-left: auto; padding: 0.25rem 0.7rem; border-radius: 999px; background: #fbe7cf; color: #8a4b00; font-weight: 800; font-size: 0.85rem; }
+.fil-vide { display: flex; align-items: center; gap: 0.4rem; margin: 0; color: var(--succes); font-weight: 700; }
+.fil-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.fil-liste li { display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.7rem; border-radius: 12px; background: #fdf1e2; animation: apparaitre 0.35s ease-out both; }
+.fil-liste li.fil-exclusion { background: var(--erreur-doux); }
+.fil-liste time, .tricheur-chrono time { font-variant-numeric: tabular-nums; color: var(--texte-doux); font-size: 0.82rem; min-width: 4.6rem; }
+.fil-liste strong { color: var(--accent); }
+.carte-sans-triche { display: flex; align-items: center; gap: 0.8rem; border-left: 5px solid var(--succes); color: var(--succes); }
+.carte-sans-triche .titre-carte { margin: 0; color: var(--succes); }
+.carte-sans-triche p { margin: 0.1rem 0 0; color: var(--texte-doux); }
+.liste-tricheurs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 0.8rem; }
+.liste-tricheurs > li { display: flex; gap: 0.8rem; align-items: flex-start; padding: 0.9rem; border-radius: 16px; background: #fdf1e2; }
+.liste-tricheurs > li.tricheur-exclu { background: var(--erreur-doux); }
+.tricheur-corps { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 0.45rem; }
+.tricheur-titre { display: flex; align-items: center; flex-wrap: wrap; gap: 0.2rem 0.4rem; }
+.tricheur-titre strong { color: var(--accent); font-size: 1.05rem; }
+.tricheur-titre .badge-triche { margin-left: 0; }
+.tricheur-titre .aide { flex-basis: 100%; }
+.tricheur-types { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.puce-type { display: inline-flex; gap: 0.3rem; padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--surface); font-size: 0.82rem; font-weight: 700; color: var(--accent); }
+.puce-type b { color: var(--erreur); }
+.tricheur-chrono { list-style: none; margin: 0; padding: 0; font-size: 0.82rem; color: var(--texte-doux); display: flex; flex-direction: column; gap: 0.1rem; }
+.tricheur-chrono time { display: inline-block; min-width: 4.4rem; }

@@ -54,7 +54,7 @@ export async function participants(sessionId) {
             COALESCE(p.exclue_le IS NOT NULL, false) AS exclu,
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id) AS repondues,
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id AND correcte) AS bonnes_reponses,
-            COALESCE((SELECT json_agg(json_build_object('type', i.type, 'survenuLe', i.survenu_le) ORDER BY i.survenu_le)
+            COALESCE((SELECT json_agg(json_build_object('type', i.type, 'survenuLe', i.survenu_le, 'exclusion', i.exclusion) ORDER BY i.survenu_le)
                       FROM incident i WHERE i.partie_id = p.id), '[]') AS incidents
      FROM participant pa
      LEFT JOIN partie p ON p.id = pa.partie_id

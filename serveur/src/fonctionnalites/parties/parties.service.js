@@ -24,7 +24,7 @@ function verifierAcces(partie, utilisateur, clePartie) {
 
 // ---------- Examens : surveillance ----------
 
-const INCIDENTS = ['ONGLET_CACHE', 'FENETRE_QUITTEE', 'PLEIN_ECRAN_QUITTE', 'AUTRE_ONGLET', 'PAGE_QUITTEE'];
+const INCIDENTS = ['ONGLET_CACHE', 'FENETRE_QUITTEE', 'PLEIN_ECRAN_QUITTE', 'AUTRE_ONGLET', 'PAGE_QUITTEE', 'COPIE'];
 
 const exclu = () => new ErreurApi(409,
   'Vous avez été exclu de cet examen : vous avez quitté son interface. Votre professeur a été prévenu.', 'EXCLU');
@@ -268,9 +268,15 @@ export async function signalerIncident(utilisateur, clePartie, id, { type } = {}
   if (!INCIDENTS.includes(type)) throw new ErreurApi(400, `Type : ${INCIDENTS.join(', ')}`);
   const partie = await depot.chargerPartie(id);
   const proprietaire = partie && (partie.session_id ? clePartie === partie.id : partie.joueur_id === utilisateur?.id);
-  if (!partie || !partie.surveillee || !proprietaire) throw new ErreurApi(404, 'Partie introuvable');
-  const exclue = await depot.exclurePartie(id, type);
-  return { exclue: exclue || Boolean(partie.exclue_le) };
+  // Examen ou session surveillée : un écart exclut. Session libre : le professeur est seulement alerté.
+  // Une tentative de copie n'exclut jamais, elle est notée. Une partie hors session et hors examen n'est pas surveillée.
+  if (!partie || !proprietaire || (!partie.surveillee && !partie.session_id)) throw new ErreurApi(404, 'Partie introuvable');
+  if (partie.surveillee && type !== 'COPIE') {
+    const exclue = await depot.exclurePartie(id, type);
+    return { exclue: exclue || Boolean(partie.exclue_le) };
+  }
+  await depot.noterAlerte(id, type);
+  return { exclue: Boolean(partie.exclue_le) };
 }
 
 // ---------- Sessions en direct : rejoindre avec un code, sans compte ----------

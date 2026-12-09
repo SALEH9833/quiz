@@ -125,6 +125,12 @@ Compte de démo : un examen « Contrôle : les bases de JavaScript » est déjà
    L'élève exclu reste sur la session : il voit la progression des autres. Revenir sur /rejoindre avec le même navigateur
    le ramène à son exclusion (impossible de revenir sous un autre nom).
    Un élève qui a fini voit aussi la progression de la salle, en direct.
+   Session **libre** (sans « Surveillance ») : changer d'onglet ou essayer de copier affiche « Le professeur a été prévenu »
+   à l'élève, qui continue ; chez le professeur, l'élève a un badge « n alertes » et la carte « Anti-triche » montre
+   chaque écart avec l'heure, dès qu'il arrive.
 8. « Terminer et afficher le podium » : podium des 3 meilleurs (les exclus n'y sont pas), carte « Écarts détectés »
    (exclus et signalés, avec l'heure), classement complet, export CSV / Excel / PDF.
    Sur les téléphones, le podium et le classement final s'affichent aussi.
+   La carte « Tricheurs » résume, pour chacun : exclu ou signalé, les types d'écart (×n) et l'heure de chacun ;
+   « Aucune triche détectée » sinon.
+9. Après la fin, « Rejoindre une autre session » (ou recharger /rejoindre) ramène à la saisie du code.

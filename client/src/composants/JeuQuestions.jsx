@@ -13,7 +13,7 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
   const [question, setQuestion] = useState(depart.question)
   // Le moment où le temps est écoulé, d'après ce que le serveur nous a dit
   const [fin, setFin] = useState(() => Date.now() + depart.tempsRestant * 1000)
-  const [score, setScore] = useState(depart.score)
+  const [score, setScore] = useState(depart.score ?? 0)
   const [choix, setChoix] = useState([])               // réponses cochées (QCM multiple)
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState(null)

@@ -9,17 +9,9 @@ import { JeuQuestions } from '../../composants/JeuQuestions.jsx'
 import { MarqueLogo } from '../../composants/Logo.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { formaterDuree, pluriel } from '../../outils/format.js'
+import { RAISONS, pleinEcranPossible, quitterPleinEcran } from '../../outils/incidents.js'
+import { Fin } from './Fin.jsx'
 
-const RAISONS = {
-  ONGLET_CACHE: 'Vous avez changé d’onglet ou réduit la fenêtre.',
-  FENETRE_QUITTEE: 'Vous êtes passé dans une autre fenêtre ou une autre application.',
-  PLEIN_ECRAN_QUITTE: 'Vous êtes sorti du plein écran.',
-  AUTRE_ONGLET: 'Un autre onglet du site a été ouvert pendant l’examen.',
-  PAGE_QUITTEE: 'Vous avez rechargé ou quitté la page de l’examen.',
-}
-
-const pleinEcranPossible = () => Boolean(document.fullscreenEnabled && document.documentElement.requestFullscreen)
-const quitterPleinEcran = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}) }
 
 // La salle d'examen : une interface à part (ni en-tête ni barre latérale), en plein écran, surveillée.
 // Étapes : accueil (les règles) → en cours → terminé, ou exclu au premier écart.
@@ -181,17 +173,5 @@ function Termine({ partieId }) {
         </div>
       )}
     </Fin>
-  )
-}
-
-function Fin({ icone, titre, texte, danger = false, children }) {
-  return (
-    <section className="salle-fin">
-      <span className={`icone-tuile icone-tuile-grande${danger ? ' icone-tuile-erreur' : ''}`}><Icone nom={icone} taille={32} /></span>
-      <h1>{titre}</h1>
-      <p>{texte}</p>
-      {children}
-      <Link to="/profil/examens" className="bouton bouton-pilule">Retour à mes examens</Link>
-    </section>
   )
 }

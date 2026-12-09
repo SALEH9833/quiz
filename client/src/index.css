@@ -895,3 +895,64 @@ button.barre-lien { font: inherit; background: none; border: none; width: 100%; 
 .salle-score strong small { font-size: 1rem; color: var(--texte-doux); }
 .salle-score span { color: var(--texte-doux); }
 .salle-accueil { width: 100%; max-width: 680px; margin: 0 auto; }
+
+/* ---------- Sessions en direct ---------- */
+.lien-rejoindre { display: inline-flex; align-items: center; gap: 0.3rem; }
+.salle-badge-direct { background: var(--citron); color: var(--accent); }
+.salle-code { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.8rem; max-width: 460px; width: 100%; margin: 0 auto; padding: 2rem; }
+.salle-code h1 { margin: 0; }
+.salle-code p { margin: 0; color: var(--texte-doux); }
+.champ-code {
+  width: 100%; text-align: center; font: inherit; font-size: 2.4rem; font-weight: 900; letter-spacing: 0.35em;
+  padding: 0.6rem 0.4rem 0.6rem 0.75rem; border: 2px solid var(--bordure); border-radius: 18px; background: var(--fond); color: var(--accent);
+}
+.champ-code:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px var(--citron-doux); }
+.salle-regles { width: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 0.6rem; }
+.salle-regles .champ input { height: 3rem; font-size: 1.05rem; }
+
+.lancement .champ select { height: 2.9rem; }
+.choix-appareils { border: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.7rem; }
+.choix-appareils legend { font-weight: 500; font-size: 0.9rem; margin-bottom: 0.3rem; padding: 0; }
+.choix-appareil { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 0.9rem 0.5rem; border-radius: 16px; border: 2px solid var(--bordure); background: var(--fond); color: var(--texte-doux); font-weight: 750; cursor: pointer; transition: border-color 0.15s, background 0.15s, color 0.15s; }
+.choix-appareil input { position: absolute; opacity: 0; pointer-events: none; }
+.choix-appareil.actif { border-color: var(--accent); background: var(--surface); color: var(--accent); }
+.choix-appareil:focus-within { box-shadow: 0 0 0 4px var(--citron-doux); }
+.appareils-mini { display: inline-flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; align-items: center; color: var(--texte-doux); }
+.appareils-mini > span { display: inline-flex; align-items: center; gap: 0.25rem; }
+
+.session-direct { display: grid; grid-template-columns: minmax(300px, 0.9fr) 1.4fr; gap: 1.2rem; align-items: start; }
+.session-direct:fullscreen { padding: 2.5rem; background: var(--fond); overflow: auto; grid-template-columns: 0.8fr 1.4fr; }
+.session-rejoindre { display: flex; flex-direction: column; align-items: center; gap: 1.2rem; padding: 1.6rem; border-radius: 26px; color: var(--accent-texte);
+  background: radial-gradient(120% 90% at 20% 0%, #4c3424, var(--accent) 60%); box-shadow: var(--ombre-papier); text-align: center; }
+.session-code-bloc { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; }
+.session-rejoindre .sur-titre { color: var(--citron); }
+.session-url { font-size: 1.15rem; }
+.session-code { font-size: clamp(2.8rem, 5vw, 4.2rem); font-weight: 900; letter-spacing: 0.08em; color: var(--citron); line-height: 1; }
+.session-titre { opacity: 0.8; }
+.session-rejoindre .appareils-mini { color: var(--accent-texte); opacity: 0.85; justify-content: center; }
+.session-qr { width: min(260px, 100%); height: auto; border-radius: 16px; background: #fff; padding: 0.4rem; image-rendering: pixelated; }
+.session-classement { padding: 1.3rem; border-radius: 22px; background: var(--surface); box-shadow: var(--ombre); min-height: 100%; }
+.session-classement-entete { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.8rem; }
+.session-classement-entete h2 { margin: 0; display: flex; align-items: center; gap: 0.5rem; font-size: 1.3rem; }
+.pastille-direct { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.3rem 0.75rem; border-radius: 999px; background: var(--erreur-doux); color: var(--erreur); font-weight: 800; font-size: 0.85rem; }
+.pastille-direct i { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--erreur); animation: clignoter 1.2s ease-in-out infinite; }
+@keyframes clignoter { 50% { opacity: 0.25; } }
+.tableau-direct { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.45rem; }
+.ligne-direct { display: grid; grid-template-columns: 2rem 1.2fr 1fr 4rem; align-items: center; gap: 0.8rem; padding: 0.6rem 0.8rem; border-radius: 14px; background: var(--fond); animation: apparaitre 0.4s ease-out both; }
+.ligne-direct:nth-child(1) { background: var(--citron-doux); }
+.ligne-rang { font-weight: 900; color: var(--texte-doux); text-align: center; }
+.ligne-direct:nth-child(1) .ligne-rang { color: var(--citron-fonce); }
+.ligne-nom { display: flex; flex-direction: column; min-width: 0; }
+.ligne-nom strong { color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ligne-nom small { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--texte-doux); font-size: 0.8rem; }
+.ligne-progression { height: 8px; border-radius: 999px; background: var(--fond-2); overflow: hidden; }
+.ligne-progression span { display: block; height: 100%; border-radius: 999px; background: var(--citron-fonce); transition: width 0.5s ease; }
+.ligne-score { font-weight: 900; font-size: 1.25rem; color: var(--accent); text-align: right; font-variant-numeric: tabular-nums; }
+.statut-exclu { background: var(--erreur-doux) !important; }
+.statut-exclu .ligne-nom small { color: var(--erreur); }
+.session-direct:fullscreen .ligne-direct { padding: 0.8rem 1rem; font-size: 1.15rem; }
+.session-outils { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-top: 1.2rem; }
+.session-outils .exports { margin-left: auto; }
+@media (max-width: 1000px) { .session-direct { grid-template-columns: 1fr; } }
+.salle-badge { white-space: nowrap; flex-shrink: 0; }
+.salle-entete strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }

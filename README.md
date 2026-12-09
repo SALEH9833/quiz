@@ -22,6 +22,12 @@ npm run dev:client    # React sur http://localhost:5173
 ```
 Ouvrir **http://localhost:5173**. Vite renvoie `/api` vers Express : une seule origine, donc les cookies `httpOnly` passent sans CORS.
 
+### Sessions en direct depuis un téléphone
+
+Les téléphones des élèves ne peuvent pas ouvrir `localhost`. Sur le même Wi-Fi, lancer le client avec
+`npm run dev:client:reseau` et ouvrir l'adresse « Network » affichée par Vite (ex. `http://192.168.1.20:5173`) :
+le lien et le QR code de la session utiliseront cette adresse.
+
 ## Mettre la base à jour
 
 Après un `git pull` qui ajoute un fichier dans `serveur/migrations/` :

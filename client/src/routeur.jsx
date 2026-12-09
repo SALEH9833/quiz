@@ -53,6 +53,10 @@ export const routeur = createBrowserRouter([
     ],
   },
 
+  // ---------- Rejoindre une session en direct : public, sans compte, interface à part ----------
+  { path: 'rejoindre', lazy: page(examen, 'SalleSession'), errorElement: <ErreurInattendue />, hydrateFallbackElement: <Chargement /> },
+  { path: 'rejoindre/:code', lazy: page(examen, 'SalleSession'), errorElement: <ErreurInattendue />, hydrateFallbackElement: <Chargement /> },
+
   // ---------- La salle d'examen : une interface à part, sans en-tête ni barre latérale ----------
   {
     element: <RouteProtegee />,
@@ -91,6 +95,8 @@ export const routeur = createBrowserRouter([
           { path: 'createur/categories', element: protegee(createur, 'Categories') },
           { path: 'createur/examens', element: protegee(createur, 'Examens') },
           { path: 'createur/examens/:id', element: protegee(createur, 'Examen') },
+          { path: 'createur/sessions', element: protegee(createur, 'Sessions') },
+          { path: 'createur/sessions/:id', element: protegee(createur, 'Session') },
           { path: 'createur/quiz/:id', element: protegee(createur, 'EditeurQuiz') },
           { path: 'createur/quiz/:id/statistiques', element: protegee(createur, 'Statistiques') },
           {

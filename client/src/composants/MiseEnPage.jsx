@@ -33,6 +33,7 @@ function EnTete() {
       <nav className="navigation" aria-label="Navigation principale">
         <NavLink to="/" end>Les quiz</NavLink>
         <NavLink to="/classement">Classements</NavLink>
+        <NavLink to="/rejoindre" className="lien-rejoindre"><Icone nom="direct" taille={16} /> Rejoindre</NavLink>
       </nav>
       <div className="compte">
         {utilisateur === undefined ? null : estEquipe(utilisateur) ? (

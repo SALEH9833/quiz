@@ -14,8 +14,9 @@ function identifiant(valeur, nom) {
 }
 
 // La partie d'un joueur appartient à son compte ; celle d'un invité, au navigateur qui a le cookie signé
+// Une partie de session appartient toujours au navigateur qui l'a commencée (on la rejoint sans compte)
 function verifierAcces(partie, utilisateur, clePartie) {
-  const autorise = partie.joueur_id
+  const autorise = partie.joueur_id && !partie.session_id
     ? utilisateur?.id === partie.joueur_id
     : clePartie === partie.id;
   if (!autorise) throw new ErreurApi(404, 'Partie introuvable');
@@ -31,7 +32,7 @@ const exclu = () => new ErreurApi(409,
 // Une partie d'examen ne se joue que dans le navigateur qui l'a commencée (cookie « partie »).
 // Depuis un autre navigateur : l'élève est exclu, et l'incident est signalé au professeur.
 async function surveillerExamen(partie, clePartie) {
-  if (partie.mode !== 'EXAMEN') return;
+  if (!partie.surveillee) return;
   if (partie.exclue_le) throw exclu();
   if (clePartie !== partie.id) {
     await depot.exclurePartie(partie.id, 'AUTRE_NAVIGATEUR');
@@ -63,12 +64,13 @@ export async function demarrer(utilisateur, { quizId } = {}) {                 /
 }
 
 // Crée la partie et envoie la première question : le chrono démarre au même moment
-function lancer(quiz, joueurId) {
+function lancer(quiz, joueurId, session = {}) {
   const quizId = quiz.id;
   return transaction(async (c) => {
     const partieId = await depot.creerPartie({
       quizId,
       joueurId,                                                                // null = invité
+      ...session,                                                              // sessionId, participant, appareil
       jetonPartage: randomBytes(16).toString('base64url'),                     // RG-15 : impossible à deviner
     }, c);
     const question = await depot.questionSuivante(quizId, partieId, c);
@@ -261,13 +263,65 @@ export async function demarrerExamen(utilisateur, clePartie, { quizId } = {}) {
 }
 
 // Le navigateur de l'élève signale un écart : exclusion immédiate
-export async function signalerIncident(utilisateur, id, { type } = {}) {
+export async function signalerIncident(utilisateur, clePartie, id, { type } = {}) {
   identifiant(id, 'Partie');
   if (!INCIDENTS.includes(type)) throw new ErreurApi(400, `Type : ${INCIDENTS.join(', ')}`);
   const partie = await depot.chargerPartie(id);
-  if (!partie || partie.mode !== 'EXAMEN' || partie.joueur_id !== utilisateur?.id) {
-    throw new ErreurApi(404, 'Partie introuvable');
-  }
+  const proprietaire = partie && (partie.session_id ? clePartie === partie.id : partie.joueur_id === utilisateur?.id);
+  if (!partie || !partie.surveillee || !proprietaire) throw new ErreurApi(404, 'Partie introuvable');
   const exclue = await depot.exclurePartie(id, type);
   return { exclue: exclue || Boolean(partie.exclue_le) };
+}
+
+// ---------- Sessions en direct : rejoindre avec un code, sans compte ----------
+
+const APPAREILS = ['ORDINATEUR', 'TABLETTE', 'TELEPHONE'];
+const LIBELLES_APPAREILS = { ORDINATEUR: 'ordinateur', TABLETTE: 'tablette', TELEPHONE: 'téléphone' };
+// Un nom : lettres (accents compris), chiffres, espaces, . _ ' -, mais il commence par une lettre ou un chiffre
+// (un nom « =… » ou « -… » serait dangereux dans un export CSV)
+const NOM = /^[\p{L}\p{N}][\p{L}\p{N} ._'-]{1,29}$/u;
+
+// Le type d'appareil, d'après le navigateur. L'iPad se présente comme un Mac : seul le navigateur
+// (écran tactile) peut le dire, on accepte donc « TABLETTE » envoyé par la page dans ce cas précis.
+export function typeAppareil(userAgent = '', annonce) {
+  const ua = String(userAgent);
+  let type = 'ORDINATEUR';
+  if (/iPad|Tablet|PlayBook|Silk|Kindle/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua))) type = 'TABLETTE';
+  else if (/Mobi|iPhone|iPod|Android|Windows Phone/i.test(ua)) type = 'TELEPHONE';
+  if (type === 'ORDINATEUR' && /Macintosh/i.test(ua) && annonce === 'TABLETTE') type = 'TABLETTE';
+  return type;
+}
+
+export async function infosSession(code) {
+  if (typeof code !== 'string' || !/^[0-9]{6}$/.test(code)) throw new ErreurApi(404, 'Aucune session ouverte avec ce code');
+  const session = await depot.trouverSessionOuverte(code);
+  if (!session) throw new ErreurApi(404, 'Aucune session ouverte avec ce code');
+  return {
+    code: session.code, titre: session.titre, hote: session.hote, examen: session.examen,
+    nombreQuestions: session.nombre_questions, tempsParQuestion: session.temps_par_question,
+    surveillee: session.surveillee, appareils: session.appareils,
+  };
+}
+
+export async function demarrerSession(utilisateur, { code, participant, appareil } = {}, userAgent) {
+  const infos = await infosSession(code);
+  const session = await depot.trouverSessionOuverte(code);
+  const nom = typeof participant === 'string' ? participant.trim().replace(/\s+/g, ' ') : '';
+  if (!NOM.test(nom)) {
+    throw new ErreurApi(400, 'Votre nom : 2 à 30 caractères, en commençant par une lettre ou un chiffre');
+  }
+  const type = typeAppareil(userAgent, APPAREILS.includes(appareil) ? appareil : undefined);
+  if (!session.appareils.includes(type)) {
+    const permis = session.appareils.map((a) => LIBELLES_APPAREILS[a]).join(' ou ');
+    throw new ErreurApi(403, `Cette session se passe sur ${permis}. Vous êtes sur ${LIBELLES_APPAREILS[type]}.`, 'APPAREIL_INTERDIT');
+  }
+  if (await depot.nomPrisDansSession(session.id, nom)) {
+    throw new ErreurApi(409, 'Ce nom est déjà utilisé dans la session : ajoutez une initiale', 'NOM_PRIS');
+  }
+  const partie = await lancer(
+    { id: session.quiz_id, titre: session.titre, temps_par_question: session.temps_par_question },
+    utilisateur?.id ?? null,
+    { sessionId: session.id, participant: nom, appareil: type },
+  );
+  return { ...partie, session: infos };
 }

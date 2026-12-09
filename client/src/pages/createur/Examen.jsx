@@ -14,15 +14,8 @@ import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { exporterCsv, exporterExcel, exporterPdf } from '../../outils/export.js'
 import { formaterDateCourte, formaterDuree, pluriel } from '../../outils/format.js'
 import { trier } from '../../outils/tri.js'
+import { LIBELLES_INCIDENT } from '../../outils/incidents.js'
 
-const LIBELLES_INCIDENT = {
-  ONGLET_CACHE: 'a changé d’onglet',
-  FENETRE_QUITTEE: 'a quitté la fenêtre',
-  PLEIN_ECRAN_QUITTE: 'est sorti du plein écran',
-  AUTRE_ONGLET: 'a ouvert un autre onglet du site',
-  PAGE_QUITTEE: 'a rechargé ou fermé la page',
-  AUTRE_NAVIGATEUR: 'a utilisé un autre navigateur',
-}
 const STATUTS = {
   A_PASSER: { libelle: 'À passer', classe: 'statut-brouillon' },
   EN_COURS: { libelle: 'En cours', classe: 'statut-soumis' },

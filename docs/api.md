@@ -102,6 +102,23 @@ ne passe pas par la validation de l'admin et ne se joue que par les élèves ins
 Pendant un examen, `POST /parties/:id/reponses` ne révèle ni correction ni points. Une réponse venue d'un autre
 navigateur, ou un nouveau départ pendant une partie en cours, exclut l'élève (409, `code: "EXCLU"`).
 
+## Sessions en direct — `fonctionnalites/sessions` et `fonctionnalites/parties`
+
+Comme Wayground (ex-Quizizz) : le professeur lance un de ses quiz (même non publié), les participants rejoignent
+**sans compte** avec un code à 6 chiffres, un lien ou un QR code, et jouent chacun à leur rythme.
+
+| Méthode | Route | Accès | Corps / paramètres |
+| --- | --- | --- | --- |
+| POST | `/createur/sessions` | Professeur | `{ quizId, surveillee?, appareils? }` (appareils : ORDINATEUR, TABLETTE, TELEPHONE) |
+| GET | `/createur/sessions` | Professeur | — : ses 50 dernières sessions |
+| GET | `/createur/sessions/:id` | Professeur | — : la session et ses participants (score, avancement, appareil, écarts) |
+| POST | `/createur/sessions/:id/fermer` | Professeur | — : plus personne ne rejoint, les parties en cours s'arrêtent |
+| GET | `/sessions/:code` | Public | — : le quiz, les appareils autorisés, la surveillance |
+| POST | `/parties/session` | Public | `{ code, participant, appareil? }` : 403 `APPAREIL_INTERDIT`, 409 `NOM_PRIS` |
+
+L'appareil est déduit du User-Agent par le serveur (la page ne peut annoncer que « TABLETTE » pour un iPad, qui se présente
+comme un Mac). Une session surveillée applique les règles d'un examen. Les parties de session n'entrent pas dans les classements.
+
 Images (BF-C03) : en V1, une adresse `https://` uniquement ; le téléversement de fichiers viendra en V2.
 
 ## État d'avancement

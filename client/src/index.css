@@ -698,3 +698,26 @@ button.barre-lien { font: inherit; background: none; border: none; width: 100%; 
 .carte-utilisateur > span small { color: var(--texte-doux); }
 .grille-deux { grid-template-columns: 1.4fr 1fr; margin-top: 0; }
 @media (max-width: 1100px) { .grille-deux { grid-template-columns: 1fr; } }
+
+/* ---------- Éditeur de quiz : questions en cartes ---------- */
+.titre-section { margin-top: 1.8rem; }
+.titre-actions.titre-section h2 { margin: 0; display: flex; align-items: center; gap: 0.3rem; }
+.carte-progression { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.progression-texte { display: flex; flex-direction: column; gap: 0.3rem; flex: 1; min-width: 240px; }
+.progression-texte strong { color: var(--accent); font-size: 1.1rem; }
+.progression-texte > span:not(.progression-barre) { color: var(--texte-doux); font-size: 0.92rem; }
+.progression-barre { display: block; height: 10px; border-radius: 999px; background: var(--fond-2); overflow: hidden; margin-top: 0.3rem; max-width: 420px; }
+.progression-barre span { display: block; height: 100%; border-radius: 999px; background: var(--citron-fonce); transition: width 0.3s; }
+.numero-question { font-weight: 900; }
+.carte-element .correction-reponses li { padding: 0.35rem 0.5rem; font-size: 0.92rem; }
+.carte-element .code { font-size: 0.85rem; }
+.carte-pleine-largeur { grid-column: 1 / -1; list-style: none; }
+.carte-pleine-largeur > .carte { margin-top: 0.8rem; }
+.carte-ajout {
+  width: 100%; height: 100%; min-height: 140px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem;
+  font: inherit; font-weight: 800; color: var(--texte-doux); background: transparent; border: 2px dashed var(--bordure); border-radius: 18px; cursor: pointer;
+}
+.carte-ajout:hover { border-color: var(--accent); color: var(--accent); }
+.pousse-droite { margin-left: auto; }
+.zone-danger { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--bordure); }
+.zone-danger .bouton-lien { display: inline-flex; align-items: center; gap: 0.35rem; }

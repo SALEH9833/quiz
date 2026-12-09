@@ -27,6 +27,17 @@ export function Resultat() {
   if (resultat.erreur) return <MessageErreur erreur={resultat.erreur} reessayer={resultat.recharger} />
 
   const r = resultat.donnees
+  if (r.examen) {
+    // Un examen : le score seulement, sans correction ni partage (les autres élèves ne doivent rien apprendre)
+    return (
+      <section className="page-vide">
+        <span className={`icone-tuile icone-tuile-grande${r.exclue ? ' icone-tuile-erreur' : ''}`}><Icone nom={r.exclue ? 'alerte' : 'examen'} taille={32} /></span>
+        <h1>{r.exclue ? 'Exclu de l’examen' : 'Examen rendu'}</h1>
+        <p className="introduction">{r.quiz} : {r.score} points, {r.bonnesReponses} / {r.nombreQuestions} bonnes réponses.</p>
+        <Link to="/profil/examens" className="bouton bouton-pilule">Mes examens</Link>
+      </section>
+    )
+  }
   return (
     <section className="page-resultat">
       <LienRetour to={`/quiz/${r.quizId}`}>Fiche du quiz</LienRetour>

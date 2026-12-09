@@ -1,4 +1,5 @@
-import { Navigate } from 'react-router'
+import { Navigate, useLocation } from 'react-router'
+import { useApi } from '../../hooks/useApi.js'
 import { useSession } from '../../session/useSession.js'
 import { GabaritLateral, Groupe, Lien } from '../../composants/GabaritLateral.jsx'
 import { accueilEspace, estEquipe } from '../../outils/espace.js'
@@ -6,11 +7,13 @@ import { accueilEspace, estEquipe } from '../../outils/espace.js'
 // L'espace du joueur : la même barre latérale que l'équipe, avec ce qui concerne un joueur
 export function GabaritJoueur() {
   const { utilisateur } = useSession()
+  const { pathname } = useLocation()
   if (estEquipe(utilisateur)) return <Navigate to={accueilEspace(utilisateur)} replace />
   return (
     <GabaritLateral accueil="/profil" lienCompte="/profil/compte">
       <Groupe titre="Mon espace">
         <Lien to="/profil" icone="tableau" fin>Tableau de bord</Lien>
+        <LienExamens key={pathname} />
       </Groupe>
       <Groupe titre="Jouer">
         <Lien to="/" icone="quiz" fin>Les quiz</Lien>
@@ -18,4 +21,11 @@ export function GabaritJoueur() {
       </Groupe>
     </GabaritLateral>
   )
+}
+
+// Le compteur : les examens qui attendent l'élève
+function LienExamens() {
+  const examens = useApi('/examens')
+  const aPasser = examens.donnees?.filter((x) => x.statut === 'A_PASSER').length
+  return <Lien to="/profil/examens" icone="examen" compteur={aPasser}>Mes examens</Lien>
 }

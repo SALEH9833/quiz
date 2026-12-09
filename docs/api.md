@@ -81,6 +81,27 @@ Toutes ces routes exigent le rôle ADMIN.
 | GET | `/admin/parties` | `?quizId=` ou `?categorieId=` (tous créateurs confondus) | BF-A06 |
 | PATCH | `/admin/parties/:id` | `{ retireeDuClassement: true \| false }` | BF-A06 |
 
+## Examens — `fonctionnalites/examens` et `fonctionnalites/parties`
+
+Un examen est un quiz créé avec `mode: "EXAMEN"`. Il n'apparaît jamais dans le catalogue, les classements ni les partages,
+ne passe pas par la validation de l'admin et ne se joue que par les élèves inscrits par son professeur.
+
+| Méthode | Route | Accès | Corps / paramètres |
+| --- | --- | --- | --- |
+| GET | `/createur/examens` | Professeur | — : ses examens, avec `incidentsNonVus` |
+| GET | `/createur/examens/:id` | Professeur | — : l'examen et ses élèves (statut, score, incidents) |
+| POST | `/createur/examens/:id/eleves` | Professeur | `{ identifiant }` : pseudo ou e-mail d'un compte joueur |
+| DELETE | `/createur/examens/:id/eleves/:eleveId` | Professeur | — (409 si l'élève a commencé) |
+| POST | `/createur/examens/:id/eleves/:eleveId/tentative` | Professeur | — : une tentative de plus, après une exclusion |
+| POST | `/createur/examens/:id/ouvrir` / `fermer` | Professeur | — (ouvrir : 5 questions et 1 élève au moins) |
+| POST | `/createur/examens/:id/incidents/vus` | Professeur | — |
+| GET | `/examens`, `/examens/:id` | Élève | — : ses examens et leur statut |
+| POST | `/parties/examen` | Élève inscrit | `{ quizId }` : commence (cookie « partie » = ce navigateur) |
+| POST | `/parties/:id/incidents` | Élève | `{ type }` : ONGLET_CACHE, FENETRE_QUITTEE, PLEIN_ECRAN_QUITTE, AUTRE_ONGLET, PAGE_QUITTEE |
+
+Pendant un examen, `POST /parties/:id/reponses` ne révèle ni correction ni points. Une réponse venue d'un autre
+navigateur, ou un nouveau départ pendant une partie en cours, exclut l'élève (409, `code: "EXCLU"`).
+
 Images (BF-C03) : en V1, une adresse `https://` uniquement ; le téléversement de fichiers viendra en V2.
 
 ## État d'avancement

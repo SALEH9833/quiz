@@ -21,6 +21,24 @@ function verifierAcces(partie, utilisateur, clePartie) {
   if (!autorise) throw new ErreurApi(404, 'Partie introuvable');
 }
 
+// ---------- Examens : surveillance ----------
+
+const INCIDENTS = ['ONGLET_CACHE', 'FENETRE_QUITTEE', 'PLEIN_ECRAN_QUITTE', 'AUTRE_ONGLET', 'PAGE_QUITTEE'];
+
+const exclu = () => new ErreurApi(409,
+  'Vous avez été exclu de cet examen : vous avez quitté son interface. Votre professeur a été prévenu.', 'EXCLU');
+
+// Une partie d'examen ne se joue que dans le navigateur qui l'a commencée (cookie « partie »).
+// Depuis un autre navigateur : l'élève est exclu, et l'incident est signalé au professeur.
+async function surveillerExamen(partie, clePartie) {
+  if (partie.mode !== 'EXAMEN') return;
+  if (partie.exclue_le) throw exclu();
+  if (clePartie !== partie.id) {
+    await depot.exclurePartie(partie.id, 'AUTRE_NAVIGATEUR');
+    throw exclu();
+  }
+}
+
 function infosQuiz(partie) {
   return { id: partie.quiz_id, titre: partie.titre, tempsParQuestion: partie.temps_par_question };
 }
@@ -41,11 +59,16 @@ export async function demarrer(utilisateur, { quizId } = {}) {                 /
   identifiant(quizId, 'Quiz');
   const quiz = await depot.trouverQuizJouable(quizId);
   if (!quiz) throw new ErreurApi(404, 'Quiz introuvable');
+  return lancer(quiz, utilisateur?.id ?? null);
+}
 
+// Crée la partie et envoie la première question : le chrono démarre au même moment
+function lancer(quiz, joueurId) {
+  const quizId = quiz.id;
   return transaction(async (c) => {
     const partieId = await depot.creerPartie({
       quizId,
-      joueurId: utilisateur?.id ?? null,                                       // null = invité
+      joueurId,                                                                // null = invité
       jetonPartage: randomBytes(16).toString('base64url'),                     // RG-15 : impossible à deviner
     }, c);
     const question = await depot.questionSuivante(quizId, partieId, c);
@@ -63,8 +86,12 @@ export async function demarrer(utilisateur, { quizId } = {}) {                 /
 export async function etat(utilisateur, clePartie, id) {
   const partie = await partieAccessible(utilisateur, clePartie, id);
   if (partie.terminee_le) {
-    return { partieId: partie.id, quiz: infosQuiz(partie), score: partie.score, terminee: true, question: null, tempsRestant: 0 };
+    return {
+      partieId: partie.id, quiz: infosQuiz(partie), score: partie.score, terminee: true,
+      exclue: Boolean(partie.exclue_le), question: null, tempsRestant: 0,
+    };
   }
+  await surveillerExamen(partie, clePartie);
   return {
     partieId: partie.id,
     quiz: infosQuiz(partie),
@@ -87,11 +114,20 @@ export async function repondre(utilisateur, clePartie, id, { questionId, reponse
     throw new ErreurApi(400, "Une réponse ne peut être choisie qu'une fois");
   }
 
+  // Examen : la réponse doit venir du navigateur qui a commencé (sinon exclusion, enregistrée AVANT
+  // la transaction pour ne pas être annulée avec elle)
+  const avant = await depot.chargerPartie(id);
+  if (avant) {
+    verifierAcces(avant, utilisateur, clePartie);
+    if (!avant.terminee_le) await surveillerExamen(avant, clePartie);
+  }
+
   return transaction(async (c) => {
     // FOR UPDATE : deux envois simultanés attendent leur tour, l'un après l'autre
     const partie = await depot.chargerPartie(id, c, { verrouiller: true });
     if (!partie) throw new ErreurApi(404, 'Partie introuvable');
     verifierAcces(partie, utilisateur, clePartie);
+    if (partie.exclue_le) throw exclu();
     if (partie.terminee_le) throw new ErreurApi(409, 'Cette partie est terminée');
 
     const courante = await depot.questionSuivante(partie.quiz_id, partie.id, c);
@@ -126,6 +162,12 @@ export async function repondre(utilisateur, clePartie, id, { questionId, reponse
     if (suivante) await depot.marquerQuestionEnvoyee(partie.id, c);
     else await depot.terminerPartie(partie.id, c);
 
+    // Examen : rien n'est révélé pendant l'épreuve (ni correction, ni points) : les autres
+    // élèves ne doivent pas pouvoir récupérer les bonnes réponses
+    if (partie.mode === 'EXAMEN') {
+      return { questionSuivante: suivante, tempsRestant: suivante ? temps : 0, terminee: !suivante };
+    }
+
     return {
       correcte,
       horsTemps,
@@ -146,6 +188,22 @@ export async function resultat(utilisateur, clePartie, id) {                   /
     throw new ErreurApi(409, "La partie n'est pas terminée : la correction reste cachée");
   }
   const questions = await depot.detailPartie(partie.id);
+  if (partie.mode === 'EXAMEN') {
+    // Le résultat d'un examen : le score, sans la correction ni le lien de partage
+    return {
+      partieId: partie.id,
+      quizId: partie.quiz_id,
+      quiz: partie.titre,
+      examen: true,
+      exclue: Boolean(partie.exclue_le),
+      score: partie.score,
+      dureeSecondes: partie.duree_secondes,
+      bonnesReponses: questions.filter((q) => q.correcte).length,
+      nombreQuestions: questions.length,
+      jetonPartage: null,
+      questions: [],
+    };
+  }
   return {
     partieId: partie.id,
     quizId: partie.quiz_id,
@@ -178,4 +236,38 @@ export async function classement(quizId) {                                    //
 export async function classementGeneral() {                                   // BF-P08
   const lignes = await depot.classementGeneral();
   return lignes.map((l, i) => ({ rang: i + 1, ...l }));
+}
+
+// ---------- Examens : commencer, signaler un écart ----------
+
+const MESSAGE_DEJA_PASSE = 'Vous avez déjà passé cet examen. Seul votre professeur peut vous autoriser à recommencer.';
+
+export async function demarrerExamen(utilisateur, clePartie, { quizId } = {}) {
+  if (!utilisateur) throw new ErreurApi(401, 'Connexion requise');
+  identifiant(quizId, 'Examen');
+  const examen = await depot.examenDeLEleve(quizId, utilisateur.id);
+  // 404 : un examen auquel on n'est pas inscrit n'existe pas pour nous
+  if (!examen) throw new ErreurApi(404, 'Examen introuvable');
+  if (examen.statut !== 'PUBLIE') throw new ErreurApi(409, 'Cet examen n’est pas ouvert');
+
+  // Une partie déjà en cours : l'élève a rechargé la page, ou ouvert l'examen ailleurs
+  const enCours = examen.parties.find((p) => !p.terminee_le);
+  if (enCours) {
+    await depot.exclurePartie(enCours.id, clePartie === enCours.id ? 'PAGE_QUITTEE' : 'AUTRE_NAVIGATEUR');
+    throw exclu();
+  }
+  if (examen.parties.length >= examen.tentatives) throw new ErreurApi(409, MESSAGE_DEJA_PASSE, 'DEJA_PASSE');
+  return lancer(examen, utilisateur.id);
+}
+
+// Le navigateur de l'élève signale un écart : exclusion immédiate
+export async function signalerIncident(utilisateur, id, { type } = {}) {
+  identifiant(id, 'Partie');
+  if (!INCIDENTS.includes(type)) throw new ErreurApi(400, `Type : ${INCIDENTS.join(', ')}`);
+  const partie = await depot.chargerPartie(id);
+  if (!partie || partie.mode !== 'EXAMEN' || partie.joueur_id !== utilisateur?.id) {
+    throw new ErreurApi(404, 'Partie introuvable');
+  }
+  const exclue = await depot.exclurePartie(id, type);
+  return { exclue: exclue || Boolean(partie.exclue_le) };
 }

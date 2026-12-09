@@ -35,13 +35,28 @@ async function jouer(agent, choisir = (q) => bonnesReponses(quiz, q.id)) {
 }
 
 describe('Démarrer (BF-P04, BNF-03)', () => {
+  it('l’ordre des questions change d’une partie à l’autre, mais reste stable dans une partie', async () => {
+    const premieres = new Set();
+    for (let i = 0; i < 8; i++) {
+      const { body } = await demarrer(invite()).expect(201);
+      premieres.add(body.question.id);
+    }
+    assert.ok(premieres.size > 1, 'toutes les parties commencent par la même question');
+
+    const agent = invite();
+    const { body } = await demarrer(agent).expect(201);
+    const { body: etat } = await agent.get(`${API}/parties/${body.partieId}`).expect(200);
+    assert.equal(etat.question.id, body.question.id);            // recharger : même question
+  });
+
   it('201 : première question, sans les bonnes réponses', async () => {
     const res = await demarrer(invite()).expect(201);
     assert.equal(res.body.quiz.tempsParQuestion, 20);
     assert.equal(res.body.tempsRestant, 20);
-    assert.equal(res.body.question.ordre, 1);
+    assert.equal(res.body.question.position, 1);
     assert.equal(res.body.question.nombreQuestions, 5);
-    assert.equal(res.body.question.reponses.length, 3);
+    const attendue = quiz.questions.find((q) => q.id === res.body.question.id);
+    assert.equal(res.body.question.reponses.length, attendue.reponses.length);
     assert.doesNotMatch(JSON.stringify(res.body), /estCorrecte|est_correcte|explication/);
     assert.match(res.headers['set-cookie'].join(';'), /partie=.*HttpOnly/);
   });
@@ -74,8 +89,8 @@ describe('Répondre et calcul du score (RG-10 à RG-13)', () => {
     assert.equal(res.body.points, 100 + Math.round((50 * 9) / 20));   // 123
     assert.equal(res.body.score, 123);
     assert.deepEqual(res.body.bonnesReponses, bonnesReponses(quiz, body.question.id));
-    assert.equal(res.body.explication, 'const ne se réassigne pas.');
-    assert.equal(res.body.questionSuivante.ordre, 2);
+    assert.equal(res.body.explication, quiz.questions.find((q) => q.id === body.question.id).explication);
+    assert.equal(res.body.questionSuivante.position, 2);
     assert.equal(res.body.tempsRestant, 20);
   });
 
@@ -106,10 +121,11 @@ describe('Répondre et calcul du score (RG-10 à RG-13)', () => {
   it('QCM multiple : toutes les bonnes + une mauvaise = 0 point (RG-11)', async () => {
     const agent = invite();
     const { body } = await demarrer(agent).expect(201);
-    let { body: r } = await repondre(agent, body.partieId, body.question.id, []).expect(200);
-    ({ body: r } = await repondre(agent, body.partieId, r.questionSuivante.id, []).expect(200));
-    const multiple = r.questionSuivante;
-    assert.equal(multiple.type, 'QCM_MULTIPLE');
+    // L'ordre est tiré au hasard : on passe les questions jusqu'au QCM multiple
+    let multiple = body.question;
+    while (multiple.type !== 'QCM_MULTIPLE') {
+      ({ body: { questionSuivante: multiple } } = await repondre(agent, body.partieId, multiple.id, []).expect(200));
+    }
     const toutes = multiple.reponses.map((x) => x.id);
     const res = await repondre(agent, body.partieId, multiple.id, toutes).expect(200);
     assert.equal(res.body.points, 0);
@@ -137,9 +153,10 @@ describe('Répondre et calcul du score (RG-10 à RG-13)', () => {
   it('409 : répondre deux fois à la même question, ou à une autre que celle en cours', async () => {
     const agent = invite();
     const { body } = await demarrer(agent).expect(201);
-    await repondre(agent, body.partieId, body.question.id, []).expect(200);
+    const { body: r } = await repondre(agent, body.partieId, body.question.id, []).expect(200);
     await repondre(agent, body.partieId, body.question.id, []).expect(409);
-    await repondre(agent, body.partieId, quiz.questions[4].id, []).expect(409);
+    const pasEnCours = quiz.questions.find((q) => q.id !== body.question.id && q.id !== r.questionSuivante.id);
+    await repondre(agent, body.partieId, pasEnCours.id, []).expect(409);
   });
 
   it('deux envois simultanés : un seul est compté', async () => {
@@ -157,7 +174,7 @@ describe('Répondre et calcul du score (RG-10 à RG-13)', () => {
     const agent = invite();
     const { body } = await demarrer(agent).expect(201);
     const id = body.question.reponses[0].id;
-    const autreQuestion = quiz.questions[1].reponses[0].id;
+    const autreQuestion = quiz.questions.find((q) => q.id !== body.question.id).reponses[0].id;
     await repondre(agent, body.partieId, body.question.id, 'pas-un-tableau').expect(400);
     await repondre(agent, body.partieId, body.question.id, [id, id]).expect(400);
     await repondre(agent, body.partieId, body.question.id, ['abc']).expect(400);
@@ -254,7 +271,7 @@ describe('Classement (BF-P08, RG-14)', () => {
 
     await jouer(alice.agent, () => []);                          // 0 point
     const { fin: meilleure } = await jouer(alice.agent);         // la meilleure d'Alice
-    await jouer(bob.agent, (q) => (q.ordre <= 2 ? bonnesReponses(quiz, q.id) : []));
+    await jouer(bob.agent, (q) => (q.position <= 2 ? bonnesReponses(quiz, q.id) : []));
     const { partieId: partieTriche } = await jouer(triche.agent);
     await jouer(desactive.agent);
     await jouer(invite());                                       // invité : jamais classé

@@ -1,7 +1,9 @@
 export class ErreurApi extends Error {
-  constructor(statut, message) {
+  // code : facultatif, pour que le client reconnaisse un cas précis (ex. « EXCLU »)
+  constructor(statut, message, code) {
     super(message);
     this.statut = statut;
+    this.code = code;
   }
 }
 
@@ -12,7 +14,7 @@ export function routeIntrouvable(req, res) {
 // eslint-disable-next-line no-unused-vars
 export function gestionnaireErreurs(err, req, res, next) {
   if (err instanceof ErreurApi) {
-    return res.status(err.statut).json({ erreur: err.message });
+    return res.status(err.statut).json(err.code ? { erreur: err.message, code: err.code } : { erreur: err.message });
   }
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({ erreur: 'JSON invalide' });

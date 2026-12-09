@@ -3,6 +3,7 @@ import * as depot from './quiz.depot.js';
 import { listerParties, listerPartiesFiltrees } from '../admin/admin.depot.js';
 
 const NIVEAUX = ['FACILE', 'MOYEN', 'DIFFICILE'];
+const MODES = ['PUBLIC', 'EXAMEN'];
 const TYPES = ['QCM_UNIQUE', 'VRAI_FAUX', 'QCM_MULTIPLE'];
 const MODIFIABLES = ['BROUILLON', 'REFUSE'];   // RG-04
 const MINIMUM_QUESTIONS = 5;                     // RG-03
@@ -42,6 +43,10 @@ function validerQuiz(d, partiel = false) {
     champs.tempsParQuestion = t;
   }
   if (present('categorieId')) champs.categorieId = texte(d.categorieId, 'La catégorie', { max: 36 });
+  if (d.mode !== undefined) {
+    if (!MODES.includes(d.mode)) throw new ErreurApi(400, `Mode : ${MODES.join(' ou ')}`);
+    champs.mode = d.mode;
+  }
   return champs;
 }
 
@@ -208,6 +213,9 @@ export async function supprimerQuestion(utilisateur, questionId) {            //
 
 export async function soumettre(utilisateur, id) {                            // BF-C04, RG-03
   const quiz = await quizDuCreateur(id, utilisateur);
+  if (quiz.mode === 'EXAMEN') {
+    throw new ErreurApi(409, 'Un examen ne passe pas par la validation : ouvrez-le depuis sa page');
+  }
   if (quiz.statut !== 'BROUILLON') {
     throw new ErreurApi(409, 'Seul un brouillon peut être soumis (RG-01)');
   }

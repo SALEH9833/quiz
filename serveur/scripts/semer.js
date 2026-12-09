@@ -140,6 +140,34 @@ async function main() {
     attendu(await admin.patch(`${API}/admin/utilisateurs/${agents[c.pseudo].id}`).send({ actif: false }), 200, 'Désactivation');
   }
 
+  // ---------- Un examen privé (mode examen) ----------
+  // yasmine doit encore le passer, karim l'a rendu, lina a été exclue (elle a changé d'onglet)
+  const examen = attendu(await createur.post(`${API}/createur/quiz`).send({
+    titre: 'Contrôle : les bases de JavaScript', niveau: 'FACILE', tempsParQuestion: 20,
+    categorieId: idCategorie('JavaScript'), mode: 'EXAMEN',
+  }), 201, 'Création de l’examen');
+  examen.questions = [];
+  for (const question of QUIZ[0].questions) {
+    examen.questions.push(attendu(await createur.post(`${API}/createur/quiz/${examen.id}/questions`).send(question), 201, 'Question'));
+  }
+  for (const eleve of ['yasmine', 'karim_dev', 'lina']) {
+    attendu(await createur.post(`${API}/createur/examens/${examen.id}/eleves`).send({ identifiant: eleve }), 201, 'Inscription à l’examen');
+  }
+  attendu(await createur.post(`${API}/createur/examens/${examen.id}/ouvrir`), 200, 'Ouverture de l’examen');
+
+  const karim = agents.karim_dev.agent;
+  const copie = attendu(await karim.post(`${API}/parties/examen`).send({ quizId: examen.id }), 201, 'Départ de l’examen');
+  let question = copie.question;
+  while (question) {
+    const choix = hasard() < 0.7 ? bonnes(examen, question.id) : [];
+    question = attendu(await karim.post(`${API}/parties/${copie.partieId}/reponses`)
+      .send({ questionId: question.id, reponseIds: choix }), 200, 'Réponse d’examen').questionSuivante;
+  }
+  const lina = agents.lina.agent;
+  const exclue = attendu(await lina.post(`${API}/parties/examen`).send({ quizId: examen.id }), 201, 'Départ de l’examen');
+  attendu(await lina.post(`${API}/parties/${exclue.partieId}/incidents`).send({ type: 'ONGLET_CACHE' }), 200, 'Écart');
+  console.log('✔ 1 examen (1 copie rendue, 1 exclusion, 1 élève à passer)');
+
   console.log(`\nComptes de démo (mot de passe pour tous : ${MOT_DE_PASSE_DEMO})`);
   console.table(COMPTES.map((c) => ({ email: c.email, pseudo: c.pseudo, role: c.role, actif: !c.desactive })));
 }

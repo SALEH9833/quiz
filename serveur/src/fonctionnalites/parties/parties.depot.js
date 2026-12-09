@@ -1,0 +1,153 @@
+import { requete } from '../../db.js';
+
+// Hors transaction, on utilise le pool ; dans une transaction, le service passe son client
+const base = { query: requete };
+
+export async function trouverQuizJouable(id) {
+  const { rows } = await requete(
+    `SELECT id, titre, temps_par_question FROM quiz WHERE id = $1 AND statut = 'PUBLIE'`,
+    [id]
+  );
+  return rows[0] ?? null;
+}
+
+export async function creerPartie({ quizId, joueurId, jetonPartage }, c = base) {
+  const { rows } = await c.query(
+    `INSERT INTO partie (quiz_id, joueur_id, jeton_partage) VALUES ($1, $2, $3) RETURNING id`,
+    [quizId, joueurId, jetonPartage]
+  );
+  return rows[0].id;
+}
+
+// La prochaine question sans réponse, SANS les bonnes réponses (BNF-03), réponses mélangées
+export async function questionSuivante(quizId, partieId, c = base) {
+  const { rows } = await c.query(
+    `SELECT q.id, q.ordre, q.enonce, q.type, q.image, q.extrait_code,
+            (SELECT count(*)::int FROM question WHERE quiz_id = $1) AS nombre_questions,
+            (SELECT json_agg(json_build_object('id', r.id, 'texte', r.texte) ORDER BY random())
+               FROM reponse r WHERE r.question_id = q.id) AS reponses
+     FROM question q
+     WHERE q.quiz_id = $1
+       AND NOT EXISTS (SELECT 1 FROM reponse_jouee rj WHERE rj.partie_id = $2 AND rj.question_id = q.id)
+     ORDER BY q.ordre
+     LIMIT 1`,
+    [quizId, partieId]
+  );
+  return rows[0] ?? null;
+}
+
+export async function marquerQuestionEnvoyee(partieId, c = base) {
+  await c.query('UPDATE partie SET question_envoyee_le = now() WHERE id = $1', [partieId]);
+}
+
+// "ecoule" : les secondes écoulées depuis l'envoi de la question, mesurées par le SERVEUR
+export async function chargerPartie(id, c = base, { verrouiller = false } = {}) {
+  const { rows } = await c.query(
+    `SELECT p.id, p.quiz_id, p.joueur_id, p.score, p.duree_secondes, p.jeton_partage, p.terminee_le,
+            z.titre, z.temps_par_question,
+            EXTRACT(EPOCH FROM (now() - p.question_envoyee_le)) AS ecoule
+     FROM partie p
+     JOIN quiz z ON z.id = p.quiz_id
+     WHERE p.id = $1
+     ${verrouiller ? 'FOR UPDATE OF p' : ''}`,
+    [id]
+  );
+  return rows[0] ?? null;
+}
+
+export async function correction(questionId, c = base) {
+  const { rows } = await c.query(
+    `SELECT q.explication,
+            json_agg(json_build_object('id', r.id, 'est_correcte', r.est_correcte)) AS reponses
+     FROM question q
+     JOIN reponse r ON r.question_id = q.id
+     WHERE q.id = $1
+     GROUP BY q.id`,
+    [questionId]
+  );
+  return rows[0];
+}
+
+export async function enregistrerReponse({ partieId, questionId, tempsRestant, correcte, points, reponseIds }, c = base) {
+  const { rows: [reponseJouee] } = await c.query(
+    `INSERT INTO reponse_jouee (partie_id, question_id, temps_restant, correcte, points)
+     VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+    [partieId, questionId, tempsRestant, correcte, points]
+  );
+  if (reponseIds.length > 0) {
+    await c.query(
+      `INSERT INTO reponse_choisie (reponse_jouee_id, reponse_id) SELECT $1, unnest($2::uuid[])`,
+      [reponseJouee.id, reponseIds]
+    );
+  }
+  const { rows: [partie] } = await c.query(
+    'UPDATE partie SET score = score + $2 WHERE id = $1 RETURNING score',
+    [partieId, points]
+  );
+  return partie.score;
+}
+
+export async function terminerPartie(partieId, c = base) {
+  await c.query(
+    `UPDATE partie SET
+       terminee_le = now(),
+       question_envoyee_le = NULL,
+       duree_secondes = EXTRACT(EPOCH FROM (now() - commencee_le))::int
+     WHERE id = $1`,
+    [partieId]
+  );
+}
+
+// Après la fin seulement : la correction complète, avec ce que le joueur a choisi
+export async function detailPartie(partieId) {
+  const { rows } = await requete(
+    `SELECT q.ordre, q.enonce, q.type, q.explication, rj.correcte, rj.points, rj.temps_restant,
+            (SELECT json_agg(json_build_object(
+                      'id', r.id, 'texte', r.texte, 'estCorrecte', r.est_correcte,
+                      'choisie', EXISTS (SELECT 1 FROM reponse_choisie rc
+                                         WHERE rc.reponse_jouee_id = rj.id AND rc.reponse_id = r.id))
+                    ORDER BY r.id)
+               FROM reponse r WHERE r.question_id = q.id) AS reponses
+     FROM reponse_jouee rj
+     JOIN question q ON q.id = rj.question_id
+     WHERE rj.partie_id = $1
+     ORDER BY q.ordre`,
+    [partieId]
+  );
+  return rows;
+}
+
+// Le partage public : pseudo (ou « Invité »), jamais l'e-mail (RG-15)
+export async function trouverPartage(jeton) {
+  const { rows } = await requete(
+    `SELECT COALESCE(u.pseudo, 'Invité') AS joueur, z.titre AS quiz, p.score, p.duree_secondes,
+            (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id AND correcte) AS bonnes_reponses,
+            (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id) AS nombre_questions,
+            p.terminee_le
+     FROM partie p
+     JOIN quiz z ON z.id = p.quiz_id
+     LEFT JOIN utilisateur u ON u.id = p.joueur_id
+     WHERE p.jeton_partage = $1 AND p.terminee_le IS NOT NULL`,
+    [jeton]
+  );
+  return rows[0] ?? null;
+}
+
+// RG-14 : la meilleure partie de chaque joueur inscrit ; ni invités, ni scores retirés, ni comptes désactivés
+export async function classementQuiz(quizId) {
+  const { rows } = await requete(
+    `SELECT u.pseudo, m.score, m.duree_secondes
+     FROM (
+       SELECT DISTINCT ON (p.joueur_id) p.joueur_id, p.score, p.duree_secondes
+       FROM partie p
+       WHERE p.quiz_id = $1 AND p.joueur_id IS NOT NULL
+         AND p.terminee_le IS NOT NULL AND p.retiree_du_classement = false
+       ORDER BY p.joueur_id, p.score DESC, p.duree_secondes ASC
+     ) m
+     JOIN utilisateur u ON u.id = m.joueur_id AND u.actif
+     ORDER BY m.score DESC, m.duree_secondes ASC
+     LIMIT 10`,
+    [quizId]
+  );
+  return rows;
+}

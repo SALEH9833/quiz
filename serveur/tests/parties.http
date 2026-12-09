@@ -1,0 +1,48 @@
+@api = http://localhost:3001/api/v1
+@partieId = {{partie.response.body.partieId}}
+
+### 0. Se déconnecter, pour jouer en INVITÉ (204, ou 401 si déjà déconnecté)
+POST {{api}}/comptes/deconnexion
+
+### 1. Le catalogue
+# @name catalogue
+GET {{api}}/quiz
+
+### 2. Démarrer une partie (201) : cherche « estCorrecte » dans la réponse, il ne doit PAS y être
+# @name partie
+POST {{api}}/parties
+Content-Type: application/json
+
+{ "quizId": "{{catalogue.response.body.quiz[0].id}}" }
+
+### 3. La question en cours (le chrono continue, il ne repart pas de zéro)
+# @name enCours
+GET {{api}}/parties/{{partieId}}
+
+### 4. Répondre : remplace COLLER_ID par l'id de la réponse « const » lue dans la requête 3
+POST {{api}}/parties/{{partieId}}/reponses
+Content-Type: application/json
+
+{ "questionId": "{{enCours.response.body.question.id}}", "reponseIds": ["01a25851-6ffa-726d-8f84-d9fd6e638d63"] }
+
+### 5. Une réponse qui n'appartient pas à la question (400)
+POST {{api}}/parties/{{partieId}}/reponses
+Content-Type: application/json
+
+{ "questionId": "{{enCours.response.body.question.id}}", "reponseIds": ["01a25838-0000-7000-8000-000000000000"] }
+
+### 6. Le résultat avant la fin (409)
+GET {{api}}/parties/{{partieId}}/resultat
+
+### 7. Le résultat complet, une fois les 5 questions jouées
+# @name resultat
+GET {{api}}/parties/{{partieId}}/resultat
+
+### 8. Le partage public (aucun e-mail, joueur « Invité »)
+GET {{api}}/partages/{{resultat.response.body.jetonPartage}}
+
+### 9. IDOR : la partie de quelqu'un d'autre (404)
+GET {{api}}/parties/01a25838-0000-7000-8000-000000000000
+
+### 10. Le classement (vide : les invités n'y entrent pas, RG-14)
+GET {{api}}/quiz/{{catalogue.response.body.quiz[0].id}}/classement

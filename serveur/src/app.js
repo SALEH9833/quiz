@@ -6,6 +6,7 @@ import { routesComptes } from './fonctionnalites/comptes/comptes.routes.js';
 import { routesQuiz } from './fonctionnalites/quiz/quiz.routes.js';
 import { routeIntrouvable, gestionnaireErreurs } from './middlewares/erreurs.js';
 import { routesAdmin } from './fonctionnalites/admin/admin.routes.js';
+import { routesParties } from './fonctionnalites/parties/parties.routes.js';
 
 export const app = express();
 
@@ -19,6 +20,7 @@ const api = express.Router();
 api.use(lireSession);                         // d'abord : savoir qui est connecté
 api.use(routesComptes);
 api.use(routesQuiz);
+api.use(routesParties);
 api.use(routesAdmin);
 
 // 2. …puis on le branche sur /api/v1

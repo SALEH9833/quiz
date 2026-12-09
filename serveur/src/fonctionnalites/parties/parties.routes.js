@@ -1,0 +1,65 @@
+import { Router } from 'express';
+import jwt from 'jsonwebtoken';
+import rateLimit from 'express-rate-limit';
+import { config } from '../../config.js';
+import * as service from './parties.service.js';
+
+export const routesParties = Router();
+
+// Le cookie « partie » prouve qu'un INVITÉ est bien celui qui a lancé la partie
+const COOKIE_PARTIE = 'partie';
+const AUDIENCE = 'partie';      // un jeton de session ne peut pas servir de jeton de partie
+const cookiePartie = {
+  httpOnly: true,
+  sameSite: 'strict',
+  secure: config.production,
+  path: '/api/v1/parties',      // envoyé seulement aux routes des parties
+  maxAge: 2 * 60 * 60 * 1000,   // 2 heures
+};
+
+function lireClePartie(req) {
+  const jeton = req.cookies?.[COOKIE_PARTIE];
+  if (!jeton) return null;
+  try {
+    return jwt.verify(jeton, config.jwtSecret, { algorithms: ['HS256'], audience: AUDIENCE }).pid;
+  } catch {
+    return null;
+  }
+}
+
+const limiteParties = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 30,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { erreur: 'Trop de parties lancées, réessayez dans quelques minutes' },
+});
+
+routesParties.post('/parties', limiteParties, async (req, res) => {
+  const partie = await service.demarrer(req.utilisateur, req.body ?? {});
+  const cle = jwt.sign({ pid: partie.partieId }, config.jwtSecret, {
+    algorithm: 'HS256', audience: AUDIENCE, expiresIn: '2h',
+  });
+  res.cookie(COOKIE_PARTIE, cle, cookiePartie);
+  res.status(201).json(partie);
+});
+
+routesParties.get('/parties/:id', async (req, res) => {
+  res.json(await service.etat(req.utilisateur, lireClePartie(req), req.params.id));
+});
+
+routesParties.post('/parties/:id/reponses', async (req, res) => {
+  res.json(await service.repondre(req.utilisateur, lireClePartie(req), req.params.id, req.body ?? {}));
+});
+
+routesParties.get('/parties/:id/resultat', async (req, res) => {
+  res.json(await service.resultat(req.utilisateur, lireClePartie(req), req.params.id));
+});
+
+routesParties.get('/partages/:jeton', async (req, res) => {
+  res.json(await service.partage(req.params.jeton));
+});
+
+routesParties.get('/quiz/:id/classement', async (req, res) => {
+  res.json(await service.classement(req.params.id));
+});

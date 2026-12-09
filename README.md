@@ -15,7 +15,7 @@ Version 1 : **fonctionnalités complètes** (36 besoins faits, 2 partiels prévu
 - [x] Architecture et mise en place du projet
 - [x] Développement de la V1 et tests automatiques (194 tests, GitHub Actions)
 - [ ] Recette manuelle complète, avec de vrais téléphones ([`docs/recette.md`](docs/recette.md))
-- [ ] Mise en ligne (Render et Neon) avec un service d'envoi d'e-mails
+- [ ] Mise en ligne (Render et Neon) : voir [`docs/deploiement.md`](docs/deploiement.md) ; puis un service d'envoi d'e-mails
 - [ ] CHANGELOG et étiquette `v1.0.0`
 
 ## Fonctionnalités
@@ -63,6 +63,14 @@ Ouvrir **http://localhost:5173**. Vite renvoie `/api` vers Express : une seule o
 Les téléphones des élèves ne peuvent pas ouvrir `localhost`. Sur le même Wi-Fi, lancer le client avec
 `npm run dev:client:reseau` et ouvrir l'adresse « Network » affichée par Vite (ex. `http://192.168.1.20:5173`) :
 le lien et le QR code de la session utiliseront cette adresse.
+
+## En production
+
+```bash
+npm run build   # construit le site React dans client/dist
+npm start       # applique les migrations qui manquent, puis Express sert l'API et le site sur le même port
+```
+Le pas-à-pas Render + Neon : [`docs/deploiement.md`](docs/deploiement.md).
 
 ## Mettre la base à jour
 
@@ -121,4 +129,5 @@ Les fichiers `tests/*.http` restent utiles pour explorer l'API à la main.
 | [`docs/cahier-des-charges/`](docs/cahier-des-charges/) | Cahier des charges (LaTeX et PDF) : besoins, règles de gestion, état de la V1 |
 | [`docs/api.md`](docs/api.md) | Toutes les routes de l'API `/api/v1` |
 | [`docs/recette.md`](docs/recette.md) | La recette manuelle, écran par écran |
+| [`docs/deploiement.md`](docs/deploiement.md) | Mettre en ligne : Neon (PostgreSQL 18) et Render |
 | [`docs/uml/`](docs/uml/) | Les diagrammes UML (PlantUML) ; le projet Astah est `quiz.asta` |

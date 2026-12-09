@@ -3,6 +3,8 @@
   "version": "1.0.0",
   "description": "Application web pour créer des quiz éducatifs et y jouer : classement, chronomètre, partage du score.",
   "scripts": {
+    "build": "npm run build -w client",
+    "start": "npm run migrer -w serveur && npm start -w serveur",
     "test": "npm test -w serveur",
     "dev:serveur": "npm run dev -w serveur",
     "dev:client": "npm run dev -w client",
@@ -24,5 +26,8 @@
   "workspaces": [
     "client",
     "serveur"
-  ]
+  ],
+  "engines": {
+    "node": ">=22"
+  }
 }

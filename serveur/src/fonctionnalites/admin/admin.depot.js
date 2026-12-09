@@ -117,3 +117,18 @@ export async function retirerPartie(id, retiree) {
   );
   return rows[0] ?? null;
 }
+
+// Les 50 meilleures parties terminées d'un quiz, retirées comprises : pour repérer un score suspect
+export async function listerParties(quizId) {
+  const { rows } = await requete(
+    `SELECT p.id, p.score, p.duree_secondes, p.terminee_le, p.retiree_du_classement,
+            COALESCE(u.pseudo, 'Invité') AS joueur, p.joueur_id IS NULL AS invite
+     FROM partie p
+     LEFT JOIN utilisateur u ON u.id = p.joueur_id
+     WHERE p.quiz_id = $1 AND p.terminee_le IS NOT NULL
+     ORDER BY p.score DESC, p.duree_secondes ASC
+     LIMIT 50`,
+    [quizId]
+  );
+  return rows;
+}

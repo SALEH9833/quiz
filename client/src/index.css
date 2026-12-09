@@ -316,6 +316,27 @@ code, pre { font-family: ui-monospace, Consolas, monospace; }
 .taux-remplissage { height: 100%; background: var(--succes); }
 .taux-faible { background: var(--erreur); }
 
+/* ---------- Administration ---------- */
+.onglets { display: flex; gap: 0.25rem; flex-wrap: wrap; border-bottom: 1px solid var(--bordure); margin-bottom: 1.5rem; }
+.onglets a { padding: 0.6rem 0.9rem; color: var(--texte-doux); text-decoration: none; font-weight: 500; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.onglets a:hover { color: var(--texte); }
+.onglets a.active { color: var(--accent); border-bottom-color: var(--accent); }
+.a-valider { display: block; text-decoration: none; color: var(--texte); border-color: var(--accent); background: var(--accent-doux); }
+.a-valider strong { font-size: 1.3rem; color: var(--accent); }
+.filtres-boutons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.25rem; }
+.pastille-bouton { font: inherit; font-size: 0.88rem; padding: 0.35rem 0.85rem; border-radius: 999px; border: 1px solid var(--bordure); background: var(--surface); color: var(--texte-doux); cursor: pointer; }
+.pastille-bouton.actif { background: var(--accent); border-color: var(--accent); color: var(--accent-texte); }
+.decisions { margin: 1rem 0 1.5rem; }
+.decisions p { margin: 0; }
+.formulaire-ligne { flex-direction: row; align-items: flex-end; flex-wrap: wrap; }
+.formulaire-ligne .champ { flex: 1; min-width: 200px; }
+.liste-simple { list-style: none; padding: 0; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); }
+.liste-simple li { display: flex; justify-content: space-between; align-items: center; padding: 0.65rem 1rem; border-bottom: 1px solid var(--bordure); }
+.liste-simple li:last-child { border-bottom: none; }
+.cellule-utilisateur { display: flex; align-items: center; gap: 0.6rem; }
+.tableau select { font: inherit; padding: 0.3rem 0.4rem; border-radius: 6px; border: 1px solid var(--bordure); background: var(--surface); color: var(--texte); }
+.tableau tr.inactif td { opacity: 0.55; }
+
 /* ---------- Petits écrans ---------- */
 @media (max-width: 640px) {
   .entete { gap: 0.75rem; }

@@ -118,16 +118,19 @@ export async function retirerPartie(id, retiree) {
   return rows[0] ?? null;
 }
 
-// Les 50 meilleures parties terminées d'un quiz, retirées comprises : pour repérer un score suspect
+// Le rapport d'un quiz : toutes ses parties terminées (500 au plus), retirées et invités compris.
+// Sert à l'admin (scores suspects) et au créateur (rapport de son quiz). Jamais d'e-mail.
 export async function listerParties(quizId) {
   const { rows } = await requete(
     `SELECT p.id, p.score, p.duree_secondes, p.terminee_le, p.retiree_du_classement,
-            COALESCE(u.pseudo, 'Invité') AS joueur, p.joueur_id IS NULL AS invite
+            COALESCE(u.pseudo, 'Invité') AS joueur, p.joueur_id IS NULL AS invite,
+            (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id AND correcte) AS bonnes_reponses,
+            (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id) AS nombre_questions
      FROM partie p
      LEFT JOIN utilisateur u ON u.id = p.joueur_id
      WHERE p.quiz_id = $1 AND p.terminee_le IS NOT NULL
      ORDER BY p.score DESC, p.duree_secondes ASC
-     LIMIT 50`,
+     LIMIT 500`,
     [quizId]
   );
   return rows;

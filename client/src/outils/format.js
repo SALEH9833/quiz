@@ -21,6 +21,13 @@ export function formaterDuree(secondes) {
 
 const FORMAT_DATE = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 
+const FORMAT_DATE_COURTE = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+
+// « 09/12/2026 », pour les tableaux
+export function formaterDateCourte(iso) {
+  return iso ? FORMAT_DATE_COURTE.format(new Date(iso)) : ''
+}
+
 export function formaterDate(iso) {
   return iso ? FORMAT_DATE.format(new Date(iso)) : ''
 }

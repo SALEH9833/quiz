@@ -32,7 +32,7 @@ const limiteParties = rateLimit({
   limit: 30,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
-  skip: () => config.test,
+  skip: () => config.sansLimites,
   message: { erreur: 'Trop de parties lancées, réessayez dans quelques minutes' },
 });
 

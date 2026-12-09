@@ -80,44 +80,48 @@ function Jeu({ partieId, depart, resynchroniser }) {
 
   return (
     <section className="partie">
-      <header className="partie-entete">
-        <div>
-          <p className="partie-titre">{quiz.titre}</p>
-          <p className="partie-progression">Question {question.ordre} / {question.nombreQuestions}</p>
-        </div>
-        <p className="partie-score"><span>Score</span> {score}</p>
-      </header>
-
-      <Chrono fin={fin} total={quiz.tempsParQuestion} />
-
       {retour && <Retour retour={retour} />}
       <MessageErreur erreur={erreur} />
 
-      <article className="carte question">
-        <h1 className="enonce">{question.enonce}</h1>
-        {question.extraitCode && <pre className="code"><code>{question.extraitCode}</code></pre>}
-        {question.image && <img className="illustration" src={question.image} alt="" />}
-        {multiple && <p className="consigne">Plusieurs réponses possibles : cochez-les toutes, puis validez.</p>}
-
-        <div className="reponses">
-          {question.reponses.map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              className={`reponse${choix.includes(r.id) ? ' reponse-cochee' : ''}`}
-              aria-pressed={multiple ? choix.includes(r.id) : undefined}
-              disabled={envoi}
-              onClick={() => (multiple ? basculer(r.id) : repondre([r.id]))}
-            >
-              {multiple && <span className="case" aria-hidden="true">{choix.includes(r.id) ? '✓' : ''}</span>}
-              {r.texte}
-            </button>
+      <article className="plateau plateau-partie">
+        <div className="plateau-haut">
+          <span className="plateau-etape">{quiz.titre} · Question {question.ordre} / {question.nombreQuestions}</span>
+          <span className="plateau-score">{score} <small>pts</small></span>
+        </div>
+        <div className="plateau-progression" aria-hidden="true">
+          {Array.from({ length: question.nombreQuestions }, (_, i) => (
+            <i key={i} className={i + 1 < question.ordre ? 'faite' : i + 1 === question.ordre ? 'en-cours-plein' : ''} />
           ))}
+        </div>
+        <Chrono fin={fin} total={quiz.tempsParQuestion} />
+
+        <h1 className="plateau-question">{question.enonce}</h1>
+        {question.extraitCode && <pre className="code code-sombre"><code>{question.extraitCode}</code></pre>}
+        {question.image && <img className="illustration" src={question.image} alt="" />}
+        {multiple && <p className="consigne">Plusieurs bonnes réponses : sélectionnez-les toutes, puis validez.</p>}
+
+        <div className="plateau-reponses">
+          {question.reponses.map((r, i) => {
+            const cochee = choix.includes(r.id)
+            return (
+              <button
+                key={r.id}
+                type="button"
+                className={`case-reponse${cochee ? ' allumee' : ''}`}
+                aria-pressed={multiple ? cochee : undefined}
+                disabled={envoi}
+                onClick={() => (multiple ? basculer(r.id) : repondre([r.id]))}
+              >
+                <span className="lettre">{multiple && cochee ? '✓' : 'ABCDEF'[i]}</span>
+                {r.texte}
+              </button>
+            )
+          })}
         </div>
 
         {multiple && (
-          <button type="button" className="bouton bouton-grand" disabled={envoi || choix.length === 0} onClick={() => repondre(choix)}>
-            Valider
+          <button type="button" className="bouton bouton-pilule bouton-citron bouton-valider" disabled={envoi || choix.length === 0} onClick={() => repondre(choix)}>
+            Valider ma réponse
           </button>
         )}
       </article>

@@ -11,7 +11,7 @@ const limiteEssais = rateLimit({
   limit: 10,                     // 10 essais au maximum par adresse IP
   standardHeaders: 'draft-7',
   legacyHeaders: false,
-  skip: () => config.test,      // les tests automatiques font plus de 10 inscriptions d'affilée
+  skip: () => config.sansLimites,      // les tests automatiques font plus de 10 inscriptions d'affilée
   message: { erreur: 'Trop de tentatives, réessayez dans 15 minutes' },
 });
 

@@ -1,81 +1,88 @@
+import { lazy } from 'react'
 import { createBrowserRouter } from 'react-router'
+import { Chargement } from './composants/Chargement.jsx'
 import { MiseEnPage } from './composants/MiseEnPage.jsx'
 import { RouteProtegee } from './composants/RouteProtegee.jsx'
 import { Catalogue } from './pages/Catalogue.jsx'
 import { Classement } from './pages/Classement.jsx'
 import { Connexion } from './pages/Connexion.jsx'
+import { ErreurInattendue } from './pages/ErreurInattendue.jsx'
 import { FicheQuiz } from './pages/FicheQuiz.jsx'
 import { Inscription } from './pages/Inscription.jsx'
-import { Partage } from './pages/Partage.jsx'
-import { Partie } from './pages/Partie.jsx'
-import { Preparation } from './pages/Preparation.jsx'
-import { Profil } from './pages/Profil.jsx'
-import { Resultat } from './pages/Resultat.jsx'
-import { AdminQuiz } from './pages/admin/AdminQuiz.jsx'
-import { AdminQuizDetail } from './pages/admin/AdminQuizDetail.jsx'
-import { Categories } from './pages/admin/Categories.jsx'
-import { MiseEnPageAdmin } from './pages/admin/MiseEnPageAdmin.jsx'
-import { Parties } from './pages/admin/Parties.jsx'
-import { TableauDeBord } from './pages/admin/TableauDeBord.jsx'
-import { Utilisateurs } from './pages/admin/Utilisateurs.jsx'
-import { EditeurQuiz } from './pages/createur/EditeurQuiz.jsx'
-import { MesQuiz } from './pages/createur/MesQuiz.jsx'
-import { NouveauQuiz } from './pages/createur/NouveauQuiz.jsx'
-import { Statistiques } from './pages/createur/Statistiques.jsx'
-import { ErreurInattendue } from './pages/ErreurInattendue.jsx'
 import { PageIntrouvable } from './pages/PageIntrouvable.jsx'
 
-// Toutes les pages de l'application, au même endroit
+// ---------- Chargement à la demande (lazy) ----------
+// Les pages publiques ci-dessus sont dans le fichier principal : c'est là qu'arrivent les visiteurs.
+// Les autres groupes sont des fichiers séparés, téléchargés la première fois qu'on en a besoin.
+const jeu = () => import('./pages/jeu.js')
+const profil = () => import('./pages/Profil.jsx')
+const createur = () => import('./pages/createur/index.js')
+const admin = () => import('./pages/admin/index.js')
+
+// Pages publiques (jeu) : le routeur les télécharge pendant la navigation, avec la barre de chargement
+const page = (groupe, nom) => ({ Component: async () => (await groupe())[nom] })
+
+// Pages protégées : React.lazy ne télécharge qu'au moment d'AFFICHER la page,
+// donc APRÈS <RouteProtegee> : un invité ne télécharge jamais le code de l'admin.
+const protegee = (groupe, nom) => {
+  const Composant = lazy(() => groupe().then((m) => ({ default: m[nom] })))
+  return <Composant />
+}
+
 export const routeur = createBrowserRouter([
   {
     element: <MiseEnPage />,
     errorElement: <ErreurInattendue />,
+    hydrateFallbackElement: <Chargement />,   // si on ouvre directement une page lazy (ex. /admin)
     children: [
+      // Public, dans le fichier principal
       { index: true, element: <Catalogue /> },
       { path: 'quiz/:id', element: <FicheQuiz /> },
-      { path: 'jouer/:id', element: <Preparation /> },
-      { path: 'partie/:id', element: <Partie /> },
-      { path: 'partie/:id/resultat', element: <Resultat /> },
-      { path: 'partage/:jeton', element: <Partage /> },
       { path: 'classement', element: <Classement /> },
       { path: 'connexion', element: <Connexion /> },
       { path: 'inscription', element: <Inscription /> },
 
+      // Jouer : groupe « jeu »
+      { path: 'jouer/:id', lazy: page(jeu, 'Preparation') },
+      { path: 'partie/:id', lazy: page(jeu, 'Partie') },
+      { path: 'partie/:id/resultat', lazy: page(jeu, 'Resultat') },
+      { path: 'partage/:jeton', lazy: page(jeu, 'Partage') },
+
       // Connecté
       {
         element: <RouteProtegee />,
-        children: [{ path: 'profil', element: <Profil /> }],
+        children: [{ path: 'profil', element: protegee(profil, 'Profil') }],
       },
-      // Créateur ou admin
+      { path: '*', element: <PageIntrouvable /> },
+    ],
+  },
+
+  // ---------- L'espace créateur et admin : son propre gabarit, avec la barre latérale ----------
+  {
+    element: <RouteProtegee roles={['CREATEUR', 'ADMIN']} />,
+    errorElement: <ErreurInattendue />,
+    children: [
       {
-        element: <RouteProtegee roles={['CREATEUR', 'ADMIN']} />,
+        element: protegee(createur, 'GabaritEspace'),
         children: [
-          { path: 'createur', element: <MesQuiz /> },
-          { path: 'createur/nouveau', element: <NouveauQuiz /> },
-          { path: 'createur/quiz/:id', element: <EditeurQuiz /> },
-          { path: 'createur/quiz/:id/statistiques', element: <Statistiques /> },
-        ],
-      },
-      // Admin
-      {
-        element: <RouteProtegee roles={['ADMIN']} />,
-        children: [
+          { path: 'createur', element: protegee(createur, 'MesQuiz') },
+          { path: 'createur/nouveau', element: protegee(createur, 'NouveauQuiz') },
+          { path: 'createur/rapports', element: protegee(createur, 'Rapports') },
+          { path: 'createur/quiz/:id', element: protegee(createur, 'EditeurQuiz') },
+          { path: 'createur/quiz/:id/statistiques', element: protegee(createur, 'Statistiques') },
           {
-            path: 'admin',
-            element: <MiseEnPageAdmin />,
+            element: <RouteProtegee roles={['ADMIN']} />,
             children: [
-              { index: true, element: <TableauDeBord /> },
-              { path: 'quiz', element: <AdminQuiz /> },
-              { path: 'quiz/:id', element: <AdminQuizDetail /> },
-              { path: 'utilisateurs', element: <Utilisateurs /> },
-              { path: 'categories', element: <Categories /> },
-              { path: 'parties', element: <Parties /> },
+              { path: 'admin', element: protegee(admin, 'TableauDeBord') },
+              { path: 'admin/quiz', element: protegee(admin, 'AdminQuiz') },
+              { path: 'admin/quiz/:id', element: protegee(admin, 'AdminQuizDetail') },
+              { path: 'admin/utilisateurs', element: protegee(admin, 'Utilisateurs') },
+              { path: 'admin/categories', element: protegee(admin, 'Categories') },
+              { path: 'admin/parties', element: protegee(admin, 'Parties') },
             ],
           },
         ],
       },
-
-      { path: '*', element: <PageIntrouvable /> },
     ],
   },
 ])

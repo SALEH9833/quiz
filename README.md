@@ -22,6 +22,15 @@ npm run dev:client    # React sur http://localhost:5173
 ```
 Ouvrir **http://localhost:5173**. Vite renvoie `/api` vers Express : une seule origine, donc les cookies `httpOnly` passent sans CORS.
 
+## Données de démonstration
+
+```bash
+npm run semer               # remplit la base de développement (refuse si elle contient déjà des comptes)
+npm run semer -- --effacer  # efface comptes, quiz et parties, puis remplit
+```
+7 comptes (admin, créateur, 4 joueurs, 1 compte désactivé), 10 quiz dans tous les statuts et ~25 parties.
+Mot de passe de tous les comptes : `demo-quiz-2026`. Le détail et la liste des vérifications à faire à la main : [`docs/recette.md`](docs/recette.md).
+
 ## Tests automatiques (serveur)
 
 Lanceur intégré à Node (`node:test`) + [Supertest](https://github.com/ladjs/supertest) : l'API est appelée sans démarrer le serveur.

@@ -6,6 +6,7 @@ import { useEnvoi } from '../../hooks/useEnvoi.js'
 import { useSession } from '../../session/useSession.js'
 import { Avatar } from '../../composants/Avatar.jsx'
 import { Chargement } from '../../composants/Chargement.jsx'
+import { EnTetePage } from '../../composants/EnTetePage.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { Pagination } from '../../composants/Pagination.jsx'
 import { formaterDate, pluriel } from '../../outils/format.js'
@@ -34,6 +35,8 @@ export function Utilisateurs() {
 
   return (
     <>
+      <EnTetePage titre="Utilisateurs"
+        resume={liste.donnees ? `${liste.donnees.total} compte${liste.donnees.total > 1 ? 's' : ''}. Promouvez un joueur en créateur, ou désactivez un compte.` : null} />
       <form className="filtres" role="search" onSubmit={(e) => e.preventDefault()}>
         <div className="champ champ-large">
           <label htmlFor="recherche-utilisateur">Rechercher</label>

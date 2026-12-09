@@ -5,7 +5,8 @@
   "scripts": {
     "test": "npm test -w serveur",
     "dev:serveur": "npm run dev -w serveur",
-    "dev:client": "npm run dev -w client"
+    "dev:client": "npm run dev -w client",
+    "semer": "npm run semer -w serveur"
   },
   "repository": {
     "type": "git",

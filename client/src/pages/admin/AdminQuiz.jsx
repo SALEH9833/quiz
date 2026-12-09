@@ -3,6 +3,7 @@ import { parametres } from '../../api.js'
 import { useApi } from '../../hooks/useApi.js'
 import { BadgeStatut } from '../../composants/BadgeStatut.jsx'
 import { Chargement } from '../../composants/Chargement.jsx'
+import { EnTetePage } from '../../composants/EnTetePage.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { formaterDate, pluriel } from '../../outils/format.js'
 import { STATUTS } from '../../outils/statuts.js'
@@ -15,6 +16,8 @@ export function AdminQuiz() {
 
   return (
     <>
+      <EnTetePage titre="Quiz à valider"
+        resume={statut === 'SOUMIS' ? 'Les quiz soumis par les créateurs attendent votre décision.' : 'Tous les quiz, filtrés par statut.'} />
       <div className="filtres-boutons" role="group" aria-label="Filtrer par statut">
         {[...Object.keys(STATUTS), 'TOUS'].map((s) => (
           <button key={s} type="button" aria-pressed={statut === s} className={`pastille-bouton${statut === s ? ' actif' : ''}`}

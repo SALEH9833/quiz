@@ -1,18 +1,96 @@
+import { useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
+import { api } from '../api.js'
 import { useApi } from '../hooks/useApi.js'
+import { BarreReussite } from '../composants/BarreReussite.jsx'
 import { Chargement } from '../composants/Chargement.jsx'
+import { PodiumJoueurs, Rang } from '../composants/PodiumJoueurs.jsx'
 import { MessageErreur } from '../composants/MessageErreur.jsx'
-import { TableauClassement } from '../composants/TableauClassement.jsx'
+import { TableTriable } from '../composants/TableTriable.jsx'
+import { formaterDateCourte, formaterDuree } from '../outils/format.js'
 
-// BF-P08 : pour chaque joueur, la somme de sa meilleure partie sur chaque quiz publié
+// BF-P08 : le classement général, ou celui d'un quiz ; podium, puis tableau triable
 export function Classement() {
-  const { donnees, erreur, chargement, recharger } = useApi('/classement')
+  const [url, setUrl] = useSearchParams()
+  const quizId = url.get('quiz')
+  const quiz = useTousLesQuiz()
+  const general = useApi(quizId ? null : '/classement')
+  const parQuiz = useApi(quizId ? `/quiz/${quizId}/classement` : null)
+  const actif = quizId ? parQuiz : general
+  const lignes = quizId ? parQuiz.donnees?.classement : general.donnees
+
+  const colonnes = quizId ? [
+    { cle: 'rang', titre: 'Rang', rendu: (l) => <Rang n={l.rang} /> },
+    { cle: 'pseudo', titre: 'Joueur', rendu: (l) => <strong className="joueur">{l.pseudo}</strong> },
+    { cle: 'score', titre: 'Score', nombre: true, rendu: (l) => <strong>{l.score}</strong> },
+    { cle: 'reussite', titre: 'Réussite', nombre: true, valeur: (l) => l.bonnesReponses / (l.nombreQuestions || 1),
+      rendu: (l) => <BarreReussite bonnes={l.bonnesReponses} total={l.nombreQuestions} /> },
+    { cle: 'dureeSecondes', titre: 'Durée', nombre: true, rendu: (l) => formaterDuree(l.dureeSecondes) },
+    { cle: 'termineeLe', titre: 'Date', nombre: true, valeur: (l) => new Date(l.termineeLe).getTime(), rendu: (l) => formaterDateCourte(l.termineeLe) },
+  ] : [
+    { cle: 'rang', titre: 'Rang', rendu: (l) => <Rang n={l.rang} /> },
+    { cle: 'pseudo', titre: 'Joueur', rendu: (l) => <strong className="joueur">{l.pseudo}</strong> },
+    { cle: 'score', titre: 'Score total', nombre: true, rendu: (l) => <strong>{l.score}</strong> },
+    { cle: 'quizJoues', titre: 'Quiz joués', nombre: true },
+  ]
+
   return (
-    <section className="page">
-      <h1>Classement général</h1>
-      <p className="introduction">Votre meilleur score sur chaque quiz, additionné. Les invités n’y figurent pas.</p>
-      {chargement && <Chargement />}
-      <MessageErreur erreur={erreur} reessayer={recharger} />
-      {donnees && <TableauClassement lignes={donnees} derniereColonne="quiz" />}
+    <section className="page-classement">
+      <div className="classement-entete">
+        <h1 className="titre-geant titre-moyen">Classements</h1>
+        <p className="introduction">
+          {quizId
+            ? 'Le meilleur score de chaque joueur sur ce quiz. À égalité, le plus rapide passe devant.'
+            : 'Votre meilleur score sur chaque quiz, additionné. Les invités n’y figurent pas.'}
+        </p>
+      </div>
+
+      <div className="filtres-boutons onglets-quiz" role="tablist" aria-label="Choisir un classement">
+        <button type="button" role="tab" aria-selected={!quizId} className={`pastille-bouton${!quizId ? ' actif' : ''}`} onClick={() => setUrl({})}>
+          Général
+        </button>
+        {quiz.map((q) => (
+          <button key={q.id} type="button" role="tab" aria-selected={q.id === quizId}
+            className={`pastille-bouton${q.id === quizId ? ' actif' : ''}`} onClick={() => setUrl({ quiz: q.id })}>
+            {q.titre}
+          </button>
+        ))}
+      </div>
+
+      {actif.chargement && <Chargement />}
+      <MessageErreur erreur={actif.erreur} reessayer={actif.recharger} />
+      {lignes && (lignes.length === 0 ? (
+        <div className="carte vide-classement">
+          <p>Personne n’est encore classé {quizId ? 'sur ce quiz' : ''}. Jouez en étant connecté pour prendre la première place !</p>
+          <Link to={quizId ? `/jouer/${quizId}` : '/'} className="bouton bouton-pilule">{quizId ? 'Jouer à ce quiz' : 'Choisir un quiz'}</Link>
+        </div>
+      ) : (
+        <>
+          <PodiumJoueurs lignes={lignes} unite={quizId ? 'pts' : 'pts au total'} />
+          <TableTriable key={quizId ?? 'general'} colonnes={colonnes} lignes={lignes} cleLigne={(l) => l.pseudo}
+            triInitial={{ cle: 'rang', sens: 'asc' }} />
+        </>
+      ))}
     </section>
   )
+}
+
+// Tous les quiz publiés (le catalogue est paginé par 12 : on lit toutes les pages)
+function useTousLesQuiz() {
+  const [quiz, setQuiz] = useState([])
+  useEffect(() => {
+    let annule = false
+    async function charger() {
+      const tous = []
+      for (let page = 1; page <= 20; page += 1) {
+        const r = await api.get(`/quiz?page=${page}`)
+        tous.push(...r.quiz)
+        if (page >= r.pages) break
+      }
+      if (!annule) setQuiz(tous)
+    }
+    charger().catch(() => {})
+    return () => { annule = true }
+  }, [])
+  return quiz
 }

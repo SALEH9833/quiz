@@ -1,5 +1,6 @@
 import { ErreurApi } from '../../middlewares/erreurs.js';
 import * as depot from './quiz.depot.js';
+import { listerParties } from '../admin/admin.depot.js';
 
 const NIVEAUX = ['FACILE', 'MOYEN', 'DIFFICILE'];
 const TYPES = ['QCM_UNIQUE', 'VRAI_FAUX', 'QCM_MULTIPLE'];
@@ -197,6 +198,12 @@ export async function ordonnerQuestions(utilisateur, quizId, { questionIds } = {
   }
   await depot.reordonner(quizId, questionIds);
   return depot.listerQuestionsAvecReponses(quizId);
+}
+
+// Le rapport de mon quiz : qui l'a passé, avec quel score (le créateur ne voit que ses quiz)
+export async function rapport(utilisateur, quizId) {
+  const quiz = await quizDuCreateur(quizId, utilisateur);
+  return { quiz: { id: quiz.id, titre: quiz.titre, statut: quiz.statut }, parties: await listerParties(quizId) };
 }
 
 export async function statistiques(utilisateur, quizId) {                     // BF-C05

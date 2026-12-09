@@ -1,0 +1,49 @@
+# Lance les tests du serveur à chaque push et à chaque Pull Request
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  serveur:
+    runs-on: ubuntu-latest
+
+    # Une base PostgreSQL jetable, créée pour l'occasion puis détruite
+    services:
+      postgres:
+        image: postgres:18          # uuidv7() est natif depuis PostgreSQL 18
+        env:
+          POSTGRES_USER: quiz
+          POSTGRES_PASSWORD: quiz_ci
+          POSTGRES_DB: quiz_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U quiz"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Créer serveur/.env.test
+        run: |
+          cat > serveur/.env.test <<'FIN'
+          NODE_ENV=test
+          DATABASE_URL=postgres://quiz:quiz_ci@localhost:5432/quiz_test
+          JWT_SECRET=secret_ci_uniquement_jamais_en_production_0123456789
+          FIN
+
+      - name: Lancer les tests
+        run: npm test

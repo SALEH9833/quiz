@@ -7,7 +7,12 @@ export const routesQuiz = Router();
 routesQuiz.get('/categories', async (req, res) => {
   res.json(await service.listerCategories());
 });
-
+routesQuiz.get('/quiz', async (req, res) => {
+  res.json(await service.listerQuizPublics(req.query));
+});
+routesQuiz.get('/quiz/:id', async (req, res) => {
+  res.json(await service.obtenirQuizPublic(req.params.id));
+});
 // Espace créateur : chaque route /createur/… exige le rôle CREATEUR ou ADMIN
 const createur = Router();
 createur.use(exigerRole('CREATEUR', 'ADMIN'));

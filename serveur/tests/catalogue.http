@@ -1,0 +1,39 @@
+@api = http://localhost:3001/api/v1
+@quizId = {{catalogue.response.body.quiz[0].id}}
+
+### 1. Le catalogue (le quiz publié doit apparaître)
+# @name catalogue
+GET {{api}}/quiz
+
+### 2. Filtre par niveau
+GET {{api}}/quiz?niveau=FACILE
+
+### 3. Niveau inconnu (400)
+GET {{api}}/quiz?niveau=EXPERT
+
+### 4. Recherche sans tenir compte des majuscules
+GET {{api}}/quiz?q=javascript
+
+### 5. Le joker % est cherché tel quel (0 résultat)
+GET {{api}}/quiz?q=%25
+
+### 6. Tentative d'injection SQL (0 résultat, aucune erreur)
+GET {{api}}/quiz?q=' OR 1=1 --
+
+### 7. Paramètre en double (400)
+GET {{api}}/quiz?niveau=FACILE&niveau=MOYEN
+
+### 8. Page 0 (400)
+GET {{api}}/quiz?page=0
+
+### 9. Page 2 (liste vide, total = 1)
+GET {{api}}/quiz?page=2
+
+### 10. La fiche du quiz : AUCUNE question ni réponse
+GET {{api}}/quiz/{{quizId}}
+
+### 11. Un quiz qui n'existe pas ou n'est pas publié (404)
+GET {{api}}/quiz/01a25838-0000-7000-8000-000000000000
+
+### 12. Catégorie mal formée (400)
+GET {{api}}/quiz?categorie=abc

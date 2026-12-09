@@ -3,10 +3,14 @@ import { requete, transaction } from '../../db.js';
 const COLONNES_QUIZ = `id, createur_id, categorie_id, titre, description, niveau,
   temps_par_question, statut, motif_refus, cree_le, publie_le`;
 
+// ---------- Catégories ----------
+
 export async function listerCategories() {
   const { rows } = await requete('SELECT id, nom FROM categorie ORDER BY nom');
   return rows;
 }
+
+// ---------- Espace créateur ----------
 
 export async function creerQuiz({ createurId, categorieId, titre, description, niveau, tempsParQuestion }) {
   const { rows } = await requete(
@@ -114,6 +118,7 @@ export async function supprimerQuestion(questionId, createurId) {
   return rowCount > 0;
 }
 
+// À la soumission, l'ancien motif de refus est effacé
 export async function changerStatut(id, statut) {
   const { rows } = await requete(
     `UPDATE quiz SET
@@ -124,4 +129,45 @@ export async function changerStatut(id, statut) {
     [id, statut]
   );
   return rows[0];
+}
+
+// ---------- Catalogue public (BF-P01 à BF-P03) ----------
+
+const COLONNES_PUBLIQUES = `q.id, q.titre, q.description, q.niveau, q.temps_par_question, q.publie_le,
+  c.id AS categorie_id, c.nom AS categorie, u.pseudo AS createur,
+  (SELECT count(*)::int FROM question WHERE quiz_id = q.id) AS nombre_questions`;
+
+// Les mêmes filtres pour la liste et pour le comptage : écrits une seule fois.
+// Uniquement les quiz PUBLIÉS (RG-02). Jamais les questions ni les réponses ici (BNF-03)
+const FILTRES_PUBLICS = `
+  FROM quiz q
+  JOIN categorie c ON c.id = q.categorie_id
+  JOIN utilisateur u ON u.id = q.createur_id
+  WHERE q.statut = 'PUBLIE'
+    AND ($1::uuid    IS NULL OR q.categorie_id = $1)
+    AND ($2::varchar IS NULL OR q.niveau = $2)
+    AND ($3::text    IS NULL OR q.titre ILIKE '%' || $3 || '%' ESCAPE '\\')`;
+
+export async function listerQuizPublics({ categorieId, niveau, recherche, limite, decalage }) {
+  const filtres = [categorieId, niveau, recherche];
+  const [liste, compte] = await Promise.all([
+    requete(
+      `SELECT ${COLONNES_PUBLIQUES} ${FILTRES_PUBLICS} ORDER BY q.publie_le DESC LIMIT $4 OFFSET $5`,
+      [...filtres, limite, decalage]
+    ),
+    requete(`SELECT count(*)::int AS total ${FILTRES_PUBLICS}`, filtres),
+  ]);
+  return { quiz: liste.rows, total: compte.rows[0].total };
+}
+
+export async function trouverQuizPublic(id) {
+  const { rows } = await requete(
+    `SELECT ${COLONNES_PUBLIQUES}
+     FROM quiz q
+     JOIN categorie c ON c.id = q.categorie_id
+     JOIN utilisateur u ON u.id = q.createur_id
+     WHERE q.id = $1 AND q.statut = 'PUBLIE'`,
+    [id]
+  );
+  return rows[0] ?? null;
 }

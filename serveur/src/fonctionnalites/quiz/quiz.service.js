@@ -106,7 +106,7 @@ function categorieInconnue(err) {
   throw err;
 }
 
-// ---------- Cas d'utilisation ----------
+// ---------- Cas d'utilisation : espace créateur ----------
 
 export function listerCategories() {
   return depot.listerCategories();
@@ -162,4 +162,55 @@ export async function soumettre(utilisateur, id) {                            //
       `Il faut au moins ${MINIMUM_QUESTIONS} questions pour soumettre (${nombre} pour l'instant, RG-03)`);
   }
   return depot.changerStatut(id, 'SOUMIS');
+}
+
+// ---------- Catalogue public (BF-P01 à BF-P03) ----------
+
+const PAR_PAGE = 12;
+
+// ?niveau=A&niveau=B donne un tableau : on n'accepte qu'une seule valeur texte
+function parametre(valeur, nom) {
+  if (valeur === undefined || valeur === '') return null;
+  if (typeof valeur !== 'string') throw new ErreurApi(400, `Le paramètre ${nom} ne doit apparaître qu'une fois`);
+  return valeur;
+}
+
+// % et _ sont des jokers en SQL : on les neutralise pour qu'ils soient cherchés tels quels
+function echapperJokers(texte) {
+  return texte.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
+export async function listerQuizPublics(query) {
+  const categorieId = parametre(query.categorie, 'categorie');
+  const niveau = parametre(query.niveau, 'niveau');
+  const q = parametre(query.q, 'q');
+  const pageTexte = parametre(query.page, 'page') ?? '1';
+
+  if (niveau !== null && !NIVEAUX.includes(niveau)) {
+    throw new ErreurApi(400, `Niveau : ${NIVEAUX.join(', ')}`);
+  }
+  const recherche = q === null ? null : q.trim();
+  if (recherche !== null && recherche.length > 100) {
+    throw new ErreurApi(400, 'Recherche : 100 caractères au maximum');
+  }
+  const page = Number(pageTexte);
+  if (!Number.isInteger(page) || page < 1 || page > 1000) {
+    throw new ErreurApi(400, 'Page : un entier de 1 à 1000');
+  }
+
+  const { quiz, total } = await depot.listerQuizPublics({
+    categorieId,
+    niveau,
+    recherche: recherche ? echapperJokers(recherche) : null,
+    limite: PAR_PAGE,
+    decalage: (page - 1) * PAR_PAGE,
+  });
+  return { quiz, page, parPage: PAR_PAGE, total, pages: Math.ceil(total / PAR_PAGE) };
+}
+
+export async function obtenirQuizPublic(id) {
+  const quiz = await depot.trouverQuizPublic(id);
+  if (!quiz) throw new ErreurApi(404, 'Quiz introuvable');   // brouillon, soumis, archivé… : invisible (RG-02)
+  quiz.duree_estimee_secondes = quiz.nombre_questions * quiz.temps_par_question;
+  return quiz;
 }

@@ -11,10 +11,11 @@ export async function trouverQuizJouable(id) {
   return rows[0] ?? null;
 }
 
-export async function creerPartie({ quizId, joueurId, jetonPartage }, c = base) {
+export async function creerPartie({ quizId, joueurId, jetonPartage, sessionId = null, participant = null, appareil = null }, c = base) {
   const { rows } = await c.query(
-    `INSERT INTO partie (quiz_id, joueur_id, jeton_partage) VALUES ($1, $2, $3) RETURNING id`,
-    [quizId, joueurId, jetonPartage]
+    `INSERT INTO partie (quiz_id, joueur_id, jeton_partage, session_id, participant, appareil)
+     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+    [quizId, joueurId, jetonPartage, sessionId, participant, appareil]
   );
   return rows[0].id;
 }
@@ -48,10 +49,12 @@ export async function marquerQuestionEnvoyee(partieId, c = base) {
 export async function chargerPartie(id, c = base, { verrouiller = false } = {}) {
   const { rows } = await c.query(
     `SELECT p.id, p.quiz_id, p.joueur_id, p.score, p.duree_secondes, p.jeton_partage, p.terminee_le,
-            p.exclue_le, z.titre, z.temps_par_question, z.mode,
+            p.exclue_le, p.session_id, z.titre, z.temps_par_question, z.mode,
+            (z.mode = 'EXAMEN' OR COALESCE(s.surveillee, false)) AS surveillee,
             EXTRACT(EPOCH FROM (now() - p.question_envoyee_le)) AS ecoule
      FROM partie p
      JOIN quiz z ON z.id = p.quiz_id
+     LEFT JOIN session s ON s.id = p.session_id
      WHERE p.id = $1
      ${verrouiller ? 'FOR UPDATE OF p' : ''}`,
     [id]
@@ -146,7 +149,7 @@ export async function classementQuiz(quizId) {
      FROM (
        SELECT DISTINCT ON (p.joueur_id) p.id, p.joueur_id, p.score, p.duree_secondes, p.terminee_le
        FROM partie p
-       WHERE p.quiz_id = $1 AND p.joueur_id IS NOT NULL
+       WHERE p.quiz_id = $1 AND p.joueur_id IS NOT NULL AND p.session_id IS NULL
          AND p.terminee_le IS NOT NULL AND p.retiree_du_classement = false
        ORDER BY p.joueur_id, p.score DESC, p.duree_secondes ASC
      ) m
@@ -165,7 +168,8 @@ export async function classementGeneral() {
        SELECT DISTINCT ON (p.joueur_id, p.quiz_id) p.joueur_id, p.score
        FROM partie p
        JOIN quiz z ON z.id = p.quiz_id AND z.statut = 'PUBLIE' AND z.mode = 'PUBLIC'
-       WHERE p.joueur_id IS NOT NULL AND p.terminee_le IS NOT NULL AND p.retiree_du_classement = false
+       WHERE p.joueur_id IS NOT NULL AND p.session_id IS NULL
+         AND p.terminee_le IS NOT NULL AND p.retiree_du_classement = false
        ORDER BY p.joueur_id, p.quiz_id, p.score DESC
      ) m
      JOIN utilisateur u ON u.id = m.joueur_id AND u.actif
@@ -206,4 +210,26 @@ export async function examenDeLEleve(quizId, eleveId, c = base) {
     [quizId, eleveId]
   );
   return { ...examen, parties };
+}
+
+// ---------- Sessions en direct ----------
+
+export async function trouverSessionOuverte(code) {
+  const { rows } = await requete(
+    `SELECT s.id, s.code, s.surveillee, s.appareils, z.id AS quiz_id, z.titre, z.temps_par_question,
+            z.mode = 'EXAMEN' AS examen, u.pseudo AS hote,
+            (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions
+     FROM session s JOIN quiz z ON z.id = s.quiz_id JOIN utilisateur u ON u.id = s.hote_id
+     WHERE s.code = $1 AND s.ouverte`,
+    [code]
+  );
+  return rows[0] ?? null;
+}
+
+export async function nomPrisDansSession(sessionId, participant) {
+  const { rows } = await requete(
+    'SELECT 1 FROM partie WHERE session_id = $1 AND lower(participant) = lower($2)',
+    [sessionId, participant]
+  );
+  return rows.length > 0;
 }

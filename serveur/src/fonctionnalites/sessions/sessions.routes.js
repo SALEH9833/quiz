@@ -1,0 +1,24 @@
+import { Router } from 'express';
+import { exigerRole } from '../../middlewares/droits.js';
+import * as service from './sessions.service.js';
+
+// Le côté professeur des sessions en direct (le côté participant est dans « parties »)
+export const routesSessions = Router();
+const hote = Router();
+hote.use(exigerRole('CREATEUR', 'ADMIN'));
+
+hote.get('/', async (req, res) => {
+  res.json(await service.lister(req.utilisateur));
+});
+hote.post('/', async (req, res) => {
+  res.status(201).json(await service.lancer(req.utilisateur, req.body ?? {}));
+});
+hote.get('/:id', async (req, res) => {
+  res.json(await service.obtenir(req.utilisateur, req.params.id));
+});
+hote.post('/:id/fermer', async (req, res) => {
+  await service.fermer(req.utilisateur, req.params.id);
+  res.status(204).end();
+});
+
+routesSessions.use('/createur/sessions', hote);

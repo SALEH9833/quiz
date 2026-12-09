@@ -1,0 +1,15 @@
+import { Link } from 'react-router'
+import { Icone } from '../../composants/Icone.jsx'
+
+// L'écran de fin d'une salle (examen ou session) : terminé, exclu, fermé…
+export function Fin({ icone, titre, texte, danger = false, retour = { to: '/profil/examens', libelle: 'Retour à mes examens' }, children }) {
+  return (
+    <section className="salle-fin">
+      <span className={`icone-tuile icone-tuile-grande${danger ? ' icone-tuile-erreur' : ''}`}><Icone nom={icone} taille={32} /></span>
+      <h1>{titre}</h1>
+      <p>{texte}</p>
+      {children}
+      {retour && <Link to={retour.to} className="bouton bouton-pilule">{retour.libelle}</Link>}
+    </section>
+  )
+}

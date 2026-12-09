@@ -69,6 +69,11 @@ export function MesQuiz() {
                       ? <><Icone nom="modifier" taille={16} /> Modifier</>
                       : <>Ouvrir <Icone nom="fleche" taille={16} /></>}
                   </Link>
+                  {q.nombreQuestions > 0 && (
+                    <Link to={`/createur/sessions?quiz=${q.id}`} className="bouton bouton-secondaire bouton-petit" title="Lancer en direct">
+                      <Icone nom="direct" taille={16} /> En direct
+                    </Link>
+                  )}
                   {q.mode === 'EXAMEN' && (
                     <Link to={`/createur/examens/${q.id}`} className="bouton bouton-secondaire bouton-petit">
                       <Icone nom="utilisateurs" taille={16} /> Élèves et résultats

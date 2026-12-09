@@ -108,3 +108,13 @@ Compte de démo : un examen « Contrôle : les bases de JavaScript » est déjà
 5. yasmine recommence et va jusqu'au bout : « Examen terminé », score sans correction ; le professeur voit la copie rendue.
 6. Ouvrir l'examen dans un 2e navigateur pendant qu'il est en cours : exclusion « a utilisé un autre navigateur ».
 7. Export CSV / Excel / PDF depuis la page de l'examen : colonnes Statut et Écarts signalés.
+
+## Sessions en direct (sans compte)
+
+1. **createur@exemple.com** → Sessions en direct → choisir un quiz, cocher « Téléphone » seulement → Lancer.
+2. Projeter la page (bouton « Projeter en plein écran ») : code, lien et QR code s'affichent en grand.
+3. Depuis un ordinateur, ouvrir le lien : « Cette session ne se passe pas sur ordinateur ».
+4. Depuis un téléphone (même Wi-Fi, `npm run dev:client:reseau`) : scanner le QR code, taper un nom, jouer.
+   Le participant apparaît dans le tableau, son score et sa barre d'avancement bougent toutes les 2 secondes.
+5. Relancer une session « Surveillance » cochée : changer d'application sur le téléphone exclut le participant.
+6. Exporter la liste (CSV / Excel / PDF), puis « Fermer la session ».

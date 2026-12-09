@@ -56,7 +56,20 @@ routesParties.post('/parties/examen', limiteParties, async (req, res) => {
 });
 
 routesParties.post('/parties/:id/incidents', async (req, res) => {
-  res.json(await service.signalerIncident(req.utilisateur, req.params.id, req.body ?? {}));
+  res.json(await service.signalerIncident(req.utilisateur, lireClePartie(req), req.params.id, req.body ?? {}));
+});
+
+// Sessions en direct : on les rejoint sans compte, avec le code donné par le professeur
+routesParties.get('/sessions/:code', async (req, res) => {
+  res.json(await service.infosSession(req.params.code));
+});
+routesParties.post('/parties/session', limiteParties, async (req, res) => {
+  const partie = await service.demarrerSession(req.utilisateur, req.body ?? {}, req.get('user-agent'));
+  const cle = jwt.sign({ pid: partie.partieId }, config.jwtSecret, {
+    algorithm: 'HS256', audience: AUDIENCE, expiresIn: '2h',
+  });
+  res.cookie(COOKIE_PARTIE, cle, cookiePartie);
+  res.status(201).json(partie);
 });
 
 routesParties.get('/parties/:id', async (req, res) => {

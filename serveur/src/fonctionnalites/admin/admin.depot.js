@@ -124,7 +124,7 @@ export async function retirerPartie(id, retiree) {
 export async function listerPartiesFiltrees({ quizId = null, categorieId = null, createurId = null }) {
   const { rows } = await requete(
     `SELECT p.id, p.score, p.duree_secondes, p.terminee_le, p.retiree_du_classement,
-            COALESCE(u.pseudo, 'Invité') AS joueur, p.joueur_id IS NULL AS invite, p.exclue_le IS NOT NULL AS exclue,
+            COALESCE(u.pseudo, p.participant, 'Invité') AS joueur, p.joueur_id IS NULL AS invite, p.exclue_le IS NOT NULL AS exclue,
             q.id AS quiz_id, q.titre AS quiz, c.id AS categorie_id, c.nom AS categorie,
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id AND correcte) AS bonnes_reponses,
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id) AS nombre_questions

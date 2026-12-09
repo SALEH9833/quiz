@@ -28,3 +28,46 @@ export async function trouverParId(id) {
   );
   return rows[0] ?? null;
 }
+export async function trouverParIdAvecHache(id) {
+  const { rows } = await requete(
+    `SELECT ${COLONNES_PUBLIQUES}, mot_de_passe_hache FROM utilisateur WHERE id = $1`,
+    [id]
+  );
+  return rows[0] ?? null;
+}
+
+// Les noms de colonnes viennent de cette liste fixe, jamais de la requête du navigateur
+const COLONNES_MODIFIABLES = {
+  pseudo: 'pseudo',
+  email: 'email',
+  avatar: 'avatar',
+  motDePasseHache: 'mot_de_passe_hache',
+};
+
+// champs : seulement ceux à changer, ex. { pseudo: 'x' } ou { avatar: null }
+export async function modifierUtilisateur(id, champs) {
+  const cles = Object.keys(champs).filter((c) => Object.hasOwn(COLONNES_MODIFIABLES, c));
+  const affectations = cles.map((c, i) => `${COLONNES_MODIFIABLES[c]} = $${i + 2}`);
+  const { rows } = await requete(
+    `UPDATE utilisateur SET ${affectations.join(', ')} WHERE id = $1 RETURNING ${COLONNES_PUBLIQUES}`,
+    [id, ...cles.map((c) => champs[c])]
+  );
+  return rows[0];
+}
+
+// BF-P10 : les parties terminées du joueur, les plus récentes d'abord
+export async function listerPartiesDuJoueur(joueurId) {
+  const { rows } = await requete(
+    `SELECT p.id, p.score, p.duree_secondes, p.terminee_le, p.jeton_partage, p.retiree_du_classement,
+            z.id AS quiz_id, z.titre AS quiz,
+            (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id AND correcte) AS bonnes_reponses,
+            (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id) AS nombre_questions
+     FROM partie p
+     JOIN quiz z ON z.id = p.quiz_id
+     WHERE p.joueur_id = $1 AND p.terminee_le IS NOT NULL
+     ORDER BY p.terminee_le DESC
+     LIMIT 50`,
+    [joueurId]
+  );
+  return rows;
+}

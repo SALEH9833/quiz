@@ -7,72 +7,76 @@ Session : JWT dans un cookie httpOnly. Erreurs : 400 données invalides, 401 non
 
 ## Comptes — `fonctionnalites/comptes`
 
-| Méthode | Route | Accès | Besoin |
-| --- | --- | --- | --- |
-| POST | `/comptes/inscription` | Public | BF-P09 |
-| POST | `/comptes/connexion` | Public | BF-P09 |
-| POST | `/comptes/deconnexion` | Connecté | BF-P09 |
-| GET | `/comptes/moi` | Public (null si invité) | — |
-| PATCH | `/comptes/moi` | Connecté | BF-P11 |
-| GET | `/comptes/moi/parties` | Connecté | BF-P10 |
+| Méthode | Route | Accès | Corps / paramètres | Besoin |
+| --- | --- | --- | --- | --- |
+| POST | `/comptes/inscription` | Public | `{ pseudo, email, motDePasse }` | BF-P09 |
+| POST | `/comptes/connexion` | Public | `{ email, motDePasse }` | BF-P09 |
+| POST | `/comptes/deconnexion` | Connecté | — | BF-P09 |
+| GET | `/comptes/moi` | Public (null si invité) | — | — |
+| PATCH | `/comptes/moi` | Connecté | `{ pseudo?, avatar?, email?, nouveauMotDePasse?, motDePasseActuel? }` | BF-P11 |
+| GET | `/comptes/moi/parties` | Connecté | — (50 dernières parties terminées) | BF-P10 |
 
-Inscription et connexion : 10 essais au maximum par 15 minutes et par adresse IP.
+Inscription, connexion et modification du profil : 10 essais au maximum par 15 minutes et par adresse IP.
+Changer l'e-mail ou le mot de passe exige `motDePasseActuel` (403 s'il est faux). `avatar: null` retire l'avatar ; sinon une adresse `https://`.
 
-## Quiz publics — `fonctionnalites/quiz`
+## Quiz publics et classements
 
-| Méthode | Route | Accès | Besoin |
-| --- | --- | --- | --- |
-| GET | `/categories` | Public | BF-P01 |
-| GET | `/quiz?categorie=&niveau=&q=&page=` | Public | BF-P01, BF-P02 |
-| GET | `/quiz/:id` | Public | BF-P03 |
-| GET | `/quiz/:id/classement` | Public | BF-P08 |
-| GET | `/classement` | Public | BF-P08 |
+| Méthode | Route | Accès | Corps / paramètres | Besoin |
+| --- | --- | --- | --- | --- |
+| GET | `/categories` | Public | — | BF-P01 |
+| GET | `/quiz` | Public | `?categorie=&niveau=&q=&page=` (12 par page) | BF-P01, BF-P02 |
+| GET | `/quiz/:id` | Public | — | BF-P03 |
+| GET | `/quiz/:id/classement` | Public | — (10 premiers) | BF-P08, RG-14 |
+| GET | `/classement` | Public | — (20 premiers : somme des meilleures parties sur chaque quiz publié) | BF-P08, RG-14 |
 
 ## Parties — `fonctionnalites/parties`
 
-| Méthode | Route | Accès | Besoin |
-| --- | --- | --- | --- |
-| POST | `/parties` | Public | BF-P04 |
-| POST | `/parties/:id/reponses` | Auteur de la partie | BF-P05, RG-10 à RG-13 |
-| GET | `/parties/:id/resultat` | Auteur de la partie | BF-P06 |
-| GET | `/partages/:jeton` | Public | BF-P07, RG-15 |
+| Méthode | Route | Accès | Corps / paramètres | Besoin |
+| --- | --- | --- | --- | --- |
+| POST | `/parties` | Public | `{ quizId }` | BF-P04 |
+| GET | `/parties/:id` | Auteur de la partie | — (question en cours, chrono non relancé) | BF-P04 |
+| POST | `/parties/:id/reponses` | Auteur de la partie | `{ questionId, reponseIds }` | BF-P05, RG-10 à RG-13 |
+| GET | `/parties/:id/resultat` | Auteur de la partie | — (409 avant la fin) | BF-P06 |
+| GET | `/partages/:jeton` | Public | — | BF-P07, RG-15 |
 
 ## Espace créateur — `fonctionnalites/quiz`
 
 Toutes ces routes exigent le rôle CREATEUR ou ADMIN (sinon 403). Un quiz qui n'appartient pas à l'utilisateur renvoie 404.
 
-| Méthode | Route | Accès | Besoin |
-| --- | --- | --- | --- |
-| GET | `/createur/quiz` | Créateur | BF-C04 |
-| POST | `/createur/quiz` | Créateur | BF-C01 |
-| GET | `/createur/quiz/:id` | Créateur (auteur) | BF-C01, BF-C02 |
-| PATCH | `/createur/quiz/:id` | Créateur (auteur) | BF-C01, RG-04 |
-| DELETE | `/createur/quiz/:id` | Créateur (auteur) | RG-01 |
-| POST | `/createur/quiz/:id/questions` | Créateur (auteur) | BF-C02, BF-C03, RG-06 à RG-08 |
-| PATCH | `/createur/questions/:id` | Créateur (auteur) | BF-C02 |
-| DELETE | `/createur/questions/:id` | Créateur (auteur) | BF-C02 |
-| PUT | `/createur/quiz/:id/ordre` | Créateur (auteur) | BF-C02 |
-| POST | `/createur/quiz/:id/soumettre` | Créateur (auteur) | BF-C04, RG-03 |
-| GET | `/createur/quiz/:id/statistiques` | Créateur (auteur) | BF-C05 |
+| Méthode | Route | Accès | Corps / paramètres | Besoin |
+| --- | --- | --- | --- | --- |
+| GET | `/createur/quiz` | Créateur | — | BF-C04 |
+| POST | `/createur/quiz` | Créateur | `{ titre, description?, niveau, tempsParQuestion?, categorieId }` | BF-C01 |
+| GET | `/createur/quiz/:id` | Auteur | — | BF-C01, BF-C02 |
+| PATCH | `/createur/quiz/:id` | Auteur | mêmes champs, tous facultatifs | BF-C01, RG-04 |
+| DELETE | `/createur/quiz/:id` | Auteur | — (brouillon uniquement) | RG-01 |
+| POST | `/createur/quiz/:id/questions` | Auteur | `{ type, enonce, explication?, extraitCode?, image?, reponses: [{ texte, estCorrecte }] }` | BF-C02, BF-C03, RG-06 à RG-08 |
+| PATCH | `/createur/questions/:id` | Auteur | même corps : remplace l'énoncé et toutes les réponses | BF-C02 |
+| DELETE | `/createur/questions/:id` | Auteur | — | BF-C02 |
+| PUT | `/createur/quiz/:id/ordre` | Auteur | `{ questionIds }` : toutes les questions, dans le nouvel ordre | BF-C02 |
+| POST | `/createur/quiz/:id/soumettre` | Auteur | — | BF-C04, RG-03 |
+| GET | `/createur/quiz/:id/statistiques` | Auteur | — | BF-C05 |
+
+Une question ou un quiz déjà joué (puis dépublié) ne peut plus être supprimé ni avoir ses réponses remplacées : 409.
 
 ## Administration — `fonctionnalites/admin`
 
-| Méthode | Route | Accès | Besoin |
+Toutes ces routes exigent le rôle ADMIN.
+
+| Méthode | Route | Corps / paramètres | Besoin |
 | --- | --- | --- | --- |
-| GET | `/admin/quiz/:id` | Admin | BF-A01 |
-| GET | `/admin/quiz?statut=SOUMIS` | Admin | BF-A01 |
-| PATCH | `/admin/quiz/:id` | Admin | BF-A01, BF-A02 |
-| POST | `/admin/categories` | Admin | BF-A03 |
-| PATCH | `/admin/quiz/:id` — `{ decision: valider \| refuser \| publier \| depublier \| archiver, motif? }` | Admin | BF-A01, BF-A02, RG-01, RG-05 |
-| DELETE | `/admin/categories/:id` | Admin | BF-A03 |
-| GET | `/admin/utilisateurs` | Admin | BF-A04 |
-| PATCH | `/admin/utilisateurs/:id` | Admin | BF-A04 |
-| GET | `/admin/tableau-de-bord` | Admin | BF-A05 |
-| PATCH | `/admin/parties/:id` | Admin | BF-A06 |
+| GET | `/admin/quiz` | `?statut=SOUMIS` | BF-A01 |
+| GET | `/admin/quiz/:id` | — | BF-A01 |
+| PATCH | `/admin/quiz/:id` | `{ decision: valider \| refuser \| publier \| depublier \| archiver, motif? }` | BF-A01, BF-A02, RG-01, RG-05 |
+| POST | `/admin/categories` | `{ nom }` | BF-A03 |
+| DELETE | `/admin/categories/:id` | — (409 si utilisée par des quiz) | BF-A03 |
+| GET | `/admin/utilisateurs` | `?role=&q=&page=` (20 par page ; q cherche dans le pseudo et l'e-mail) | BF-A04 |
+| PATCH | `/admin/utilisateurs/:id` | `{ role?, actif? }` (409 sur son propre compte) | BF-A04, RG-17 |
+| GET | `/admin/tableau-de-bord` | — | BF-A05 |
+| PATCH | `/admin/parties/:id` | `{ retireeDuClassement: true \| false }` | BF-A06 |
 
 Images (BF-C03) : en V1, une adresse `https://` uniquement ; le téléversement de fichiers viendra en V2.
 
 ## État d'avancement
 
-Faites : comptes (inscription, connexion, déconnexion, moi), catégories, espace créateur (liste, création, lecture, modification et suppression d'un quiz, ajout et suppression de questions, soumission).
-À faire : le reste des routes ci-dessus.
+API V1 complète : toutes les routes ci-dessus sont faites et couvertes par les tests automatiques (`npm test`).

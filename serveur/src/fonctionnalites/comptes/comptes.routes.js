@@ -43,3 +43,11 @@ routesComptes.post('/comptes/deconnexion', exigerConnexion, (req, res) => {
 routesComptes.get('/comptes/moi', (req, res) => {
   res.json(req.utilisateur);            // null si invité
 });
+
+routesComptes.patch('/comptes/moi', exigerConnexion, limiteEssais, async (req, res) => {
+  res.json(await service.modifierProfil(req.utilisateur, req.body ?? {}));
+});
+
+routesComptes.get('/comptes/moi/parties', exigerConnexion, async (req, res) => {
+  res.json(await service.historique(req.utilisateur));
+});

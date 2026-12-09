@@ -64,3 +64,6 @@ routesParties.get('/partages/:jeton', async (req, res) => {
 routesParties.get('/quiz/:id/classement', async (req, res) => {
   res.json(await service.classement(req.params.id));
 });
+routesParties.get('/classement', async (req, res) => {
+  res.json(await service.classementGeneral());
+});

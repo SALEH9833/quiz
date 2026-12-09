@@ -243,11 +243,12 @@ export async function creerParticipant(sessionId, nom, appareil) {
 // Un participant et tout ce qu'il faut savoir de sa session
 export async function chargerParticipant(id) {
   const { rows } = await requete(
-    `SELECT pa.id, pa.nom, pa.appareil, pa.partie_id, pa.session_id,
+    `SELECT pa.id, pa.nom, pa.appareil, pa.avatar, pa.partie_id, pa.session_id,
             s.code, s.ouverte, s.lancee_le, s.surveillee, s.appareils, s.quiz_id,
             z.titre, z.temps_par_question, z.mode = 'EXAMEN' AS examen, u.pseudo AS hote,
             (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions,
-            pt.terminee_le, pt.exclue_le
+            pt.terminee_le, pt.exclue_le, pt.score,
+            (SELECT type FROM incident WHERE partie_id = pt.id ORDER BY survenu_le DESC LIMIT 1) AS dernier_incident
      FROM participant pa
      JOIN session s ON s.id = pa.session_id
      JOIN quiz z ON z.id = s.quiz_id
@@ -259,9 +260,39 @@ export async function chargerParticipant(id) {
   return rows[0] ?? null;
 }
 
-export async function nomsParticipants(sessionId) {
-  const { rows } = await requete('SELECT nom FROM participant WHERE session_id = $1 ORDER BY rejoint_le', [sessionId]);
-  return rows.map((r) => r.nom);
+// Ce que les participants voient les uns des autres : nom, personnage, réaction récente, avancement
+export async function salle(sessionId) {
+  const { rows } = await requete(
+    `SELECT pa.nom, pa.avatar,
+            CASE WHEN pa.reaction_le > now() - interval '4 seconds' THEN pa.reaction END AS reaction,
+            CASE WHEN pa.reaction_le > now() - interval '4 seconds' THEN pa.reaction_le END AS reaction_le,
+            p.id IS NOT NULL AS commence, p.terminee_le IS NOT NULL AS termine, p.exclue_le IS NOT NULL AS exclu,
+            COALESCE(p.score, 0) AS score,
+            (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id) AS repondues
+     FROM participant pa
+     LEFT JOIN partie p ON p.id = pa.partie_id
+     WHERE pa.session_id = $1
+     ORDER BY p.id IS NULL, p.exclue_le IS NOT NULL, p.score DESC NULLS LAST, p.duree_secondes NULLS LAST, pa.rejoint_le`,
+    [sessionId]
+  );
+  return rows;
+}
+
+// Changer de personnage : seulement tant que le test n'a pas commencé pour lui
+export async function changerAvatar(participantId, avatar) {
+  const { rowCount } = await requete(
+    'UPDATE participant SET avatar = $2 WHERE id = $1 AND partie_id IS NULL', [participantId, avatar]
+  );
+  return rowCount > 0;
+}
+
+// Une réaction au plus par seconde et par participant
+export async function reagir(participantId, reaction) {
+  await requete(
+    `UPDATE participant SET reaction = $2, reaction_le = now()
+     WHERE id = $1 AND (reaction_le IS NULL OR reaction_le < now() - interval '1 second')`,
+    [participantId, reaction]
+  );
 }
 
 export async function lierPartie(participantId, partieId) {

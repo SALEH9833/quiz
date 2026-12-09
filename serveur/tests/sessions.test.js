@@ -134,7 +134,8 @@ describe('Salle d’attente (comme Wayground)', () => {
     await rejoindre(b, s.code, 'Bilal').expect(201);
     const { body: etat } = await a.get(`${API}/sessions/participant`).expect(200);
     assert.equal(etat.statut, 'ATTENTE');
-    assert.deepEqual(etat.participants, ['Alice', 'Bilal']);
+    assert.deepEqual(etat.participants.map((p) => p.nom), ['Alice', 'Bilal']);
+    assert.ok(etat.participants.every((p) => Number.isInteger(p.avatar) && p.score === undefined));   // pas de score en attente
     const res = await commencer(a).expect(409);
     assert.equal(res.body.code, 'ATTENTE');
 
@@ -210,5 +211,74 @@ describe('Session surveillée et fermeture', () => {
     const { body: live } = await prof.get(`${API}/createur/sessions/${s.id}`).expect(200);
     assert.equal(live.participants[0].statut, 'TERMINE');
     await prof.post(`${API}/createur/sessions/${s.id}/fermer`).expect(409);
+  });
+});
+
+describe('Personnages, réactions et suivi de la salle', () => {
+  it('chacun a un personnage ; on peut le changer avant de commencer, pas après', async () => {
+    const { body: s } = await lancer({ quizId: brouillon.id }).expect(201);
+    const a = invite();
+    await rejoindre(a, s.code, 'Zoé').expect(201);
+    const { body: avant } = await a.get(`${API}/sessions/participant`).expect(200);
+    assert.ok(avant.avatar >= 0 && avant.avatar <= 9999);
+    await a.patch(`${API}/sessions/participant`).send({ avatar: 1234 }).expect(204);
+    assert.equal((await a.get(`${API}/sessions/participant`)).body.avatar, 1234);
+    await a.patch(`${API}/sessions/participant`).send({ avatar: 10000 }).expect(400);
+    await a.patch(`${API}/sessions/participant`).send({ avatar: 'chat' }).expect(400);
+    await invite().patch(`${API}/sessions/participant`).send({ avatar: 1 }).expect(404);
+    const { body: live } = await prof.get(`${API}/createur/sessions/${s.id}`).expect(200);
+    assert.equal(live.participants[0].avatar, 1234);
+
+    await lancerTest(s);
+    await commencer(a).expect(201);
+    const res = await a.patch(`${API}/sessions/participant`).send({ avatar: 5 }).expect(409);
+    assert.equal(res.body.code, 'DEJA_COMMENCE');
+  });
+
+  it('une réaction est visible par la salle et par le professeur ; réactions inconnues refusées', async () => {
+    const { body: s } = await lancer({ quizId: brouillon.id }).expect(201);
+    const a = invite();
+    const b = invite();
+    await rejoindre(a, s.code, 'Réa').expect(201);
+    await rejoindre(b, s.code, 'Bob').expect(201);
+    await a.post(`${API}/sessions/participant/reaction`).send({ reaction: 'feu' }).expect(204);
+    await a.post(`${API}/sessions/participant/reaction`).send({ reaction: 'bombe' }).expect(400);
+    const { body: vu } = await b.get(`${API}/sessions/participant`).expect(200);
+    assert.equal(vu.participants.find((p) => p.nom === 'Réa').reaction, 'feu');
+    assert.equal(vu.participants.find((p) => p.nom === 'Bob').reaction, null);
+    const { body: live } = await prof.get(`${API}/createur/sessions/${s.id}`).expect(200);
+    assert.equal(live.participants.find((p) => p.nom === 'Réa').reaction, 'feu');
+  });
+
+  it('une fois fini (ou exclu), on suit la progression et les scores des autres', async () => {
+    const { body: s } = await lancer({ quizId: brouillon.id, surveillee: true }).expect(201);
+    await lancerTest(s);
+    const { agent: exclu, depart: d } = await entrer(s, 'Sortie');
+    const { agent: joue } = await entrer(s, 'Encore');
+    const { body: pendant } = await joue.get(`${API}/sessions/participant`).expect(200);
+    assert.equal(pendant.participants[0].score, undefined);                 // en plein test : pas les scores des autres
+
+    await exclu.post(`${API}/parties/${d.partieId}/incidents`).send({ type: 'PLEIN_ECRAN_QUITTE' }).expect(200);
+    const { body: suivi } = await exclu.get(`${API}/sessions/participant`).expect(200);
+    assert.equal(suivi.exclu, true);
+    assert.equal(suivi.raison, 'PLEIN_ECRAN_QUITTE');
+    assert.equal(suivi.partieTerminee, true);
+    const autre = suivi.participants.find((p) => p.nom === 'Encore');
+    assert.equal(autre.commence, true);
+    assert.equal(autre.termine, false);
+    assert.equal(autre.repondues, 0);
+    assert.equal(suivi.participants.find((p) => p.nom === 'Sortie').exclu, true);
+  });
+
+  it('un exclu ne revient pas dans la même session sous un autre nom (même navigateur)', async () => {
+    const { body: s } = await lancer({ quizId: brouillon.id, surveillee: true }).expect(201);
+    await lancerTest(s);
+    const { agent, depart } = await entrer(s, 'Malin');
+    await agent.post(`${API}/parties/${depart.partieId}/incidents`).send({ type: 'PAGE_QUITTEE' }).expect(200);
+    const res = await rejoindre(agent, s.code, 'Malin 2').expect(409);
+    assert.equal(res.body.code, 'DEJA_DANS_LA_SESSION');
+    // Une autre session reste possible
+    const { body: s2 } = await lancer({ quizId: brouillon.id }).expect(201);
+    await rejoindre(agent, s2.code, 'Malin').expect(201);
   });
 });

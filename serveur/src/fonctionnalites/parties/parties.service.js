@@ -309,9 +309,14 @@ export async function infosSession(code) {
 }
 
 // 1. Rejoindre : le participant entre dans la salle d'attente (pas encore de partie, pas de chrono)
-export async function rejoindreSession({ code, participant, appareil } = {}, userAgent) {
+export async function rejoindreSession({ code, participant, appareil } = {}, userAgent, participantActuel = null) {
   await infosSession(code);
   const session = await depot.trouverSessionOuverte(code);
+  // Ce navigateur est déjà dans cette session (même exclu) : on ne revient pas sous un autre nom
+  const deja = participantActuel ? await depot.chargerParticipant(participantActuel) : null;
+  if (deja && deja.session_id === session.id) {
+    throw new ErreurApi(409, `Vous êtes déjà dans cette session sous le nom « ${deja.nom} »`, 'DEJA_DANS_LA_SESSION');
+  }
   const nom = typeof participant === 'string' ? participant.trim().replace(/\s+/g, ' ') : '';
   if (!NOM.test(nom)) {
     throw new ErreurApi(400, 'Votre nom : 2 à 30 caractères, en commençant par une lettre ou un chiffre');
@@ -335,19 +340,44 @@ async function participantConnu(participantId) {
 }
 
 // 2. Attendre : le participant interroge régulièrement ; il voit les noms des autres et le lancement
+export const REACTIONS = ['coucou', 'feu', 'rire', 'cool', 'bravo', 'fete'];
+
 export async function etatParticipant(participantId) {
   const p = await participantConnu(participantId);
   let statut = 'ATTENTE';
   if (p.lancee_le) statut = 'LANCEE';
   if (!p.ouverte) statut = 'FERMEE';
+  const fini = Boolean(p.terminee_le);
+  // Pendant son test, un participant ne voit pas les scores des autres ; une fois fini (ou exclu), il suit la salle
+  const voitScores = fini || statut === 'FERMEE';
+  const salle = await depot.salle(p.session_id);
   return {
     statut,
     nom: p.nom,
+    avatar: p.avatar,
     session: infos(p),
-    participants: await depot.nomsParticipants(p.session_id),
+    participants: salle.map((x) => (voitScores ? x : { nom: x.nom, avatar: x.avatar, reaction: x.reaction, reactionLe: x.reaction_le })),
     partieId: p.partie_id,
-    partieTerminee: Boolean(p.terminee_le),
+    partieTerminee: fini,
+    exclu: Boolean(p.exclue_le),
+    raison: p.exclue_le ? p.dernier_incident : null,
+    score: p.score ?? 0,
   };
+}
+
+export async function changerAvatar(participantId, { avatar } = {}) {
+  if (!Number.isInteger(avatar) || avatar < 0 || avatar > 9999) throw new ErreurApi(400, 'avatar : un entier de 0 à 9999');
+  await participantConnu(participantId);
+  if (!(await depot.changerAvatar(participantId, avatar))) {
+    throw new ErreurApi(409, 'Le test a commencé : le personnage ne change plus', 'DEJA_COMMENCE');
+  }
+}
+
+export async function reagir(participantId, { reaction } = {}) {
+  if (!REACTIONS.includes(reaction)) throw new ErreurApi(400, `reaction : une parmi ${REACTIONS.join(', ')}`);
+  const p = await participantConnu(participantId);
+  if (!p.ouverte) throw new ErreurApi(409, 'Cette session est terminée', 'FERMEE');
+  await depot.reagir(participantId, reaction);
 }
 
 // 3. Commencer : seulement après le lancement par le professeur. Le chrono démarre à ce moment-là.

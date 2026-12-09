@@ -91,7 +91,10 @@ entity participant {
   * appareil : ORDINATEUR | TABLETTE | TELEPHONE
   * rejoint_le : timestamptz
   partie_id : uuid <<FK, SET NULL>> (NULL = pas encore commencé)
-  .. (005) ..
+  * avatar : smallint 0..9999 (personnage, 006)
+  reaction : varchar(10) (006)
+  reaction_le : timestamptz (006)
+  .. (005, 006) ..
 }
 
 entity partie {

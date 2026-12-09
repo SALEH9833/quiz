@@ -78,6 +78,14 @@ function lireParticipant(req) {
 routesParties.get('/sessions/participant', async (req, res) => {
   res.json(await service.etatParticipant(lireParticipant(req)));
 });
+routesParties.patch('/sessions/participant', async (req, res) => {
+  await service.changerAvatar(lireParticipant(req), req.body ?? {});
+  res.status(204).end();
+});
+routesParties.post('/sessions/participant/reaction', async (req, res) => {
+  await service.reagir(lireParticipant(req), req.body ?? {});
+  res.status(204).end();
+});
 routesParties.post('/sessions/participant/commencer', async (req, res) => {
   const partie = await service.commencerSession(req.utilisateur, lireParticipant(req), lireClePartie(req));
   const cle = jwt.sign({ pid: partie.partieId }, config.jwtSecret, { algorithm: 'HS256', audience: AUDIENCE, expiresIn: '2h' });
@@ -88,7 +96,7 @@ routesParties.get('/sessions/:code', async (req, res) => {
   res.json(await service.infosSession(req.params.code));
 });
 routesParties.post('/sessions/:code/participants', limiteParties, async (req, res) => {
-  const p = await service.rejoindreSession({ ...(req.body ?? {}), code: req.params.code }, req.get('user-agent'));
+  const p = await service.rejoindreSession({ ...(req.body ?? {}), code: req.params.code }, req.get('user-agent'), lireParticipant(req));
   const cle = jwt.sign({ pid: p.participantId }, config.jwtSecret, { algorithm: 'HS256', audience: AUDIENCE_PARTICIPANT, expiresIn: '6h' });
   res.cookie(COOKIE_PARTICIPANT, cle, cookieParticipant);
   res.status(201).json(p);

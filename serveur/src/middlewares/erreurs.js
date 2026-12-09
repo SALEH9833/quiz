@@ -16,6 +16,10 @@ export function gestionnaireErreurs(err, req, res, next) {
   }
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({ erreur: 'JSON invalide' });
+    
+  }
+    if (err.code === '22P02') {                 // texte qui n'est pas un UUID valide
+    return res.status(400).json({ erreur: 'Identifiant invalide' });
   }
   console.error(err);                                   // le détail reste sur le serveur
   res.status(500).json({ erreur: 'Erreur interne du serveur' });   // le navigateur ne voit rien d'interne

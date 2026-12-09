@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { exigerRole } from '../../middlewares/droits.js';
 import * as service from './quiz.service.js';
 
 export const routesQuiz = Router();
@@ -6,3 +7,36 @@ export const routesQuiz = Router();
 routesQuiz.get('/categories', async (req, res) => {
   res.json(await service.listerCategories());
 });
+
+// Espace créateur : chaque route /createur/… exige le rôle CREATEUR ou ADMIN
+const createur = Router();
+createur.use(exigerRole('CREATEUR', 'ADMIN'));
+
+createur.get('/quiz', async (req, res) => {
+  res.json(await service.listerMesQuiz(req.utilisateur));
+});
+createur.post('/quiz', async (req, res) => {
+  res.status(201).json(await service.creerQuiz(req.utilisateur, req.body ?? {}));
+});
+createur.get('/quiz/:id', async (req, res) => {
+  res.json(await service.obtenirMonQuiz(req.utilisateur, req.params.id));
+});
+createur.patch('/quiz/:id', async (req, res) => {
+  res.json(await service.modifierQuiz(req.utilisateur, req.params.id, req.body ?? {}));
+});
+createur.delete('/quiz/:id', async (req, res) => {
+  await service.supprimerQuiz(req.utilisateur, req.params.id);
+  res.status(204).end();
+});
+createur.post('/quiz/:id/questions', async (req, res) => {
+  res.status(201).json(await service.ajouterQuestion(req.utilisateur, req.params.id, req.body ?? {}));
+});
+createur.delete('/questions/:id', async (req, res) => {
+  await service.supprimerQuestion(req.utilisateur, req.params.id);
+  res.status(204).end();
+});
+createur.post('/quiz/:id/soumettre', async (req, res) => {
+  res.json(await service.soumettre(req.utilisateur, req.params.id));
+});
+
+routesQuiz.use('/createur', createur);

@@ -14,3 +14,18 @@ export async function verifierConnexion() {
   );
   return rows[0]?.version ?? 'aucune';
 }   
+// Tout ou rien : si une étape échoue, toutes les précédentes sont annulées
+export async function transaction(travail) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const resultat = await travail(client);
+    await client.query('COMMIT');
+    return resultat;
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}

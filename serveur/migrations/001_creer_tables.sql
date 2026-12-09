@@ -1,15 +1,15 @@
 -- Migration 001 : création des tables de la V1
 -- Source : docs/uml/modele-relationnel.puml
+-- Identifiants : UUID v7 (impossibles à deviner, triés dans le temps)
 BEGIN;
 
--- Registre des migrations déjà appliquées (maintenabilité)
 CREATE TABLE migration (
   version      varchar(50) PRIMARY KEY,
   appliquee_le timestamptz NOT NULL DEFAULT now()
 );
 
 CREATE TABLE utilisateur (
-  id                 integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  id                 uuid         PRIMARY KEY DEFAULT uuidv7(),
   pseudo             varchar(30)  NOT NULL UNIQUE,                       -- RG-16
   email              varchar(255) NOT NULL UNIQUE,                       -- RG-16
   mot_de_passe_hache text         NOT NULL,                              -- BNF-01
@@ -21,14 +21,14 @@ CREATE TABLE utilisateur (
 );
 
 CREATE TABLE categorie (
-  id  integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  id  uuid        PRIMARY KEY DEFAULT uuidv7(),
   nom varchar(50) NOT NULL UNIQUE
 );
 
 CREATE TABLE quiz (
-  id                 integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  createur_id        integer      NOT NULL REFERENCES utilisateur (id),
-  categorie_id       integer      NOT NULL REFERENCES categorie (id),
+  id                 uuid         PRIMARY KEY DEFAULT uuidv7(),
+  createur_id        uuid         NOT NULL REFERENCES utilisateur (id),
+  categorie_id       uuid         NOT NULL REFERENCES categorie (id),
   titre              varchar(120) NOT NULL,
   description        text,
   niveau             varchar(10)  NOT NULL
@@ -44,8 +44,8 @@ CREATE TABLE quiz (
 );
 
 CREATE TABLE question (
-  id           integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  quiz_id      integer     NOT NULL REFERENCES quiz (id) ON DELETE CASCADE,
+  id           uuid        PRIMARY KEY DEFAULT uuidv7(),
+  quiz_id      uuid        NOT NULL REFERENCES quiz (id) ON DELETE CASCADE,
   ordre        integer     NOT NULL CHECK (ordre > 0),
   enonce       text        NOT NULL,
   type         varchar(15) NOT NULL
@@ -57,16 +57,16 @@ CREATE TABLE question (
 );
 
 CREATE TABLE reponse (
-  id           integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  question_id  integer NOT NULL REFERENCES question (id) ON DELETE CASCADE,
+  id           uuid    PRIMARY KEY DEFAULT uuidv7(),
+  question_id  uuid    NOT NULL REFERENCES question (id) ON DELETE CASCADE,
   texte        text    NOT NULL,
   est_correcte boolean NOT NULL DEFAULT false
 );
 
 CREATE TABLE partie (
-  id                    integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  quiz_id               integer     NOT NULL REFERENCES quiz (id),
-  joueur_id             integer     REFERENCES utilisateur (id),          -- NULL = invité
+  id                    uuid        PRIMARY KEY DEFAULT uuidv7(),
+  quiz_id               uuid        NOT NULL REFERENCES quiz (id),
+  joueur_id             uuid        REFERENCES utilisateur (id),          -- NULL = invité
   score                 integer     NOT NULL DEFAULT 0 CHECK (score >= 0),
   duree_secondes        integer,
   jeton_partage         varchar(32) NOT NULL UNIQUE,                      -- RG-15
@@ -77,9 +77,9 @@ CREATE TABLE partie (
 );
 
 CREATE TABLE reponse_jouee (
-  id            integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  partie_id     integer NOT NULL REFERENCES partie (id) ON DELETE CASCADE,
-  question_id   integer NOT NULL REFERENCES question (id),
+  id            uuid    PRIMARY KEY DEFAULT uuidv7(),
+  partie_id     uuid    NOT NULL REFERENCES partie (id) ON DELETE CASCADE,
+  question_id   uuid    NOT NULL REFERENCES question (id),
   temps_restant integer NOT NULL CHECK (temps_restant >= 0),
   correcte      boolean NOT NULL,
   points        integer NOT NULL DEFAULT 0 CHECK (points >= 0),
@@ -87,12 +87,11 @@ CREATE TABLE reponse_jouee (
 );
 
 CREATE TABLE reponse_choisie (
-  reponse_jouee_id integer NOT NULL REFERENCES reponse_jouee (id) ON DELETE CASCADE,
-  reponse_id       integer NOT NULL REFERENCES reponse (id),
+  reponse_jouee_id uuid NOT NULL REFERENCES reponse_jouee (id) ON DELETE CASCADE,
+  reponse_id       uuid NOT NULL REFERENCES reponse (id),
   PRIMARY KEY (reponse_jouee_id, reponse_id)
 );
 
--- Index pour les recherches fréquentes
 CREATE INDEX quiz_publics      ON quiz (statut, categorie_id);
 CREATE INDEX reponse_question  ON reponse (question_id);
 CREATE INDEX partie_joueur     ON partie (joueur_id);

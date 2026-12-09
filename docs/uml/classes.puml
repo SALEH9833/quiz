@@ -14,6 +14,10 @@ enum StatutQuiz {
   REFUSE
   ARCHIVE
 }
+enum ModeQuiz {
+  PUBLIC
+  EXAMEN
+}
 enum Niveau {
   FACILE
   MOYEN
@@ -23,6 +27,19 @@ enum TypeQuestion {
   QCM_UNIQUE
   VRAI_FAUX
   QCM_MULTIPLE
+}
+enum Appareil {
+  ORDINATEUR
+  TABLETTE
+  TELEPHONE
+}
+enum TypeIncident {
+  ONGLET_CACHE
+  FENETRE_QUITTEE
+  PLEIN_ECRAN_QUITTE
+  AUTRE_ONGLET
+  PAGE_QUITTEE
+  AUTRE_NAVIGATEUR
 }
 
 class Utilisateur {
@@ -39,6 +56,7 @@ class Utilisateur {
 class Categorie {
   id : uuid
   nom : texte {unique}
+  + renommer(nom)
 }
 
 class Quiz {
@@ -48,12 +66,15 @@ class Quiz {
   niveau : Niveau
   tempsParQuestion : entier (s)
   statut : StatutQuiz
+  mode : ModeQuiz
   motifRefus : texte
   creeLe : date
   publieLe : date
   + soumettre()
   + valider()
   + refuser(motif)
+  + ouvrirExamen()
+  + fermerExamen()
 }
 
 class Question {
@@ -72,8 +93,27 @@ class Reponse {
   estCorrecte : booléen
 }
 
+class InscriptionExamen {
+  tentatives : entier
+  ajouteLe : date
+  + autoriserTentative()
+}
+
+class Session {
+  id : uuid
+  code : texte (6 chiffres)
+  surveillee : booléen
+  appareils : Appareil [1..3]
+  ouverte : booléen
+  creeeLe : date
+  fermeeLe : date
+  + fermer()
+}
+
 class Partie {
   id : uuid
+  participant : texte
+  appareil : Appareil
   score : entier
   dureeSecondes : entier
   jetonPartage : texte {unique}
@@ -81,7 +121,16 @@ class Partie {
   questionEnvoyeeLe : date
   commenceeLe : date
   termineeLe : date
+  exclueLe : date
   + calculerScore()
+  + exclure(type)
+}
+
+class Incident {
+  id : uuid
+  type : TypeIncident
+  survenuLe : date
+  vu : booléen
 }
 
 class ReponseJouee {
@@ -92,8 +141,23 @@ class ReponseJouee {
 }
 
 Utilisateur "1" -- "0..*" Quiz : crée >
+Utilisateur "0..1" -- "0..*" Categorie : propose >
 Categorie "1" -- "0..*" Quiz : classe >
 Quiz "1" *-- "1..*" Question : contient >
 Question "1" *-- "2..6" Reponse : propose >
+Quiz "1" -- "0..*" InscriptionExamen : inscrit >
+Utilisateur "1" -- "0..*" InscriptionExamen : élève >
+Utilisateur "1" -- "0..*" Session : anime >
+Quiz "1" -- "0..*" Session : est lancé dans >
+Session "0..1" o-- "0..*" Partie : regroupe >
 Utilisateur "0..1" -- "0..*" Partie : joue >
-Quiz "1" -- "0..*" Partie : est joué dans
+Quiz "1" -- "0..*" Partie : est joué dans >
+Partie "1" *-- "0..*" ReponseJouee : enregistre >
+ReponseJouee "0..*" -- "0..*" Reponse : choisit >
+Partie "1" *-- "0..*" Incident : signale >
+
+note right of InscriptionExamen
+  Un élève inscrit à un examen
+  (quiz de mode EXAMEN)
+end note
+@enduml

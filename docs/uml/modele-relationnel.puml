@@ -1,12 +1,12 @@
 @startuml
-title Modèle relationnel - Application Quiz
+title Modèle relationnel - Application Quiz (migrations 001 à 004)
 hide circle
 skinparam linetype ortho
 
 entity utilisateur {
   * id : uuid <<PK>> = uuidv7()
   --
-  * pseudo : varchar(30) <<UNIQUE>>
+  * pseudo : varchar(30) <<UNIQUE>> (lettres, chiffres, _)
   * email : varchar(255) <<UNIQUE>>
   * mot_de_passe_hache : text
   * role : JOUEUR | CREATEUR | ADMIN
@@ -19,6 +19,7 @@ entity categorie {
   * id : uuid <<PK>> = uuidv7()
   --
   * nom : varchar(50) <<UNIQUE>>
+  cree_par : uuid <<FK, SET NULL>> (002)
 }
 
 entity quiz {
@@ -31,6 +32,7 @@ entity quiz {
   * niveau : FACILE | MOYEN | DIFFICILE
   * temps_par_question : int (5 à 120 s)
   * statut : BROUILLON | SOUMIS | PUBLIE | REFUSE | ARCHIVE
+  * mode : PUBLIC | EXAMEN = PUBLIC (003)
   motif_refus : text
   * cree_le : timestamptz
   publie_le : timestamptz
@@ -57,11 +59,37 @@ entity reponse {
   * est_correcte : boolean
 }
 
+entity examen_eleve {
+  * quiz_id : uuid <<PK, FK, CASCADE>>
+  * eleve_id : uuid <<PK, FK, CASCADE>>
+  --
+  * tentatives : int = 1 (1 à 20)
+  * ajoute_le : timestamptz
+  .. (003) ..
+}
+
+entity session {
+  * id : uuid <<PK>> = uuidv7()
+  --
+  * quiz_id : uuid <<FK, CASCADE>>
+  * hote_id : uuid <<FK, CASCADE>>
+  * code : char(6) (unique parmi les sessions ouvertes)
+  * surveillee : boolean = false
+  * appareils : varchar[] (ORDINATEUR, TABLETTE, TELEPHONE)
+  * ouverte : boolean = true
+  * creee_le : timestamptz
+  fermee_le : timestamptz
+  .. (004) ..
+}
+
 entity partie {
   * id : uuid <<PK>> = uuidv7()
   --
   * quiz_id : uuid <<FK>>
   joueur_id : uuid <<FK>> (NULL = invité)
+  session_id : uuid <<FK, CASCADE>> (004)
+  participant : varchar(30) (nom tapé en session, 004)
+  appareil : ORDINATEUR | TABLETTE | TELEPHONE (004)
   * score : int = 0
   duree_secondes : int
   * jeton_partage : varchar(32) <<UNIQUE>>
@@ -69,6 +97,17 @@ entity partie {
   question_envoyee_le : timestamptz
   * commencee_le : timestamptz
   terminee_le : timestamptz
+  exclue_le : timestamptz (003)
+}
+
+entity incident {
+  * id : uuid <<PK>> = uuidv7()
+  --
+  * partie_id : uuid <<FK, CASCADE>>
+  * type : varchar(20) (6 types d'écart, voir le diagramme de classes)
+  * survenu_le : timestamptz
+  * vu : boolean = false
+  .. (003) ..
 }
 
 entity reponse_jouee {
@@ -88,11 +127,18 @@ entity reponse_choisie {
 }
 
 utilisateur ||--o{ quiz : crée
+utilisateur |o--o{ categorie : propose
 categorie ||--o{ quiz : classe
 quiz ||--|{ question : contient
 question ||--|{ reponse : propose
+quiz ||--o{ examen_eleve : inscrit
+utilisateur ||--o{ examen_eleve : est inscrit
+quiz ||--o{ session : est lancé dans
+utilisateur ||--o{ session : anime
 quiz ||--o{ partie : est joué
 utilisateur |o--o{ partie : joue
+session |o--o{ partie : regroupe
+partie ||--o{ incident : signale
 partie ||--o{ reponse_jouee : enregistre
 question ||--o{ reponse_jouee : concerne
 reponse_jouee ||--o{ reponse_choisie : choisit

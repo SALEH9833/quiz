@@ -1,0 +1,41 @@
+@startuml
+title Séquence - Passer un examen surveillé et être exclu
+autonumber
+
+actor "Élève" as El
+participant "Salle d'examen\n(React, plein écran)" as R
+participant "Express\n(API)" as E
+database "PostgreSQL" as DB
+actor "Professeur" as P
+
+El -> R : coche les règles, « Commencer l'examen »
+R -> R : requestFullscreen()
+R -> E : POST /parties/examen { quizId }
+E -> DB : élève inscrit ? examen ouvert ?\ntentatives restantes ? aucune partie en cours ?
+E -> DB : INSERT partie (joueur = élève)
+E --> R : 201 { partieId, question }\n+ cookie « partie » (ce navigateur)
+R -> R : useSurveillance() : visibilité, focus,\nplein écran, autres onglets, page quittée
+
+loop chaque question
+  El -> R : répond
+  R -> E : POST /parties/{id}/reponses
+  E -> E : cookie = cette partie ? (sinon AUTRE_NAVIGATEUR)
+  E --> R : 200 { questionSuivante } (ni score ni correction)
+end
+
+alt l'élève change d'onglet, sort du plein écran...
+  R -> R : affiche « Vous avez été exclu »
+  R -> E : POST /parties/{id}/incidents { type }
+  E -> DB : UPDATE partie SET exclue_le, terminee_le\nINSERT incident (vu = false)
+  E --> R : 200 { exclue: true }
+else il recharge ou ferme la page
+  R -> E : sendBeacon /parties/{id}/incidents { PAGE_QUITTEE }
+  E -> DB : exclusion + incident
+end
+
+P -> E : GET /createur/examens/{id}
+E -> DB : élèves, statuts, scores, incidents
+E --> P : « lina a changé d'onglet à 17:06:41 »
+P -> E : POST /createur/examens/{id}/eleves/{eleveId}/tentative
+E -> DB : UPDATE examen_eleve SET tentatives = tentatives + 1
+@enduml

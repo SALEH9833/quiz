@@ -1,5 +1,5 @@
 @startuml
-title États-transitions - Quiz (RG-01 à RG-05)
+title États-transitions - Quiz public (mode PUBLIC, RG-01 à RG-05)
 
 [*] --> BROUILLON : créer (créateur)
 

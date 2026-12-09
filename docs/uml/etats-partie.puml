@@ -1,0 +1,25 @@
+@startuml
+title États-transitions - Partie (quiz, examen ou session)
+
+[*] --> EN_COURS : commencer\n/ première question, chrono serveur
+
+state EN_COURS {
+  [*] --> QuestionEnvoyee
+  QuestionEnvoyee --> QuestionEnvoyee : répondre\n[il reste des questions]\n/ question suivante (ordre propre à la partie)
+}
+
+EN_COURS --> TERMINEE : répondre à la dernière question
+EN_COURS --> TERMINEE : examen ou session fermé(e)\n/ score du moment
+EN_COURS --> EXCLUE : écart détecté\n[examen ou session surveillée]\n/ incident signalé au professeur
+
+TERMINEE : score final, correction\n(sauf pour un examen)
+EXCLUE : terminée avec le score du moment
+EXCLUE --> [*]
+TERMINEE --> [*]
+
+note right of EXCLUE
+  Écarts : onglet caché, fenêtre quittée,
+  plein écran quitté, autre onglet du site,
+  page rechargée, autre navigateur
+end note
+@enduml

@@ -1,5 +1,5 @@
 @startuml
-title CU - Espace créateur
+title CU - Espace créateur (professeur)
 left to right direction
 
 actor "Joueur" as Joueur
@@ -7,21 +7,46 @@ actor "Créateur" as Createur
 Createur --|> Joueur
 
 rectangle "Application Quiz" {
-  usecase "Créer un quiz" as C01
+  usecase "Créer un quiz\n(public ou examen)" as C01
   usecase "Gérer les questions" as C02
   usecase "Joindre une image ou du code" as C03
-  usecase "Soumettre un quiz" as C04
+  usecase "Soumettre un quiz public" as C04
   usecase "Vérifier le nombre de questions" as RG03
   usecase "Voir le statut et le motif" as C04b
-  usecase "Voir les statistiques de ses quiz" as C05
+  usecase "Ajouter ou renommer\nses catégories" as C06
+  usecase "Consulter les rapports\n(cartes triables)" as C05
+  usecase "Exporter (CSV, Excel, PDF)\npar quiz ou par catégorie" as C07
+
+  usecase "Inscrire des élèves à un examen" as X01
+  usecase "Ouvrir ou fermer un examen" as X02
+  usecase "Suivre les copies et les écarts" as X03
+  usecase "Autoriser une nouvelle tentative" as X04
+
+  usecase "Lancer une session en direct" as L01
+  usecase "Choisir les appareils autorisés\net la surveillance" as L02
+  usecase "Projeter le code, le QR code\net le classement en direct" as L03
+  usecase "Fermer la session" as L04
 }
 
 Createur -- C01
 Createur -- C02
 Createur -- C04
 Createur -- C04b
+Createur -- C06
 Createur -- C05
+Createur -- X01
+Createur -- X02
+Createur -- X03
+Createur -- L01
+Createur -- L03
+Createur -- L04
 
 C03 .> C02 : <<extend>>
 C04 .> RG03 : <<include>>
+X02 .> RG03 : <<include>>
+C07 .> C05 : <<extend>>
+C07 .> X03 : <<extend>>
+C07 .> L03 : <<extend>>
+X04 .> X03 : <<extend>>
+L01 .> L02 : <<include>>
 @enduml

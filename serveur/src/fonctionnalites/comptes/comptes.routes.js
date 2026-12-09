@@ -35,6 +35,17 @@ routesComptes.post('/comptes/connexion', limiteEssais, async (req, res) => {
   res.json(utilisateur);
 });
 
+routesComptes.post('/comptes/mot-de-passe-oublie', limiteEssais, async (req, res) => {
+  await service.motDePasseOublie(req.body ?? {});
+  res.status(204).end();
+});
+
+routesComptes.post('/comptes/reinitialiser', limiteEssais, async (req, res) => {
+  await service.reinitialiser(req.body ?? {});
+  res.clearCookie(NOM_COOKIE, cookieBase);    // on se reconnecte avec le nouveau mot de passe
+  res.status(204).end();
+});
+
 routesComptes.post('/comptes/deconnexion', exigerConnexion, (req, res) => {
   res.clearCookie(NOM_COOKIE, cookieBase);
   res.status(204).end();

@@ -22,15 +22,34 @@ const CHOIX_APPAREILS = [
 export function Sessions() {
   const [url] = useSearchParams()
   const sessions = useApi('/createur/sessions')
+  const action = useEnvoi()
+  const terminees = sessions.donnees?.filter((s) => !s.ouverte).length ?? 0
+
+  function effacer(s) {
+    if (!window.confirm(`Effacer la session « ${s.titre} » (code ${s.code}) ? Ses résultats seront perdus.`)) return
+    action.envoyer(() => api.supprimer(`/createur/sessions/${s.id}`)).then(sessions.recharger).catch(() => {})
+  }
+  function viderHistorique() {
+    if (!window.confirm(`Effacer ${pluriel(terminees, 'session terminée', 'sessions terminées')} de l’historique ? Leurs résultats seront perdus. Les sessions ouvertes restent.`)) return
+    action.envoyer(() => api.supprimer('/createur/sessions')).then(sessions.recharger).catch(() => {})
+  }
+
   return (
     <>
       <EnTetePage titre="Sessions en direct"
         resume="Lancez un de vos quiz : vos élèves le rejoignent avec un code, un lien ou un QR code, sans compte, et vous suivez les scores en direct." />
       <Lancement quizInitial={url.get('quiz') ?? ''} />
       <section className="carte">
-        <h2 className="titre-carte">Sessions récentes</h2>
+        <div className="titre-actions">
+          <h2 className="titre-carte">Historique des sessions</h2>
+          {terminees > 0 && (
+            <button type="button" className="bouton bouton-secondaire bouton-petit" disabled={action.envoi} onClick={viderHistorique}>
+              <Icone nom="supprimer" taille={15} /> Effacer les sessions terminées
+            </button>
+          )}
+        </div>
         {sessions.chargement && !sessions.donnees && <Chargement />}
-        <MessageErreur erreur={sessions.erreur} reessayer={sessions.recharger} />
+        <MessageErreur erreur={sessions.erreur ?? action.erreur} reessayer={sessions.erreur ? sessions.recharger : undefined} />
         {sessions.donnees?.length === 0 && <EtatVide icone="direct" titre="Aucune session pour l’instant" texte="Lancez votre première session ci-dessus." />}
         {sessions.donnees?.length > 0 && (
           <ul className="grille-cartes grille-cartes-larges">
@@ -53,6 +72,11 @@ export function Sessions() {
                   <Link to={`/createur/sessions/${s.id}`} className="bouton bouton-petit">
                     {s.ouverte ? 'Suivre en direct' : 'Voir les résultats'} <Icone nom="fleche" taille={16} />
                   </Link>
+                  {!s.ouverte && (
+                    <button type="button" className="bouton bouton-danger bouton-petit pousse-droite" disabled={action.envoi} onClick={() => effacer(s)}>
+                      <Icone nom="supprimer" taille={15} /> Effacer
+                    </button>
+                  )}
                 </div>
               </li>
             ))}

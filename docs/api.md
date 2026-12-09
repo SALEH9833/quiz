@@ -11,6 +11,8 @@ Session : JWT dans un cookie httpOnly. Erreurs : 400 données invalides, 401 non
 | --- | --- | --- | --- | --- |
 | POST | `/comptes/inscription` | Public | `{ pseudo, email, motDePasse }` | BF-P09 |
 | POST | `/comptes/connexion` | Public | `{ email, motDePasse }` | BF-P09 |
+| POST | `/comptes/mot-de-passe-oublie` | Public | `{ email }` : envoie un lien valable 30 min, une fois ; 204 que le compte existe ou non | BF-P09 |
+| POST | `/comptes/reinitialiser` | Public | `{ jeton, nouveauMotDePasse }` : 400 `LIEN_INVALIDE` si faux, expiré ou déjà utilisé ; les sessions ouvertes avant sont déconnectées | BF-P09 |
 | POST | `/comptes/deconnexion` | Connecté | — | BF-P09 |
 | GET | `/comptes/moi` | Public (null si invité) | — | — |
 | PATCH | `/comptes/moi` | Connecté | `{ pseudo?, avatar?, email?, nouveauMotDePasse?, motDePasseActuel? }` | BF-P11 |
@@ -61,6 +63,8 @@ Toutes ces routes exigent le rôle CREATEUR ou ADMIN (sinon 403). Un quiz qui n'
 | GET | `/createur/categories` | Créateur | — : toutes les catégories, avec `modifiable`, `parMoi`, `nombreQuiz` | BF-A03 |
 | POST | `/createur/categories` | Créateur | `{ nom }` (409 si elle existe déjà) | BF-A03 |
 | PATCH | `/createur/categories/:id` | Créateur | `{ nom }` : les siennes seulement (404 sinon) ; l'admin, toutes | BF-A03 |
+| POST | `/createur/categories/:id/suppression` | Créateur | — : demande à l'admin de supprimer la catégorie ; 409 `DEJA_DEMANDEE` | BF-A03 |
+| DELETE | `/createur/categories/:id/suppression` | Créateur / Admin | — : le créateur annule sa demande ; l'admin la refuse | BF-A03 |
 
 Une question ou un quiz déjà joué (puis dépublié) ne peut plus être supprimé ni avoir ses réponses remplacées : 409.
 
@@ -77,6 +81,7 @@ Toutes ces routes exigent le rôle ADMIN.
 | DELETE | `/admin/categories/:id` | — (409 si utilisée par des quiz) | BF-A03 |
 | GET | `/admin/utilisateurs` | `?role=&q=&page=` (20 par page ; q cherche dans le pseudo et l'e-mail) | BF-A04 |
 | PATCH | `/admin/utilisateurs/:id` | `{ role?, actif? }` (409 sur son propre compte) | BF-A04, RG-17 |
+| POST | `/admin/utilisateurs/:id/reinitialisation` | — : `{ lien, expireLe }`, un lien de nouveau mot de passe valable 24 h, à transmettre à la personne | BF-A04 |
 | GET | `/admin/tableau-de-bord` | — | BF-A05 |
 | GET | `/admin/parties` | `?quizId=` ou `?categorieId=` (tous créateurs confondus) | BF-A06 |
 | PATCH | `/admin/parties/:id` | `{ retireeDuClassement: true \| false }` | BF-A06 |
@@ -97,7 +102,7 @@ ne passe pas par la validation de l'admin et ne se joue que par les élèves ins
 | POST | `/createur/examens/:id/incidents/vus` | Professeur | — |
 | GET | `/examens`, `/examens/:id` | Élève | — : ses examens et leur statut |
 | POST | `/parties/examen` | Élève inscrit | `{ quizId }` : commence (cookie « partie » = ce navigateur) |
-| POST | `/parties/:id/incidents` | Élève | `{ type }` : ONGLET_CACHE, FENETRE_QUITTEE, PLEIN_ECRAN_QUITTE, AUTRE_ONGLET, PAGE_QUITTEE |
+| POST | `/parties/:id/incidents` | Élève / participant | `{ type }` : ONGLET_CACHE, FENETRE_QUITTEE, PLEIN_ECRAN_QUITTE, AUTRE_ONGLET, PAGE_QUITTEE, COPIE. Examen ou session surveillée : exclut (sauf COPIE, seulement notée). Session libre : alerte le professeur sans exclure, au plus une par type toutes les 3 s |
 
 Pendant un examen, `POST /parties/:id/reponses` ne révèle ni correction ni points. Une réponse venue d'un autre
 navigateur, ou un nouveau départ pendant une partie en cours, exclut l'élève (409, `code: "EXCLU"`).
@@ -116,6 +121,8 @@ que le professeur lance le test, puis jouent chacun à leur rythme. À la fin : 
 | DELETE | `/createur/sessions/:id/participants/:participantId` | Professeur | — : retire un participant (doublon, intrus) ; 409 s'il a déjà commencé |
 | POST | `/createur/sessions/:id/lancer` | Professeur | — : ouvre le test à toute la salle ; 409 si déjà lancé |
 | POST | `/createur/sessions/:id/fermer` | Professeur | — : plus personne ne rejoint, les parties en cours s'arrêtent |
+| DELETE | `/createur/sessions/:id` | Professeur | — : efface de l'historique une session terminée (409 `OUVERTE` sinon) |
+| DELETE | `/createur/sessions` | Professeur | — : efface toutes ses sessions terminées, `{ supprimees }` |
 | GET | `/sessions/:code` | Public | — : le quiz, les appareils autorisés, la surveillance, `lancee` |
 | POST | `/sessions/:code/participants` | Public | `{ participant, appareil? }` : entre dans la salle (cookie « participant », 6 h) ; 403 `APPAREIL_INTERDIT`, 409 `NOM_PRIS`, 409 `DEJA_DANS_LA_SESSION` si ce navigateur y est déjà (même exclu) |
 | GET | `/sessions/participant` | Cookie participant | — : `statut` ATTENTE, LANCEE ou FERMEE, son personnage, la salle (noms, personnages, réactions) ; une fois fini ou exclu, aussi l'avancement et les scores des autres ; 404 `RETIRE` si le professeur l'a retiré |
@@ -134,5 +141,8 @@ couleur, forme, yeux, bouche, accessoire, soit 1 728 combinaisons. Le serveur en
 Images (BF-C03) : en V1, une adresse `https://` uniquement ; le téléversement de fichiers viendra en V2.
 
 ## État d'avancement
+
+Mot de passe oublié : le lien est construit avec `URL_SITE` (jamais avec l'en-tête Host de la requête). Sans service d'envoi
+configuré, l'e-mail s'affiche dans la console du serveur.
 
 API V1 complète : toutes les routes ci-dessus sont faites et couvertes par les tests automatiques (`npm test`).

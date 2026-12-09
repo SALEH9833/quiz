@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import qrcode from 'qrcode-generator'
 import { api } from '../../api.js'
 import { useApi } from '../../hooks/useApi.js'
@@ -26,7 +26,9 @@ export function Session() {
   const { id } = useParams()
   const { donnees, erreur, chargement, recharger } = useApi(`/createur/sessions/${id}`)
   const action = useEnvoi()
+  const naviguer = useNavigate()
   const etape = donnees?.session.etape
+  const [voir, setVoir] = useState(lireVoirTriche)
 
   // Tant que la session n'est pas terminée, on redemande l'état régulièrement
   useEffect(() => {
@@ -45,16 +47,27 @@ export function Session() {
 
   return (
     <>
-      <LienRetour to="/createur/sessions">Sessions</LienRetour>
+      <div className="session-barre">
+        <LienRetour to="/createur/sessions">Sessions</LienRetour>
+        <label className="interrupteur" title="La détection continue ; seul l’affichage change (utile en projetant)">
+          <input type="checkbox" role="switch" checked={voir} onChange={(e) => { setVoir(e.target.checked); ecrireVoirTriche(e.target.checked) }} />
+          <span className="interrupteur-piste" aria-hidden="true" />
+          Afficher l’anti-triche
+        </label>
+      </div>
       <MessageErreur erreur={action.erreur} />
       {etape === 'TERMINEE'
-        ? <Resultats session={session} participants={participants} />
-        : <Direct session={session} participants={participants} agir={agir} envoi={action.envoi} />}
+        ? <Resultats session={session} participants={participants} voir={voir} envoi={action.envoi}
+            effacer={() => {
+              if (!window.confirm('Effacer cette session de l’historique ? Ses résultats seront perdus (exportez-les avant si besoin).')) return
+              action.envoyer(() => api.supprimer(`/createur/sessions/${session.id}`)).then(() => naviguer('/createur/sessions')).catch(() => {})
+            }} />
+        : <Direct session={session} participants={participants} agir={agir} envoi={action.envoi} voir={voir} />}
     </>
   )
 }
 
-function Direct({ session, participants, agir, envoi }) {
+function Direct({ session, participants, agir, envoi, voir }) {
   const [copie, setCopie] = useState(false)
   const lien = `${window.location.origin}/rejoindre/${session.code}`
   const qr = useMemo(() => {
@@ -120,16 +133,13 @@ function Direct({ session, participants, agir, envoi }) {
           {!attente && participants.length > 0 && (
             <ol className="tableau-direct">
               {participants.map((p, i) => (
-                <li key={p.id} className={`ligne-direct statut-${p.statut.toLowerCase()}`}>
+                <li key={p.id} className={`ligne-direct statut-${p.statut.toLowerCase()}${voir && signale(p) ? ' statut-signale' : ''}`}>
                   <span className="ligne-rang">{p.exclu || !p.partieId ? '–' : i + 1}</span>
                   <span className="ligne-nom ligne-avec-perso">
                     <Personnage graine={p.avatar} taille={36} nom={p.nom} />
                     <span>
-                      <strong>{p.nom}</strong>
-                      <small>
-                        <Icone nom={p.appareil} taille={13} /> {STATUTS[p.statut]}
-                        {p.incidents.length > 0 && ` · ${LIBELLES_INCIDENT[p.incidents[0].type]}`}
-                      </small>
+                      <strong>{p.nom} {voir && <BadgeTriche p={p} />}</strong>
+                      <small><Icone nom={p.appareil} taille={13} /> {STATUTS[p.statut]}</small>
                     </span>
                   </span>
                   <span className="ligne-progression" aria-label={`${p.repondues} sur ${session.nombreQuestions} questions`}>
@@ -142,6 +152,8 @@ function Direct({ session, participants, agir, envoi }) {
           )}
         </div>
       </div>
+
+      {!attente && voir && <FilAlertes participants={participants} surveillee={session.surveillee} />}
 
       <div className="carte session-outils">
         {attente ? (
@@ -171,10 +183,11 @@ function Direct({ session, participants, agir, envoi }) {
 }
 
 // La fin : podium des 3 meilleurs (hors exclus), puis les écarts, puis la liste complète
-function Resultats({ session, participants }) {
+function Resultats({ session, participants, voir, envoi, effacer }) {
   const joueurs = participants.filter((p) => p.partieId)
   const classes = joueurs.filter((p) => !p.exclu)
   const tricheurs = joueurs.filter((p) => p.exclu || p.incidents.length > 0)
+    .sort((a, b) => Number(b.exclu) - Number(a.exclu) || b.incidents.length - a.incidents.length)
   const podium = classes.slice(0, 3).map((p) => ({ pseudo: p.nom, score: p.score, graine: p.avatar }))
 
   function exporter(format) {
@@ -195,30 +208,23 @@ function Resultats({ session, participants }) {
       <header className="session-resultats-entete">
         <p className="sur-titre">Session {session.code} terminée</p>
         <h1>{session.titre}</h1>
-        <p className="resume">{pluriel(joueurs.length, 'participant')} · {pluriel(tricheurs.length, 'écart signalé', 'écarts signalés')}</p>
+        <p className="resume">
+          {pluriel(joueurs.length, 'participant')}
+          {voir && ` · ${tricheurs.length === 0 ? 'aucune triche détectée' : pluriel(tricheurs.length, 'tricheur signalé', 'tricheurs signalés')}`}
+        </p>
+        <button type="button" className="bouton bouton-danger bouton-petit" disabled={envoi} onClick={effacer}>
+          <Icone nom="supprimer" taille={15} /> Effacer cette session
+        </button>
       </header>
 
       {podium.length > 0
         ? <section className="carte session-podium"><PodiumJoueurs lignes={podium} unite="pts" /></section>
         : <EtatVide icone="trophee" titre="Pas de podium" texte="Personne n’a joué à cette session." />}
 
-      {tricheurs.length > 0 && (
-        <section className="carte carte-triche">
-          <h2 className="titre-carte"><Icone nom="alerte" taille={18} /> Écarts détectés</h2>
-          <ul className="liste-triche">
-            {tricheurs.map((p) => (
-              <li key={p.id}>
-                <Personnage graine={p.avatar} taille={32} nom={p.nom} />
-                <strong>{p.nom}</strong>
-                <span className={`badge ${p.exclu ? 'statut-refuse' : 'statut-soumis'}`}>{p.exclu ? 'Exclu' : 'Signalé'}</span>
-                <span>{p.incidents.map((i) => `${new Date(i.survenuLe).toLocaleTimeString('fr-FR')} ${LIBELLES_INCIDENT[i.type]}`).join(' · ')}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <div className={`resultats-duo${voir ? '' : ' resultats-seul'}`}>
+      {voir && <Tricheurs participants={tricheurs} />}
 
-      <section className="carte">
+      <section className="carte carte-classement">
         <div className="titre-actions">
           <h2 className="titre-carte">Classement complet</h2>
           <div className="exports">
@@ -232,12 +238,12 @@ function Resultats({ session, participants }) {
         </div>
         <ol className="tableau-direct">
           {participants.map((p) => (
-            <li key={p.id} className={`ligne-direct statut-${p.statut.toLowerCase()}`}>
+            <li key={p.id} className={`ligne-direct statut-${p.statut.toLowerCase()}${voir && signale(p) ? ' statut-signale' : ''}`}>
               <span className="ligne-rang">{p.partieId && !p.exclu ? classes.indexOf(p) + 1 : '–'}</span>
               <span className="ligne-nom ligne-avec-perso">
                 <Personnage graine={p.avatar} taille={36} nom={p.nom} />
                 <span>
-                  <strong>{p.nom}</strong>
+                  <strong>{p.nom} {voir && <BadgeTriche p={p} />}</strong>
                   <small><Icone nom={p.appareil} taille={13} /> {p.partieId ? STATUTS[p.statut] : 'N’a pas commencé'}
                     {p.dureeSecondes != null && ` · ${formaterDuree(p.dureeSecondes)}`}</small>
                 </span>
@@ -248,6 +254,102 @@ function Resultats({ session, participants }) {
           ))}
         </ol>
       </section>
+      </div>
     </div>
+  )
+}
+
+// ---------- Anti-triche ----------
+// Afficher ou cacher l'anti-triche (par exemple pendant la projection) : retenu sur ce navigateur
+const CLE_VOIR = 'quiz.sessions.voirTriche'
+function lireVoirTriche() {
+  try { return localStorage.getItem(CLE_VOIR) !== 'non' } catch { return true }
+}
+function ecrireVoirTriche(voir) {
+  try { localStorage.setItem(CLE_VOIR, voir ? 'oui' : 'non') } catch { /* stockage indisponible : tant pis */ }
+}
+
+const heure = (date) => new Date(date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+const signale = (p) => !p.exclu && p.incidents.length > 0
+
+function BadgeTriche({ p }) {
+  if (p.exclu) return <span className="badge-triche badge-exclu">Exclu</span>
+  if (!p.incidents.length) return null
+  return <span className="badge-triche"><Icone nom="alerte" taille={12} /> {pluriel(p.incidents.length, 'alerte')}</span>
+}
+
+// Pendant le test : chaque écart apparaît ici dès qu'il arrive (le plus récent en haut)
+function FilAlertes({ participants, surveillee }) {
+  const alertes = participants
+    .flatMap((p) => p.incidents.map((i) => ({ ...i, p })))
+    .sort((a, b) => new Date(b.survenuLe) - new Date(a.survenuLe))
+  return (
+    <section className={`carte fil-alertes${alertes.length ? ' fil-actif' : ''}`} aria-live="polite">
+      <div className="fil-entete">
+        <h2 className="titre-carte"><Icone nom="surveille" taille={18} /> Anti-triche</h2>
+        <span className="aide">
+          {surveillee ? 'Session surveillée : un écart exclut l’élève.' : 'Session libre : les écarts sont signalés, l’élève continue.'}
+        </span>
+        {alertes.length > 0 && <span className="compteur-alertes">{pluriel(alertes.length, 'alerte')}</span>}
+      </div>
+      {alertes.length === 0 ? (
+        <p className="fil-vide"><Icone nom="juste" taille={16} /> Aucun écart détecté pour l’instant.</p>
+      ) : (
+        <ul className="fil-liste">
+          {alertes.slice(0, 8).map((a) => (
+            <li key={`${a.p.id}-${a.survenuLe}-${a.type}`} className={a.exclusion ? 'fil-exclusion' : ''}>
+              <time>{heure(a.survenuLe)}</time>
+              <Personnage graine={a.p.avatar} taille={30} nom={a.p.nom} />
+              <span><strong>{a.p.nom}</strong> {LIBELLES_INCIDENT[a.type]}</span>
+              {a.exclusion && <span className="badge-triche badge-exclu">Exclu</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+// À la fin : qui a triché, quoi, combien de fois et quand
+function Tricheurs({ participants }) {
+  if (participants.length === 0) {
+    return (
+      <section className="carte carte-sans-triche">
+        <Icone nom="verifie" taille={22} />
+        <div><h2 className="titre-carte">Aucune triche détectée</h2><p>Personne n’a quitté le test, changé d’onglet ou essayé de copier.</p></div>
+      </section>
+    )
+  }
+  return (
+    <section className="carte carte-triche">
+      <h2 className="titre-carte"><Icone nom="alerte" taille={18} /> Tricheurs ({participants.length})</h2>
+      <ul className="liste-tricheurs">
+        {participants.map((p) => {
+          const parType = Object.entries(Object.groupBy(p.incidents, (i) => i.type))
+          return (
+            <li key={p.id} className={p.exclu ? 'tricheur-exclu' : ''}>
+              <Personnage graine={p.avatar} taille={48} nom={p.nom} />
+              <div className="tricheur-corps">
+                <div className="tricheur-titre">
+                  <strong>{p.nom}</strong>
+                  <BadgeTriche p={p} />
+                  {p.exclu && <span className="aide">score gelé à {p.score} pts, hors podium</span>}
+                </div>
+                <div className="tricheur-types">
+                  {parType.map(([type, liste]) => (
+                    <span key={type} className="puce-type">{LIBELLES_INCIDENT[type]}{liste.length > 1 && <b>×{liste.length}</b>}</span>
+                  ))}
+                </div>
+                <ol className="tricheur-chrono">
+                  {p.incidents.map((i) => (
+                    <li key={i.survenuLe + i.type}><time>{heure(i.survenuLe)}</time> {LIBELLES_INCIDENT[i.type]}{i.exclusion && ' → exclu'}</li>
+                  ))}
+                </ol>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
   )
 }

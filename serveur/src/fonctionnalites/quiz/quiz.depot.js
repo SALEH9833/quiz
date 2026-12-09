@@ -14,12 +14,39 @@ export async function listerCategories() {
 export async function listerCategoriesDetaillees() {
   const { rows } = await requete(
     `SELECT c.id, c.nom, c.cree_par, u.pseudo AS createur,
-            (SELECT count(*)::int FROM quiz q WHERE q.categorie_id = c.id) AS nombre_quiz
+            (SELECT count(*)::int FROM quiz q WHERE q.categorie_id = c.id) AS nombre_quiz,
+            c.suppression_demandee_par, d.pseudo AS demandeur, c.suppression_demandee_le
      FROM categorie c
      LEFT JOIN utilisateur u ON u.id = c.cree_par
-     ORDER BY c.nom`
+     LEFT JOIN utilisateur d ON d.id = c.suppression_demandee_par
+     ORDER BY c.suppression_demandee_le IS NULL, c.nom`
   );
   return rows;
+}
+
+// Un créateur demande la suppression d'une catégorie (une seule demande en cours à la fois)
+export async function demanderSuppression(id, demandeurId) {
+  const { rows } = await requete(
+    `UPDATE categorie SET suppression_demandee_par = $2, suppression_demandee_le = now()
+     WHERE id = $1 AND suppression_demandee_le IS NULL RETURNING id`,
+    [id, demandeurId]
+  );
+  return rows.length > 0;
+}
+
+// Retirer la demande : par celui qui l'a faite (restriction), ou par l'admin qui la refuse (restriction = null)
+export async function retirerDemande(id, restriction) {
+  const { rowCount } = await requete(
+    `UPDATE categorie SET suppression_demandee_par = NULL, suppression_demandee_le = NULL
+     WHERE id = $1 AND suppression_demandee_le IS NOT NULL AND ($2::uuid IS NULL OR suppression_demandee_par = $2::uuid)`,
+    [id, restriction]
+  );
+  return rowCount > 0;
+}
+
+export async function categorieExiste(id) {
+  const { rowCount } = await requete('SELECT 1 FROM categorie WHERE id = $1', [id]);
+  return rowCount > 0;
 }
 
 export async function creerCategorie(nom, creePar) {

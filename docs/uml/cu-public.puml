@@ -19,6 +19,7 @@ rectangle "Application Quiz" {
   usecase "Consulter le classement" as P08
   usecase "Créer un compte" as P09a
   usecase "Se connecter" as P09b
+  usecase "Réinitialiser son\nmot de passe oublié" as P12
   usecase "Voir son tableau de bord\net son historique" as P10
   usecase "Modifier son compte" as P11
   usecase "Rejoindre une session en direct\n(code, lien ou QR code)" as S01
@@ -50,5 +51,6 @@ S01 .> S03 : <<include>>
 S03 .> P05 : <<include>>
 E02 .> P05 : <<include>>
 E03 .> E02 : <<extend>>
+P12 .> P09b : <<extend>>
 E03 .> S01 : <<extend>>
 @enduml

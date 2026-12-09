@@ -42,7 +42,10 @@ npm run semer               # remplit la base de développement (refuse si elle 
 npm run semer -- --effacer  # efface comptes, quiz et parties, puis remplit
 ```
 7 comptes (admin, créateur, 4 joueurs, 1 compte désactivé), 10 quiz dans tous les statuts et ~25 parties.
-Mot de passe de tous les comptes : `demo-quiz-2026`. Le détail et la liste des vérifications à faire à la main : [`docs/recette.md`](docs/recette.md).
+Mot de passe de tous les comptes : `demo-quiz-2026`.
+
+Mot de passe oublié : en développement, le lien de réinitialisation s'affiche dans la console du serveur
+(`✉ E-mail pour …`). L'admin peut aussi en créer un depuis Utilisateurs. En production, renseigner `URL_SITE`. Le détail et la liste des vérifications à faire à la main : [`docs/recette.md`](docs/recette.md).
 
 ## Tests automatiques (serveur)
 

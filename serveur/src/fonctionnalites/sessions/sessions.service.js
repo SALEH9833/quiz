@@ -85,3 +85,13 @@ export async function fermer(utilisateur, id) {
   if (!session.ouverte) throw new ErreurApi(409, 'Cette session est déjà fermée');
   await depot.fermerSession(id);
 }
+
+// Effacer de l'historique une session terminée (une session ouverte doit d'abord être terminée)
+export async function supprimer(utilisateur, id) {
+  const session = await maSession(utilisateur, id);
+  if (session.ouverte) throw new ErreurApi(409, 'Terminez d’abord la session', 'OUVERTE');
+  await depot.supprimerSession(id, utilisateur.id);
+}
+export async function viderHistorique(utilisateur) {
+  return { supprimees: await depot.supprimerSessionsTerminees(utilisateur.id) };
+}

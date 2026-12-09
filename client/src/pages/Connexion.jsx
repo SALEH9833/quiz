@@ -11,7 +11,7 @@ import { destinationApresConnexion } from '../outils/espace.js'
 
 export function Connexion() {
   const { utilisateur, connecter } = useSession()
-  const { search } = useLocation()
+  const { search, state } = useLocation()
   const naviguer = useNavigate()
   const retour = adresseDeRetour(search)
   const [email, setEmail] = useState('')
@@ -34,10 +34,12 @@ export function Connexion() {
   return (
     <PageAcces titre="Connexion">
       <form className="carte formulaire" onSubmit={soumettre}>
+        {state?.message && !erreur && <p className="alerte alerte-succes">{state.message}</p>}
         <MessageErreur erreur={erreur} />
         <Champ label="E-mail" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         <Champ label="Mot de passe" type="password" autoComplete="current-password" required value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} />
         <button type="submit" className="bouton bouton-pilule bouton-citron bouton-plein" disabled={envoi}>{envoi ? 'Connexion…' : 'Se connecter'}</button>
+        <Link to="/mot-de-passe-oublie" className="lien-oubli">Mot de passe oublié ?</Link>
       </form>
       <p className="acces-bas">Pas encore de compte ? <Link to={`/inscription${search}`}>Créer un compte</Link></p>
     </PageAcces>

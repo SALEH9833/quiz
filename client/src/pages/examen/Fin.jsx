@@ -9,7 +9,7 @@ export function Fin({ icone, titre, texte, danger = false, retour = { to: '/prof
       <h1>{titre}</h1>
       <p>{texte}</p>
       {children}
-      {retour && <Link to={retour.to} className="bouton bouton-pilule">{retour.libelle}</Link>}
+      {retour && <Link to={retour.to} state={retour.state} className="bouton bouton-pilule">{retour.libelle}</Link>}
     </section>
   )
 }

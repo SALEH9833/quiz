@@ -26,6 +26,14 @@ createur.post('/categories', async (req, res) => {
 createur.patch('/categories/:id', async (req, res) => {
   res.json(await service.renommerCategorie(req.utilisateur, req.params.id, req.body ?? {}));
 });
+createur.post('/categories/:id/suppression', async (req, res) => {
+  await service.demanderSuppressionCategorie(req.utilisateur, req.params.id);
+  res.status(204).end();
+});
+createur.delete('/categories/:id/suppression', async (req, res) => {
+  await service.retirerDemandeSuppression(req.utilisateur, req.params.id);
+  res.status(204).end();
+});
 createur.get('/parties', async (req, res) => {
   res.json(await service.mesParties(req.utilisateur, req.query));
 });

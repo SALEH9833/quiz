@@ -1,5 +1,5 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { api } from '../../api.js'
 import { useSurveillance } from '../../hooks/useSurveillance.js'
 import { Chargement } from '../../composants/Chargement.jsx'
@@ -11,23 +11,44 @@ import { Personnage } from '../../composants/Personnage.jsx'
 import { PodiumJoueurs } from '../../composants/PodiumJoueurs.jsx'
 import { appareilNavigateur, LIBELLES_APPAREILS } from '../../outils/appareil.js'
 import { formaterDuree, pluriel } from '../../outils/format.js'
-import { RAISONS, pleinEcranPossible, quitterPleinEcran } from '../../outils/incidents.js'
+import { AVERTISSEMENTS, RAISONS, pleinEcranPossible, quitterPleinEcran } from '../../outils/incidents.js'
 import { autreGraine, REACTIONS } from '../../outils/personnages.js'
 import { Fin } from './Fin.jsx'
 
-const RETOUR = { to: '/rejoindre', libelle: 'Rejoindre une autre session' }
+// Le navigateur est-il en plein écran ? (se met à jour tout seul)
+const ecouterPleinEcran = (rappel) => { document.addEventListener('fullscreenchange', rappel); return () => document.removeEventListener('fullscreenchange', rappel) }
+const usePleinEcran = () => useSyncExternalStore(ecouterPleinEcran, () => Boolean(document.fullscreenElement), () => false)
+const passerEnPleinEcran = () => { if (pleinEcranPossible() && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}) }
+
+// « Rejoindre une autre session » : la page repart de zéro, sans reprendre automatiquement l'ancienne
+function AutreSession({ className = 'bouton bouton-pilule' }) {
+  const naviguer = useNavigate()
+  return (
+    <button type="button" className={className} onClick={() => naviguer('/rejoindre', { state: { nouvelle: crypto.randomUUID() } })}>
+      Rejoindre une autre session
+    </button>
+  )
+}
 const ATTENTE_MS = 1500
 
 // Rejoindre une session en direct, comme Wayground :
 // code (ou lien / QR code) → nom → salle d'attente → le professeur lance → test → fin.
 // Pas de compte. Interface à part ; surveillée si le professeur l'a demandé.
+// Chaque clic sur « Rejoindre une autre session » (même depuis /rejoindre) repart de zéro
 export function SalleSession() {
+  const { state } = useLocation()
+  return <Salle key={state?.nouvelle ?? 'salle'} />
+}
+
+function Salle() {
   const { code: codeUrl } = useParams()
+  const { state } = useLocation()
   const [session, setSession] = useState(null)
-  const [etape, setEtape] = useState('verification')   // verification → code → nom → attente → en-cours → suivi | retire | fermee
+  const [etape, setEtape] = useState(state?.nouvelle ? 'code' : 'verification')   // verification → code → nom → attente → en-cours → suivi | retire | fermee
   const [partie, setPartie] = useState(null)
   const [raison, setRaison] = useState(null)
   const [erreur, setErreur] = useState(null)
+  const [avertissement, setAvertissement] = useState(null)
   const finie = useRef(false)
 
   // Exclu ou fini : on ne quitte pas la session, on suit la progression de la salle jusqu'au podium
@@ -38,12 +59,13 @@ export function SalleSession() {
     quitterPleinEcran()
   }
 
-  // Au chargement : déjà dans cette session (page rechargée) ? On y retourne directement.
+  // Au chargement : déjà dans une session encore ouverte (page rechargée) ? On y retourne directement.
+  // Une session terminée ne se rouvre pas toute seule : on peut en rejoindre une autre.
   useEffect(() => {
     if (etape !== 'verification') return
     api.get('/sessions/participant')
       .then((e) => {
-        if (codeUrl && e.session.code !== codeUrl) { setEtape('code'); return }
+        if ((codeUrl && e.session.code !== codeUrl) || e.statut === 'FERMEE') { setEtape('code'); return }
         setSession(e.session)
         if (e.partieId && (e.partieTerminee || e.statut === 'FERMEE')) setEtape('suivi')
         else setEtape(e.statut === 'FERMEE' ? 'fermee' : 'attente')
@@ -51,11 +73,12 @@ export function SalleSession() {
       .catch(() => setEtape('code'))
   }, [etape, codeUrl])
 
-  // Commencer le test (après le lancement). Pour une session surveillée, il faut un clic (plein écran).
+  // Commencer le test : automatique dès que le professeur lance. Le plein écran d'une session surveillée
+  // a été demandé en entrant dans la salle (un navigateur n'accepte le plein écran qu'après un clic).
+  const pleinEcran = usePleinEcran()
   async function commencer() {
     setErreur(null)
     try {
-      if (session.surveillee && pleinEcranPossible()) await document.documentElement.requestFullscreen()
       setPartie(await api.post('/sessions/participant/commencer'))
       setEtape('en-cours')
     } catch (err) {
@@ -64,18 +87,28 @@ export function SalleSession() {
       else if (err.code === 'RETIRE') setEtape('retire')
       else if (err.code === 'FERMEE') setEtape('fermee')
       else if (err.code === 'DEJA_PASSE') setEtape('suivi')
-      else setErreur(err.statut === undefined ? new Error('Le plein écran est obligatoire pour cette session.') : err)
+      else setErreur(err)
     }
   }
 
+  // Toutes les sessions sont surveillées : surveillée = exclusion au premier écart ; libre = le professeur est alerté
+  const minuteurAvertissement = useRef(null)
   useSurveillance({
-    actif: etape === 'en-cours' && Boolean(session?.surveillee),
+    actif: etape === 'en-cours',
     partieId: partie?.partieId,
-    pleinEcranExige: pleinEcranPossible(),
+    pleinEcranExige: Boolean(session?.surveillee) && pleinEcranPossible(),
+    exclure: Boolean(session?.surveillee),
     signale: (type) => {
       if (finie.current) return
       exclure(type)
       api.post(`/parties/${partie.partieId}/incidents`, { type }).catch(() => {})
+    },
+    alerte: (type) => {
+      if (finie.current) return
+      api.post(`/parties/${partie.partieId}/incidents`, { type }).catch(() => {})
+      setAvertissement(type)
+      clearTimeout(minuteurAvertissement.current)
+      minuteurAvertissement.current = setTimeout(() => setAvertissement(null), 6000)
     },
   })
 
@@ -90,16 +123,33 @@ export function SalleSession() {
     )
   } else if (etape === 'en-cours') {
     contenu = (
+      <>
+      {avertissement && (
+        <p className="avertissement-triche" role="alert">
+          <Icone nom="alerte" taille={18} /> {AVERTISSEMENTS[avertissement]} Le professeur a été prévenu.
+        </p>
+      )}
+      {session.surveillee && pleinEcranPossible() && !pleinEcran && (
+        <div className="voile-plein-ecran" role="dialog" aria-modal="true" aria-labelledby="titre-voile">
+          <div className="carte">
+            <Icone nom="projeter" taille={30} />
+            <h2 id="titre-voile">Passez en plein écran pour voir les questions</h2>
+            <p>Le chronomètre tourne. Ensuite, quitter le plein écran vous exclut.</p>
+            <button type="button" className="bouton bouton-pilule bouton-citron bouton-grand" onClick={passerEnPleinEcran}>Passer en plein écran</button>
+          </div>
+        </div>
+      )}
       <JeuQuestions key={partie.partieId} examen={session.examen} partieId={partie.partieId} depart={partie}
         surFin={() => { finie.current = true; setEtape('suivi'); quitterPleinEcran() }}
         surErreur={(err) => { if (err.code !== 'EXCLU') return false; exclure(); return true }} />
+      </>
     )
   } else if (etape === 'suivi') {
     contenu = <SuiviSession session={session} raisonLocale={raison} />
   } else if (etape === 'retire') {
-    contenu = <Fin icone="alerte" danger titre="Vous avez été retiré de la session" texte="Le professeur vous a retiré de la salle. Demandez-lui le code si c’est une erreur." retour={RETOUR} />
+    contenu = <Fin icone="alerte" danger titre="Vous avez été retiré de la session" texte="Le professeur vous a retiré de la salle. Demandez-lui le code si c’est une erreur." retour={null}><AutreSession /></Fin>
   } else {
-    contenu = <Fin icone="alerte" titre="Session terminée" texte="Le professeur a terminé cette session." retour={RETOUR} />
+    contenu = <Fin icone="alerte" titre="Session terminée" texte="Le professeur a terminé cette session." retour={null}><AutreSession /></Fin>
   }
 
   return (
@@ -117,6 +167,7 @@ export function SalleSession() {
 
 function SaisieCode({ codeInitial, trouve }) {
   const naviguer = useNavigate()
+  const { state } = useLocation()
   const [code, setCode] = useState(codeInitial)
   const [erreur, setErreur] = useState(null)
   const [recherche, setRecherche] = useState(false)
@@ -127,7 +178,7 @@ function SaisieCode({ codeInitial, trouve }) {
     setRecherche(true)
     try {
       const s = await api.get(`/sessions/${code}`)
-      naviguer(`/rejoindre/${code}`, { replace: true })
+      naviguer(`/rejoindre/${code}`, { replace: true, state })
       trouve(s)
     } catch (err) {
       setErreur(err)
@@ -160,6 +211,7 @@ function SaisieNom({ session, entre }) {
 
   async function rejoindre(e) {
     e.preventDefault()
+    if (session.surveillee) passerEnPleinEcran()          // pendant le clic : sinon le navigateur refuse
     setErreur(null)
     setEnvoi(true)
     try {
@@ -204,6 +256,12 @@ function SaisieNom({ session, entre }) {
               </ul>
             </div>
           )}
+          {!session.surveillee && (
+            <p className="alerte alerte-info">
+              <strong>Anti-triche :</strong> si vous changez d’onglet ou d’application, ou essayez de copier,
+              le professeur le voit en direct.
+            </p>
+          )}
           <label className="champ">
             <span>Votre nom (visible par le professeur et les autres participants)</span>
             <input required minLength={2} maxLength={30} autoComplete="off" placeholder="Prénom et initiale du nom"
@@ -241,14 +299,27 @@ function SalleAttente({ session, commencer, erreur, changer }) {
   const [etat, setEtat] = useState(null)
   const [graine, setGraine] = useState(null)        // changement en cours, avant confirmation du serveur
   const [maReaction, setMaReaction] = useState(null)
+  const [arrivees, setArrivees] = useState([])      // « Karim a rejoint la salle », quelques secondes
+  const connus = useRef(null)
   const demarre = useRef(false)
   const envois = useRef(0)
+  const pleinEcran = usePleinEcran()
 
   useEtatParticipant(true, (e) => {
     setEtat(e)
+    // Les nouveaux venus (pas au premier chargement, pas soi-même)
+    const noms = e.participants.map((p) => p.nom)
+    if (connus.current) {
+      const nouveaux = e.participants.filter((p) => !connus.current.has(p.nom) && p.nom !== e.nom)
+      if (nouveaux.length) {
+        setArrivees((a) => [...a, ...nouveaux.map((p) => ({ ...p, cle: `${p.nom}-${Date.now()}` }))].slice(-4))
+        for (const p of nouveaux) setTimeout(() => setArrivees((a) => a.filter((x) => x.nom !== p.nom)), 3500)
+      }
+    }
+    connus.current = new Set(noms)
     if (e.statut === 'FERMEE') changer('fermee')
-    // Session libre : on commence tout seul au lancement. Surveillée : il faut un clic (plein écran).
-    if (e.statut === 'LANCEE' && !session.surveillee && !demarre.current) {
+    // Dès que le professeur lance : le test commence tout seul, pour tout le monde
+    if (e.statut === 'LANCEE' && !demarre.current) {
       demarre.current = true
       commencer()
     }
@@ -268,17 +339,23 @@ function SalleAttente({ session, commencer, erreur, changer }) {
   if (!etat) return <Chargement />
   const lancee = etat.statut === 'LANCEE'
   const monAvatar = graine ?? etat.avatar
-  const autres = etat.participants.filter((p) => p.nom !== etat.nom)
+  // Toute la salle, soi-même en premier
+  const salle = [...etat.participants.filter((p) => p.nom === etat.nom), ...etat.participants.filter((p) => p.nom !== etat.nom)]
 
   return (
     <section className="carte salle-attente">
+      {arrivees.length > 0 && (
+        <ul className="arrivees" aria-live="polite">
+          {arrivees.map((p) => (
+            <li key={p.cle}><Personnage graine={p.avatar} taille={28} nom={p.nom} /> <strong>{p.nom}</strong> a rejoint la salle</li>
+          ))}
+        </ul>
+      )}
       {lancee ? (
         <>
           <Personnage graine={monAvatar} taille={110} nom={etat.nom} />
           <h1>C’est parti, {etat.nom} !</h1>
-          {session.surveillee
-            ? <button type="button" className="bouton bouton-pilule bouton-citron bouton-grand" onClick={commencer}>Commencer le test <Icone nom="fleche" taille={18} /></button>
-            : <Chargement texte="Ouverture du test…" />}
+          <Chargement texte="Le test commence…" />
           <MessageErreur erreur={erreur} />
         </>
       ) : (
@@ -290,7 +367,13 @@ function SalleAttente({ session, commencer, erreur, changer }) {
             </button>
           </div>
           <h1>Vous êtes dans la salle, {etat.nom} !</h1>
-          <p className="attente-texte"><span className="points-attente" aria-hidden="true"><i /><i /><i /></span> En attente du lancement par {session.hote}</p>
+          <p className="attente-texte"><span className="points-attente" aria-hidden="true"><i /><i /><i /></span> Le test commencera tout seul quand {session.hote} le lancera</p>
+          {session.surveillee && pleinEcranPossible() && !pleinEcran && (
+            <p className="alerte alerte-info rappel-plein-ecran">
+              Session surveillée : le test se passe en plein écran.
+              <button type="button" className="bouton bouton-petit" onClick={passerEnPleinEcran}><Icone nom="projeter" taille={15} /> Passer en plein écran</button>
+            </p>
+          )}
           <div className="reactions" role="group" aria-label="Envoyer une réaction à la salle">
             {REACTIONS.map((r) => (
               <button key={r.cle} type="button" className="reaction" title={r.libelle} aria-label={r.libelle} onClick={() => reagir(r.cle)}>{r.symbole}</button>
@@ -299,19 +382,20 @@ function SalleAttente({ session, commencer, erreur, changer }) {
         </>
       )}
       <div className="attente-noms">
-        <strong>{pluriel(etat.participants.length, 'participant')}</strong>
-        {autres.length === 0
-          ? <p>Les autres apparaîtront ici dès qu’ils arriveront.</p>
-          : (
-            <ul className="grille-persos">
-              {autres.map((p) => (
-                <li key={p.nom}>
-                  <Personnage graine={p.avatar} taille={56} nom={p.nom} reaction={p.reaction} cleReaction={p.reactionLe} />
-                  <span>{p.nom}</span>
-                </li>
-              ))}
-            </ul>
-          )}
+        <strong>{pluriel(etat.participants.length, 'participant')} dans la salle</strong>
+        <ul className="grille-persos">
+          {salle.map((p) => {
+            const moi = p.nom === etat.nom
+            return (
+              <li key={p.nom} className={moi ? 'moi' : ''}>
+                <Personnage graine={moi ? monAvatar : p.avatar} taille={56} nom={p.nom}
+                  reaction={moi ? maReaction?.cle : p.reaction} cleReaction={moi ? maReaction?.quand : p.reactionLe} />
+                <span>{moi ? 'Vous' : p.nom}</span>
+              </li>
+            )
+          })}
+        </ul>
+        {salle.length === 1 && <p>Les autres apparaîtront ici dès qu’ils arriveront.</p>}
       </div>
     </section>
   )
@@ -380,7 +464,7 @@ function SuiviSession({ session, raisonLocale }) {
           ))}
         </ol>
       </section>
-      <Link to={RETOUR.to} className="bouton bouton-pilule bouton-secondaire suivi-retour">{RETOUR.libelle}</Link>
+      <AutreSession className="bouton bouton-pilule bouton-secondaire suivi-retour" />
     </div>
   )
 }

@@ -18,7 +18,7 @@ export function GabaritEspace() {
         <Lien to="/createur/nouveau" icone="plus">Nouveau quiz</Lien>
         <LienExamens key={pathname} />
         <Lien to="/createur/sessions" icone="direct">Sessions en direct</Lien>
-        <Lien to="/createur/categories" icone="etiquette">Catégories</Lien>
+        {admin ? <LienCategoriesAdmin key={`categories-${pathname}`} /> : <Lien to="/createur/categories" icone="etiquette">Catégories</Lien>}
         <Lien to="/createur/rapports" icone="rapport">Rapports</Lien>
       </Groupe>
     </GabaritLateral>
@@ -30,6 +30,13 @@ function LienExamens() {
   const examens = useApi('/createur/examens')
   const nouveaux = examens.donnees?.reduce((t, x) => t + x.incidentsNonVus, 0)
   return <Lien to="/createur/examens" icone="examen" compteur={nouveaux}>Examens</Lien>
+}
+
+// Pour l'admin : le nombre de demandes de suppression de catégorie en attente
+function LienCategoriesAdmin() {
+  const categories = useApi('/createur/categories')
+  const demandes = categories.donnees?.filter((c) => c.demandeSuppression).length
+  return <Lien to="/createur/categories" icone="etiquette" compteur={demandes}>Catégories</Lien>
 }
 
 function Administration() {

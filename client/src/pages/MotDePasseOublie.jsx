@@ -1,0 +1,76 @@
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import { api } from '../api.js'
+import { useEnvoi } from '../hooks/useEnvoi.js'
+import { PageAcces } from '../composants/PageAcces.jsx'
+import { Champ } from '../composants/Champ.jsx'
+import { Icone } from '../composants/Icone.jsx'
+import { MessageErreur } from '../composants/MessageErreur.jsx'
+
+// 1. On donne son e-mail : un lien (valable 30 minutes, une seule fois) est envoyé.
+// Le message est le même que le compte existe ou non : on ne révèle pas qui est inscrit.
+export function MotDePasseOublie() {
+  const [email, setEmail] = useState('')
+  const [envoye, setEnvoye] = useState(false)
+  const { envoyer, envoi, erreur } = useEnvoi()
+
+  function soumettre(e) {
+    e.preventDefault()
+    envoyer(() => api.post('/comptes/mot-de-passe-oublie', { email })).then(() => setEnvoye(true)).catch(() => {})
+  }
+
+  return (
+    <PageAcces titre="Mot de passe oublié">
+      {envoye ? (
+        <div className="carte formulaire acces-message">
+          <span className="icone-tuile icone-tuile-grande"><Icone nom="juste" taille={26} /></span>
+          <p>Si un compte existe avec <strong>{email}</strong>, un lien pour choisir un nouveau mot de passe vient d’y être envoyé.
+            Il est valable 30 minutes.</p>
+          <p className="aide">Rien reçu ? Regardez dans les indésirables, ou demandez à l’administrateur un lien de réinitialisation.</p>
+        </div>
+      ) : (
+        <form className="carte formulaire" onSubmit={soumettre}>
+          <p className="aide">Entrez l’adresse de votre compte : vous recevrez un lien pour choisir un nouveau mot de passe.</p>
+          <MessageErreur erreur={erreur} />
+          <Champ label="E-mail" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <button type="submit" className="bouton bouton-pilule bouton-citron bouton-plein" disabled={envoi}>{envoi ? 'Envoi…' : 'Recevoir le lien'}</button>
+        </form>
+      )}
+      <p className="acces-bas"><Link to="/connexion">Retour à la connexion</Link></p>
+    </PageAcces>
+  )
+}
+
+// 2. Le lien reçu ouvre cette page : on choisit le nouveau mot de passe
+export function Reinitialiser() {
+  const { jeton } = useParams()
+  const naviguer = useNavigate()
+  const [motDePasse, setMotDePasse] = useState('')
+  const [confirmation, setConfirmation] = useState('')
+  const [local, setLocal] = useState(null)
+  const { envoyer, envoi, erreur } = useEnvoi()
+
+  function soumettre(e) {
+    e.preventDefault()
+    setLocal(null)
+    if (motDePasse !== confirmation) { setLocal(new Error('Les deux mots de passe ne sont pas identiques.')); return }
+    envoyer(() => api.post('/comptes/reinitialiser', { jeton, nouveauMotDePasse: motDePasse }))
+      .then(() => naviguer('/connexion', { replace: true, state: { message: 'Mot de passe changé : connectez-vous avec le nouveau.' } }))
+      .catch(() => {})
+  }
+
+  return (
+    <PageAcces titre="Nouveau mot de passe">
+      <form className="carte formulaire" onSubmit={soumettre}>
+        <MessageErreur erreur={local ?? erreur} />
+        {erreur?.code === 'LIEN_INVALIDE' && <p className="aide"><Link to="/mot-de-passe-oublie">Demander un nouveau lien</Link></p>}
+        <Champ label="Nouveau mot de passe" type="password" autoComplete="new-password" required minLength={10} aide="Au moins 10 caractères"
+          value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} />
+        <Champ label="Confirmer le mot de passe" type="password" autoComplete="new-password" required minLength={10}
+          value={confirmation} onChange={(e) => setConfirmation(e.target.value)} />
+        <button type="submit" className="bouton bouton-pilule bouton-citron bouton-plein" disabled={envoi}>{envoi ? 'Enregistrement…' : 'Changer le mot de passe'}</button>
+      </form>
+      <p className="acces-bas"><Link to="/connexion">Retour à la connexion</Link></p>
+    </PageAcces>
+  )
+}

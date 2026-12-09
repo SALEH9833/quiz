@@ -29,6 +29,17 @@ export function Utilisateurs() {
   const q = useDelai(recherche.trim(), 300)
   const liste = useApi(`/admin/utilisateurs${parametres({ q, role, page: page > 1 ? page : '' })}`)
   const action = useEnvoi()
+  const [lien, setLien] = useState(null)          // { pour, lien, expireLe, copie }
+
+  // Mot de passe oublié : l'admin crée un lien (24 h, usage unique) et le transmet lui-même à la personne
+  function lienReinitialisation(u) {
+    if (!window.confirm(`Créer un lien de réinitialisation du mot de passe pour ${u.pseudo} ? Ses sessions ouvertes seront déconnectées quand il l’utilisera.`)) return
+    action.envoyer(() => api.post(`/admin/utilisateurs/${u.id}/reinitialisation`))
+      .then((r) => setLien({ pour: u.pseudo, ...r, copie: false })).catch(() => {})
+  }
+  function copierLien() {
+    navigator.clipboard.writeText(lien.lien).then(() => setLien({ ...lien, copie: true })).catch(() => {})
+  }
 
   function modifier(u, corps) {
     if (corps.actif === false && !window.confirm(`Désactiver le compte de ${u.pseudo} ? Il sera déconnecté immédiatement.`)) return
@@ -38,13 +49,24 @@ export function Utilisateurs() {
 
   return (
     <>
-      <EnTetePage titre="Utilisateurs" resume="Changez le rôle d’un compte, ou désactivez-le." />
+      <EnTetePage titre="Utilisateurs" resume="Changez le rôle d’un compte, désactivez-le, ou créez un lien pour qu’il choisisse un nouveau mot de passe." />
       <div className="barre-outils">
         <ChampRecherche valeur={recherche} placeholder="Pseudo ou e-mail" changer={(v) => { setRecherche(v); setPage(1) }} />
         <Segments libelle="Filtrer par rôle" valeur={role} options={FILTRES} changer={(r) => { setRole(r); setPage(1) }} />
         {liste.donnees && <span className="liste-compte">{pluriel(liste.donnees.total, 'compte')}</span>}
       </div>
 
+      {lien && (
+        <div className="carte lien-reinit" role="status">
+          <strong>Lien de réinitialisation pour {lien.pour}</strong>
+          <span className="aide">Valable jusqu’au {new Date(lien.expireLe).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}, une seule fois. Transmettez-le à la personne, à elle seule.</span>
+          <div className="lien-reinit-ligne">
+            <input readOnly value={lien.lien} aria-label="Lien de réinitialisation" onFocus={(e) => e.target.select()} />
+            <button type="button" className="bouton bouton-petit" onClick={copierLien}>{lien.copie ? 'Copié' : 'Copier'}</button>
+            <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={() => setLien(null)}>Fermer</button>
+          </div>
+        </div>
+      )}
       <MessageErreur erreur={action.erreur ?? liste.erreur} reessayer={liste.erreur ? liste.recharger : undefined} />
       {liste.chargement && !liste.donnees && <Chargement />}
       {liste.donnees?.utilisateurs.length === 0 && <EtatVide icone="recherche" titre="Aucun compte ne correspond" texte="Modifiez la recherche ou le filtre." />}
@@ -77,6 +99,11 @@ export function Utilisateurs() {
                       onClick={() => modifier(u, { actif: !u.actif })}>
                       {u.actif ? 'Désactiver' : 'Réactiver'}
                     </button>
+                    {u.actif && !soiMeme && (
+                      <button type="button" className="bouton bouton-lien" disabled={action.envoi} onClick={() => lienReinitialisation(u)}>
+                        Mot de passe oublié
+                      </button>
+                    )}
                   </div>
                 </li>
               )

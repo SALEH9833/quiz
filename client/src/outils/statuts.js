@@ -1,0 +1,17 @@
+// Les statuts d'un quiz (diagramme d'états docs/uml/etats-quiz.puml), pour l'affichage
+export const STATUTS = {
+  BROUILLON: { libelle: 'Brouillon', classe: 'statut-brouillon' },
+  SOUMIS: { libelle: 'En attente de validation', classe: 'statut-soumis' },
+  PUBLIE: { libelle: 'Publié', classe: 'statut-publie' },
+  REFUSE: { libelle: 'Refusé', classe: 'statut-refuse' },
+  ARCHIVE: { libelle: 'Archivé', classe: 'statut-archive' },
+}
+
+export const MODIFIABLES = ['BROUILLON', 'REFUSE'] // RG-04
+export const MINIMUM_QUESTIONS = 5 // RG-03
+
+export const TYPES_QUESTION = [
+  { valeur: 'QCM_UNIQUE', libelle: 'QCM, une seule bonne réponse' },
+  { valeur: 'QCM_MULTIPLE', libelle: 'QCM, plusieurs bonnes réponses' },
+  { valeur: 'VRAI_FAUX', libelle: 'Vrai ou faux' },
+]

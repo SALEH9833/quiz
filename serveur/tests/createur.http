@@ -1,0 +1,77 @@
+@api = http://localhost:3001/api/v1
+@quizId = {{nouveauQuiz.response.body.id}}
+
+### 0. Connexion du créateur
+POST {{api}}/comptes/connexion
+Content-Type: application/json
+
+{ "email": "testeur@exemple.com", "motDePasse": "mot-de-passe-de-test" }
+
+### 1. Les catégories
+# @name categories
+GET {{api}}/categories
+
+### 2. Créer un quiz (201)
+# @name nouveauQuiz
+POST {{api}}/createur/quiz
+Content-Type: application/json
+
+{
+  "titre": "Les bases de JavaScript",
+  "description": "Variables, fonctions et tableaux",
+  "niveau": "FACILE",
+  "tempsParQuestion": 20,
+  "categorieId": "{{categories.response.body.$[2].id}}"
+}
+
+### 3. Soumettre trop tôt (409, RG-03)
+POST {{api}}/createur/quiz/{{quizId}}/soumettre
+
+### 4. Question invalide : QCM unique avec 2 bonnes réponses (400, RG-06)
+POST {{api}}/createur/quiz/{{quizId}}/questions
+Content-Type: application/json
+
+{
+  "type": "QCM_UNIQUE",
+  "enonce": "Question piège",
+  "reponses": [
+    { "texte": "A", "estCorrecte": true },
+    { "texte": "B", "estCorrecte": true }
+  ]
+}
+
+### 5. Question valide (201) : ENVOIE-LA 5 FOIS
+POST {{api}}/createur/quiz/{{quizId}}/questions
+Content-Type: application/json
+
+{
+  "type": "QCM_UNIQUE",
+  "enonce": "Quel mot-clé déclare une constante ?",
+  "explication": "const crée une variable qui ne peut pas être réassignée.",
+  "reponses": [
+    { "texte": "var", "estCorrecte": false },
+    { "texte": "let", "estCorrecte": false },
+    { "texte": "const", "estCorrecte": true }
+  ]
+}
+
+### 6. Voir mon quiz complet, avec ses questions
+GET {{api}}/createur/quiz/{{quizId}}
+
+### 7. Soumettre (200, statut SOUMIS)
+POST {{api}}/createur/quiz/{{quizId}}/soumettre
+
+### 8. Modifier après soumission (409, RG-04)
+PATCH {{api}}/createur/quiz/{{quizId}}
+Content-Type: application/json
+
+{ "titre": "Nouveau titre" }
+
+### 9. IDOR : un quiz qui ne m'appartient pas (404)
+GET {{api}}/createur/quiz/01a25838-0000-7000-8000-000000000000
+
+### 10. Identifiant mal formé (400)
+GET {{api}}/createur/quiz/abc
+
+### 11. La liste de mes quiz
+GET {{api}}/createur/quiz

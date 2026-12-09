@@ -9,13 +9,13 @@ import { EtatVide } from '../../composants/EtatVide.jsx'
 import { Icone } from '../../composants/Icone.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { formaterDateCourte, pluriel } from '../../outils/format.js'
+import { listeAppareils, ORDRE_APPAREILS } from '../../outils/appareil.js'
 
-// Soit tous les appareils, soit un seul type
-const CHOIX_APPAREILS = [
-  { valeur: 'TOUS', libelle: 'Tous les appareils', icone: 'participants', appareils: ['ORDINATEUR', 'TABLETTE', 'TELEPHONE'] },
-  { valeur: 'ORDINATEUR', libelle: 'Ordinateur seulement', icone: 'ORDINATEUR', appareils: ['ORDINATEUR'] },
-  { valeur: 'TABLETTE', libelle: 'Tablette seulement', icone: 'TABLETTE', appareils: ['TABLETTE'] },
-  { valeur: 'TELEPHONE', libelle: 'Téléphone seulement', icone: 'TELEPHONE', appareils: ['TELEPHONE'] },
+// Les appareils : tous, ou un ou deux types au choix
+const APPAREILS = [
+  { valeur: 'ORDINATEUR', libelle: 'Ordinateur' },
+  { valeur: 'TABLETTE', libelle: 'Tablette' },
+  { valeur: 'TELEPHONE', libelle: 'Téléphone' },
 ]
 
 // Les sessions en direct (comme Wayground) : lancer un de mes quiz, les élèves rejoignent sans compte
@@ -93,8 +93,16 @@ function Lancement({ quizInitial }) {
   const action = useEnvoi()
   const [quizId, setQuizId] = useState(quizInitial)
   const [surveillee, setSurveillee] = useState(false)
-  const [choix, setChoix] = useState('TOUS')
-  const appareils = CHOIX_APPAREILS.find((c) => c.valeur === choix).appareils
+  const [appareils, setAppareils] = useState(ORDRE_APPAREILS)
+  const tous = appareils.length === ORDRE_APPAREILS.length
+
+  // Depuis « Tous », un clic sur un appareil choisit CET appareil (il ne le retire pas).
+  // Ensuite, chaque clic ajoute ou retire un appareil ; il en reste toujours au moins un.
+  function basculer(a) {
+    if (tous) { setAppareils([a]); return }
+    const suivant = appareils.includes(a) ? appareils.filter((x) => x !== a) : [...appareils, a]
+    if (suivant.length > 0) setAppareils(ORDRE_APPAREILS.filter((x) => suivant.includes(x)))
+  }
   const jouables = mesQuiz.donnees?.filter((q) => q.nombreQuestions > 0) ?? []
 
   function lancer(e) {
@@ -118,14 +126,27 @@ function Lancement({ quizInitial }) {
       </div>
 
       <fieldset className="choix-appareils">
-        <legend>Sur quel appareil se passe le test ?</legend>
-        {CHOIX_APPAREILS.map((c) => (
-          <label key={c.valeur} className={`choix-appareil${choix === c.valeur ? ' actif' : ''}`}>
-            <input type="radio" name="appareils" value={c.valeur} checked={choix === c.valeur} onChange={() => setChoix(c.valeur)} />
-            <Icone nom={c.icone} taille={26} />
-            <span>{c.libelle}</span>
-          </label>
-        ))}
+        <legend>Sur quels appareils se passe le test ?</legend>
+        <button type="button" className={`choix-appareil${tous ? ' actif' : ''}`} aria-pressed={tous} onClick={() => setAppareils(ORDRE_APPAREILS)}>
+          <Icone nom="participants" taille={26} />
+          <span>Tous</span>
+        </button>
+        {APPAREILS.map((c) => {
+          const coche = !tous && appareils.includes(c.valeur)
+          return (
+            <label key={c.valeur} className={`choix-appareil${coche ? ' actif' : ''}`}>
+              <input type="checkbox" checked={coche} onChange={() => basculer(c.valeur)} />
+              <Icone nom={c.valeur} taille={26} />
+              <span>{c.libelle}</span>
+              {coche && <span className="coche-appareil" aria-hidden="true"><Icone nom="juste" taille={13} /></span>}
+            </label>
+          )
+        })}
+        <p className="aide resume-appareils">
+          {tous
+            ? 'Tous les appareils sont acceptés. Pour limiter, cliquez sur un ou deux appareils.'
+            : <>Le test se passe sur <strong>{listeAppareils(appareils)}</strong> seulement. Cliquez encore pour ajouter ou retirer.</>}
+        </p>
       </fieldset>
 
       <label className="case-compris">

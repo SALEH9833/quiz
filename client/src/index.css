@@ -1126,3 +1126,10 @@ button.barre-lien { font: inherit; background: none; border: none; width: 100%; 
 .lien-reinit { display: flex; flex-direction: column; gap: 0.4rem; border-left: 5px solid var(--citron-fonce); }
 .lien-reinit-ligne { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .lien-reinit-ligne input { flex: 1; min-width: 14rem; padding: 0.5rem 0.7rem; border: 1px solid var(--bordure); border-radius: 10px; font: inherit; font-size: 0.85rem; background: var(--fond); }
+
+/* Choix des appareils : Tous, ou un ou deux types */
+.choix-appareils { grid-template-columns: repeat(4, 1fr); }
+.choix-appareil { position: relative; font: inherit; font-weight: 750; }
+.coche-appareil { position: absolute; top: 0.4rem; right: 0.4rem; display: grid; place-items: center; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: var(--citron); color: var(--accent); }
+.resume-appareils { grid-column: 1 / -1; margin: 0.1rem 0 0; font-size: 0.85rem; }
+@media (max-width: 560px) { .choix-appareils { grid-template-columns: repeat(2, 1fr); } }

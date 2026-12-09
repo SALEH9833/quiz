@@ -21,10 +21,10 @@ async function maSession(utilisateur, id) {
 export async function lancer(utilisateur, { quizId, surveillee = false, appareils = APPAREILS } = {}) {
   identifiant(quizId, 'Quiz');
   if (typeof surveillee !== 'boolean') throw new ErreurApi(400, 'surveillee : true ou false');
-  // Soit un seul type d'appareil, soit les trois
+  // Un, deux ou les trois types d'appareil
   const choisis = Array.isArray(appareils) ? [...new Set(appareils)] : [];
-  if (![1, 3].includes(choisis.length) || choisis.some((a) => !APPAREILS.includes(a))) {
-    throw new ErreurApi(400, `appareils : un seul parmi ${APPAREILS.join(', ')}, ou les trois`);
+  if (choisis.length === 0 || choisis.some((a) => !APPAREILS.includes(a))) {
+    throw new ErreurApi(400, `appareils : au moins un parmi ${APPAREILS.join(', ')}`);
   }
   const quiz = await depot.quizDeLHote(quizId, utilisateur.id);
   if (!quiz) throw new ErreurApi(404, 'Quiz introuvable');

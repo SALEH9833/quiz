@@ -4,6 +4,10 @@ import { RouteProtegee } from './composants/RouteProtegee.jsx'
 import { Catalogue } from './pages/Catalogue.jsx'
 import { Classement } from './pages/Classement.jsx'
 import { FicheQuiz } from './pages/FicheQuiz.jsx'
+import { Partage } from './pages/Partage.jsx'
+import { Partie } from './pages/Partie.jsx'
+import { Preparation } from './pages/Preparation.jsx'
+import { Resultat } from './pages/Resultat.jsx'
 import { BientotDisponible } from './pages/BientotDisponible.jsx'
 import { ErreurInattendue } from './pages/ErreurInattendue.jsx'
 import { PageIntrouvable } from './pages/PageIntrouvable.jsx'
@@ -16,7 +20,10 @@ export const routeur = createBrowserRouter([
     children: [
       { index: true, element: <Catalogue /> },
       { path: 'quiz/:id', element: <FicheQuiz /> },
-      { path: 'jouer/:id', element: <BientotDisponible titre="Jouer" /> },
+      { path: 'jouer/:id', element: <Preparation /> },
+      { path: 'partie/:id', element: <Partie /> },
+      { path: 'partie/:id/resultat', element: <Resultat /> },
+      { path: 'partage/:jeton', element: <Partage /> },
       { path: 'classement', element: <Classement /> },
       { path: 'connexion', element: <BientotDisponible titre="Connexion" /> },
       { path: 'inscription', element: <BientotDisponible titre="Inscription" /> },

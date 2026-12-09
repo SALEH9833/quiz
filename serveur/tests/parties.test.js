@@ -60,6 +60,7 @@ describe('Démarrer (BF-P04, BNF-03)', () => {
     const etat = await agent.get(`${API}/parties/${body.partieId}`).expect(200);
     assert.equal(etat.body.question.id, body.question.id);
     assert.equal(etat.body.tempsRestant, 11);
+    assert.deepEqual(etat.body.quiz, { id: quiz.id, titre: 'Les bases de JavaScript', tempsParQuestion: 20 });
   });
 });
 
@@ -185,6 +186,7 @@ describe('Résultat et partage (BF-P06, BF-P07, RG-15)', () => {
 
     const { body: resultat } = await agent.get(`${API}/parties/${partieId}/resultat`).expect(200);
     assert.equal(resultat.bonnesReponses, 5);
+    assert.equal(resultat.quizId, quiz.id);
     assert.equal(resultat.nombreQuestions, 5);
     assert.equal(resultat.score, fin.score);
     assert.equal(resultat.questions.length, 5);
@@ -193,6 +195,7 @@ describe('Résultat et partage (BF-P06, BF-P07, RG-15)', () => {
 
     const { body: partage } = await invite().get(`${API}/partages/${resultat.jetonPartage}`).expect(200);
     assert.equal(partage.joueur, 'Invité');
+    assert.equal(partage.quizId, quiz.id);
     assert.equal(partage.score, fin.score);
     assert.equal(partage.bonnesReponses, 5);
     assert.doesNotMatch(JSON.stringify(partage), /@|email|partieId/);

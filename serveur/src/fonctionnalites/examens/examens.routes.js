@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
+import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
 import { config } from '../../config.js';
 import { exigerRole } from '../../middlewares/droits.js';
 import * as service from './examens.service.js';

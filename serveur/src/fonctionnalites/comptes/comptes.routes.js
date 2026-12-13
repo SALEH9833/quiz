@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
 import { config } from '../../config.js';
+import { limiteConnexionsParIp } from '../../middlewares/limites.js';
 import * as service from './comptes.service.js';
 import { NOM_COOKIE, cookieBase, cookieSession, exigerConnexion } from '../../middlewares/authentification.js';
 
@@ -45,7 +46,7 @@ routesComptes.post('/comptes/inscription', limiteInscription, async (req, res) =
   res.status(201).json(utilisateur);
 });
 
-routesComptes.post('/comptes/connexion', limiteConnexion, async (req, res) => {
+routesComptes.post('/comptes/connexion', limiteConnexionsParIp, limiteConnexion, async (req, res) => {
   const utilisateur = await service.connecter(req.body ?? {});
   res.cookie(NOM_COOKIE, service.creerJeton(utilisateur), cookieSession());
   res.json(utilisateur);

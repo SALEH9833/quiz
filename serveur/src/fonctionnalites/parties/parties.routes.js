@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import jwt from 'jsonwebtoken';
 import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
+import { limiteCodesSession } from '../../middlewares/limites.js';
 import { config } from '../../config.js';
 import * as service from './parties.service.js';
 
@@ -112,10 +113,10 @@ routesParties.post('/sessions/participant/commencer', async (req, res) => {
   res.cookie(COOKIE_PARTIE, cle, cookiePartie);
   res.status(partie.reprise ? 200 : 201).json(partie);
 });
-routesParties.get('/sessions/:code', async (req, res) => {
+routesParties.get('/sessions/:code', limiteCodesSession, async (req, res) => {
   res.json(await service.infosSession(req.params.code));
 });
-routesParties.post('/sessions/:code/participants', limiteSalle, async (req, res) => {
+routesParties.post('/sessions/:code/participants', limiteCodesSession, limiteSalle, async (req, res) => {
   const p = await service.rejoindreSession({ ...(req.body ?? {}), code: req.params.code }, req.get('user-agent'), lireParticipant(req));
   const cle = jwt.sign({ pid: p.participantId }, config.jwtSecret, { algorithm: 'HS256', audience: AUDIENCE_PARTICIPANT, expiresIn: '6h' });
   res.cookie(COOKIE_PARTICIPANT, cle, cookieParticipant);

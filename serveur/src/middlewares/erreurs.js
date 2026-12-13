@@ -16,6 +16,10 @@ export function gestionnaireErreurs(err, req, res, next) {
   if (err instanceof ErreurApi) {
     return res.status(err.statut).json(err.code ? { erreur: err.message, code: err.code } : { erreur: err.message });
   }
+  // Pentest : un corps trop gros (plus de 100 ko, 2 Mo pour l'import) répondait 500 et remplissait les journaux
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({ erreur: 'Requête trop volumineuse' });
+  }
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({ erreur: 'JSON invalide' });
     

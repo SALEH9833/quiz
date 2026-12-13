@@ -123,7 +123,7 @@ export async function monExamenEleve(utilisateur, id) {
   return examen;
 }
 
-// ---------- Invitations par code (v1.3) ----------
+// ---------- Invitations par code ----------
 // 8 caractères sans ceux qu'on confond (0/O, 1/I/L) : facile à recopier depuis le tableau
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const CODE = /^[A-Z2-9]{8}$/;

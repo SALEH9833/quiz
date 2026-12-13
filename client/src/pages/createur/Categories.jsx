@@ -10,7 +10,7 @@ import { Icone } from '../../composants/Icone.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { pluriel } from '../../outils/format.js'
 
-// v1.2 : chaque professeur a SES catégories (lui seul les voit), en plus des catégories communes de l'admin.
+// chaque professeur a SES catégories (lui seul les voit), en plus des catégories communes de l'admin.
 // Il les renomme et les supprime directement : les quiz d'une catégorie supprimée passent dans « Sans catégorie ».
 // L'admin gère les catégories communes (et peut tout renommer ou supprimer).
 export function Categories() {

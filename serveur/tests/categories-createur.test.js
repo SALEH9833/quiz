@@ -18,7 +18,7 @@ before(async () => {
 });
 after(fermerConnexions);
 
-describe('Catégories : chacun les siennes (v1.2)', () => {
+describe('Catégories : chacun les siennes', () => {
   it('un créateur ajoute une catégorie : à lui seul ; un autre ne la voit pas et ne peut pas l’utiliser', async () => {
     const { body } = await createur.post(`${API}/createur/categories`).send({ nom: '  Algorithmique  ' }).expect(201);
     assert.equal(body.nom, 'Algorithmique');
@@ -132,7 +132,7 @@ describe('Exports par catégorie (parties de MES quiz seulement)', () => {
     assert.equal(vueAutre.parties.length, 1);
   });
 
-  it('filtres v1.2 : type (QUIZ, SESSION), période, « sans catégorie »', async () => {
+  it('filtres : type (QUIZ, SESSION), période, « sans catégorie »', async () => {
     const quiz = await creerQuizPublie(createur, admin, { titre: 'Filtré', categorieId: null });
     await jouer(quiz);                                                          // une partie en ligne
     const { body: s } = await createur.post(`${API}/createur/sessions`).send({ quizId: quiz.id }).expect(201);

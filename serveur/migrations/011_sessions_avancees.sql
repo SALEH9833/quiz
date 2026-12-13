@@ -1,4 +1,4 @@
--- 011 : v1.3 — sessions : avertissements avant l'exclusion, demande de retour, pause, appareils modifiables,
+-- 011 : sessions : avertissements avant l'exclusion, demande de retour, pause, appareils modifiables,
 -- fermeture automatique quand le professeur est parti
 BEGIN;
 

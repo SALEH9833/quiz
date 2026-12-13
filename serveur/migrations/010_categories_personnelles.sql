@@ -1,4 +1,4 @@
--- 010 : v1.2 — chaque professeur a SES catégories
+-- 010 : chaque professeur a SES catégories
 -- Catégories communes (cree_par NULL, gérées par l'admin) + catégories personnelles de chaque créateur.
 -- Un créateur supprime directement les siennes : ses quiz passent dans « Sans catégorie » (categorie_id NULL).
 BEGIN;

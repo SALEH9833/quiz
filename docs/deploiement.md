@@ -1,102 +1,113 @@
 # Mettre l'application en ligne (Render + Neon)
 
-En ligne, **un seul service** fait tout : Express sert l'API (`/api/v1`) et le site React construit (`client/dist`).
-Une seule adresse, donc les cookies `httpOnly` et `SameSite=Strict` marchent comme en développement.
+En ligne, un seul service fait tout : Express sert l'API (/api/v1) et le site React construit (client/dist).
+Une seule adresse, donc les cookies httpOnly et SameSite=Strict marchent comme en développement.
 
 | Pièce | Où | Gratuit ? |
 | --- | --- | --- |
-| Base PostgreSQL **18** | [Neon](https://neon.com) | Oui |
+| Base PostgreSQL 18 | [Neon](https://neon.com) | Oui |
 | Serveur + site | [Render](https://render.com), « Web Service » | Oui (s'endort après 15 min sans visite) |
 
 ## 1. La base de données (Neon)
 
-1. Créer un compte sur neon.com, puis **New Project**.
-2. **Postgres version : 18** (obligatoire : les tables utilisent `uuidv7()`, qui n'existe pas en 17).
-   Région : la plus proche (Europe, Frankfurt).
-3. **Connect** → copier la *connection string*. Elle ressemble à :
-   `postgresql://neondb_owner:MOT_DE_PASSE@ep-xxx.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require`
-4. Remplacer la fin `?sslmode=require&channel_binding=require` par **`?sslmode=verify-full`**
-   (connexion chiffrée et certificat vérifié ; évite un avertissement du pilote `pg`).
+Étape 1 : Créer un compte sur neon.com, puis New Project.
+
+Étape 2 : Postgres version : 18 (obligatoire : les tables utilisent uuidv7(), qui n'existe pas en 17).
+Région : la plus proche (Europe, Frankfurt).
+
+Étape 3 : Connect → copier la connection string. Elle ressemble à :
+postgresql://neondb_owner:MOT_DE_PASSE@ep-xxx.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require
+
+Étape 4 : Remplacer la fin ?sslmode=require&channel_binding=require par ?sslmode=verify-full
+(connexion chiffrée et certificat vérifié ; évite un avertissement du pilote pg).
 
 ## 2. Le serveur (Render)
 
-1. Créer un compte sur render.com avec GitHub, puis **New → Web Service** → choisir le dépôt `SALEH9833/quiz`.
-2. Réglages :
+Étape 1 : Créer un compte sur render.com avec GitHub, puis New → Web Service → choisir le dépôt SALEH9833/quiz.
+
+Étape 2 : Réglages :
 
 | Champ | Valeur |
 | --- | --- |
-| Branch | `main` |
+| Branch | main |
 | Runtime | Node |
-| Build Command | `npm ci --include=dev && npm run build` |
-| Start Command | `npm start` |
+| Build Command | npm ci --include=dev && npm run build |
+| Start Command | npm start |
 | Instance Type | Free |
 
-   `--include=dev` : Vite (qui construit le site) est une dépendance de développement.
-   `npm start` applique d'abord les migrations qui manquent, puis lance le serveur.
+--include=dev : Vite (qui construit le site) est une dépendance de développement.
+npm start applique d'abord les migrations qui manquent, puis lance le serveur.
 
-3. **Environment Variables** :
+Étape 3 : Environment Variables :
 
 | Nom | Valeur |
 | --- | --- |
-| `NODE_ENV` | `production` |
-| `DATABASE_URL` | l'adresse Neon de l'étape 1 (avec `sslmode=verify-full`) |
-| `JWT_SECRET` | 48 octets aléatoires : `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` — **jamais** celui du `.env` de développement |
-| `URL_SITE` | l'adresse du site, ex. `https://quiz-xxxx.onrender.com` (sans `/` à la fin) |
-| `BREVO_CLE_API` | facultatif : la clé API Brevo pour envoyer de vrais e-mails (voir plus bas) |
-| `COURRIEL_EXPEDITEUR` | facultatif : `Quiz <noreply@votre-domaine.com>`, une adresse validée chez Brevo |
+| NODE_ENV | production |
+| DATABASE_URL | l'adresse Neon de l'étape 1 (avec sslmode=verify-full) |
+| JWT_SECRET | 48 octets aléatoires : node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))", jamais celui du .env de développement |
+| URL_SITE | l'adresse du site, ex. https://quiz-xxxx.onrender.com (sans / à la fin) |
+| INACTIVITE_MINUTES | facultatif : déconnexion après ce temps sans activité (30 par défaut) |
+| BREVO_CLE_API | facultatif : la clé API Brevo pour envoyer de vrais e-mails (voir plus bas) |
+| COURRIEL_EXPEDITEUR | facultatif : Quiz <noreply@votre-domaine.com>, une adresse validée chez Brevo |
 
-4. **Create Web Service**. Le premier déploiement prend quelques minutes ; les journaux (Logs) doivent finir par :
-   `✔ 001_creer_tables` … puis `API sur … (base : migration …)` avec la dernière migration.
-5. Render affiche l'adresse du site (`https://….onrender.com`) : la mettre dans `URL_SITE` si ce n'est pas déjà fait
-   (Environment → modifier → le service redémarre).
+Étape 4 : Create Web Service. Le premier déploiement prend quelques minutes ; les journaux (Logs) doivent finir par :
+✔ 001_creer_tables … puis API sur … (base : migration …) avec la dernière migration.
 
-Ensuite, chaque fusion sur `main` redéploie automatiquement.
+Étape 5 : Render affiche l'adresse du site (https://….onrender.com) : la mettre dans URL_SITE si ce n'est pas déjà fait
+(Environment → modifier → le service redémarre).
+
+Ensuite, chaque fusion sur main redéploie automatiquement.
 
 ## 3. Les comptes de départ
 
 La base en ligne est vide. Pour la remplir avec les comptes et quiz de démonstration, depuis votre PC (PowerShell,
-dossier du projet) — `DATABASE_URL` est prise dans le terminal, avant celle du fichier `.env` :
+dossier du projet), DATABASE_URL est prise dans le terminal, avant celle du fichier .env :
 
-```powershell
-$env:DATABASE_URL = "postgresql://…neon.tech/neondb?sslmode=verify-full"
-npm run semer
-Remove-Item Env:DATABASE_URL
-```
+    $env:DATABASE_URL = "postgresql://…neon.tech/neondb?sslmode=verify-full"
+    npm run semer
+    Remove-Item Env:DATABASE_URL
 
-⚠ Les comptes de démo ont tous le mot de passe `demo-quiz-2026`, écrit dans le dépôt public. Pour des tests, c'est
-pratique ; mais dès que de vraies personnes utilisent le site, se connecter en `admin@exemple.com` et changer son
-mot de passe (**Mon compte**), ou désactiver les comptes de démo dans **Utilisateurs**.
+⚠ Les comptes de démo ont tous le mot de passe demo-quiz-2026, écrit dans le dépôt public. Pour des tests, c'est
+pratique ; mais dès que de vraies personnes utilisent le site, se connecter en admin@exemple.com et changer son
+mot de passe (Mon compte), ou désactiver les comptes de démo dans Utilisateurs.
 
 ## 4. Vérifier
 
-- Ouvrir l'adresse Render : la page d'accueil s'affiche (la première visite après un sommeil prend ~1 minute).
-- Se connecter, jouer un quiz, lancer une session et la rejoindre **depuis un téléphone en 4G** : le QR code
-  pointe vers l'adresse en ligne, plus besoin d'être sur le même Wi-Fi.
-- Puis suivre [`recette.md`](recette.md).
+Ouvrir l'adresse Render : la page d'accueil s'affiche (la première visite après un sommeil prend ~1 minute).
+
+Se connecter, jouer un quiz, lancer une session et la rejoindre depuis un téléphone en 4G : le QR code
+pointe vers l'adresse en ligne, plus besoin d'être sur le même Wi-Fi.
+
+Puis suivre [recette.md](recette.md).
 
 ## Bon à savoir
 
-- **Sommeil :** le service gratuit s'endort après 15 minutes sans visite ; le réveil prend environ une minute.
-  Avant une présentation, ouvrir le site **5 minutes avant**. (Le plan payant « Starter » ne dort jamais.)
-- **E-mails :** aucun service d'envoi n'est branché ; « Mot de passe oublié » écrit le lien dans les journaux Render.
-  En attendant, l'admin crée les liens depuis **Utilisateurs → Mot de passe oublié**.
-  Pour de vrais e-mails : un service comme Brevo ou Resend, branché dans `serveur/src/courriel.js`.
-- **Secrets :** ils ne vivent que dans les variables d'environnement de Render, jamais dans le dépôt.
+Sommeil : le service gratuit s'endort après 15 minutes sans visite ; le réveil prend environ une minute.
+Avant une présentation, ouvrir le site 5 minutes avant. (Le plan payant « Starter » ne dort jamais.)
 
+E-mails : aucun service d'envoi n'est branché ; « Mot de passe oublié » écrit le lien dans les journaux Render.
+En attendant, l'admin crée les liens depuis Utilisateurs → Mot de passe oublié.
+Pour de vrais e-mails : un service comme Brevo ou Resend, branché dans serveur/src/courriel.js.
+
+Secrets : ils ne vivent que dans les variables d'environnement de Render, jamais dans le dépôt.
 
 ## Envoyer de vrais e-mails (Brevo)
 
 Sans configuration, les e-mails (mot de passe oublié, inscription à un examen) s'affichent seulement dans les
 journaux du serveur. Pour les envoyer vraiment, avec l'offre gratuite de Brevo (300 e-mails par jour) :
 
-1. Créer un compte sur **brevo.com**.
-2. **Senders, domains & dedicated IPs → Domains → Add a domain** : votre domaine (ex. `salehmahamatsaleh.com`).
-   Brevo donne des enregistrements DNS (TXT pour le code Brevo, DKIM, DMARC) : les ajouter dans **Cloudflare → DNS**
-   (proxy désactivé, nuage gris), puis cliquer **Verify** chez Brevo.
-3. **SMTP & API → API Keys → Generate a new API key** : copier la clé (`xkeysib-…`), elle ne s'affiche qu'une fois.
-4. Sur Render, **Environment** : `BREVO_CLE_API` = la clé, `COURRIEL_EXPEDITEUR` = `Quiz <noreply@salehmahamatsaleh.com>`.
-   Le service redémarre.
-5. Tester : « Mot de passe oublié » avec votre propre adresse. Si rien n'arrive, regarder les journaux Render :
-   la raison du refus de Brevo y est écrite.
+Étape 1 : Créer un compte sur brevo.com.
+
+Étape 2 : Senders, domains & dedicated IPs → Domains → Add a domain : votre domaine (ex. salehmahamatsaleh.com).
+Brevo donne des enregistrements DNS (TXT pour le code Brevo, DKIM, DMARC) : les ajouter dans Cloudflare → DNS
+(proxy désactivé, nuage gris), puis cliquer Verify chez Brevo.
+
+Étape 3 : SMTP & API → API Keys → Generate a new API key : copier la clé (xkeysib-…), elle ne s'affiche qu'une fois.
+
+Étape 4 : Sur Render, Environment : BREVO_CLE_API = la clé, COURRIEL_EXPEDITEUR = Quiz <noreply@salehmahamatsaleh.com>.
+Le service redémarre.
+
+Étape 5 : Tester : « Mot de passe oublié » avec votre propre adresse. Si rien n'arrive, regarder les journaux Render :
+la raison du refus de Brevo y est écrite.
 
 Un e-mail qui ne part pas ne bloque jamais l'action (l'élève est inscrit, le lien reste valable).

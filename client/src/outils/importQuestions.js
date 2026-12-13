@@ -1,4 +1,4 @@
-// v1.2 : importer des questions depuis un fichier Excel (.xlsx) ou CSV.
+// importer des questions depuis un fichier Excel (.xlsx) ou CSV.
 // Une ligne par question. Les colonnes (dans n'importe quel ordre, majuscules et accents sans importance) :
 // Type | Question | Réponse A … Réponse F | Bonne(s) réponse(s) | Explication | Code
 // La bibliothèque qui lit l'Excel n'est téléchargée qu'au moment de l'import (import()).

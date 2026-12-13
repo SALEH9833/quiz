@@ -208,7 +208,7 @@ describe('Gérer les élèves et fermer', () => {
   });
 });
 
-describe('v1.3 : rejoindre un examen avec un code d’invitation', () => {
+describe('Rejoindre un examen avec un code d’invitation', () => {
   it('le professeur crée un code ; l’élève le voit sans être connecté, puis le rejoint connecté et peut passer l’examen', async () => {
     const examen = await creerBrouillon(prof, { mode: 'EXAMEN', titre: 'Contrôle de JavaScript' });
     const { body: inv } = await prof.post(`${API}/createur/examens/${examen.id}/invitation`).send({}).expect(201);
@@ -253,7 +253,7 @@ describe('v1.3 : rejoindre un examen avec un code d’invitation', () => {
   });
 });
 
-describe('v1.3 : e-mail quand le professeur inscrit un élève', () => {
+describe('E-mail quand le professeur inscrit un élève', () => {
   it('l’élève reçoit un e-mail avec le titre de l’examen et le lien « Mes examens »', async () => {
     const { boiteDeTest } = await import('../src/courriel.js');
     const e = await eleve();

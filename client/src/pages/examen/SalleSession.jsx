@@ -49,6 +49,7 @@ function Salle() {
   const [raison, setRaison] = useState(null)
   const [erreur, setErreur] = useState(null)
   const [avertissement, setAvertissement] = useState(null)
+  const [derniere, setDerniere] = useState(null)       // la dernière session de ce navigateur (terminée) : on peut la revoir
   const finie = useRef(false)
   const pouls = usePouls(etape === 'en-cours', (code) => {
     if (finie.current) return
@@ -70,7 +71,11 @@ function Salle() {
     if (etape !== 'verification') return
     api.get('/sessions/participant')
       .then((e) => {
-        if ((codeUrl && e.session.code !== codeUrl) || e.statut === 'FERMEE') { setEtape('code'); return }
+        if ((codeUrl && e.session.code !== codeUrl) || e.statut === 'FERMEE') {
+          if (e.partieId) setDerniere(e.session)
+          setEtape('code')
+          return
+        }
         setSession(e.session)
         if (e.partieId && (e.partieTerminee || e.statut === 'FERMEE')) setEtape('suivi')
         else setEtape(e.statut === 'FERMEE' ? 'fermee' : 'attente')
@@ -130,7 +135,23 @@ function Salle() {
 
   let contenu
   if (etape === 'verification') contenu = <Chargement />
-  else if (etape === 'code') contenu = <SaisieCode codeInitial={codeUrl ?? ''} trouve={(s) => { setSession(s); setEtape('nom') }} />
+  else if (etape === 'code') {
+    contenu = (
+      <>
+        {derniere && (
+          <section className="carte derniere-session">
+            <Icone nom="trophee" taille={22} />
+            <span>Votre dernière session : <strong>{derniere.titre}</strong></span>
+            <button type="button" className="bouton bouton-pilule bouton-secondaire bouton-petit"
+              onClick={() => { setSession(derniere); finie.current = true; setEtape('suivi') }}>
+              Revoir le classement
+            </button>
+          </section>
+        )}
+        <SaisieCode codeInitial={codeUrl ?? ''} trouve={(s) => { setSession(s); setEtape('nom') }} />
+      </>
+    )
+  }
   else if (etape === 'nom') contenu = <SaisieNom session={session} entre={() => setEtape('verification')} />
   else if (etape === 'attente') {
     contenu = (
@@ -191,7 +212,10 @@ function Salle() {
   return (
     <div className="salle-examen">
       <header className="salle-entete">
-        <MarqueLogo taille={30} />
+        {/* Pendant le test, pas de sortie par le logo (ce serait un écart) ; sinon, il ramène à l'accueil */}
+        {etape === 'en-cours'
+          ? <MarqueLogo taille={30} />
+          : <Link to="/" className="salle-logo" aria-label="Retour à l’accueil" title="Retour à l’accueil"><MarqueLogo taille={30} /></Link>}
         <strong>{session?.titre ?? 'Rejoindre une session'}</strong>
         {session?.surveillee && <span className="salle-badge"><Icone nom="surveille" taille={16} /> Surveillée</span>}
         {session && !session.surveillee && <span className="salle-badge salle-badge-direct"><Icone nom="direct" taille={16} /> En direct</span>}
@@ -577,7 +601,11 @@ function SuiviSession({ session, raisonLocale, revenir }) {
           ))}
         </ol>
       </section>
-      <AutreSession className="bouton bouton-pilule bouton-secondaire suivi-retour" />
+      <div className="suivi-actions">
+        <Link to="/" className="bouton bouton-pilule bouton-citron"><Icone nom="accueil" taille={18} /> Retour à l’accueil</Link>
+        <AutreSession className="bouton bouton-pilule bouton-secondaire" />
+      </div>
+      {!fermee && <p className="aide suivi-aide">Vous pouvez quitter cette page : en revenant sur « Rejoindre », vous retrouverez la progression de la salle.</p>}
     </div>
   )
 }

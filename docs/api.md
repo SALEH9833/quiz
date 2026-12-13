@@ -1,165 +1,164 @@
-# API — version 1
+# API, version 1
 
-Toutes les routes commencent par `/api/v1`. Les réponses sont en JSON.
+Toutes les routes commencent par /api/v1. Les réponses sont en JSON.
 Identifiants : UUID v7. Un identifiant mal formé renvoie 400.
 Noms des champs JSON : camelCase, en entrée comme en sortie (la base de données garde le snake_case).
 Session : JWT dans un cookie httpOnly. Erreurs : 400 données invalides, 401 non connecté, 403 rôle insuffisant, 404 introuvable, 409 conflit avec une règle de gestion.
 
-## Comptes — `fonctionnalites/comptes`
+## Comptes, fonctionnalites/comptes
 
 | Méthode | Route | Accès | Corps / paramètres | Besoin |
 | --- | --- | --- | --- | --- |
-| POST | `/comptes/inscription` | Public | `{ pseudo, email, motDePasse }` | BF-P09 |
-| POST | `/comptes/connexion` | Public | `{ email, motDePasse }` | BF-P09 |
-| POST | `/comptes/mot-de-passe-oublie` | Public | `{ email }` : envoie un lien valable 30 min, une fois ; 204 que le compte existe ou non | BF-P09 |
-| POST | `/comptes/reinitialiser` | Public | `{ jeton, nouveauMotDePasse }` : 400 `LIEN_INVALIDE` si faux, expiré ou déjà utilisé ; les sessions ouvertes avant sont déconnectées | BF-P09 |
-| POST | `/comptes/deconnexion` | Connecté | — | BF-P09 |
-| GET | `/comptes/moi` | Public (null si invité) | — | — |
-| PATCH | `/comptes/moi` | Connecté | `{ pseudo?, avatar?, email?, nouveauMotDePasse?, motDePasseActuel? }` | BF-P11 |
-| GET | `/comptes/moi/parties` | Connecté | — (50 dernières parties terminées) | BF-P10 |
+| POST | /comptes/inscription | Public | { pseudo, email, motDePasse } | BF-P09 |
+| POST | /comptes/connexion | Public | { email, motDePasse } | BF-P09 |
+| POST | /comptes/mot-de-passe-oublie | Public | { email } : envoie un lien valable 30 min, une fois ; 204 que le compte existe ou non | BF-P09 |
+| POST | /comptes/reinitialiser | Public | { jeton, nouveauMotDePasse } : 400 LIEN_INVALIDE si faux, expiré ou déjà utilisé ; les sessions ouvertes avant sont déconnectées | BF-P09 |
+| POST | /comptes/deconnexion | Connecté |  | BF-P09 |
+| GET | /comptes/moi | Public (null si invité) |  |  |
+| PATCH | /comptes/moi | Connecté | { pseudo?, avatar?, email?, nouveauMotDePasse?, motDePasseActuel? } | BF-P11 |
+| GET | /comptes/moi/parties | Connecté | (50 dernières parties terminées) | BF-P10 |
 
 Inscription, connexion et modification du profil : 10 essais au maximum par 15 minutes et par adresse IP.
-Changer l'e-mail ou le mot de passe exige `motDePasseActuel` (403 s'il est faux). `avatar: null` retire l'avatar ; sinon une adresse `https://`.
+Changer l'e-mail ou le mot de passe exige motDePasseActuel (403 s'il est faux). avatar: null retire l'avatar ; sinon une adresse https://.
 
 ## Quiz publics et classements
 
 | Méthode | Route | Accès | Corps / paramètres | Besoin |
 | --- | --- | --- | --- | --- |
-| GET | `/categories` | Public | — : les catégories communes et celles qui ont un quiz publié (filtre du catalogue) | BF-P01 |
-| GET | `/quiz` | Public | `?categorie=&niveau=&q=&page=` (12 par page) | BF-P01, BF-P02 |
-| GET | `/quiz/:id` | Public | — | BF-P03 |
-| GET | `/quiz/:id/classement` | Public | — (10 premiers) | BF-P08, RG-14 |
-| GET | `/classement` | Public | — (20 premiers : somme des meilleures parties sur chaque quiz publié) | BF-P08, RG-14 |
+| GET | /categories | Public | : les catégories communes et celles qui ont un quiz publié (filtre du catalogue) | BF-P01 |
+| GET | /quiz | Public | ?categorie=&niveau=&q=&page= (12 par page) | BF-P01, BF-P02 |
+| GET | /quiz/:id | Public |  | BF-P03 |
+| GET | /quiz/:id/classement | Public | (10 premiers) | BF-P08, RG-14 |
+| GET | /classement | Public | (20 premiers : somme des meilleures parties sur chaque quiz publié) | BF-P08, RG-14 |
 
-## Parties — `fonctionnalites/parties`
+## Parties, fonctionnalites/parties
 
 | Méthode | Route | Accès | Corps / paramètres | Besoin |
 | --- | --- | --- | --- | --- |
-| POST | `/parties` | Public | `{ quizId }` | BF-P04 |
-| GET | `/parties/:id` | Auteur de la partie | — (question en cours, chrono non relancé) | BF-P04 |
-| POST | `/parties/:id/reponses` | Auteur de la partie | `{ questionId, reponseIds }` | BF-P05, RG-10 à RG-13 |
-| GET | `/parties/:id/resultat` | Auteur de la partie | — (409 avant la fin) | BF-P06 |
-| GET | `/partages/:jeton` | Public | — | BF-P07, RG-15 |
+| POST | /parties | Public | { quizId } | BF-P04 |
+| GET | /parties/:id | Auteur de la partie | (question en cours, chrono non relancé) | BF-P04 |
+| POST | /parties/:id/reponses | Auteur de la partie | { questionId, reponseIds } | BF-P05, RG-10 à RG-13 |
+| GET | /parties/:id/resultat | Auteur de la partie | (409 avant la fin) | BF-P06 |
+| GET | /partages/:jeton | Public |  | BF-P07, RG-15 |
 
-## Espace créateur — `fonctionnalites/quiz`
+## Espace créateur, fonctionnalites/quiz
 
 Toutes ces routes exigent le rôle CREATEUR ou ADMIN (sinon 403). Un quiz qui n'appartient pas à l'utilisateur renvoie 404.
 
 | Méthode | Route | Accès | Corps / paramètres | Besoin |
 | --- | --- | --- | --- | --- |
-| GET | `/createur/quiz` | Créateur | — | BF-C04 |
-| POST | `/createur/quiz` | Créateur | `{ titre, description?, niveau, tempsParQuestion?, categorieId }` | BF-C01 |
-| GET | `/createur/quiz/:id` | Auteur | — | BF-C01, BF-C02 |
-| PATCH | `/createur/quiz/:id` | Auteur | mêmes champs, tous facultatifs | BF-C01, RG-04 |
-| DELETE | `/createur/quiz/:id` | Auteur | — (brouillon uniquement) | RG-01 |
-| POST | `/createur/quiz/:id/questions` | Auteur | `{ type, enonce, explication?, extraitCode?, image?, reponses: [{ texte, estCorrecte }] }` | BF-C02, BF-C03, RG-06 à RG-08 |
-| POST | `/createur/quiz/:id/questions/import` | Auteur | `{ questions: [...] }` (1 à 200, même format qu'une question) : tout ou rien ; 400 « Question N : … » ; renvoie `{ importees }` | BF-C02 |
-| PATCH | `/createur/questions/:id` | Auteur | même corps : remplace l'énoncé et toutes les réponses | BF-C02 |
-| DELETE | `/createur/questions/:id` | Auteur | — | BF-C02 |
-| PUT | `/createur/quiz/:id/ordre` | Auteur | `{ questionIds }` : toutes les questions, dans le nouvel ordre | BF-C02 |
-| POST | `/createur/quiz/:id/soumettre` | Auteur | — | BF-C04, RG-03 |
-| GET | `/createur/quiz/:id/statistiques` | Auteur | — | BF-C05 |
-| GET | `/createur/quiz/:id/parties` | Auteur | `?type=&du=&au=` facultatifs : les parties terminées du quiz (rapport) | BF-C05 |
-| GET | `/createur/parties` | Créateur | filtres facultatifs : `?categorieId=` (un identifiant ou `sans`), `?type=` (QUIZ, EXAMEN, SESSION), `?du=` et `?au=` (AAAA-MM-JJ, inclus) : les parties de SES quiz seulement (export) ; chaque partie a son `type` | BF-C05 |
-| GET | `/createur/categories` | Créateur | — : `{ categories, sansCategorie }` : les communes et les siennes (l'admin : toutes), avec `commune`, `parMoi`, `modifiable`, `nombreQuiz` ; `sansCategorie` = ses quiz sans catégorie | BF-A03 |
-| POST | `/createur/categories` | Créateur | `{ nom }` : une catégorie à lui seul (l'admin : une commune) ; 409 s'il en a déjà une de ce nom | BF-A03 |
-| PATCH | `/createur/categories/:id` | Créateur | `{ nom }` : les siennes seulement (404 sinon) ; l'admin, toutes | BF-A03 |
-| DELETE | `/createur/categories/:id` | Créateur | — : supprime une de SES catégories (l'admin : n'importe laquelle) ; ses quiz passent dans « Sans catégorie » ; renvoie `{ quizDeplaces }` | BF-A03 |
+| GET | /createur/quiz | Créateur |  | BF-C04 |
+| POST | /createur/quiz | Créateur | { titre, description?, niveau, tempsParQuestion?, categorieId } | BF-C01 |
+| GET | /createur/quiz/:id | Auteur |  | BF-C01, BF-C02 |
+| PATCH | /createur/quiz/:id | Auteur | mêmes champs, tous facultatifs | BF-C01, RG-04 |
+| DELETE | /createur/quiz/:id | Auteur | (brouillon uniquement) | RG-01 |
+| POST | /createur/quiz/:id/questions | Auteur | { type, enonce, explication?, extraitCode?, image?, reponses: [{ texte, estCorrecte }] } | BF-C02, BF-C03, RG-06 à RG-08 |
+| POST | /createur/quiz/:id/questions/import | Auteur | { questions: [...] } (1 à 200, même format qu'une question) : tout ou rien ; 400 « Question N : … » ; renvoie { importees } | BF-C02 |
+| PATCH | /createur/questions/:id | Auteur | même corps : remplace l'énoncé et toutes les réponses | BF-C02 |
+| DELETE | /createur/questions/:id | Auteur |  | BF-C02 |
+| PUT | /createur/quiz/:id/ordre | Auteur | { questionIds } : toutes les questions, dans le nouvel ordre | BF-C02 |
+| POST | /createur/quiz/:id/soumettre | Auteur |  | BF-C04, RG-03 |
+| GET | /createur/quiz/:id/statistiques | Auteur |  | BF-C05 |
+| GET | /createur/quiz/:id/parties | Auteur | ?type=&du=&au= facultatifs : les parties terminées du quiz (rapport) | BF-C05 |
+| GET | /createur/parties | Créateur | filtres facultatifs : ?categorieId= (un identifiant ou sans), ?type= (QUIZ, EXAMEN, SESSION), ?du= et ?au= (AAAA-MM-JJ, inclus) : les parties de SES quiz seulement (export) ; chaque partie a son type | BF-C05 |
+| GET | /createur/categories | Créateur | : { categories, sansCategorie } : les communes et les siennes (l'admin : toutes), avec commune, parMoi, modifiable, nombreQuiz ; sansCategorie = ses quiz sans catégorie | BF-A03 |
+| POST | /createur/categories | Créateur | { nom } : une catégorie à lui seul (l'admin : une commune) ; 409 s'il en a déjà une de ce nom | BF-A03 |
+| PATCH | /createur/categories/:id | Créateur | { nom } : les siennes seulement (404 sinon) ; l'admin, toutes | BF-A03 |
+| DELETE | /createur/categories/:id | Créateur | : supprime une de SES catégories (l'admin : n'importe laquelle) ; ses quiz passent dans « Sans catégorie » ; renvoie { quizDeplaces } | BF-A03 |
 
 Une question ou un quiz déjà joué (puis dépublié) ne peut plus être supprimé ni avoir ses réponses remplacées : 409.
 
-## Administration — `fonctionnalites/admin`
+## Administration, fonctionnalites/admin
 
 Toutes ces routes exigent le rôle ADMIN.
 
 | Méthode | Route | Corps / paramètres | Besoin |
 | --- | --- | --- | --- |
-| GET | `/admin/quiz` | `?statut=SOUMIS` | BF-A01 |
-| GET | `/admin/quiz/:id` | — | BF-A01 |
-| PATCH | `/admin/quiz/:id` | `{ decision: valider \| refuser \| publier \| depublier \| archiver, motif? }` | BF-A01, BF-A02, RG-01, RG-05 |
-| POST | `/admin/categories` | `{ nom }` | BF-A03 |
-| DELETE | `/admin/categories/:id` | — : ses quiz passent dans « Sans catégorie » | BF-A03 |
-| GET | `/admin/utilisateurs` | `?role=&q=&page=` (20 par page ; q cherche dans le pseudo et l'e-mail) | BF-A04 |
-| PATCH | `/admin/utilisateurs/:id` | `{ role?, actif? }` (409 sur son propre compte) | BF-A04, RG-17 |
-| POST | `/admin/utilisateurs/:id/reinitialisation` | — : `{ lien, expireLe }`, un lien de nouveau mot de passe valable 24 h, à transmettre à la personne | BF-A04 |
-| GET | `/admin/tableau-de-bord` | — | BF-A05 |
-| GET | `/admin/parties` | `?quizId=` ou `?categorieId=` (avec `?type=`, `?du=`, `?au=`), tous créateurs confondus | BF-A06 |
-| PATCH | `/admin/parties/:id` | `{ retireeDuClassement: true \| false }` | BF-A06 |
+| GET | /admin/quiz | ?statut=SOUMIS | BF-A01 |
+| GET | /admin/quiz/:id |  | BF-A01 |
+| PATCH | /admin/quiz/:id | { decision: valider \| refuser \| publier \| depublier \| archiver, motif? } | BF-A01, BF-A02, RG-01, RG-05 |
+| POST | /admin/categories | { nom } | BF-A03 |
+| DELETE | /admin/categories/:id | : ses quiz passent dans « Sans catégorie » | BF-A03 |
+| GET | /admin/utilisateurs | ?role=&q=&page= (20 par page ; q cherche dans le pseudo et l'e-mail) | BF-A04 |
+| PATCH | /admin/utilisateurs/:id | { role?, actif? } (409 sur son propre compte) | BF-A04, RG-17 |
+| POST | /admin/utilisateurs/:id/reinitialisation | : { lien, expireLe }, un lien de nouveau mot de passe valable 24 h, à transmettre à la personne | BF-A04 |
+| GET | /admin/tableau-de-bord |  | BF-A05 |
+| GET | /admin/parties | ?quizId= ou ?categorieId= (avec ?type=, ?du=, ?au=), tous créateurs confondus | BF-A06 |
+| PATCH | /admin/parties/:id | { retireeDuClassement: true \| false } | BF-A06 |
 
-## Examens — `fonctionnalites/examens` et `fonctionnalites/parties`
+## Examens, fonctionnalites/examens et fonctionnalites/parties
 
-Un examen est un quiz créé avec `mode: "EXAMEN"`. Il n'apparaît jamais dans le catalogue, les classements ni les partages,
+Un examen est un quiz créé avec mode: "EXAMEN". Il n'apparaît jamais dans le catalogue, les classements ni les partages,
 ne passe pas par la validation de l'admin et ne se joue que par les élèves inscrits par son professeur.
 
 | Méthode | Route | Accès | Corps / paramètres |
 | --- | --- | --- | --- |
-| GET | `/createur/examens` | Professeur | — : ses examens, avec `incidentsNonVus` |
-| GET | `/createur/examens/:id` | Professeur | — : l'examen et ses élèves (statut, score, incidents) |
-| POST | `/createur/examens/:id/eleves` | Professeur | `{ identifiant }` : pseudo ou e-mail d'un compte joueur |
-| DELETE | `/createur/examens/:id/eleves/:eleveId` | Professeur | — (409 si l'élève a commencé) |
-| POST | `/createur/examens/:id/eleves/:eleveId/tentative` | Professeur | — : une tentative de plus, après une exclusion |
-| POST | `/createur/examens/:id/invitation` | Professeur | `{ expireLe? }` (AAAA-MM-JJ, inclus) : crée ou remplace le code d'invitation (8 caractères) ; renvoie `{ code, expireLe }` |
-| DELETE | `/createur/examens/:id/invitation` | Professeur | — : désactive le code (les élèves inscrits le restent) |
-| POST | `/createur/examens/:id/ouvrir` / `fermer` | Professeur | — (ouvrir : 5 questions et 1 élève au moins) |
-| POST | `/createur/examens/:id/incidents/vus` | Professeur | — |
-| GET | `/examens`, `/examens/:id` | Élève | — : ses examens et leur statut |
-| POST | `/parties/examen` | Élève inscrit | `{ quizId }` : commence (cookie « partie » = ce navigateur) |
-| POST | `/parties/:id/incidents` | Élève / participant | `{ type }` : ONGLET_CACHE, FENETRE_QUITTEE, PLEIN_ECRAN_QUITTE, AUTRE_ONGLET, PAGE_QUITTEE, COPIE. Examen ou session surveillée : exclut (sauf COPIE, seulement notée). Session libre : alerte le professeur sans exclure, au plus une par type toutes les 3 s |
+| GET | /createur/examens | Professeur | : ses examens, avec incidentsNonVus |
+| GET | /createur/examens/:id | Professeur | : l'examen et ses élèves (statut, score, incidents) |
+| POST | /createur/examens/:id/eleves | Professeur | { identifiant } : pseudo ou e-mail d'un compte joueur |
+| DELETE | /createur/examens/:id/eleves/:eleveId | Professeur | (409 si l'élève a commencé) |
+| POST | /createur/examens/:id/eleves/:eleveId/tentative | Professeur | : une tentative de plus, après une exclusion |
+| POST | /createur/examens/:id/invitation | Professeur | { expireLe? } (AAAA-MM-JJ, inclus) : crée ou remplace le code d'invitation (8 caractères) ; renvoie { code, expireLe } |
+| DELETE | /createur/examens/:id/invitation | Professeur | : désactive le code (les élèves inscrits le restent) |
+| POST | /createur/examens/:id/ouvrir / fermer | Professeur | (ouvrir : 5 questions et 1 élève au moins) |
+| POST | /createur/examens/:id/incidents/vus | Professeur |  |
+| GET | /examens, /examens/:id | Élève | : ses examens et leur statut |
+| POST | /parties/examen | Élève inscrit | { quizId } : commence (cookie « partie » = ce navigateur) |
+| POST | /parties/:id/incidents | Élève / participant | { type } : ONGLET_CACHE, FENETRE_QUITTEE, PLEIN_ECRAN_QUITTE, AUTRE_ONGLET, PAGE_QUITTEE, COPIE. Examen ou session surveillée : exclut (sauf COPIE, seulement notée). Session libre : alerte le professeur sans exclure, au plus une par type toutes les 3 s |
 
-Pendant un examen, `POST /parties/:id/reponses` ne révèle ni correction ni points. Une réponse venue d'un autre
-navigateur, ou un nouveau départ pendant une partie en cours, exclut l'élève (409, `code: "EXCLU"`).
+Pendant un examen, POST /parties/:id/reponses ne révèle ni correction ni points. Une réponse venue d'un autre
+navigateur, ou un nouveau départ pendant une partie en cours, exclut l'élève (409, code: "EXCLU").
 
-## Sessions en direct — `fonctionnalites/sessions` et `fonctionnalites/parties`
+## Sessions en direct, fonctionnalites/sessions et fonctionnalites/parties
 
 Comme Wayground (ex-Quizizz) : le professeur lance un de ses quiz (même non publié), les participants rejoignent
-**sans compte** avec un code à 6 chiffres, un lien ou un QR code. Ils attendent dans une **salle d'attente** jusqu'à ce
+sans compte avec un code à 6 chiffres, un lien ou un QR code. Ils attendent dans une salle d'attente jusqu'à ce
 que le professeur lance le test, puis jouent chacun à leur rythme. À la fin : podium des 3 meilleurs et liste des écarts.
 
 | Méthode | Route | Accès | Corps / paramètres |
 | --- | --- | --- | --- |
-| POST | `/createur/sessions` | Professeur | `{ quizId, surveillee?, appareils?, avertissements? }` : un, deux ou les trois parmi ORDINATEUR, TABLETTE, TELEPHONE (les trois par défaut) ; `avertissements` (0, 1 ou 2) avant l'exclusion d'une session surveillée |
-| GET | `/createur/sessions` | Professeur | — : ses 50 dernières sessions |
-| GET | `/createur/sessions/:id` | Professeur | — : la session (`etape` : ATTENTE, EN_COURS, TERMINEE) , `connectes` (en ligne il y a moins de 10 s) et ses participants (statut, score, avancement, appareil, écarts, `enLigne`, `doublon` : nom presque identique à un autre) |
-| DELETE | `/createur/sessions/:id/participants/:participantId` | Professeur | — : retire un participant (doublon, intrus) ; 409 s'il a déjà commencé |
-| PATCH | `/createur/sessions/:id` | Professeur | `{ appareils }` : change les appareils autorisés avant le lancement (409 `DEJA_LANCE` après) |
-| POST | `/createur/sessions/:id/pause` | Professeur | — : gèle les chronos de tous ; les réponses attendent (409 `EN_PAUSE`) |
-| POST | `/createur/sessions/:id/reprendre` | Professeur | — : relance les chronos (le temps de la pause n'est pas compté) |
-| POST | `/createur/sessions/:id/participants/:participantId/retour` | Professeur | `{ decision }` : ACCEPTE (l'élève exclu reprend sa question, chrono neuf) ou REFUSE (il garde son score) |
-| POST | `/createur/sessions/:id/lancer` | Professeur | — : ouvre le test à toute la salle ; 409 si déjà lancé |
-| POST | `/createur/sessions/:id/temps` | Professeur | `{ secondes }` (5 à 60, 10 par défaut) : ajoute ce temps à la question en cours de chaque élève, autant de fois que nécessaire ; renvoie `{ ajoute, total, parties }` ; 409 `PAS_EN_COURS` avant le lancement ou après la fin |
-| POST | `/createur/sessions/:id/fermer` | Professeur | — : plus personne ne rejoint, les parties en cours s'arrêtent |
-| DELETE | `/createur/sessions/:id` | Professeur | — : efface de l'historique une session terminée (409 `OUVERTE` sinon) |
-| DELETE | `/createur/sessions` | Professeur | — : efface toutes ses sessions terminées, `{ supprimees }` |
-| GET | `/sessions/:code` | Public | — : le quiz, les appareils autorisés, la surveillance, `lancee` |
-| POST | `/sessions/:code/participants` | Public | `{ participant, appareil? }` : entre dans la salle (cookie « participant », 6 h) ; 403 `APPAREIL_INTERDIT`, 409 `NOM_PRIS`, 409 `DEJA_DANS_LA_SESSION` si ce navigateur y est déjà (même exclu) |
-| GET | `/sessions/participant` | Cookie participant | — : `statut` ATTENTE, LANCEE ou FERMEE, son personnage, la salle (noms, personnages, réactions) ; une fois fini ou exclu, aussi l'avancement et les scores des autres ; 404 `RETIRE` si le professeur l'a retiré |
-| GET | `/sessions/participant/pouls` | Cookie participant | — : signe de vie toutes les 3 s pendant le test (le professeur voit qui est connecté) ; renvoie `statut`, `tempsAjoute` et la partie en cours `{ position, tempsRestant }` pour recaler le chrono ; 404 `RETIRE` |
-| POST | `/sessions/participant/retour` | Cookie participant | — : un élève exclu demande à revenir (une seule fois) ; 409 sinon |
-| PATCH | `/sessions/participant` | Cookie participant | `{ avatar }` (0 à 9999) : change de personnage ; 409 `DEJA_COMMENCE` après le début |
-| POST | `/sessions/participant/reaction` | Cookie participant | `{ reaction }` : coucou, feu, rire, cool, bravo ou fete ; visible 4 s par la salle et le professeur |
-| POST | `/sessions/participant/commencer` | Cookie participant | — : démarre sa partie (201) ou la reprend (200) ; 409 `ATTENTE`, `FERMEE`, `DEJA_PASSE`, `EXCLU` |
+| POST | /createur/sessions | Professeur | { quizId, surveillee?, appareils?, avertissements? } : un, deux ou les trois parmi ORDINATEUR, TABLETTE, TELEPHONE (les trois par défaut) ; avertissements (0, 1 ou 2) avant l'exclusion d'une session surveillée |
+| GET | /createur/sessions | Professeur | : ses 50 dernières sessions |
+| GET | /createur/sessions/:id | Professeur | : la session (etape : ATTENTE, EN_COURS, TERMINEE), connectes (en ligne il y a moins de 10 s) et ses participants (statut, score, avancement, appareil, écarts, enLigne, doublon : nom presque identique à un autre) |
+| DELETE | /createur/sessions/:id/participants/:participantId | Professeur | : retire un participant (doublon, intrus) ; 409 s'il a déjà commencé |
+| PATCH | /createur/sessions/:id | Professeur | { appareils } : change les appareils autorisés avant le lancement (409 DEJA_LANCE après) |
+| POST | /createur/sessions/:id/pause | Professeur | : gèle les chronos de tous ; les réponses attendent (409 EN_PAUSE) |
+| POST | /createur/sessions/:id/reprendre | Professeur | : relance les chronos (le temps de la pause n'est pas compté) |
+| POST | /createur/sessions/:id/participants/:participantId/retour | Professeur | { decision } : ACCEPTE (l'élève exclu reprend sa question, chrono neuf) ou REFUSE (il garde son score) |
+| POST | /createur/sessions/:id/lancer | Professeur | : ouvre le test à toute la salle ; 409 si déjà lancé |
+| POST | /createur/sessions/:id/temps | Professeur | { secondes } (5 à 60, 10 par défaut) : ajoute ce temps à la question en cours de chaque élève, autant de fois que nécessaire ; renvoie { ajoute, total, parties } ; 409 PAS_EN_COURS avant le lancement ou après la fin |
+| POST | /createur/sessions/:id/fermer | Professeur | : plus personne ne rejoint, les parties en cours s'arrêtent |
+| DELETE | /createur/sessions/:id | Professeur | : efface de l'historique une session terminée (409 OUVERTE sinon) |
+| DELETE | /createur/sessions | Professeur | : efface toutes ses sessions terminées, { supprimees } |
+| GET | /sessions/:code | Public | : le quiz, les appareils autorisés, la surveillance, lancee |
+| POST | /sessions/:code/participants | Public | { participant, appareil? } : entre dans la salle (cookie « participant », 6 h) ; 403 APPAREIL_INTERDIT, 409 NOM_PRIS, 409 DEJA_DANS_LA_SESSION si ce navigateur y est déjà (même exclu) |
+| GET | /sessions/participant | Cookie participant | : statut ATTENTE, LANCEE ou FERMEE, son personnage, la salle (noms, personnages, réactions) ; une fois fini ou exclu, aussi l'avancement et les scores des autres ; 404 RETIRE si le professeur l'a retiré |
+| GET | /sessions/participant/pouls | Cookie participant | : signe de vie toutes les 3 s pendant le test (le professeur voit qui est connecté) ; renvoie statut, tempsAjoute et la partie en cours { position, tempsRestant } pour recaler le chrono ; 404 RETIRE |
+| POST | /sessions/participant/retour | Cookie participant | : un élève exclu demande à revenir (une seule fois) ; 409 sinon |
+| PATCH | /sessions/participant | Cookie participant | { avatar } (0 à 9999) : change de personnage ; 409 DEJA_COMMENCE après le début |
+| POST | /sessions/participant/reaction | Cookie participant | { reaction } : coucou, feu, rire, cool, bravo ou fete ; visible 4 s par la salle et le professeur |
+| POST | /sessions/participant/commencer | Cookie participant | : démarre sa partie (201) ou la reprend (200) ; 409 ATTENTE, FERMEE, DEJA_PASSE, EXCLU |
 
 L'appareil est déduit du User-Agent par le serveur (la page ne peut annoncer que « TABLETTE » pour un iPad, qui se présente
-comme un Mac). Le chronomètre ne démarre qu'au `commencer`. Une session surveillée applique les règles d'un examen :
+comme un Mac). Le chronomètre ne démarre qu'au commencer. Une session surveillée applique les règles d'un examen :
 recharger la page après avoir commencé exclut le participant. Un participant exclu ou qui a fini reste sur la session et suit
 la progression de la salle jusqu'au podium. Les parties de session n'entrent pas dans les classements.
 
-Personnages : le nombre `avatar` (0 à 9999) décrit un personnage dessiné côté client (`composants/Personnage.jsx`) :
+Personnages : le nombre avatar (0 à 9999) décrit un personnage dessiné côté client (composants/Personnage.jsx) :
 couleur, forme, yeux, bouche, accessoire, soit 1 728 combinaisons. Le serveur en tire un au hasard à l'entrée (migration 006).
 
-Images (BF-C03) : en V1, une adresse `https://` uniquement ; le téléversement de fichiers viendra en V2.
+Images (BF-C03) : pour l'instant, une adresse https:// uniquement ; le téléversement de fichiers viendra plus tard.
 
 ## État d'avancement
 
-Mot de passe oublié : le lien est construit avec `URL_SITE` (jamais avec l'en-tête Host de la requête). Sans service d'envoi
+Mot de passe oublié : le lien est construit avec URL_SITE (jamais avec l'en-tête Host de la requête). Sans service d'envoi
 configuré, l'e-mail s'affiche dans la console du serveur.
 
-API V1 complète : toutes les routes ci-dessus sont faites et couvertes par les tests automatiques (`npm test`).
+API V1 complète : toutes les routes ci-dessus sont faites et couvertes par les tests automatiques (npm test).
 
-
-### Invitations aux examens (v1.3)
+### Invitations aux examens
 
 | Méthode | Route | Accès | Corps / paramètres |
 | --- | --- | --- | --- |
-| GET | `/invitations/:code` | Public | — : `{ titre, professeur, nombreQuestions, ouvert, expireLe }` ; 404 si inconnu, expiré ou désactivé (20 essais ratés par quart d'heure) |
-| POST | `/invitations/:code` | Connecté | — : inscrit l'utilisateur à l'examen ; `{ examenId, titre, ouvert, dejaInscrit }` |
+| GET | /invitations/:code | Public | : { titre, professeur, nombreQuestions, ouvert, expireLe } ; 404 si inconnu, expiré ou désactivé (20 essais ratés par quart d'heure) |
+| POST | /invitations/:code | Connecté | : inscrit l'utilisateur à l'examen ; { examenId, titre, ouvert, dejaInscrit } |

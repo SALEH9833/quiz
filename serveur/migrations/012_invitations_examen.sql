@@ -1,4 +1,4 @@
--- 012 : v1.3 — un examen privé se rejoint aussi avec un code (ou un lien) d'invitation.
+-- 012 : un examen privé se rejoint aussi avec un code (ou un lien) d'invitation.
 -- L'élève se connecte (ou crée son compte), saisit le code : il est inscrit à l'examen.
 BEGIN;
 

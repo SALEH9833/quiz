@@ -172,7 +172,7 @@ describe('Quiz déjà joué puis dépublié (correction d’un bug 500)', () => 
   });
 });
 
-describe('v1.2 : importer des questions (Excel, CSV)', () => {
+describe('Importer des questions (Excel, CSV)', () => {
   const vf = (enonce, vrai) => ({ type: 'VRAI_FAUX', enonce, reponses: [{ texte: 'Vrai', estCorrecte: vrai }, { texte: 'Faux', estCorrecte: !vrai }] });
 
   it('importe tout d’un coup, à la suite des questions existantes', async () => {

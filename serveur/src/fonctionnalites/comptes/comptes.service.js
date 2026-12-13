@@ -1,13 +1,12 @@
 import { createHash, randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
 import { config } from '../../config.js';
 import { ErreurApi } from '../../middlewares/erreurs.js';
+import { creerJeton as jetonSession } from '../../middlewares/authentification.js';
 import { envoyerCourriel } from '../../courriel.js';
 import * as depot from './comptes.depot.js';
 
 const COUT_BCRYPT = 12;
-const DUREE_SESSION = '1d';
 // Sert à comparer même quand l'e-mail n'existe pas : même temps de réponse
 const HACHE_FACTICE = bcrypt.hashSync('mot-de-passe-factice', COUT_BCRYPT);
 
@@ -71,10 +70,7 @@ export async function connecter({ email, motDePasse }) {
 }
 
 export function creerJeton(utilisateur) {
-  return jwt.sign({ sub: utilisateur.id }, config.jwtSecret, {
-    algorithm: 'HS256',
-    expiresIn: DUREE_SESSION,
-  });
+  return jetonSession(utilisateur.id);
 }
 
 // BF-P11 : pseudo et avatar librement ; e-mail et mot de passe exigent le mot de passe actuel

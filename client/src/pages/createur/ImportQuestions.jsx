@@ -7,7 +7,7 @@ import { pluriel } from '../../outils/format.js'
 
 const TYPES = { QCM_UNIQUE: 'QCM', QCM_MULTIPLE: 'QCM multiple', VRAI_FAUX: 'Vrai/Faux' }
 
-// v1.2 : importer des questions depuis Excel ou CSV. On voit tout AVANT d'importer : les questions prêtes
+// importer des questions depuis Excel ou CSV. On voit tout AVANT d'importer : les questions prêtes
 // et les lignes à corriger (ignorées). Les questions s'ajoutent à la suite de celles du quiz.
 export function ImportQuestions({ quizId, fermer, importe }) {
   const [fichier, setFichier] = useState(null)

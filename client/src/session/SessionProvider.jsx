@@ -1,32 +1,69 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { api } from '../api.js'
+import { api, SESSION_EXPIREE } from '../api.js'
 import { ContexteSession } from './contexte.js'
+
+// Le navigateur se souvient qu'on était connecté (rien de secret : juste « oui ») pour expliquer
+// une déconnexion automatique (30 minutes sans activité) au lieu de la laisser passer inaperçue.
+const MEMO = 'quiz-connecte'
+const lireMemo = () => { try { return localStorage.getItem(MEMO) === '1' } catch { return false } }
+const ecrireMemo = (oui) => { try { if (oui) localStorage.setItem(MEMO, '1'); else localStorage.removeItem(MEMO) } catch { /* navigation privée */ } }
 
 // Au démarrage, on demande au serveur qui est connecté (le cookie est httpOnly : JavaScript ne le lit pas)
 export function SessionProvider({ children }) {
-  const [utilisateur, setUtilisateur] = useState(undefined)
+  const [utilisateur, setUtilisateurBrut] = useState(undefined)
+  const [expiree, setExpiree] = useState(false)
+
+  const setUtilisateur = useCallback((u) => {
+    setUtilisateurBrut(u)
+    if (u) { ecrireMemo(true); setExpiree(false) }
+  }, [])
+
+  // La session a expiré : on était connecté, le serveur ne nous reconnaît plus
+  const expirer = useCallback(() => {
+    if (lireMemo()) setExpiree(true)
+    ecrireMemo(false)
+    setUtilisateurBrut(null)
+  }, [])
 
   useEffect(() => {
     const controleur = new AbortController()
     api.get('/comptes/moi', { signal: controleur.signal })
-      .then(setUtilisateur)
+      .then((u) => (u ? setUtilisateur(u) : expirer()))
       .catch((err) => {
-        if (err.name !== 'AbortError') setUtilisateur(null)
+        if (err.name !== 'AbortError') setUtilisateurBrut(null)
       })
     return () => controleur.abort()
-  }, [])
+  }, [setUtilisateur, expirer])
+
+  // Pendant l'utilisation : une requête refusée (401) = session expirée
+  useEffect(() => {
+    window.addEventListener(SESSION_EXPIREE, expirer)
+    return () => window.removeEventListener(SESSION_EXPIREE, expirer)
+  }, [expirer])
 
   // Après inscription, connexion ou modification du profil : le serveur renvoie l'utilisateur
-  const connecter = useCallback((u) => setUtilisateur(u), [])
+  const connecter = useCallback((u) => setUtilisateur(u), [setUtilisateur])
 
   const deconnecter = useCallback(async () => {
     try {
       await api.post('/comptes/deconnexion')
     } finally {
-      setUtilisateur(null) // même si la session avait déjà expiré côté serveur
+      ecrireMemo(false)
+      setUtilisateurBrut(null) // même si la session avait déjà expiré côté serveur
     }
   }, [])
 
   const valeur = useMemo(() => ({ utilisateur, connecter, deconnecter }), [utilisateur, connecter, deconnecter])
-  return <ContexteSession.Provider value={valeur}>{children}</ContexteSession.Provider>
+  return (
+    <ContexteSession.Provider value={valeur}>
+      {expiree && (
+        <div className="bandeau-expire" role="alert">
+          <span>Vous avez été déconnecté après 30 minutes sans activité. Reconnectez-vous pour continuer.</span>
+          <a className="bouton bouton-petit bouton-citron" href="/connexion" onClick={() => setExpiree(false)}>Se reconnecter</a>
+          <button type="button" className="bandeau-fermer" aria-label="Fermer" onClick={() => setExpiree(false)}>×</button>
+        </div>
+      )}
+      {children}
+    </ContexteSession.Provider>
+  )
 }

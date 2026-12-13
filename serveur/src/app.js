@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
@@ -68,13 +69,15 @@ app.use('/api', routeIntrouvable);            // une route d'API inconnue : 404 
 
 // 3. Le site React construit (npm run build) : en ligne, Express sert le site ET l'API à la même adresse,
 // donc les cookies httpOnly et SameSite=Strict fonctionnent comme en développement.
-const site = new URL('../../client/dist/', import.meta.url);
+// fileURLToPath : un vrai chemin du système (C:\… sous Windows), pas « /C:/… » (le site répondait 500 sous Windows)
+const site = fileURLToPath(new URL('../../client/dist/', import.meta.url));
+const dansSite = (chemin) => fileURLToPath(new URL(chemin, new URL('../../client/dist/', import.meta.url)));
 if (!config.test && existsSync(site)) {
-  const accueil = new URL('index.html', site).pathname;
-  app.use('/assets', express.static(new URL('assets/', site).pathname, { immutable: true, maxAge: '1y' }));   // noms avec empreinte
-  app.use(express.static(site.pathname, { index: false }));
+  const accueil = dansSite('index.html');
+  app.use('/assets', express.static(dansSite('assets/'), { immutable: true, maxAge: '1y' }));   // noms avec empreinte
+  app.use(express.static(site, { index: false }));
   // security.txt (RFC 9116) : comment signaler une faille. Le dossier commence par un point, express.static l'ignore
-  app.get('/.well-known/security.txt', limiteSite, (req, res) => res.sendFile(new URL('.well-known/security.txt', site).pathname, { dotfiles: 'allow' }));
+  app.get('/.well-known/security.txt', limiteSite, (req, res) => res.sendFile(dansSite('.well-known/security.txt'), { dotfiles: 'allow' }));
   // Toute autre adresse (/quiz/…, /rejoindre/123456…) : c'est React Router qui affiche la bonne page
   app.get(/.*/, limiteSite, (req, res) => res.sendFile(accueil, { headers: { 'Cache-Control': 'no-cache' } }));
 }

@@ -18,7 +18,7 @@ Session : JWT dans un cookie httpOnly. Erreurs : 400 données invalides, 401 non
 | PATCH | /comptes/moi | Connecté | { pseudo?, avatar?, email?, nouveauMotDePasse?, motDePasseActuel? } | BF-P11 |
 | GET | /comptes/moi/parties | Connecté | (50 dernières parties terminées) | BF-P10 |
 
-Inscription, connexion et modification du profil : 10 essais au maximum par 15 minutes et par adresse IP.
+Inscription, connexion et modification du profil : 10 essais au maximum par 15 minutes et par adresse IP. Connexion : 10 échecs par adresse IP et par e-mail, et 50 échecs par adresse IP seule (contre le password spraying). Un corps de requête trop gros répond 413.
 Changer l'e-mail ou le mot de passe exige motDePasseActuel (403 s'il est faux). avatar: null retire l'avatar ; sinon une adresse https://.
 
 ## Quiz publics et classements
@@ -145,7 +145,7 @@ que le professeur lance le test, puis jouent chacun à leur rythme. À la fin : 
 | POST | /createur/sessions/:id/fermer | Professeur | : plus personne ne rejoint, les parties en cours s'arrêtent |
 | DELETE | /createur/sessions/:id | Professeur | : efface de l'historique une session terminée (409 OUVERTE sinon) |
 | DELETE | /createur/sessions | Professeur | : efface toutes ses sessions terminées, { supprimees } |
-| GET | /sessions/:code | Public | : le quiz, les appareils autorisés, la surveillance, lancee |
+| GET | /sessions/:code | Public | : le quiz, les appareils autorisés, la surveillance, lancee ; 30 codes inconnus (404) par 10 minutes et par adresse IP, puis 429 (contre la recherche de codes au hasard) |
 | POST | /sessions/:code/participants | Public | { participant, appareil? } : entre dans la salle (cookie « participant », 6 h) ; 403 APPAREIL_INTERDIT, 409 NOM_PRIS, 409 DEJA_DANS_LA_SESSION si ce navigateur y est déjà (même exclu) |
 | GET | /sessions/participant | Cookie participant | : statut ATTENTE, LANCEE ou FERMEE, son personnage, la salle (noms, personnages, réactions) ; une fois fini ou exclu, aussi l'avancement et les scores des autres ; 404 RETIRE si le professeur l'a retiré |
 | GET | /sessions/participant/pouls | Cookie participant | : signe de vie toutes les 3 s pendant le test (le professeur voit qui est connecté) ; renvoie statut, tempsAjoute et la partie en cours { position, tempsRestant } pour recaler le chrono ; 404 RETIRE |

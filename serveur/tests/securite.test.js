@@ -39,3 +39,11 @@ describe('Jetons : chaque sorte a son audience', () => {
     assert.equal(res.body, null);
   });
 });
+
+describe('Corps de requête trop gros (correction du pentest)', () => {
+  it('413 au lieu de 500', async () => {
+    const res = await invite().post(`${API}/comptes/connexion`).set('Content-Type', 'application/json')
+      .send(`{"email":"${'a'.repeat(200_000)}"}`).expect(413);
+    assert.equal(res.body.erreur, 'Requête trop volumineuse');
+  });
+});

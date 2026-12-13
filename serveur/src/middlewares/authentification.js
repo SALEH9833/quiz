@@ -4,6 +4,8 @@ import { ErreurApi } from './erreurs.js';
 import { trouverPourSession } from '../fonctionnalites/comptes/comptes.depot.js';
 
 export const NOM_COOKIE = 'session';
+// Chaque sorte de jeton a son audience : un jeton de partie ou de salle ne vaut jamais comme session
+const AUDIENCE_SESSION = 'quiz-session';
 
 // Le cookie de session : httpOnly (invisible pour JavaScript), sameSite strict (anti-CSRF), HTTPS en production.
 // Il ne vit que le temps d'inactivité autorisé : chaque requête le prolonge (voir lireSession).
@@ -17,7 +19,9 @@ export const cookieSession = () => ({ ...cookieBase, maxAge: config.inactiviteMi
 
 // Un jeton valable pendant le temps d'inactivité ; « debut » = l'heure de la connexion (gardée à chaque renouvellement)
 export function creerJeton(id, debut = Math.floor(Date.now() / 1000)) {
-  return jwt.sign({ sub: id, debut }, config.jwtSecret, { algorithm: 'HS256', expiresIn: `${config.inactiviteMinutes}m` });
+  return jwt.sign({ sub: id, debut }, config.jwtSecret, {
+    algorithm: 'HS256', audience: AUDIENCE_SESSION, expiresIn: `${config.inactiviteMinutes}m`,
+  });
 }
 const RENOUVELER_APRES = 60;   // secondes : au plus un nouveau cookie par minute
 
@@ -31,7 +35,7 @@ export async function lireSession(req, res, next) {
   let iat;
   let debut;
   try {
-    ({ sub, iat, debut } = jwt.verify(jeton, config.jwtSecret, { algorithms: ['HS256'] }));
+    ({ sub, iat, debut } = jwt.verify(jeton, config.jwtSecret, { algorithms: ['HS256'], audience: AUDIENCE_SESSION }));
   } catch {
     // Jeton faux ou expiré (30 min sans activité) : on continue en invité, et le navigateur l'oublie
     res.clearCookie(NOM_COOKIE, cookieBase);

@@ -8,7 +8,7 @@ Pile technique : React 19 (Vite, React Router), Express 5, PostgreSQL 18, Node.j
 
 ## État du projet
 
-Version v1.0.0, en ligne sur [quiz.salehmahamatsaleh.com](https://quiz.salehmahamatsaleh.com) (215 tests).
+Version v1.0.0, en ligne sur [quiz.salehmahamatsaleh.com](https://quiz.salehmahamatsaleh.com) (218 tests).
 Prévu ensuite : établissements, classes et messagerie.
 
 Fait : Cahier des charges ([docs/cahier-des-charges](docs/cahier-des-charges/))
@@ -17,7 +17,7 @@ Fait : Diagrammes UML : cas d'utilisation, classes, séquence, états-transition
 
 Fait : Architecture et mise en place du projet
 
-Fait : Développement de la v1.0.0 et tests automatiques (215 tests, GitHub Actions)
+Fait : Développement de la v1.0.0 et tests automatiques (218 tests, GitHub Actions)
 
 [ ] Recette manuelle complète, avec de vrais téléphones ([docs/recette.md](docs/recette.md))
 
@@ -40,6 +40,9 @@ Fait : Mesure d'audience avec Cloudflare Web Analytics
 | Admin | Valider ou refuser les quiz, catégories communes, comptes et rôles, liens de nouveau mot de passe, retrait de scores, tableau de bord |
 
 Sécurité : déconnexion automatique après 30 minutes sans activité (et au plus tard 12 h après la connexion).
+
+Sécurité du code : Dependabot propose les mises à jour des dépendances et CodeQL analyse le code à chaque pull request.
+Pour signaler une faille : voir [SECURITY.md](SECURITY.md) ou /.well-known/security.txt sur le site.
 
 Audience : Cloudflare Web Analytics compte les visiteurs, les pages vues, les pays et les appareils, sans cookie.
 Les chiffres se lisent sur dash.cloudflare.com, dans Observability, Analytics, Web analytics.

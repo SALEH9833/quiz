@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import express from 'express';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
+import { rateLimit } from 'express-rate-limit';
 import { lireSession } from './middlewares/authentification.js';
 import { routesComptes } from './fonctionnalites/comptes/comptes.routes.js';
 import { routesQuiz } from './fonctionnalites/quiz/quiz.routes.js';
@@ -35,6 +36,20 @@ app.use(express.json({ limit: '100kb' }));    // refuse les corps de requête tr
 app.use(cookieParser());                      // lit les cookies (dont la session)
 app.use(reponsesEnCamelCase);                // toutes les réponses JSON sont en camelCase
 
+// Garde-fou contre l'inondation de requêtes, par adresse IP. Très large : une classe entière sur le même Wi-Fi
+// (45 élèves qui suivent la session toutes les 3 s) reste loin en dessous. Les routes sensibles ont en plus leur propre limite.
+const limites = (limit, message) => rateLimit({
+  windowMs: 60 * 1000,
+  limit,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  skip: () => config.sansLimites,
+  message: { erreur: message },
+});
+const limiteApi = limites(3000, 'Trop de requêtes, réessayez dans une minute');
+const limiteSite = limites(600, 'Trop de requêtes, réessayez dans une minute');
+app.use('/api', limiteApi);
+
 // 1. On remplit le routeur de l'API…
 const api = express.Router();
 api.use(lireSession);                         // d'abord : savoir qui est connecté
@@ -56,8 +71,10 @@ if (!config.test && existsSync(site)) {
   const accueil = new URL('index.html', site).pathname;
   app.use('/assets', express.static(new URL('assets/', site).pathname, { immutable: true, maxAge: '1y' }));   // noms avec empreinte
   app.use(express.static(site.pathname, { index: false }));
+  // security.txt (RFC 9116) : comment signaler une faille. Le dossier commence par un point, express.static l'ignore
+  app.get('/.well-known/security.txt', limiteSite, (req, res) => res.sendFile(new URL('.well-known/security.txt', site).pathname, { dotfiles: 'allow' }));
   // Toute autre adresse (/quiz/…, /rejoindre/123456…) : c'est React Router qui affiche la bonne page
-  app.get(/.*/, (req, res) => res.sendFile(accueil, { headers: { 'Cache-Control': 'no-cache' } }));
+  app.get(/.*/, limiteSite, (req, res) => res.sendFile(accueil, { headers: { 'Cache-Control': 'no-cache' } }));
 }
 
 app.use(routeIntrouvable);                    // 404 pour tout le reste

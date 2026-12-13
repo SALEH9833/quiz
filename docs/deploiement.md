@@ -42,9 +42,11 @@ Une seule adresse, donc les cookies `httpOnly` et `SameSite=Strict` marchent com
 | `DATABASE_URL` | l'adresse Neon de l'étape 1 (avec `sslmode=verify-full`) |
 | `JWT_SECRET` | 48 octets aléatoires : `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` — **jamais** celui du `.env` de développement |
 | `URL_SITE` | l'adresse du site, ex. `https://quiz-xxxx.onrender.com` (sans `/` à la fin) |
+| `BREVO_CLE_API` | facultatif : la clé API Brevo pour envoyer de vrais e-mails (voir plus bas) |
+| `COURRIEL_EXPEDITEUR` | facultatif : `Quiz <noreply@votre-domaine.com>`, une adresse validée chez Brevo |
 
 4. **Create Web Service**. Le premier déploiement prend quelques minutes ; les journaux (Logs) doivent finir par :
-   `✔ 001_creer_tables` … `✔ 008_demandes_mots_de_passe` puis `API sur … (base : migration 008_…)`.
+   `✔ 001_creer_tables` … puis `API sur … (base : migration …)` avec la dernière migration.
 5. Render affiche l'adresse du site (`https://….onrender.com`) : la mettre dans `URL_SITE` si ce n'est pas déjà fait
    (Environment → modifier → le service redémarre).
 
@@ -80,3 +82,21 @@ mot de passe (**Mon compte**), ou désactiver les comptes de démo dans **Utilis
   En attendant, l'admin crée les liens depuis **Utilisateurs → Mot de passe oublié**.
   Pour de vrais e-mails : un service comme Brevo ou Resend, branché dans `serveur/src/courriel.js`.
 - **Secrets :** ils ne vivent que dans les variables d'environnement de Render, jamais dans le dépôt.
+
+
+## Envoyer de vrais e-mails (Brevo)
+
+Sans configuration, les e-mails (mot de passe oublié, inscription à un examen) s'affichent seulement dans les
+journaux du serveur. Pour les envoyer vraiment, avec l'offre gratuite de Brevo (300 e-mails par jour) :
+
+1. Créer un compte sur **brevo.com**.
+2. **Senders, domains & dedicated IPs → Domains → Add a domain** : votre domaine (ex. `salehmahamatsaleh.com`).
+   Brevo donne des enregistrements DNS (TXT pour le code Brevo, DKIM, DMARC) : les ajouter dans **Cloudflare → DNS**
+   (proxy désactivé, nuage gris), puis cliquer **Verify** chez Brevo.
+3. **SMTP & API → API Keys → Generate a new API key** : copier la clé (`xkeysib-…`), elle ne s'affiche qu'une fois.
+4. Sur Render, **Environment** : `BREVO_CLE_API` = la clé, `COURRIEL_EXPEDITEUR` = `Quiz <noreply@salehmahamatsaleh.com>`.
+   Le service redémarre.
+5. Tester : « Mot de passe oublié » avec votre propre adresse. Si rien n'arrive, regarder les journaux Render :
+   la raison du refus de Brevo y est écrite.
+
+Un e-mail qui ne part pas ne bloque jamais l'action (l'élève est inscrit, le lien reste valable).

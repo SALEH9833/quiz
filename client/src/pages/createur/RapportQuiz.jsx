@@ -5,9 +5,10 @@ import { ListeParties } from '../../composants/ListeParties.jsx'
 import { formaterDuree } from '../../outils/format.js'
 
 // BF-C05 : le rapport complet d'un quiz — chiffres, réussite par question, et qui l'a passé
-export function RapportQuiz({ quizId, titreQuiz }) {
+// filtres : « ?type=…&du=…&au=… » appliqués à la liste des joueurs (les chiffres restent ceux de tout le quiz)
+export function RapportQuiz({ quizId, titreQuiz, filtres = '' }) {
   const stats = useApi(`/createur/quiz/${quizId}/statistiques`)
-  const parties = useApi(`/createur/quiz/${quizId}/parties`)
+  const parties = useApi(`/createur/quiz/${quizId}/parties${filtres}`)
 
   if (stats.chargement || parties.chargement) return <Chargement />
   const erreur = stats.erreur ?? parties.erreur
@@ -32,7 +33,7 @@ export function RapportQuiz({ quizId, titreQuiz }) {
       </div>
 
       <section className="carte">
-        <h2 className="titre-carte">Les joueurs</h2>
+        <h2 className="titre-carte">Les joueurs{filtres && <small className="titre-filtre"> · filtrés</small>}</h2>
         <ListeParties parties={parties.donnees.parties} titreQuiz={titreQuiz} />
       </section>
 

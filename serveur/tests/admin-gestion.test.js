@@ -62,11 +62,13 @@ describe('Catégories (BF-A03)', () => {
     await admin.post(`${API}/admin/categories`).send({ nom: 'Bases de données' }).expect(409);
   });
 
-  it('supprimer : 204 si vide, 409 si utilisée, 404 si inconnue', async () => {
+  it('supprimer : 204, même utilisée (ses quiz passent dans « Sans catégorie ») ; 404 si inconnue', async () => {
     const { body } = await admin.post(`${API}/admin/categories`).send({ nom: 'Éphémère' }).expect(201);
+    const { body: q } = await admin.post(`${API}/createur/quiz`).send({ titre: 'Rangé', niveau: 'FACILE', categorieId: body.id }).expect(201);
     await admin.delete(`${API}/admin/categories/${body.id}`).expect(204);
     await admin.delete(`${API}/admin/categories/${body.id}`).expect(404);
-    await admin.delete(`${API}/admin/categories/${quiz.categorieId}`).expect(409);
+    const { body: apres } = await admin.get(`${API}/createur/quiz/${q.id}`).expect(200);
+    assert.equal(apres.categorieId, null);
     await admin.delete(`${API}/admin/categories/abc`).expect(400);
   });
 });

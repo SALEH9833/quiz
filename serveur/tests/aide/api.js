@@ -38,7 +38,7 @@ export async function creerCompte(role = 'JOUEUR') {
 }
 
 export async function premiereCategorie() {
-  const { rows } = await requete('SELECT id FROM categorie ORDER BY nom LIMIT 1');
+  const { rows } = await requete('SELECT id FROM categorie WHERE cree_par IS NULL ORDER BY nom LIMIT 1');
   return rows[0].id;
 }
 

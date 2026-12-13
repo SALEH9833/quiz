@@ -207,3 +207,63 @@ describe('Gérer les élèves et fermer', () => {
     void admin;
   });
 });
+
+describe('v1.3 : rejoindre un examen avec un code d’invitation', () => {
+  it('le professeur crée un code ; l’élève le voit sans être connecté, puis le rejoint connecté et peut passer l’examen', async () => {
+    const examen = await creerBrouillon(prof, { mode: 'EXAMEN', titre: 'Contrôle de JavaScript' });
+    const { body: inv } = await prof.post(`${API}/createur/examens/${examen.id}/invitation`).send({}).expect(201);
+    // Pas encore ouvert : on peut déjà s'inscrire avec le code
+    const tot = await eleve();
+    assert.equal((await tot.agent.post(`${API}/invitations/${inv.code}`).expect(200)).body.ouvert, false);
+    await prof.post(`${API}/createur/examens/${examen.id}/ouvrir`).expect(200);
+    assert.match(inv.code, /^[A-Z2-9]{8}$/);
+    assert.equal(inv.expireLe, null);
+    await autreProf.post(`${API}/createur/examens/${examen.id}/invitation`).send({}).expect(404);
+
+    const { body: infos } = await invite().get(`${API}/invitations/${inv.code.toLowerCase()}`).expect(200);
+    assert.deepEqual([infos.titre, infos.ouvert, infos.nombreQuestions], ['Contrôle de JavaScript', true, 5]);
+    await invite().post(`${API}/invitations/${inv.code}`).expect(401);
+
+    const e = await eleve();
+    const { body: r } = await e.agent.post(`${API}/invitations/${inv.code}`).expect(200);
+    assert.deepEqual([r.examenId, r.dejaInscrit], [examen.id, false]);
+    assert.equal((await e.agent.post(`${API}/invitations/${inv.code}`).expect(200)).body.dejaInscrit, true);
+    const { body: d } = await e.agent.post(`${API}/parties/examen`).send({ quizId: examen.id }).expect(201);
+    assert.ok(d.question);
+    const { body: vue } = await prof.get(`${API}/createur/examens/${examen.id}`).expect(200);
+    assert.equal(vue.eleves.length, 2);
+    assert.equal(vue.examen.codeInvitation, inv.code);
+  });
+
+  it('date d’expiration, désactivation, nouveau code ; code inconnu : 404', async () => {
+    const examen = await creerBrouillon(prof, { mode: 'EXAMEN' });
+    await prof.post(`${API}/createur/examens/${examen.id}/invitation`).send({ expireLe: '2020-01-01' }).expect(400);
+    await prof.post(`${API}/createur/examens/${examen.id}/invitation`).send({ expireLe: '01/01/2099' }).expect(400);
+    const { body: a } = await prof.post(`${API}/createur/examens/${examen.id}/invitation`).send({ expireLe: '2099-12-31' }).expect(201);
+    assert.ok(a.expireLe.startsWith('2099-12-31'));
+    const { body: b } = await prof.post(`${API}/createur/examens/${examen.id}/invitation`).send({}).expect(201);
+    assert.notEqual(a.code, b.code);
+    await invite().get(`${API}/invitations/${a.code}`).expect(404);                // l'ancien ne marche plus
+    await requete(`UPDATE quiz SET code_expire_le = now() - interval '1 minute' WHERE id = $1`, [examen.id]);
+    await invite().get(`${API}/invitations/${b.code}`).expect(404);                // expiré
+    const { body: c } = await prof.post(`${API}/createur/examens/${examen.id}/invitation`).send({}).expect(201);
+    await prof.delete(`${API}/createur/examens/${examen.id}/invitation`).expect(204);
+    await invite().get(`${API}/invitations/${c.code}`).expect(404);
+    await invite().get(`${API}/invitations/pas-un-code`).expect(404);
+  });
+});
+
+describe('v1.3 : e-mail quand le professeur inscrit un élève', () => {
+  it('l’élève reçoit un e-mail avec le titre de l’examen et le lien « Mes examens »', async () => {
+    const { boiteDeTest } = await import('../src/courriel.js');
+    const e = await eleve();
+    const examen = await creerBrouillon(prof, { mode: 'EXAMEN', titre: 'Contrôle UML' });
+    const avant = boiteDeTest.length;
+    await prof.post(`${API}/createur/examens/${examen.id}/eleves`).send({ identifiant: e.utilisateur.email }).expect(201);
+    await new Promise((ok) => { setTimeout(ok, 20) });
+    const mail = boiteDeTest.slice(avant).find((m) => m.a === e.utilisateur.email);
+    assert.ok(mail);
+    assert.match(mail.sujet, /Contrôle UML/);
+    assert.match(mail.texte, /\/profil\/examens/);
+  });
+});

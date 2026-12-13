@@ -17,40 +17,6 @@ before(async () => {
 });
 after(fermerConnexions);
 
-describe('Catégories : le créateur demande, l’admin supprime', () => {
-  it('un créateur ne supprime pas : il demande, peut annuler ; l’admin voit la demande, refuse ou supprime', async () => {
-    const { body: c } = await prof.post(`${API}/createur/categories`).send({ nom: 'Réseaux' }).expect(201);
-    await prof.delete(`${API}/admin/categories/${c.id}`).expect(403);
-
-    await prof.post(`${API}/createur/categories/${c.id}/suppression`).expect(204);
-    const res = await autreProf.post(`${API}/createur/categories/${c.id}/suppression`).expect(409);
-    assert.equal(res.body.code, 'DEJA_DEMANDEE');
-    const { body: vuAdmin } = await admin.get(`${API}/createur/categories`).expect(200);
-    const demande = vuAdmin.find((x) => x.id === c.id).demandeSuppression;
-    assert.match(demande.par, /^createur_/);
-    assert.equal(vuAdmin[0].id, c.id);                       // les demandes en premier
-    const { body: vuProf } = await prof.get(`${API}/createur/categories`).expect(200);
-    assert.equal(vuProf.find((x) => x.id === c.id).demandeSuppression.parMoi, true);
-
-    await autreProf.delete(`${API}/createur/categories/${c.id}/suppression`).expect(404);   // pas la sienne
-    await prof.delete(`${API}/createur/categories/${c.id}/suppression`).expect(204);        // annulée
-    await prof.post(`${API}/createur/categories/${c.id}/suppression`).expect(204);
-    await admin.delete(`${API}/createur/categories/${c.id}/suppression`).expect(204);       // refusée
-    assert.equal((await prof.get(`${API}/createur/categories`)).body.find((x) => x.id === c.id).demandeSuppression, null);
-
-    await prof.post(`${API}/createur/categories/${c.id}/suppression`).expect(204);
-    await admin.delete(`${API}/admin/categories/${c.id}`).expect(204);                    // acceptée
-    await prof.post(`${API}/createur/categories/${UUID_INCONNU}/suppression`).expect(404);
-    await prof.post(`${API}/createur/categories/pas-un-id/suppression`).expect(400);
-  });
-
-  it('un créateur renomme ses catégories, pas celles des autres', async () => {
-    const { body: c } = await prof.post(`${API}/createur/categories`).send({ nom: 'Algèbre' }).expect(201);
-    await prof.patch(`${API}/createur/categories/${c.id}`).send({ nom: 'Algèbre linéaire' }).expect(200);
-    await autreProf.patch(`${API}/createur/categories/${c.id}`).send({ nom: 'Piraté' }).expect(404);
-  });
-});
-
 describe('Historique des sessions', () => {
   it('on efface une session terminée (pas une ouverte), ou tout l’historique', async () => {
     const quiz = await creerBrouillon(prof, { titre: 'Historique' });

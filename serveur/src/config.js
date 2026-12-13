@@ -10,6 +10,13 @@ function obligatoire(nom) {
   return valeur;
 }
 
+// « Quiz <noreply@exemple.com> » → { name: 'Quiz', email: 'noreply@exemple.com' }
+function expediteur(texte) {
+  if (!texte) return null;
+  const m = /^\s*(.*?)\s*<([^>]+)>\s*$/.exec(texte);
+  return m ? { name: m[1] || 'Quiz', email: m[2] } : { name: 'Quiz', email: texte.trim() };
+}
+
 const jwtSecret = obligatoire('JWT_SECRET');
 if (jwtSecret.length < 32) {
   throw new Error('Configuration : JWT_SECRET doit faire au moins 32 caractères');
@@ -23,6 +30,9 @@ export const config = Object.freeze({
   // L'adresse du site (pour les liens envoyés par e-mail) : jamais déduite de la requête, qu'un attaquant peut falsifier
   urlSite: (process.env.URL_SITE ?? 'http://localhost:5173').replace(/\/+$/, ''),
   test: process.env.NODE_ENV === 'test',
+  // Les e-mails (Brevo) : facultatif. COURRIEL_EXPEDITEUR = « Nom <adresse@domaine> » (adresse validée chez Brevo)
+  brevoCle: process.env.BREVO_CLE_API || null,
+  courrielExpediteur: expediteur(process.env.COURRIEL_EXPEDITEUR),
   // Limites de débit coupées pour les tests et le remplissage de démo, JAMAIS en production
   sansLimites: process.env.NODE_ENV !== 'production'
     && (process.env.NODE_ENV === 'test' || process.env.QUIZ_SANS_LIMITES === '1'),

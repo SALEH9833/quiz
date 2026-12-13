@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import rateLimit from 'express-rate-limit';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import { config } from '../../config.js';
 import * as service from './comptes.service.js';
 import { NOM_COOKIE, exigerConnexion } from '../../middlewares/authentification.js';
@@ -15,6 +15,28 @@ const limiteEssais = rateLimit({
   message: { erreur: 'Trop de tentatives, réessayez dans 15 minutes' },
 });
 
+// Connexion : seuls les ÉCHECS comptent, par adresse ET par e-mail. Toute une classe peut se connecter
+// depuis le Wi-Fi de l'école (une seule adresse IP) sans se bloquer ; deviner un mot de passe reste limité.
+const limiteConnexion = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => `${ipKeyGenerator(req.ip)}|${String(req.body?.email ?? '').trim().toLowerCase().slice(0, 254)}`,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  skip: () => config.sansLimites,
+  message: { erreur: 'Trop de tentatives, réessayez dans 15 minutes' },
+});
+// Inscription : une classe entière peut créer ses comptes en même temps
+const limiteInscription = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 60,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  skip: () => config.sansLimites,
+  message: { erreur: 'Trop d’inscriptions depuis cette connexion, réessayez dans une heure' },
+});
+
 const cookieBase = {
   httpOnly: true,              // invisible pour JavaScript : protège contre le vol par XSS
   sameSite: 'strict',          // jamais envoyé depuis un autre site : protège contre le CSRF
@@ -23,13 +45,13 @@ const cookieBase = {
 };
 const cookieSession = { ...cookieBase, maxAge: 24 * 60 * 60 * 1000 };
 
-routesComptes.post('/comptes/inscription', limiteEssais, async (req, res) => {
+routesComptes.post('/comptes/inscription', limiteInscription, async (req, res) => {
   const utilisateur = await service.inscrire(req.body ?? {});
   res.cookie(NOM_COOKIE, service.creerJeton(utilisateur), cookieSession);
   res.status(201).json(utilisateur);
 });
 
-routesComptes.post('/comptes/connexion', limiteEssais, async (req, res) => {
+routesComptes.post('/comptes/connexion', limiteConnexion, async (req, res) => {
   const utilisateur = await service.connecter(req.body ?? {});
   res.cookie(NOM_COOKIE, service.creerJeton(utilisateur), cookieSession);
   res.json(utilisateur);

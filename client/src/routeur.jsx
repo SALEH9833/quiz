@@ -7,6 +7,7 @@ import { Catalogue } from './pages/Catalogue.jsx'
 import { Classement } from './pages/Classement.jsx'
 import { Connexion } from './pages/Connexion.jsx'
 import { MotDePasseOublie, Reinitialiser } from './pages/MotDePasseOublie.jsx'
+import { Invitation } from './pages/Invitation.jsx'
 import { ErreurInattendue } from './pages/ErreurInattendue.jsx'
 import { FicheQuiz } from './pages/FicheQuiz.jsx'
 import { Inscription } from './pages/Inscription.jsx'
@@ -45,6 +46,7 @@ export const routeur = createBrowserRouter([
       { path: 'inscription', element: <Inscription /> },
       { path: 'mot-de-passe-oublie', element: <MotDePasseOublie /> },
       { path: 'reinitialiser/:jeton', element: <Reinitialiser /> },
+      { path: 'invitation/:code', element: <Invitation /> },
 
       // Jouer : groupe « jeu »
       { path: 'jouer/:id', lazy: page(jeu, 'Preparation') },

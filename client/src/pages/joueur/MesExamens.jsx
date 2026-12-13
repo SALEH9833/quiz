@@ -1,4 +1,5 @@
-import { Link } from 'react-router'
+import { useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { useApi } from '../../hooks/useApi.js'
 import { Chargement } from '../../composants/Chargement.jsx'
 import { EnTetePage } from '../../composants/EnTetePage.jsx'
@@ -18,9 +19,20 @@ const STATUTS = {
 // Les examens auxquels mes professeurs m'ont inscrit
 export function MesExamens() {
   const { donnees, erreur, chargement, recharger } = useApi('/examens')
+  const { state } = useLocation()
+  const naviguer = useNavigate()
+  const [code, setCode] = useState('')
+  const propre = code.toUpperCase().replace(/[^A-Z0-9]/g, '')
   return (
     <>
       <EnTetePage titre="Mes examens" resume="Les examens proposés par vos professeurs. Ils se passent en plein écran, sous surveillance." />
+      {state?.message && <p className="alerte alerte-succes" role="status">{state.message}</p>}
+      <form className="carte carte-ajout-ligne" onSubmit={(e) => { e.preventDefault(); naviguer(`/invitation/${propre}`) }}>
+        <span className="icone-tuile"><Icone nom="cle" /></span>
+        <input className="champ-nu" placeholder="Un code d’invitation ? (8 caractères)" aria-label="Code d’invitation"
+          value={code} maxLength={12} onChange={(e) => setCode(e.target.value)} autoCapitalize="characters" />
+        <button type="submit" className="bouton bouton-pilule" disabled={propre.length !== 8}>Rejoindre</button>
+      </form>
       {chargement && !donnees && <Chargement />}
       <MessageErreur erreur={erreur} reessayer={recharger} />
       {donnees?.length === 0 && (

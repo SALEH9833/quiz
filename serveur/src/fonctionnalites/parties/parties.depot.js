@@ -51,7 +51,10 @@ export async function chargerPartie(id, c = base, { verrouiller = false } = {}) 
     `SELECT p.id, p.quiz_id, p.joueur_id, p.score, p.duree_secondes, p.jeton_partage, p.terminee_le,
             p.exclue_le, p.session_id, z.titre, z.temps_par_question, z.mode,
             (z.mode = 'EXAMEN' OR COALESCE(s.surveillee, false)) AS surveillee,
-            EXTRACT(EPOCH FROM (now() - p.question_envoyee_le)) AS ecoule
+            s.avertissements, s.en_pause_le IS NOT NULL AS en_pause,
+            (SELECT retour_decision FROM participant WHERE partie_id = p.id) AS retour_decision,
+            -- pendant une pause, le temps est gelé au moment de la pause
+            EXTRACT(EPOCH FROM (COALESCE(s.en_pause_le, now()) - p.question_envoyee_le)) AS ecoule
      FROM partie p
      JOIN quiz z ON z.id = p.quiz_id
      LEFT JOIN session s ON s.id = p.session_id
@@ -257,7 +260,8 @@ export async function creerParticipant(sessionId, nom, appareil) {
 export async function chargerParticipant(id) {
   const { rows } = await requete(
     `SELECT pa.id, pa.nom, pa.appareil, pa.avatar, pa.partie_id, pa.session_id,
-            s.code, s.ouverte, s.lancee_le, s.surveillee, s.appareils, s.quiz_id,
+            s.code, s.ouverte, s.lancee_le, s.surveillee, s.appareils, s.quiz_id, s.avertissements, s.en_pause_le,
+            pa.retour_demande_le, pa.retour_decision, pa.reprise_autorisee, s.hote_vu_le,
             z.titre, z.temps_par_question, z.mode = 'EXAMEN' AS examen, u.pseudo AS hote,
             (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions,
             pt.terminee_le, pt.exclue_le, pt.score,
@@ -310,4 +314,60 @@ export async function reagir(participantId, reaction) {
 
 export async function lierPartie(participantId, partieId) {
   await requete('UPDATE participant SET partie_id = $2 WHERE id = $1', [participantId, partieId]);
+}
+
+// Le participant est là : son navigateur vient de se manifester
+export async function signeDeVie(participantId) {
+  await requete('UPDATE participant SET vu_le = now() WHERE id = $1', [participantId]);
+}
+
+// Le pouls pendant le test : signe de vie + où en est sa partie (temps restant, question en cours)
+export async function pouls(participantId) {
+  const { rows } = await requete(
+    `UPDATE participant pa SET vu_le = now()
+     FROM session s
+     WHERE pa.id = $1 AND s.id = pa.session_id
+     RETURNING pa.partie_id, pa.session_id, s.ouverte, s.lancee_le, s.temps_ajoute, s.temps_ajoute_le, s.en_pause_le, s.hote_vu_le`,
+    [participantId]
+  );
+  const p = rows[0];
+  if (!p) return null;
+  if (!p.partie_id) return { ...p, partie: null };
+  const { rows: parties } = await requete(
+    `SELECT p.terminee_le, p.exclue_le, z.temps_par_question,
+            EXTRACT(EPOCH FROM (COALESCE(s.en_pause_le, now()) - p.question_envoyee_le)) AS ecoule,
+            (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id) AS repondues
+     FROM partie p JOIN quiz z ON z.id = p.quiz_id JOIN session s ON s.id = p.session_id WHERE p.id = $1`,
+    [p.partie_id]
+  );
+  return { ...p, partie: parties[0] ?? null };
+}
+
+// Les écarts (hors copie) déjà notés pour cette partie, et le plus récent
+export async function ecarts(partieId) {
+  const { rows } = await requete(
+    `SELECT count(*)::int AS nombre, max(survenu_le) > now() - interval '5 seconds' AS recent
+     FROM incident WHERE partie_id = $1 AND type <> 'COPIE'`,
+    [partieId]
+  );
+  return rows[0];
+}
+
+// Après un retour accepté, la reprise n'est permise qu'une fois
+export async function consommerReprise(participantId) {
+  const { rowCount } = await requete(
+    'UPDATE participant SET reprise_autorisee = false WHERE id = $1 AND reprise_autorisee', [participantId]
+  );
+  return rowCount > 0;
+}
+
+export async function demanderRetour(participantId) {
+  const { rowCount } = await requete(
+    `UPDATE participant pa SET retour_demande_le = now()
+     FROM partie p, session s
+     WHERE pa.id = $1 AND p.id = pa.partie_id AND s.id = pa.session_id
+       AND p.exclue_le IS NOT NULL AND s.ouverte AND pa.retour_demande_le IS NULL`,
+    [participantId]
+  );
+  return rowCount > 0;
 }

@@ -8,11 +8,24 @@ import { MessageErreur } from './MessageErreur.jsx'
 // Jamais de correction pendant la partie (un voisin pourrait lire l'écran) : elle est sur la page de résultat.
 // examen = true : pas de score non plus (le serveur n'envoie rien), et pas de correction à la fin.
 // surFin(reponse) : la dernière réponse est envoyée ; surErreur(err) : renvoie true si l'appelant s'en charge.
-export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErreur, examen = false }) {
+// recalage (sessions) : { position, fin, tempsRestant, cle } reçu du serveur toutes les 3 s : le professeur a pu
+// ajouter du temps, ou le téléphone s'est mis en veille : on recale le chrono sur le serveur.
+// pause (sessions) : le professeur a arrêté le chrono : rien ne part tout seul, les réponses attendent
+export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErreur, examen = false, recalage = null, pause = false }) {
   const { quiz } = depart
   const [question, setQuestion] = useState(depart.question)
-  // Le moment où le temps est écoulé, d'après ce que le serveur nous a dit
-  const [fin, setFin] = useState(() => Date.now() + depart.tempsRestant * 1000)
+  // Le chrono : le moment où le temps est écoulé (d'après le serveur), quand on l'a fixé, et la durée
+  // de la question (plus longue si le professeur a ajouté du temps : c'est la longueur de la barre)
+  const [chrono, setChrono] = useState(() => nouveauChrono(depart.tempsRestant))
+  function nouveauChrono(tempsRestant) {
+    return { fin: Date.now() + tempsRestant * 1000, le: Date.now(), duree: Math.max(quiz.tempsParQuestion, tempsRestant) }
+  }
+  // Un recalage plus récent, pour la même question, et vraiment différent : le serveur a raison
+  const recale = recalage && recalage.position === question.position && recalage.cle > chrono.le
+    && Math.abs(recalage.fin - chrono.fin) > 1500
+  const fin = recale ? recalage.fin : chrono.fin
+  const duree = recale ? Math.max(chrono.duree, recalage.tempsRestant) : chrono.duree
+  const [reseau, setReseau] = useState(false)          // connexion perdue : on réessaie tout seul
   const [score, setScore] = useState(depart.score ?? 0)
   const [choix, setChoix] = useState([])               // réponses cochées (QCM multiple)
   const [envoi, setEnvoi] = useState(false)
@@ -23,7 +36,7 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
     setEnvoi(true)
     setErreur(null)
     try {
-      const r = await api.post(`/parties/${partieId}/reponses`, { questionId: question.id, reponseIds })
+      const r = await envoyerAvecReprise({ questionId: question.id, reponseIds })
       if (r.terminee) {
         surFin(r)
         return
@@ -31,24 +44,55 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
       // Le chrono de la question suivante tourne déjà côté serveur : on l'affiche tout de suite
       if (!examen) setScore(r.score)
       setQuestion(r.questionSuivante)
-      setFin(Date.now() + r.tempsRestant * 1000)
+      setChrono(nouveauChrono(r.tempsRestant))
       setChoix([])
     } catch (err) {
       if (surErreur?.(err)) return
-      // 409 « pas la question en cours » : un autre onglet a avancé → on se recale sur le serveur
-      if (err.statut === 409 && resynchroniser) resynchroniser()
+      // 409 « pas la question en cours » : un autre onglet a avancé, ou la réponse est arrivée
+      // pendant une coupure réseau → on se recale sur le serveur
+      if (err.statut === 409) (resynchroniser ?? seRecaler)()
       else setErreur(err)
     } finally {
       setEnvoi(false)
     }
   }
 
+  // Réseau coupé (Wi-Fi qui saute, téléphone en veille) : on renvoie la réponse jusqu'à 5 fois
+  async function envoyerAvecReprise(corps) {
+    for (let essai = 0; ; essai++) {
+      try {
+        const r = await api.post(`/parties/${partieId}/reponses`, corps)
+        setReseau(false)
+        return r
+      } catch (err) {
+        if (err.statut !== 0 || essai >= 4) { setReseau(false); throw err }
+        setReseau(true)
+        await new Promise((ok) => { setTimeout(ok, 1500) })
+      }
+    }
+  }
+
+  // Se recaler sur le serveur : la question en cours, le temps qui reste, le score
+  async function seRecaler() {
+    try {
+      const e = await api.get(`/parties/${partieId}`)
+      if (e.terminee) { surFin(e); return }
+      if (!examen) setScore(e.score)
+      setQuestion(e.question)
+      setChrono(nouveauChrono(e.tempsRestant))
+      setChoix([])
+    } catch (err) {
+      if (!surErreur?.(err)) setErreur(err)
+    }
+  }
+
   // Temps écoulé : on envoie ce qui est coché (le serveur appliquera RG-12)
   const tempsEcoule = useEffectEvent(() => repondre(choix))
   useEffect(() => {
+    if (pause) return undefined
     const minuteur = setTimeout(tempsEcoule, Math.max(0, fin - Date.now()))
     return () => clearTimeout(minuteur)
-  }, [fin])
+  }, [fin, pause])
 
   const multiple = question.type === 'QCM_MULTIPLE'
   function basculer(id) {
@@ -58,6 +102,7 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
   return (
     <section className="partie">
       <MessageErreur erreur={erreur} />
+      {reseau && <p className="alerte alerte-info" role="status">Connexion perdue : votre réponse sera renvoyée dès que le réseau revient…</p>}
 
       <article className="plateau plateau-partie">
         <div className="plateau-haut">
@@ -71,7 +116,7 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
             <i key={i} className={i + 1 < question.position ? 'faite' : i + 1 === question.position ? 'en-cours-plein' : ''} />
           ))}
         </div>
-        <Chrono fin={fin} total={quiz.tempsParQuestion} />
+        <Chrono fin={fin} total={duree} />
 
         <h1 className="plateau-question">{question.enonce}</h1>
         {question.extraitCode && <pre className="code code-sombre"><code>{question.extraitCode}</code></pre>}
@@ -87,7 +132,7 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
                 type="button"
                 className={`case-reponse${cochee ? ' allumee' : ''}`}
                 aria-pressed={multiple ? cochee : undefined}
-                disabled={envoi}
+                disabled={envoi || pause}
                 onClick={() => (multiple ? basculer(r.id) : repondre([r.id]))}
               >
                 <span className="lettre">{multiple && cochee ? <Icone nom="juste" taille={16} /> : 'ABCDEF'[i]}</span>
@@ -98,7 +143,7 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
         </div>
 
         {multiple && (
-          <button type="button" className="bouton bouton-pilule bouton-citron bouton-valider" disabled={envoi || choix.length === 0} onClick={() => repondre(choix)}>
+          <button type="button" className="bouton bouton-pilule bouton-citron bouton-valider" disabled={envoi || pause || choix.length === 0} onClick={() => repondre(choix)}>
             Valider ma réponse
           </button>
         )}

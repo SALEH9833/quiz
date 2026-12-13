@@ -20,8 +20,10 @@ export const LIBELLES_INCIDENT = {
   COPIE: 'a tenté de copier',
 }
 
-// Ce que l'élève lit quand le professeur est seulement alerté (session libre)
+// Ce que l'élève lit quand le professeur est seulement alerté (session libre), ou averti avant l'exclusion
 export const AVERTISSEMENTS = {
+  PLEIN_ECRAN_QUITTE: 'Vous êtes sorti du plein écran.',
+  PAGE_QUITTEE: 'Vous avez rechargé la page.',
   ONGLET_CACHE: 'Vous avez quitté le test (autre onglet).',
   FENETRE_QUITTEE: 'Vous êtes passé dans une autre application.',
   AUTRE_ONGLET: 'Un autre onglet du site a été ouvert.',

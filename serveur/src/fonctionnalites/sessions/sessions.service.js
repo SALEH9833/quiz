@@ -18,14 +18,23 @@ async function maSession(utilisateur, id) {
 }
 
 // Lancer une session à partir d'un de SES quiz (même non publié, même un examen)
-export async function lancer(utilisateur, { quizId, surveillee = false, appareils = APPAREILS } = {}) {
-  identifiant(quizId, 'Quiz');
-  if (typeof surveillee !== 'boolean') throw new ErreurApi(400, 'surveillee : true ou false');
-  // Un, deux ou les trois types d'appareil
+// Un, deux ou les trois types d'appareil
+function appareilsChoisis(appareils) {
   const choisis = Array.isArray(appareils) ? [...new Set(appareils)] : [];
   if (choisis.length === 0 || choisis.some((a) => !APPAREILS.includes(a))) {
     throw new ErreurApi(400, `appareils : au moins un parmi ${APPAREILS.join(', ')}`);
   }
+  return choisis;
+}
+
+// surveillee : plein écran obligatoire et exclusion ; avertissements : 0 (exclu au premier écart), 1 ou 2
+export async function lancer(utilisateur, { quizId, surveillee = false, appareils = APPAREILS, avertissements = 0 } = {}) {
+  identifiant(quizId, 'Quiz');
+  if (typeof surveillee !== 'boolean') throw new ErreurApi(400, 'surveillee : true ou false');
+  if (!Number.isInteger(avertissements) || avertissements < 0 || avertissements > 2) {
+    throw new ErreurApi(400, 'avertissements : 0, 1 ou 2');
+  }
+  const choisis = appareilsChoisis(appareils);
   const quiz = await depot.quizDeLHote(quizId, utilisateur.id);
   if (!quiz) throw new ErreurApi(404, 'Quiz introuvable');
   if (quiz.nombre_questions === 0) throw new ErreurApi(409, 'Ce quiz n’a encore aucune question');
@@ -34,7 +43,9 @@ export async function lancer(utilisateur, { quizId, surveillee = false, appareil
   for (let essai = 0; essai < 10; essai++) {
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
     try {
-      return await depot.creerSession({ quizId, hoteId: utilisateur.id, code, surveillee, appareils: choisis });
+      return await depot.creerSession({
+        quizId, hoteId: utilisateur.id, code, surveillee, appareils: choisis, avertissements: surveillee ? avertissements : 0,
+      });
     } catch (err) {
       if (err.code !== '23505') throw err;
     }
@@ -42,7 +53,8 @@ export async function lancer(utilisateur, { quizId, surveillee = false, appareil
   throw new ErreurApi(503, 'Impossible de créer un code : réessayez');
 }
 
-export function lister(utilisateur) {
+export async function lister(utilisateur) {
+  await depot.fermerSessionsAbandonnees();
   return depot.listerSessions(utilisateur.id);
 }
 
@@ -52,19 +64,75 @@ function statut(p) {
   return p.terminee_le ? 'TERMINE' : 'EN_COURS';
 }
 
-// La session : ATTENTE (salle d'attente) → EN_COURS (test lancé) → TERMINEE
+// La session : ATTENTE (salle d'attente) → EN_COURS (test lancé, éventuellement en pause) → TERMINEE
 function etape(s) {
   if (!s.ouverte) return 'TERMINEE';
   return s.lancee_le ? 'EN_COURS' : 'ATTENTE';
 }
 
+// Une demande de retour : EN_ATTENTE, ACCEPTE ou REFUSE (null : aucune)
+function retour(p) {
+  if (!p.retour_demande_le) return null;
+  return p.retour_decision ?? 'EN_ATTENTE';
+}
+
+// Deux noms qui désignent sans doute la même personne : « Amina », « amina2 », « Amina B. », « Âmina »
+export function cleNom(nom) {
+  return nom.normalize('NFD').replace(/[^\p{L}]/gu, '').toLowerCase();
+}
+function doublons(liste) {
+  const cles = liste.map((p) => cleNom(p.nom));
+  return liste.map((p, i) => cles.some((c, j) => j !== i && c.length >= 3 && cles[i].length >= 3
+    && (c === cles[i] || c.startsWith(cles[i]) || cles[i].startsWith(c))));
+}
+
 export async function obtenir(utilisateur, id) {
+  await depot.hoteVu(id);                          // la page du professeur est ouverte
   const session = await maSession(utilisateur, id);
   const liste = await depot.participants(id);
+  const suspects = doublons(liste);
   return {
     session: { ...session, etape: etape(session) },
-    participants: liste.map((p) => ({ ...p, score: p.score ?? 0, statut: statut(p) })),
+    connectes: liste.filter((p) => p.en_ligne).length,
+    participants: liste.map((p, i) => {
+      const { retour_decision: _decision, retour_demande_le: demandeLe, ...reste } = p;
+      return { ...reste, score: p.score ?? 0, statut: statut(p), doublon: suspects[i], retour: retour(p), retourDemandeLe: demandeLe };
+    }),
   };
+}
+
+// +10 s (ou plus) pour tout le monde, autant de fois que nécessaire, pendant le test
+export async function ajouterTemps(utilisateur, id, { secondes = 10 } = {}) {
+  await maSession(utilisateur, id);
+  if (!Number.isInteger(secondes) || secondes < 5 || secondes > 60) throw new ErreurApi(400, 'secondes : un entier de 5 à 60');
+  const parties = await depot.ajouterTemps(id, secondes);
+  if (parties === null) throw new ErreurApi(409, 'Le temps s’ajoute pendant le test seulement', 'PAS_EN_COURS');
+  const s = await depot.trouverSession(id, utilisateur.id);
+  return { ajoute: secondes, total: s.temps_ajoute, parties };
+}
+
+// Changer les appareils autorisés, tant que le test n'est pas lancé. Ceux qui sont déjà là avec un
+// appareil qui n'est plus permis restent dans la salle, avertis : ils ne pourront pas commencer.
+export async function modifier(utilisateur, id, { appareils } = {}) {
+  await maSession(utilisateur, id);
+  const choisis = appareilsChoisis(appareils);
+  if (!(await depot.changerAppareils(id, choisis))) throw new ErreurApi(409, 'Le test est déjà lancé', 'DEJA_LANCE');
+  return { appareils: choisis };
+}
+
+export async function pause(utilisateur, id, enPause) {
+  await maSession(utilisateur, id);
+  const fait = enPause ? await depot.mettreEnPause(id) : await depot.reprendre(id);
+  if (!fait) throw new ErreurApi(409, enPause ? 'Pas de pause possible : test non lancé, déjà en pause ou terminé' : 'La session n’est pas en pause');
+}
+
+export async function deciderRetour(utilisateur, id, participantId, { decision } = {}) {
+  await maSession(utilisateur, id);
+  identifiant(participantId, 'Participant');
+  if (!['ACCEPTE', 'REFUSE'].includes(decision)) throw new ErreurApi(400, 'decision : ACCEPTE ou REFUSE');
+  if (!(await depot.deciderRetour(id, participantId, decision))) {
+    throw new ErreurApi(409, 'Aucune demande de retour en attente pour ce participant');
+  }
 }
 
 export async function lancerTest(utilisateur, id) {

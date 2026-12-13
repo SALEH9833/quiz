@@ -2,9 +2,11 @@
 // Excel et PDF utilisent des bibliothèques lourdes : elles ne sont téléchargées qu'au clic (import()).
 
 // Pour un export qui regroupe plusieurs quiz : la catégorie et le quiz en tête de chaque ligne
+export const LIBELLES_TYPE = { QUIZ: 'Quiz en ligne', EXAMEN: 'Examen', SESSION: 'Session en direct' }
 const COLONNES_GROUPE = [
   { titre: 'Catégorie', valeur: (p) => p.categorie, largeur: 18 },
   { titre: 'Quiz', valeur: (p) => p.quiz, largeur: 30 },
+  { titre: 'Type', valeur: (p) => LIBELLES_TYPE[p.type] ?? '', largeur: 16 },
 ]
 
 const COLONNES_PARTIE = [

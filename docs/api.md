@@ -25,7 +25,7 @@ Changer l'e-mail ou le mot de passe exige `motDePasseActuel` (403 s'il est faux)
 
 | Méthode | Route | Accès | Corps / paramètres | Besoin |
 | --- | --- | --- | --- | --- |
-| GET | `/categories` | Public | — | BF-P01 |
+| GET | `/categories` | Public | — : les catégories communes et celles qui ont un quiz publié (filtre du catalogue) | BF-P01 |
 | GET | `/quiz` | Public | `?categorie=&niveau=&q=&page=` (12 par page) | BF-P01, BF-P02 |
 | GET | `/quiz/:id` | Public | — | BF-P03 |
 | GET | `/quiz/:id/classement` | Public | — (10 premiers) | BF-P08, RG-14 |
@@ -53,18 +53,18 @@ Toutes ces routes exigent le rôle CREATEUR ou ADMIN (sinon 403). Un quiz qui n'
 | PATCH | `/createur/quiz/:id` | Auteur | mêmes champs, tous facultatifs | BF-C01, RG-04 |
 | DELETE | `/createur/quiz/:id` | Auteur | — (brouillon uniquement) | RG-01 |
 | POST | `/createur/quiz/:id/questions` | Auteur | `{ type, enonce, explication?, extraitCode?, image?, reponses: [{ texte, estCorrecte }] }` | BF-C02, BF-C03, RG-06 à RG-08 |
+| POST | `/createur/quiz/:id/questions/import` | Auteur | `{ questions: [...] }` (1 à 200, même format qu'une question) : tout ou rien ; 400 « Question N : … » ; renvoie `{ importees }` | BF-C02 |
 | PATCH | `/createur/questions/:id` | Auteur | même corps : remplace l'énoncé et toutes les réponses | BF-C02 |
 | DELETE | `/createur/questions/:id` | Auteur | — | BF-C02 |
 | PUT | `/createur/quiz/:id/ordre` | Auteur | `{ questionIds }` : toutes les questions, dans le nouvel ordre | BF-C02 |
 | POST | `/createur/quiz/:id/soumettre` | Auteur | — | BF-C04, RG-03 |
 | GET | `/createur/quiz/:id/statistiques` | Auteur | — | BF-C05 |
-| GET | `/createur/quiz/:id/parties` | Auteur | — : toutes les parties terminées du quiz (rapport) | BF-C05 |
-| GET | `/createur/parties` | Créateur | `?categorieId=` facultatif : les parties de SES quiz seulement (export) | BF-C05 |
-| GET | `/createur/categories` | Créateur | — : toutes les catégories, avec `modifiable`, `parMoi`, `nombreQuiz` | BF-A03 |
-| POST | `/createur/categories` | Créateur | `{ nom }` (409 si elle existe déjà) | BF-A03 |
+| GET | `/createur/quiz/:id/parties` | Auteur | `?type=&du=&au=` facultatifs : les parties terminées du quiz (rapport) | BF-C05 |
+| GET | `/createur/parties` | Créateur | filtres facultatifs : `?categorieId=` (un identifiant ou `sans`), `?type=` (QUIZ, EXAMEN, SESSION), `?du=` et `?au=` (AAAA-MM-JJ, inclus) : les parties de SES quiz seulement (export) ; chaque partie a son `type` | BF-C05 |
+| GET | `/createur/categories` | Créateur | — : `{ categories, sansCategorie }` : les communes et les siennes (l'admin : toutes), avec `commune`, `parMoi`, `modifiable`, `nombreQuiz` ; `sansCategorie` = ses quiz sans catégorie | BF-A03 |
+| POST | `/createur/categories` | Créateur | `{ nom }` : une catégorie à lui seul (l'admin : une commune) ; 409 s'il en a déjà une de ce nom | BF-A03 |
 | PATCH | `/createur/categories/:id` | Créateur | `{ nom }` : les siennes seulement (404 sinon) ; l'admin, toutes | BF-A03 |
-| POST | `/createur/categories/:id/suppression` | Créateur | — : demande à l'admin de supprimer la catégorie ; 409 `DEJA_DEMANDEE` | BF-A03 |
-| DELETE | `/createur/categories/:id/suppression` | Créateur / Admin | — : le créateur annule sa demande ; l'admin la refuse | BF-A03 |
+| DELETE | `/createur/categories/:id` | Créateur | — : supprime une de SES catégories (l'admin : n'importe laquelle) ; ses quiz passent dans « Sans catégorie » ; renvoie `{ quizDeplaces }` | BF-A03 |
 
 Une question ou un quiz déjà joué (puis dépublié) ne peut plus être supprimé ni avoir ses réponses remplacées : 409.
 
@@ -78,12 +78,12 @@ Toutes ces routes exigent le rôle ADMIN.
 | GET | `/admin/quiz/:id` | — | BF-A01 |
 | PATCH | `/admin/quiz/:id` | `{ decision: valider \| refuser \| publier \| depublier \| archiver, motif? }` | BF-A01, BF-A02, RG-01, RG-05 |
 | POST | `/admin/categories` | `{ nom }` | BF-A03 |
-| DELETE | `/admin/categories/:id` | — (409 si utilisée par des quiz) | BF-A03 |
+| DELETE | `/admin/categories/:id` | — : ses quiz passent dans « Sans catégorie » | BF-A03 |
 | GET | `/admin/utilisateurs` | `?role=&q=&page=` (20 par page ; q cherche dans le pseudo et l'e-mail) | BF-A04 |
 | PATCH | `/admin/utilisateurs/:id` | `{ role?, actif? }` (409 sur son propre compte) | BF-A04, RG-17 |
 | POST | `/admin/utilisateurs/:id/reinitialisation` | — : `{ lien, expireLe }`, un lien de nouveau mot de passe valable 24 h, à transmettre à la personne | BF-A04 |
 | GET | `/admin/tableau-de-bord` | — | BF-A05 |
-| GET | `/admin/parties` | `?quizId=` ou `?categorieId=` (tous créateurs confondus) | BF-A06 |
+| GET | `/admin/parties` | `?quizId=` ou `?categorieId=` (avec `?type=`, `?du=`, `?au=`), tous créateurs confondus | BF-A06 |
 | PATCH | `/admin/parties/:id` | `{ retireeDuClassement: true \| false }` | BF-A06 |
 
 ## Examens — `fonctionnalites/examens` et `fonctionnalites/parties`
@@ -98,6 +98,8 @@ ne passe pas par la validation de l'admin et ne se joue que par les élèves ins
 | POST | `/createur/examens/:id/eleves` | Professeur | `{ identifiant }` : pseudo ou e-mail d'un compte joueur |
 | DELETE | `/createur/examens/:id/eleves/:eleveId` | Professeur | — (409 si l'élève a commencé) |
 | POST | `/createur/examens/:id/eleves/:eleveId/tentative` | Professeur | — : une tentative de plus, après une exclusion |
+| POST | `/createur/examens/:id/invitation` | Professeur | `{ expireLe? }` (AAAA-MM-JJ, inclus) : crée ou remplace le code d'invitation (8 caractères) ; renvoie `{ code, expireLe }` |
+| DELETE | `/createur/examens/:id/invitation` | Professeur | — : désactive le code (les élèves inscrits le restent) |
 | POST | `/createur/examens/:id/ouvrir` / `fermer` | Professeur | — (ouvrir : 5 questions et 1 élève au moins) |
 | POST | `/createur/examens/:id/incidents/vus` | Professeur | — |
 | GET | `/examens`, `/examens/:id` | Élève | — : ses examens et leur statut |
@@ -115,17 +117,24 @@ que le professeur lance le test, puis jouent chacun à leur rythme. À la fin : 
 
 | Méthode | Route | Accès | Corps / paramètres |
 | --- | --- | --- | --- |
-| POST | `/createur/sessions` | Professeur | `{ quizId, surveillee?, appareils? }` : un, deux ou les trois parmi ORDINATEUR, TABLETTE, TELEPHONE (les trois par défaut) |
+| POST | `/createur/sessions` | Professeur | `{ quizId, surveillee?, appareils?, avertissements? }` : un, deux ou les trois parmi ORDINATEUR, TABLETTE, TELEPHONE (les trois par défaut) ; `avertissements` (0, 1 ou 2) avant l'exclusion d'une session surveillée |
 | GET | `/createur/sessions` | Professeur | — : ses 50 dernières sessions |
-| GET | `/createur/sessions/:id` | Professeur | — : la session (`etape` : ATTENTE, EN_COURS, TERMINEE) et ses participants (statut, score, avancement, appareil, écarts) |
+| GET | `/createur/sessions/:id` | Professeur | — : la session (`etape` : ATTENTE, EN_COURS, TERMINEE) , `connectes` (en ligne il y a moins de 10 s) et ses participants (statut, score, avancement, appareil, écarts, `enLigne`, `doublon` : nom presque identique à un autre) |
 | DELETE | `/createur/sessions/:id/participants/:participantId` | Professeur | — : retire un participant (doublon, intrus) ; 409 s'il a déjà commencé |
+| PATCH | `/createur/sessions/:id` | Professeur | `{ appareils }` : change les appareils autorisés avant le lancement (409 `DEJA_LANCE` après) |
+| POST | `/createur/sessions/:id/pause` | Professeur | — : gèle les chronos de tous ; les réponses attendent (409 `EN_PAUSE`) |
+| POST | `/createur/sessions/:id/reprendre` | Professeur | — : relance les chronos (le temps de la pause n'est pas compté) |
+| POST | `/createur/sessions/:id/participants/:participantId/retour` | Professeur | `{ decision }` : ACCEPTE (l'élève exclu reprend sa question, chrono neuf) ou REFUSE (il garde son score) |
 | POST | `/createur/sessions/:id/lancer` | Professeur | — : ouvre le test à toute la salle ; 409 si déjà lancé |
+| POST | `/createur/sessions/:id/temps` | Professeur | `{ secondes }` (5 à 60, 10 par défaut) : ajoute ce temps à la question en cours de chaque élève, autant de fois que nécessaire ; renvoie `{ ajoute, total, parties }` ; 409 `PAS_EN_COURS` avant le lancement ou après la fin |
 | POST | `/createur/sessions/:id/fermer` | Professeur | — : plus personne ne rejoint, les parties en cours s'arrêtent |
 | DELETE | `/createur/sessions/:id` | Professeur | — : efface de l'historique une session terminée (409 `OUVERTE` sinon) |
 | DELETE | `/createur/sessions` | Professeur | — : efface toutes ses sessions terminées, `{ supprimees }` |
 | GET | `/sessions/:code` | Public | — : le quiz, les appareils autorisés, la surveillance, `lancee` |
 | POST | `/sessions/:code/participants` | Public | `{ participant, appareil? }` : entre dans la salle (cookie « participant », 6 h) ; 403 `APPAREIL_INTERDIT`, 409 `NOM_PRIS`, 409 `DEJA_DANS_LA_SESSION` si ce navigateur y est déjà (même exclu) |
 | GET | `/sessions/participant` | Cookie participant | — : `statut` ATTENTE, LANCEE ou FERMEE, son personnage, la salle (noms, personnages, réactions) ; une fois fini ou exclu, aussi l'avancement et les scores des autres ; 404 `RETIRE` si le professeur l'a retiré |
+| GET | `/sessions/participant/pouls` | Cookie participant | — : signe de vie toutes les 3 s pendant le test (le professeur voit qui est connecté) ; renvoie `statut`, `tempsAjoute` et la partie en cours `{ position, tempsRestant }` pour recaler le chrono ; 404 `RETIRE` |
+| POST | `/sessions/participant/retour` | Cookie participant | — : un élève exclu demande à revenir (une seule fois) ; 409 sinon |
 | PATCH | `/sessions/participant` | Cookie participant | `{ avatar }` (0 à 9999) : change de personnage ; 409 `DEJA_COMMENCE` après le début |
 | POST | `/sessions/participant/reaction` | Cookie participant | `{ reaction }` : coucou, feu, rire, cool, bravo ou fete ; visible 4 s par la salle et le professeur |
 | POST | `/sessions/participant/commencer` | Cookie participant | — : démarre sa partie (201) ou la reprend (200) ; 409 `ATTENTE`, `FERMEE`, `DEJA_PASSE`, `EXCLU` |
@@ -146,3 +155,11 @@ Mot de passe oublié : le lien est construit avec `URL_SITE` (jamais avec l'en-t
 configuré, l'e-mail s'affiche dans la console du serveur.
 
 API V1 complète : toutes les routes ci-dessus sont faites et couvertes par les tests automatiques (`npm test`).
+
+
+### Invitations aux examens (v1.3)
+
+| Méthode | Route | Accès | Corps / paramètres |
+| --- | --- | --- | --- |
+| GET | `/invitations/:code` | Public | — : `{ titre, professeur, nombreQuestions, ouvert, expireLe }` ; 404 si inconnu, expiré ou désactivé (20 essais ratés par quart d'heure) |
+| POST | `/invitations/:code` | Connecté | — : inscrit l'utilisateur à l'examen ; `{ examenId, titre, ouvert, dejaInscrit }` |

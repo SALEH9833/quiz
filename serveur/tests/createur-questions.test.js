@@ -171,3 +171,44 @@ describe('Quiz déjà joué puis dépublié (correction d’un bug 500)', () => 
     await createur.patch(`${API}/createur/quiz/${quiz.id}`).send({ titre: 'Nouveau titre' }).expect(200);
   });
 });
+
+describe('v1.2 : importer des questions (Excel, CSV)', () => {
+  const vf = (enonce, vrai) => ({ type: 'VRAI_FAUX', enonce, reponses: [{ texte: 'Vrai', estCorrecte: vrai }, { texte: 'Faux', estCorrecte: !vrai }] });
+
+  it('importe tout d’un coup, à la suite des questions existantes', async () => {
+    const quiz = await creerBrouillon(createur, { questions: [] });
+    const questions = [
+      vf('HTML est un langage de programmation.', false),
+      { type: 'QCM_UNIQUE', enonce: 'Quelle balise pour un lien ?', explication: 'a = anchor', reponses: [
+        { texte: '<a>', estCorrecte: true }, { texte: '<link>', estCorrecte: false }, { texte: '<href>', estCorrecte: false }] },
+      { type: 'QCM_MULTIPLE', enonce: 'Langages côté serveur ?', reponses: [
+        { texte: 'PHP', estCorrecte: true }, { texte: 'Node.js', estCorrecte: true }, { texte: 'CSS', estCorrecte: false }] },
+    ];
+    const { body } = await createur.post(`${API}/createur/quiz/${quiz.id}/questions/import`).send({ questions }).expect(201);
+    assert.equal(body.importees, 3);
+    const { body: complet } = await createur.get(`${API}/createur/quiz/${quiz.id}`).expect(200);
+    assert.deepEqual(complet.questions.map((q) => q.ordre), [1, 2, 3]);
+  });
+
+  it('une seule question invalide : rien n’est importé, et l’erreur dit laquelle', async () => {
+    const quiz = await creerBrouillon(createur, { questions: [] });
+    const { body } = await createur.post(`${API}/createur/quiz/${quiz.id}/questions/import`)
+      .send({ questions: [vf('Correcte', true), { type: 'QCM_UNIQUE', enonce: 'Sans bonne réponse', reponses: [{ texte: 'a' }, { texte: 'b' }] }] })
+      .expect(400);
+    assert.match(body.erreur, /^Question 2 : /);
+    const { body: complet } = await createur.get(`${API}/createur/quiz/${quiz.id}`).expect(200);
+    assert.equal(complet.questions.length, 0);
+    await createur.post(`${API}/createur/quiz/${quiz.id}/questions/import`).send({ questions: [] }).expect(400);
+    await createur.post(`${API}/createur/quiz/${quiz.id}/questions/import`)
+      .send({ questions: Array.from({ length: 201 }, (_, i) => vf(`Q${i}`, true)) }).expect(400);
+  });
+
+  it('200 questions avec du code passent (corps jusqu’à 2 Mo) ; le quiz d’un autre : 404', async () => {
+    const quiz = await creerBrouillon(createur, { questions: [] });
+    const lourdes = Array.from({ length: 200 }, (_, i) => ({ ...vf(`Que fait ce code n°${i} ?`, true), extraitCode: 'x'.repeat(4000) }));
+    const { body } = await createur.post(`${API}/createur/quiz/${quiz.id}/questions/import`).send({ questions: lourdes }).expect(201);
+    assert.equal(body.importees, 200);
+    const { agent: autre } = await creerCompte('CREATEUR');
+    await autre.post(`${API}/createur/quiz/${quiz.id}/questions/import`).send({ questions: [vf('x', true)] }).expect(404);
+  });
+});

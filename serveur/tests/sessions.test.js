@@ -2,6 +2,7 @@ import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   API, invite, creerCompte, creerBrouillon, creerQuizPublie, bonnesReponses, viderBase, fermerConnexions,
+  requete, reculerChrono,
 } from './aide/api.js';
 import { typeAppareil } from '../src/fonctionnalites/parties/parties.service.js';
 
@@ -309,5 +310,196 @@ describe('Personnages, réactions et suivi de la salle', () => {
     // Une autre session reste possible
     const { body: s2 } = await lancer({ quizId: brouillon.id }).expect(201);
     await rejoindre(agent, s2.code, 'Malin').expect(201);
+  });
+});
+
+describe('v1.1 : connectés, doublons, temps ajouté', () => {
+  it('compte les connectés : un participant silencieux depuis 10 s n’est plus « en ligne »', async () => {
+    const { body: s } = await lancer({ quizId: publie.id }).expect(201);
+    const a = invite();
+    const b = invite();
+    await rejoindre(a, s.code, 'Amina').expect(201);
+    await rejoindre(b, s.code, 'Karim').expect(201);
+    let { body } = await prof.get(`${API}/createur/sessions/${s.id}`).expect(200);
+    assert.equal(body.connectes, 2);
+    assert.ok(body.participants.every((p) => p.enLigne), JSON.stringify(body.participants.map((p) => [p.nom, p.enLigne])));
+    await requete(`UPDATE participant SET vu_le = now() - interval '30 seconds' WHERE nom = 'Karim' AND session_id = $1`, [s.id]);
+    ({ body } = await prof.get(`${API}/createur/sessions/${s.id}`).expect(200));
+    assert.equal(body.connectes, 1);
+    assert.equal(body.participants.find((p) => p.nom === 'Karim').enLigne, false);
+    // Il revient (sa page interroge la salle) : de nouveau en ligne
+    await b.get(`${API}/sessions/participant`).expect(200);
+    ({ body } = await prof.get(`${API}/createur/sessions/${s.id}`).expect(200));
+    assert.equal(body.connectes, 2);
+  });
+
+  it('signale les doublons probables (« Amina », « amina2 », « Âmina B ») et pas les autres', async () => {
+    const { body: s } = await lancer({ quizId: publie.id }).expect(201);
+    for (const nom of ['Amina', 'amina2', 'Âmina B', 'Karim', 'Lina']) await rejoindre(invite(), s.code, nom).expect(201);
+    const { body } = await prof.get(`${API}/createur/sessions/${s.id}`).expect(200);
+    const doublon = Object.fromEntries(body.participants.map((p) => [p.nom, p.doublon]));
+    assert.deepEqual(doublon, { Amina: true, amina2: true, 'Âmina B': true, Karim: false, Lina: false });
+  });
+
+  it('+10 s : autant de fois que nécessaire, pendant le test seulement ; le pouls renvoie le nouveau temps', async () => {
+    const { body: s } = await lancer({ quizId: publie.id }).expect(201);
+    const agent = invite();
+    await rejoindre(agent, s.code, 'Yanis').expect(201);
+    await prof.post(`${API}/createur/sessions/${s.id}/temps`).send({ secondes: 10 }).expect(409);    // salle d'attente
+    await lancerTest(s);
+    const { body: d } = await commencer(agent).expect(201);
+    await reculerChrono(d.partieId, 15);                                    // 15 s écoulées sur 20
+    let { body: p } = await agent.get(`${API}/sessions/participant/pouls`).expect(200);
+    assert.equal(p.partie.position, 1);
+    assert.ok(p.partie.tempsRestant <= 5);
+
+    const { body: r1 } = await prof.post(`${API}/createur/sessions/${s.id}/temps`).send({ secondes: 10 }).expect(200);
+    assert.deepEqual([r1.ajoute, r1.total, r1.parties], [10, 10, 1]);
+    const { body: r2 } = await prof.post(`${API}/createur/sessions/${s.id}/temps`).send({}).expect(200);
+    assert.equal(r2.total, 20);
+    ({ body: p } = await agent.get(`${API}/sessions/participant/pouls`).expect(200));
+    assert.ok(p.partie.tempsRestant >= 24 && p.partie.tempsRestant <= 25, `restant ${p.partie.tempsRestant}`);
+    assert.equal(p.tempsAjoute, 20);
+
+    // La réponse arrive « après » les 20 s normales : elle compte, sans dépasser le bonus maximal
+    const { body: rep } = await agent.post(`${API}/parties/${d.partieId}/reponses`)
+      .send({ questionId: d.question.id, reponseIds: bonnesReponses(publie, d.question.id) }).expect(200);
+    assert.equal(rep.correcte, true);
+    assert.ok(rep.points <= 150 && rep.points > 100);
+    assert.equal(rep.tempsRestant, 20);                                       // la question suivante : le temps normal
+
+    await prof.post(`${API}/createur/sessions/${s.id}/temps`).send({ secondes: 3 }).expect(400);
+    await prof.post(`${API}/createur/sessions/${s.id}/temps`).send({ secondes: 61 }).expect(400);
+    await autreProf.post(`${API}/createur/sessions/${s.id}/temps`).send({ secondes: 10 }).expect(404);
+  });
+
+  it('le pouls : 404 RETIRE si le professeur l’a retiré', async () => {
+    const { body: s } = await lancer({ quizId: publie.id }).expect(201);
+    const agent = invite();
+    const { body: j } = await rejoindre(agent, s.code, 'Intrus').expect(201);
+    await agent.get(`${API}/sessions/participant/pouls`).expect(200);
+    await prof.delete(`${API}/createur/sessions/${s.id}/participants/${j.participantId}`).expect(204);
+    const { body } = await agent.get(`${API}/sessions/participant/pouls`).expect(404);
+    assert.equal(body.code, 'RETIRE');
+    await invite().get(`${API}/sessions/participant/pouls`).expect(404);
+  });
+});
+
+describe('v1.3 : avertissements, retour, pause, appareils, fermeture automatique', () => {
+  const ecart = (agent, partieId, type = 'ONGLET_CACHE') => agent.post(`${API}/parties/${partieId}/incidents`).send({ type });
+  const vieillirEcarts = (partieId) => requete(`UPDATE incident SET survenu_le = survenu_le - interval '10 seconds' WHERE partie_id = $1`, [partieId]);
+
+  it('1 avertissement puis exclusion ; les écarts rapprochés (même départ) comptent pour un', async () => {
+    const { body: s } = await lancer({ quizId: publie.id, surveillee: true, avertissements: 1 }).expect(201);
+    const { agent, depart } = await (async () => { const a = invite(); await rejoindre(a, s.code, 'Malik').expect(201); await lancerTest(s); const { body } = await commencer(a).expect(201); return { agent: a, depart: body }; })();
+    let { body: r } = await ecart(agent, depart.partieId).expect(200);
+    assert.deepEqual([r.exclue, r.avertissement, r.restants], [false, 1, 0]);
+    ({ body: r } = await ecart(agent, depart.partieId, 'PLEIN_ECRAN_QUITTE').expect(200));   // le même départ
+    assert.equal(r.exclue, false);
+    await vieillirEcarts(depart.partieId);
+    ({ body: r } = await ecart(agent, depart.partieId).expect(200));
+    assert.equal(r.exclue, true);
+    await lancer({ quizId: publie.id, surveillee: true, avertissements: 3 }).expect(400);
+  });
+
+  it('exclu, il demande à revenir (une fois) ; accepté, il reprend sa question ; le prochain écart l’exclut', async () => {
+    const { body: s } = await lancer({ quizId: publie.id, surveillee: true }).expect(201);
+    const agent = invite();
+    const { body: j } = await rejoindre(agent, s.code, 'Nora').expect(201);
+    await lancerTest(s);
+    const { body: d } = await commencer(agent).expect(201);
+    await agent.post(`${API}/parties/${d.partieId}/reponses`).send({ questionId: d.question.id, reponseIds: bonnesReponses(publie, d.question.id) }).expect(200);
+    assert.equal((await ecart(agent, d.partieId)).body.exclue, true);
+    await prof.post(`${API}/createur/sessions/${s.id}/participants/${j.participantId}/retour`).send({ decision: 'ACCEPTE' }).expect(409);
+    await agent.post(`${API}/sessions/participant/retour`).expect(204);
+    await agent.post(`${API}/sessions/participant/retour`).expect(409);                       // une seule fois
+    let { body: live } = await prof.get(`${API}/createur/sessions/${s.id}`).expect(200);
+    assert.equal(live.participants[0].retour, 'EN_ATTENTE');
+    await prof.post(`${API}/createur/sessions/${s.id}/participants/${j.participantId}/retour`).send({ decision: 'ACCEPTE' }).expect(204);
+    const { body: e } = await agent.get(`${API}/sessions/participant`).expect(200);
+    assert.deepEqual([e.retour, e.exclu, e.partieTerminee], ['ACCEPTE', false, false]);
+    const { body: reprise } = await commencer(agent).expect(200);                              // pas compté comme un écart
+    assert.equal(reprise.question.position, 2);
+    assert.equal(reprise.score > 0, true);
+    await vieillirEcarts(d.partieId);
+    assert.equal((await ecart(agent, d.partieId)).body.exclue, true);
+    ({ body: live } = await prof.get(`${API}/createur/sessions/${s.id}`).expect(200));
+    assert.equal(live.participants[0].statut, 'EXCLU');
+  });
+
+  it('refusé : il reste exclu, avec son score', async () => {
+    const { body: s } = await lancer({ quizId: publie.id, surveillee: true }).expect(201);
+    const agent = invite();
+    const { body: j } = await rejoindre(agent, s.code, 'Sami').expect(201);
+    await lancerTest(s);
+    const { body: d } = await commencer(agent).expect(201);
+    await agent.post(`${API}/parties/${d.partieId}/reponses`).send({ questionId: d.question.id, reponseIds: bonnesReponses(publie, d.question.id) }).expect(200);
+    await ecart(agent, d.partieId).expect(200);
+    await agent.post(`${API}/sessions/participant/retour`).expect(204);
+    await prof.post(`${API}/createur/sessions/${s.id}/participants/${j.participantId}/retour`).send({ decision: 'NON' }).expect(400);
+    await prof.post(`${API}/createur/sessions/${s.id}/participants/${j.participantId}/retour`).send({ decision: 'REFUSE' }).expect(204);
+    const { body: e } = await agent.get(`${API}/sessions/participant`).expect(200);
+    assert.deepEqual([e.retour, e.exclu], ['REFUSE', true]);
+    assert.ok(e.score > 0);
+  });
+
+  it('pause : réponses refusées, chrono gelé ; à la reprise, le temps restant est le même', async () => {
+    const { body: s } = await lancer({ quizId: publie.id }).expect(201);
+    const agent = invite();
+    await rejoindre(agent, s.code, 'Paul').expect(201);
+    await prof.post(`${API}/createur/sessions/${s.id}/pause`).expect(409);                    // pas encore lancé
+    await lancerTest(s);
+    const { body: d } = await commencer(agent).expect(201);
+    await reculerChrono(d.partieId, 5);
+    await prof.post(`${API}/createur/sessions/${s.id}/pause`).expect(204);
+    await prof.post(`${API}/createur/sessions/${s.id}/pause`).expect(409);
+    let { body: p } = await agent.get(`${API}/sessions/participant/pouls`).expect(200);
+    assert.equal(p.pause, true);
+    const restant = p.partie.tempsRestant;
+    // 30 s de pause s'écoulent (on recule l'horloge de la partie ET le début de la pause)
+    await requete(`UPDATE partie SET question_envoyee_le = question_envoyee_le - interval '30 seconds' WHERE id = $1`, [d.partieId]);
+    await requete(`UPDATE session SET en_pause_le = en_pause_le - interval '30 seconds' WHERE id = $1`, [s.id]);
+    ({ body: p } = await agent.get(`${API}/sessions/participant/pouls`).expect(200));
+    assert.ok(p.partie.tempsRestant >= 14 && p.partie.tempsRestant <= 15, `restant ${p.partie.tempsRestant}`);
+    const { body: refus } = await agent.post(`${API}/parties/${d.partieId}/reponses`).send({ questionId: d.question.id, reponseIds: [] }).expect(409);
+    assert.equal(refus.code, 'EN_PAUSE');
+    await prof.post(`${API}/createur/sessions/${s.id}/reprendre`).expect(204);
+    ({ body: p } = await agent.get(`${API}/sessions/participant/pouls`).expect(200));
+    assert.equal(p.pause, false);
+    assert.ok(Math.abs(p.partie.tempsRestant - restant) <= 1, `${p.partie.tempsRestant} vs ${restant}`);
+    await agent.post(`${API}/parties/${d.partieId}/reponses`).send({ questionId: d.question.id, reponseIds: [] }).expect(200);
+  });
+
+  it('appareils modifiables dans la salle ; un élève dont l’appareil n’est plus permis ne peut pas commencer', async () => {
+    const { body: s } = await lancer({ quizId: publie.id }).expect(201);
+    const pc = invite();
+    const tel = invite();
+    await rejoindre(pc, s.code, 'Sur PC', UA.ORDINATEUR).expect(201);
+    await rejoindre(tel, s.code, 'Sur tel', UA.TELEPHONE).expect(201);
+    const { body } = await prof.patch(`${API}/createur/sessions/${s.id}`).send({ appareils: ['TELEPHONE'] }).expect(200);
+    assert.deepEqual(body.appareils, ['TELEPHONE']);
+    const { body: e } = await pc.get(`${API}/sessions/participant`).expect(200);
+    assert.equal(e.appareilAutorise, false);
+    const { body: live } = await prof.get(`${API}/createur/sessions/${s.id}`).expect(200);
+    assert.equal(live.participants.find((x) => x.nom === 'Sur PC').appareilAutorise, false);
+    await lancerTest(s);
+    const { body: refus } = await commencer(pc).expect(403);
+    assert.equal(refus.code, 'APPAREIL_INTERDIT');
+    await commencer(tel).expect(201);
+    await prof.patch(`${API}/createur/sessions/${s.id}`).send({ appareils: ['ORDINATEUR'] }).expect(409);   // déjà lancé
+    await prof.patch(`${API}/createur/sessions/${s.id}`).send({ appareils: [] }).expect(400);
+  });
+
+  it('le professeur parti depuis 2 minutes : la session se ferme toute seule, et peut être effacée', async () => {
+    const { body: s } = await lancer({ quizId: publie.id }).expect(201);
+    const agent = invite();
+    await rejoindre(agent, s.code, 'Seul').expect(201);
+    await lancerTest(s);
+    await commencer(agent).expect(201);
+    await requete(`UPDATE session SET hote_vu_le = now() - interval '3 minutes' WHERE id = $1`, [s.id]);
+    const { body: e } = await agent.get(`${API}/sessions/participant`).expect(200);
+    assert.equal(e.statut, 'FERMEE');
+    assert.equal(e.partieTerminee, true);
+    await prof.delete(`${API}/createur/sessions/${s.id}`).expect(204);
   });
 });

@@ -1,6 +1,7 @@
 import { ErreurApi } from '../../middlewares/erreurs.js';
 import * as depot from './quiz.depot.js';
-import { listerParties, listerPartiesFiltrees } from '../admin/admin.depot.js';
+import { listerPartiesFiltrees } from '../admin/admin.depot.js';
+import { lireFiltres } from '../parties/filtres.js';
 
 const NIVEAUX = ['FACILE', 'MOYEN', 'DIFFICILE'];
 const MODES = ['PUBLIC', 'EXAMEN'];
@@ -42,7 +43,12 @@ function validerQuiz(d, partiel = false) {
     }
     champs.tempsParQuestion = t;
   }
-  if (present('categorieId')) champs.categorieId = texte(d.categorieId, 'La catégorie', { max: 36 });
+  // La catégorie : facultative (null ou '' = « Sans catégorie »)
+  if (present('categorieId') && d.categorieId !== undefined) {
+    if (d.categorieId === null || d.categorieId === '') champs.categorieId = null;
+    else if (typeof d.categorieId !== 'string' || !UUID.test(d.categorieId)) throw new ErreurApi(400, 'Catégorie inconnue');
+    else champs.categorieId = d.categorieId;
+  }
   if (d.mode !== undefined) {
     if (!MODES.includes(d.mode)) throw new ErreurApi(400, `Mode : ${MODES.join(' ou ')}`);
     champs.mode = d.mode;
@@ -139,41 +145,45 @@ function categorieEnDouble(err) {
   throw err;
 }
 
-// Toutes les catégories, avec « modifiable » : l'admin peut tout renommer, un créateur seulement les siennes
+// Ses catégories et les communes. Un créateur renomme et supprime les siennes ; l'admin, toutes.
 export async function listerCategoriesEspace(utilisateur) {
-  const categories = await depot.listerCategoriesDetaillees();
-  return categories.map(({ cree_par: creePar, suppression_demandee_par: demandeurId, demandeur, suppression_demandee_le: le, ...c }) => ({
-    ...c,
-    parMoi: creePar === utilisateur.id,
-    modifiable: utilisateur.role === 'ADMIN' || creePar === utilisateur.id,
-    // Seul l'admin supprime ; un créateur en fait la demande. La demande en cours, s'il y en a une :
-    demandeSuppression: le ? { par: demandeur ?? 'un compte supprimé', le, parMoi: demandeurId === utilisateur.id } : null,
-  }));
+  const admin = utilisateur.role === 'ADMIN';
+  const categories = await depot.categoriesVisibles(admin ? null : utilisateur.id);
+  return {
+    categories: categories.map(({ cree_par: creePar, ...c }) => ({
+      ...c,
+      commune: creePar === null,
+      parMoi: creePar === utilisateur.id,
+      modifiable: admin || creePar === utilisateur.id,
+    })),
+    sansCategorie: await depot.nombreSansCategorie(admin ? null : utilisateur.id),
+  };
 }
 
 function idCategorie(id) {
   if (typeof id !== 'string' || !UUID.test(id)) throw new ErreurApi(400, 'Catégorie : identifiant invalide');
 }
 
-export async function demanderSuppressionCategorie(utilisateur, id) {
+// Supprimer directement une de SES catégories : ses quiz passent dans « Sans catégorie »
+export async function supprimerCategorie(utilisateur, id) {
   idCategorie(id);
-  if (utilisateur.role === 'ADMIN') throw new ErreurApi(400, 'L’admin supprime directement la catégorie');
-  if (!(await depot.categorieExiste(id))) throw new ErreurApi(404, 'Catégorie introuvable');
-  if (!(await depot.demanderSuppression(id, utilisateur.id))) {
-    throw new ErreurApi(409, 'La suppression de cette catégorie est déjà demandée', 'DEJA_DEMANDEE');
-  }
+  const r = await depot.supprimerCategorie(id, utilisateur.role === 'ADMIN' ? null : utilisateur.id);
+  if (!r) throw new ErreurApi(404, 'Catégorie introuvable');       // celle d'un autre « n'existe pas »
+  return { quizDeplaces: r.quiz_deplaces };
 }
 
-// Le créateur annule sa demande ; l'admin la refuse
-export async function retirerDemandeSuppression(utilisateur, id) {
-  idCategorie(id);
-  const restriction = utilisateur.role === 'ADMIN' ? null : utilisateur.id;
-  if (!(await depot.retirerDemande(id, restriction))) throw new ErreurApi(404, 'Aucune demande de suppression à retirer');
+// Un quiz ne se range que dans une catégorie commune ou dans une des siennes
+async function verifierCategorie(utilisateur, categorieId) {
+  if (!categorieId) return;
+  const ok = await depot.categorieUtilisable(categorieId, utilisateur.role === 'ADMIN' ? null : utilisateur.id);
+  if (!ok) throw new ErreurApi(400, 'Catégorie inconnue');
 }
 
+// L'admin crée des catégories communes (pour tout le monde) ; un créateur, les siennes
 export async function creerCategorie(utilisateur, { nom } = {}) {
   const propre = nomCategorie(nom);
-  const c = await depot.creerCategorie(propre, utilisateur.id).catch(categorieEnDouble);
+  const proprietaire = utilisateur.role === 'ADMIN' ? null : utilisateur.id;
+  const c = await depot.creerCategorie(propre, proprietaire).catch(categorieEnDouble);
   return { id: c.id, nom: c.nom };
 }
 
@@ -187,11 +197,9 @@ export async function renommerCategorie(utilisateur, id, { nom } = {}) {
 }
 
 // Les parties de MES quiz, éventuellement d'une seule catégorie : jamais celles des quiz d'un autre
-export async function mesParties(utilisateur, { categorieId } = {}) {
-  if (categorieId !== undefined && (typeof categorieId !== 'string' || !UUID.test(categorieId))) {
-    throw new ErreurApi(400, 'Identifiant de catégorie invalide');
-  }
-  return { parties: await listerPartiesFiltrees({ categorieId: categorieId ?? null, createurId: utilisateur.id }) };
+// Filtrables par catégorie (ou « sans »), type (QUIZ, EXAMEN, SESSION) et période (du, au)
+export async function mesParties(utilisateur, query = {}) {
+  return { parties: await listerPartiesFiltrees({ ...lireFiltres(query), createurId: utilisateur.id }) };
 }
 
 export function listerMesQuiz(utilisateur) {
@@ -200,7 +208,8 @@ export function listerMesQuiz(utilisateur) {
 
 export async function creerQuiz(utilisateur, donnees) {                        // BF-C01
   const champs = validerQuiz(donnees);
-  return depot.creerQuiz({ createurId: utilisateur.id, ...champs }).catch(categorieInconnue);
+  await verifierCategorie(utilisateur, champs.categorieId);
+  return depot.creerQuiz({ createurId: utilisateur.id, categorieId: null, ...champs }).catch(categorieInconnue);
 }
 
 export async function obtenirMonQuiz(utilisateur, id) {
@@ -212,6 +221,7 @@ export async function obtenirMonQuiz(utilisateur, id) {
 export async function modifierQuiz(utilisateur, id, donnees) {                 // BF-C01, RG-04
   await quizModifiable(id, utilisateur);
   const champs = validerQuiz(donnees, true);
+  await verifierCategorie(utilisateur, champs.categorieId);
   return depot.modifierQuiz(id, champs).catch(categorieInconnue);
 }
 
@@ -226,6 +236,25 @@ export async function supprimerQuiz(utilisateur, id) {                        //
 export async function ajouterQuestion(utilisateur, quizId, donnees) {          // BF-C02, BF-C03
   await quizModifiable(quizId, utilisateur);
   return depot.ajouterQuestion(quizId, validerQuestion(donnees));
+}
+
+// v1.2 : importer des questions (lues dans un fichier Excel ou CSV par le navigateur) — 200 au plus.
+// Chaque question est vérifiée comme si elle était ajoutée à la main ; une seule erreur et rien n'est importé.
+export const IMPORT_MAX = 200;
+export async function importerQuestions(utilisateur, quizId, { questions } = {}) {
+  await quizModifiable(quizId, utilisateur);
+  if (!Array.isArray(questions) || questions.length === 0) throw new ErreurApi(400, 'Aucune question à importer');
+  if (questions.length > IMPORT_MAX) throw new ErreurApi(400, `${IMPORT_MAX} questions au plus par import`);
+  const valides = questions.map((q, i) => {
+    try {
+      return validerQuestion(q ?? {});
+    } catch (err) {
+      if (err instanceof ErreurApi) throw new ErreurApi(400, `Question ${i + 1} : ${err.message}`);
+      throw err;
+    }
+  });
+  const creees = await depot.ajouterQuestions(quizId, valides);
+  return { importees: creees.length };
 }
 
 export async function supprimerQuestion(utilisateur, questionId) {            // BF-C02
@@ -275,9 +304,13 @@ export async function ordonnerQuestions(utilisateur, quizId, { questionIds } = {
 }
 
 // Le rapport de mon quiz : qui l'a passé, avec quel score (le créateur ne voit que ses quiz)
-export async function rapport(utilisateur, quizId) {
+export async function rapport(utilisateur, quizId, query = {}) {
   const quiz = await quizDuCreateur(quizId, utilisateur);
-  return { quiz: { id: quiz.id, titre: quiz.titre, statut: quiz.statut }, parties: await listerParties(quizId) };
+  const { type, du, au } = lireFiltres(query);
+  return {
+    quiz: { id: quiz.id, titre: quiz.titre, statut: quiz.statut },
+    parties: await listerPartiesFiltrees({ quizId, type, du, au }),
+  };
 }
 
 export async function statistiques(utilisateur, quizId) {                     // BF-C05

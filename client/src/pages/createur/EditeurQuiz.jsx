@@ -9,6 +9,7 @@ import { Chargement } from '../../composants/Chargement.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { MINIMUM_QUESTIONS, MODIFIABLES, TYPES_QUESTION } from '../../outils/statuts.js'
 import { EditeurQuestion } from './EditeurQuestion.jsx'
+import { ImportQuestions } from './ImportQuestions.jsx'
 import { FormulaireQuiz } from './FormulaireQuiz.jsx'
 import { LienRetour } from '../../composants/LienRetour.jsx'
 import { EnTetePage } from '../../composants/EnTetePage.jsx'
@@ -21,7 +22,8 @@ export function EditeurQuiz() {
   const { utilisateur } = useSession()
   const { donnees: quiz, erreur, chargement, recharger } = useApi(`/createur/quiz/${id}`)
   const action = useEnvoi()              // erreurs des boutons (supprimer, monter, soumettre…)
-  const [edition, setEdition] = useState(null)   // null, 'nouvelle' ou l'id de la question modifiée
+  const [edition, setEdition] = useState(null)   // null, 'nouvelle', 'import' ou l'id de la question modifiée
+  const [importees, setImportees] = useState(0)
 
   if (!quiz && chargement) return <Chargement />
   if (erreur?.statut === 404 || erreur?.statut === 400) {
@@ -118,11 +120,21 @@ export function EditeurQuiz() {
       <div className="titre-actions titre-section">
         <h2>Questions <span className="segments-nombre">{questions.length}</span></h2>
         {modifiable && edition === null && (
-          <button type="button" className="bouton bouton-pilule" onClick={() => setEdition('nouvelle')}>
-            <Icone nom="plus" taille={16} /> Ajouter une question
-          </button>
+          <span className="titre-boutons">
+            <button type="button" className="bouton bouton-secondaire bouton-pilule" onClick={() => { setImportees(0); setEdition('import') }}>
+              <Icone nom="excel" taille={16} /> Importer (Excel, CSV)
+            </button>
+            <button type="button" className="bouton bouton-pilule" onClick={() => setEdition('nouvelle')}>
+              <Icone nom="plus" taille={16} /> Ajouter une question
+            </button>
+          </span>
         )}
       </div>
+      {importees > 0 && <p className="alerte alerte-succes" role="status">{importees} question{importees > 1 ? 's' : ''} importée{importees > 1 ? 's' : ''}.</p>}
+      {edition === 'import' && (
+        <ImportQuestions quizId={id} fermer={() => setEdition(null)}
+          importe={(n) => { setImportees(n); setEdition(null); recharger() }} />
+      )}
 
       
 

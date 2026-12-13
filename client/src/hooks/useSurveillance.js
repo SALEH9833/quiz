@@ -3,6 +3,7 @@ import { CANAL_ONGLETS } from '../outils/onglets.js'
 
 const DELAI_FENETRE = 1000   // une fenêtre quittée plus d'1 s (une fraction de seconde peut être un artefact du système)
 const PAUSE_ALERTE = 3000    // une même alerte au plus toutes les 3 s (un départ déclenche souvent plusieurs événements)
+const PAUSE_ECART = 5000     // en mode exclusion : un écart au plus toutes les 5 s
 
 // Surveille l'élève pendant un test. Les écarts détectés :
 // - ONGLET_CACHE        : il a changé d'onglet ou réduit la fenêtre
@@ -11,7 +12,9 @@ const PAUSE_ALERTE = 3000    // une même alerte au plus toutes les 3 s (un dép
 // - AUTRE_ONGLET        : un autre onglet du site s'est ouvert dans ce navigateur
 // - PAGE_QUITTEE        : il recharge ou ferme la page (envoyé par sendBeacon, qui part même si la page se ferme)
 // - COPIE               : il a essayé de copier ou d'ouvrir le menu du clic droit (bloqué)
-// exclure = true (examen, session surveillée) : au premier écart, signale(type) est appelé UNE seule fois.
+// exclure = true (examen, session surveillée) : chaque écart (au plus un toutes les 5 s : un même départ
+// déclenche souvent plusieurs événements) appelle signale(type), qui renvoie true si l'élève est exclu
+// (alors plus rien n'est signalé). Un examen exclut au premier ; une session, après les avertissements choisis.
 // exclure = false (session libre) : chaque écart appelle alerte(type) ; l'élève continue, le professeur est prévenu.
 // Une tentative de copie appelle toujours alerte('COPIE') : elle est notée, elle n'exclut pas.
 // La surveillance du navigateur ne voit pas tout (un téléphone à côté, un 2e ordinateur) : le serveur,
@@ -26,11 +29,14 @@ export function useSurveillance({ actif, partieId, pleinEcranExige, exclure = tr
     dernieres.current[type] = maintenant
     alerte?.(type)
   })
+  const dernierEcart = useRef(-Infinity)
   const surEcart = useEffectEvent((type) => {
     if (!exclure) { surAlerte(type); return }
     if (dejaSignale.current) return
-    dejaSignale.current = true
-    signale(type)
+    const maintenant = performance.now()
+    if (maintenant - dernierEcart.current < PAUSE_ECART) return
+    dernierEcart.current = maintenant
+    Promise.resolve(signale(type)).then((exclu) => { if (exclu !== false) dejaSignale.current = true })
   })
   const surDepart = useEffectEvent(() => {
     if (exclure && dejaSignale.current) return

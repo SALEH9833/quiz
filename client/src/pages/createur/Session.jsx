@@ -11,6 +11,7 @@ import { LienRetour } from '../../composants/LienRetour.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { Personnage } from '../../composants/Personnage.jsx'
 import { PodiumJoueurs } from '../../composants/PodiumJoueurs.jsx'
+import { ChoixAppareils } from '../../composants/ChoixAppareils.jsx'
 import { LIBELLES_APPAREILS, listeAppareils } from '../../outils/appareil.js'
 import { exporterCsv, exporterExcel, exporterPdf } from '../../outils/export.js'
 import { formaterDuree, pluriel } from '../../outils/format.js'
@@ -39,7 +40,7 @@ export function Session() {
 
   if (chargement && !donnees) return <Chargement />
   if (erreur && !donnees) return <><LienRetour to="/createur/sessions">Sessions</LienRetour><MessageErreur erreur={erreur} reessayer={recharger} /></>
-  const { session, participants } = donnees
+  const { session, participants, connectes } = donnees
   const agir = (appel, confirmation) => {
     if (confirmation && !window.confirm(confirmation)) return
     action.envoyer(appel).then(recharger).catch(() => {})
@@ -62,13 +63,17 @@ export function Session() {
               if (!window.confirm('Effacer cette session de l’historique ? Ses résultats seront perdus (exportez-les avant si besoin).')) return
               action.envoyer(() => api.supprimer(`/createur/sessions/${session.id}`)).then(() => naviguer('/createur/sessions')).catch(() => {})
             }} />
-        : <Direct session={session} participants={participants} agir={agir} envoi={action.envoi} voir={voir} />}
+        : <Direct session={session} participants={participants} connectes={connectes} agir={agir} envoi={action.envoi} voir={voir} />}
     </>
   )
 }
 
-function Direct({ session, participants, agir, envoi, voir }) {
+function Direct({ session, participants, connectes, agir, envoi, voir }) {
   const [copie, setCopie] = useState(false)
+  const [ajout, setAjout] = useState(null)          // « +10 s pour tout le monde » : confirmation brève
+  const [appareilsOuverts, setAppareilsOuverts] = useState(false)
+  const pause = Boolean(session.enPauseLe)
+  const demandes = participants.filter((p) => p.retour === 'EN_ATTENTE')
   const lien = `${window.location.origin}/rejoindre/${session.code}`
   const qr = useMemo(() => {
     const q = qrcode(0, 'M')
@@ -81,6 +86,15 @@ function Direct({ session, participants, agir, envoi, voir }) {
 
   function copier() {
     navigator.clipboard.writeText(lien).then(() => { setCopie(true); setTimeout(() => setCopie(false), 2000) }).catch(() => {})
+  }
+  // +10 s : sans confirmation (il faut pouvoir cliquer vite, plusieurs fois de suite)
+  function ajouterTemps() {
+    agir(async () => {
+      const r = await api.post(`/createur/sessions/${session.id}/temps`, { secondes: 10 })
+      setAjout(r)
+      clearTimeout(ajouterTemps.minuteur)
+      ajouterTemps.minuteur = setTimeout(() => setAjout(null), 2500)
+    })
   }
   const projeter = () => document.querySelector('.session-direct')?.requestFullscreen?.().catch(() => {})
 
@@ -97,7 +111,11 @@ function Direct({ session, participants, agir, envoi, voir }) {
               {session.appareils.length === 3
                 ? <span><Icone nom="participants" taille={16} /> Tous les appareils</span>
                 : <span>{session.appareils.map((a) => <Icone key={a} nom={a} taille={16} />)} {listeAppareils(session.appareils)} seulement</span>}
-              {session.surveillee && <span><Icone nom="surveille" taille={16} /> Surveillée</span>}
+              {session.surveillee && (
+                <span><Icone nom="surveille" taille={16} /> {session.avertissements
+                  ? `Exclusion après ${pluriel(session.avertissements, 'avertissement')}`
+                  : 'Exclusion immédiate'}</span>
+              )}
             </span>
           </div>
           <img className="session-qr" src={qr} alt={`QR code pour rejoindre : ${lien}`} />
@@ -105,12 +123,59 @@ function Direct({ session, participants, agir, envoi, voir }) {
 
         <div className="session-classement">
           <div className="session-classement-entete">
-            <h2><Icone nom="participants" taille={22} /> {pluriel(participants.length, 'participant')}</h2>
+            <h2>
+              <Icone nom="participants" taille={22} /> {pluriel(participants.length, 'participant')}
+              {participants.length > 0 && (
+                <span className="compteur-connectes" title="Connectés en ce moment">
+                  <i aria-hidden="true" /> {connectes} connecté{connectes > 1 ? 's' : ''}
+                </span>
+              )}
+            </h2>
             {attente
               ? <span className="pastille-attente">Salle d’attente</span>
-              : <span className="pastille-direct"><i /> Test en cours</span>}
+              : (
+                <span className="entete-direct">
+                  <button type="button" className="bouton bouton-pilule bouton-citron bouton-petit bouton-temps" disabled={envoi} onClick={ajouterTemps}
+                    title="Ajoute 10 secondes à la question en cours de chaque élève (cliquez encore si ça ne suffit pas)">
+                    <Icone nom="chrono" taille={16} /> +10 s
+                  </button>
+                  <button type="button" className="bouton bouton-pilule bouton-secondaire bouton-petit" disabled={envoi}
+                    title={pause ? 'Relancer les chronos de tous' : 'Geler les chronos de tous (pour expliquer, ou un souci)'}
+                    onClick={() => agir(() => api.post(`/createur/sessions/${session.id}/${pause ? 'reprendre' : 'pause'}`))}>
+                    <Icone nom={pause ? 'jouer' : 'pause'} taille={16} /> {pause ? 'Reprendre' : 'Pause'}
+                  </button>
+                  {pause
+                    ? <span className="pastille-pause">En pause</span>
+                    : <span className="pastille-direct"><i /> Test en cours</span>}
+                </span>
+              )}
           </div>
+          {!attente && (ajout || session.tempsAjoute > 0) && (
+            <p className={`temps-ajoute${ajout ? ' temps-ajoute-flash' : ''}`} role="status">
+              {ajout
+                ? <>+{ajout.ajoute} s pour tout le monde · {ajout.total} s ajoutées en tout</>
+                : <>{session.tempsAjoute} s ajoutées depuis le lancement</>}
+            </p>
+          )}
 
+          {demandes.length > 0 && (
+            <ul className="demandes-retour" aria-label="Demandes de retour">
+              {demandes.map((p) => (
+                <li key={p.id}>
+                  <Personnage graine={p.avatar} taille={30} nom={p.nom} />
+                  <span>{p.nom} demande à revenir au test</span>
+                  <button type="button" className="bouton bouton-petit bouton-citron" disabled={envoi}
+                    onClick={() => agir(() => api.post(`/createur/sessions/${session.id}/participants/${p.id}/retour`, { decision: 'ACCEPTE' }))}>
+                    Accepter
+                  </button>
+                  <button type="button" className="bouton bouton-petit bouton-secondaire" disabled={envoi}
+                    onClick={() => agir(() => api.post(`/createur/sessions/${session.id}/participants/${p.id}/retour`, { decision: 'REFUSE' }))}>
+                    Refuser
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
           {participants.length === 0 && (
             <EtatVide icone="direct" titre="En attente des participants" texte="Ils apparaîtront ici dès qu’ils auront rejoint avec le code." />
           )}
@@ -118,9 +183,11 @@ function Direct({ session, participants, agir, envoi, voir }) {
           {attente && participants.length > 0 && (
             <ul className="grille-persos grille-persos-hote">
               {participants.map((p) => (
-                <li key={p.id}>
+                <li key={p.id} className={p.doublon ? 'perso-doublon' : undefined}>
                   <Personnage graine={p.avatar} taille={64} nom={p.nom} reaction={p.reaction} cleReaction={p.reactionLe} />
-                  <span className="perso-nom"><Icone nom={p.appareil} taille={13} /> {p.nom}</span>
+                  <span className="perso-nom"><EnLigne p={p} /> <Icone nom={p.appareil} taille={13} /> {p.nom}</span>
+                  {p.doublon && <span className="badge-doublon" title="Ce nom ressemble à un autre : même élève connecté deux fois ?">doublon ?</span>}
+                  {!p.appareilAutorise && <span className="badge-appareil" title="Son appareil n’est plus autorisé : il ne pourra pas commencer">mauvais appareil</span>}
                   <button type="button" className="retirer" disabled={envoi} title={`Retirer ${p.nom}`} aria-label={`Retirer ${p.nom}`}
                     onClick={() => agir(() => api.supprimer(`/createur/sessions/${session.id}/participants/${p.id}`), `Retirer ${p.nom} de la session ?`)}>
                     <Icone nom="supprimer" taille={14} />
@@ -138,7 +205,7 @@ function Direct({ session, participants, agir, envoi, voir }) {
                   <span className="ligne-nom ligne-avec-perso">
                     <Personnage graine={p.avatar} taille={36} nom={p.nom} />
                     <span>
-                      <strong>{p.nom} {voir && <BadgeTriche p={p} />}</strong>
+                      <strong><EnLigne p={p} /> {p.nom} {voir && <BadgeTriche p={p} />}</strong>
                       <small><Icone nom={p.appareil} taille={13} /> {STATUTS[p.statut]}</small>
                     </span>
                   </span>
@@ -153,7 +220,7 @@ function Direct({ session, participants, agir, envoi, voir }) {
         </div>
       </div>
 
-      {!attente && voir && <FilAlertes participants={participants} surveillee={session.surveillee} />}
+      {!attente && voir && <FilAlertes participants={participants} surveillee={session.surveillee} avertissements={session.avertissements} />}
 
       <div className="carte session-outils">
         {attente ? (
@@ -167,9 +234,18 @@ function Direct({ session, participants, agir, envoi, voir }) {
             Terminer et afficher le podium
           </button>
         )}
+        {attente && (
+          <button type="button" className="bouton bouton-secondaire bouton-petit" aria-expanded={appareilsOuverts} onClick={() => setAppareilsOuverts((o) => !o)}>
+            <Icone nom="participants" taille={16} /> Changer les appareils
+          </button>
+        )}
         <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={copier}><Icone nom="copier" taille={16} /> {copie ? 'Lien copié' : 'Copier le lien'}</button>
         <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={projeter}><Icone nom="projeter" taille={16} /> Projeter en plein écran</button>
-        {attente && <span className="aide">Vous pouvez retirer un participant (doublon, intrus) tant que le test n’est pas lancé.</span>}
+        {attente && <span className="aide">Retirez un participant (doublon, intrus) avec sa croix tant que le test n’est pas lancé.</span>}
+        {attente && appareilsOuverts && (
+          <ChoixAppareils appareils={session.appareils} desactive={envoi} titre="Appareils autorisés (modifiable jusqu’au lancement)"
+            changer={(appareils) => agir(() => api.patch(`/createur/sessions/${session.id}`, { appareils }))} />
+        )}
       </div>
 
       {local && (
@@ -180,6 +256,11 @@ function Direct({ session, participants, agir, envoi, voir }) {
       )}
     </>
   )
+}
+
+// Point vert : son navigateur s'est manifesté il y a moins de 10 s ; gris : page fermée, téléphone verrouillé, réseau coupé
+function EnLigne({ p }) {
+  return <i className={`point-en-ligne${p.enLigne ? ' en-ligne' : ''}`} title={p.enLigne ? 'Connecté' : 'Déconnecté'} aria-label={p.enLigne ? 'Connecté' : 'Déconnecté'} role="img" />
 }
 
 // La fin : podium des 3 meilleurs (hors exclus), puis les écarts, puis la liste complète
@@ -279,7 +360,7 @@ function BadgeTriche({ p }) {
 }
 
 // Pendant le test : chaque écart apparaît ici dès qu'il arrive (le plus récent en haut)
-function FilAlertes({ participants, surveillee }) {
+function FilAlertes({ participants, surveillee, avertissements = 0 }) {
   const alertes = participants
     .flatMap((p) => p.incidents.map((i) => ({ ...i, p })))
     .sort((a, b) => new Date(b.survenuLe) - new Date(a.survenuLe))
@@ -288,7 +369,9 @@ function FilAlertes({ participants, surveillee }) {
       <div className="fil-entete">
         <h2 className="titre-carte"><Icone nom="surveille" taille={18} /> Anti-triche</h2>
         <span className="aide">
-          {surveillee ? 'Session surveillée : un écart exclut l’élève.' : 'Session libre : les écarts sont signalés, l’élève continue.'}
+          {!surveillee ? 'Session libre : les écarts sont signalés, l’élève continue.'
+            : avertissements ? `Session surveillée : ${avertissements === 1 ? '1 avertissement' : `${avertissements} avertissements`}, puis exclusion.`
+              : 'Session surveillée : un écart exclut l’élève.'}
         </span>
         {alertes.length > 0 && <span className="compteur-alertes">{pluriel(alertes.length, 'alerte')}</span>}
       </div>

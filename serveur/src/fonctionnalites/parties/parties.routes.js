@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import jwt from 'jsonwebtoken';
-import rateLimit from 'express-rate-limit';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import { config } from '../../config.js';
 import * as service from './parties.service.js';
 
@@ -34,6 +34,18 @@ const limiteParties = rateLimit({
   legacyHeaders: false,
   skip: () => config.sansLimites,
   message: { erreur: 'Trop de parties lancées, réessayez dans quelques minutes' },
+});
+
+// Rejoindre une session : toute une classe arrive en même temps, souvent derrière la MÊME adresse IP
+// (le Wi-Fi de l'école). On compte donc par adresse ET par session, avec une marge large.
+const limiteSalle = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 200,
+  keyGenerator: (req) => `${ipKeyGenerator(req.ip)}|${req.params.code}`,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  skip: () => config.sansLimites,
+  message: { erreur: 'Trop d’entrées dans cette session, réessayez dans quelques minutes' },
 });
 
 routesParties.post('/parties', limiteParties, async (req, res) => {
@@ -78,6 +90,14 @@ function lireParticipant(req) {
 routesParties.get('/sessions/participant', async (req, res) => {
   res.json(await service.etatParticipant(lireParticipant(req)));
 });
+// Signe de vie pendant le test : « je suis là », et le temps restant (le professeur a pu en ajouter)
+routesParties.get('/sessions/participant/pouls', async (req, res) => {
+  res.json(await service.pouls(lireParticipant(req)));
+});
+routesParties.post('/sessions/participant/retour', async (req, res) => {
+  await service.demanderRetour(lireParticipant(req));
+  res.status(204).end();
+});
 routesParties.patch('/sessions/participant', async (req, res) => {
   await service.changerAvatar(lireParticipant(req), req.body ?? {});
   res.status(204).end();
@@ -95,7 +115,7 @@ routesParties.post('/sessions/participant/commencer', async (req, res) => {
 routesParties.get('/sessions/:code', async (req, res) => {
   res.json(await service.infosSession(req.params.code));
 });
-routesParties.post('/sessions/:code/participants', limiteParties, async (req, res) => {
+routesParties.post('/sessions/:code/participants', limiteSalle, async (req, res) => {
   const p = await service.rejoindreSession({ ...(req.body ?? {}), code: req.params.code }, req.get('user-agent'), lireParticipant(req));
   const cle = jwt.sign({ pid: p.participantId }, config.jwtSecret, { algorithm: 'HS256', audience: AUDIENCE_PARTICIPANT, expiresIn: '6h' });
   res.cookie(COOKIE_PARTICIPANT, cle, cookieParticipant);

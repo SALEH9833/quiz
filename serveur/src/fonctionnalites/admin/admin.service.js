@@ -1,5 +1,6 @@
 import { ErreurApi } from '../../middlewares/erreurs.js';
 import * as depot from './admin.depot.js';
+import { lireFiltres } from '../parties/filtres.js';
 import { listerQuestionsAvecReponses } from '../quiz/quiz.depot.js';
 
 const STATUTS = ['BROUILLON', 'SOUMIS', 'PUBLIE', 'REFUSE', 'ARCHIVE'];
@@ -159,9 +160,9 @@ export async function retirerPartie(id, { retireeDuClassement } = {}) {
 }
 
 // Les parties d'un quiz (?quizId=) ou de toute une catégorie (?categorieId=), tous créateurs confondus
-export async function listerParties({ quizId, categorieId } = {}) {
-  if (typeof categorieId === 'string' && quizId === undefined) {
-    return { parties: await depot.listerPartiesFiltrees({ categorieId }) };
+export async function listerParties({ quizId, ...query } = {}) {
+  if (typeof query.categorieId === 'string' && quizId === undefined) {
+    return { parties: await depot.listerPartiesFiltrees(lireFiltres(query)) };
   }
   if (typeof quizId !== 'string') throw new ErreurApi(400, 'quizId ou categorieId est obligatoire');
   const quiz = await depot.trouverQuiz(quizId);

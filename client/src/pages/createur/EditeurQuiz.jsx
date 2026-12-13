@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { DndContext, KeyboardSensor, PointerSensor, TouchSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core'
+import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '../../api.js'
 import { useApi } from '../../hooks/useApi.js'
@@ -24,6 +27,13 @@ export function EditeurQuiz() {
   const action = useEnvoi()              // erreurs des boutons (supprimer, monter, soumettre…)
   const [edition, setEdition] = useState(null)   // null, 'nouvelle', 'import' ou l'id de la question modifiée
   const [importees, setImportees] = useState(0)
+  const [ordreLocal, setOrdreLocal] = useState(null)   // le nouvel ordre affiché tout de suite, avant la réponse du serveur
+  // Souris : glisser dès 5 px ; doigt : appui long (250 ms) pour ne pas gêner le défilement ; clavier : Espace puis flèches
+  const capteurs = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
 
   if (!quiz && chargement) return <Chargement />
   if (erreur?.statut === 404 || erreur?.statut === 400) {
@@ -37,7 +47,7 @@ export function EditeurQuiz() {
   if (erreur) return <MessageErreur erreur={erreur} reessayer={recharger} />
 
   const modifiable = MODIFIABLES.includes(quiz.statut)
-  const questions = quiz.questions
+  const questions = trier(quiz.questions, ordreLocal)
   const manque = Math.max(0, MINIMUM_QUESTIONS - questions.length)
 
   // Lance une action sur le serveur, puis recharge le quiz
@@ -46,11 +56,22 @@ export function EditeurQuiz() {
     action.envoyer(appel).then(recharger).catch(() => {})
   }
 
+  // Boutons monter et descendre, ou glisser-déposer : on affiche le nouvel ordre tout de suite
+  function ordonner(ids) {
+    setOrdreLocal(ids)
+    action.envoyer(() => api.put(`/createur/quiz/${id}/ordre`, { questionIds: ids }))
+      .then(recharger)
+      .catch(() => setOrdreLocal(null))
+  }
+
   function deplacer(index, decalage) {
+    ordonner(arrayMove(questions.map((q) => q.id), index, index + decalage))
+  }
+
+  function deposer({ active, over }) {
+    if (!over || active.id === over.id) return
     const ids = questions.map((q) => q.id)
-    const [deplacee] = ids.splice(index, 1)
-    ids.splice(index + decalage, 0, deplacee)
-    agir(() => api.put(`/createur/quiz/${id}/ordre`, { questionIds: ids }))
+    ordonner(arrayMove(ids, ids.indexOf(active.id), ids.indexOf(over.id)))
   }
 
   async function enregistrerQuestion(corps) {
@@ -138,58 +159,37 @@ export function EditeurQuiz() {
 
       
 
-      <ol className="grille-cartes grille-cartes-larges">
-        {questions.map((q, i) => (
-          edition === q.id ? (
-            <li key={q.id} className="carte-pleine-largeur">
-              <EditeurQuestion question={q} enregistrer={enregistrerQuestion} annuler={() => setEdition(null)} />
-            </li>
-          ) : (
-            <li key={q.id} className="carte-element">
-              <div className="carte-element-haut">
-                <span className="icone-tuile numero-question">{q.ordre}</span>
-                <div className="carte-element-titre">
-                  <strong>{q.enonce}</strong>
-                  <small>{TYPES_QUESTION.find((t) => t.valeur === q.type)?.libelle}</small>
-                </div>
-              </div>
-              {q.extraitCode && <pre className="code"><code>{q.extraitCode}</code></pre>}
-              <ul className="correction-reponses">
-                {q.reponses.map((r, j) => (
-                  <li key={r.id} className={r.estCorrecte ? 'est-correcte' : ''}>
-                    <span className="lettre-mini">{'ABCDEF'[j]}</span>{r.texte}
-                    {r.estCorrecte && <Icone nom="juste" taille={16} className="icone-juste" />}
-                  </li>
-                ))}
-              </ul>
-              {modifiable && edition === null && (
-                <div className="carte-actions">
-                  <button type="button" className="bouton-icone" disabled={i === 0 || action.envoi} onClick={() => deplacer(i, -1)}
-                    aria-label={`Monter la question ${q.ordre}`} title="Monter"><Icone nom="triMonte" taille={16} /></button>
-                  <button type="button" className="bouton-icone" disabled={i === questions.length - 1 || action.envoi} onClick={() => deplacer(i, 1)}
-                    aria-label={`Descendre la question ${q.ordre}`} title="Descendre"><Icone nom="triDescend" taille={16} /></button>
-                  <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={() => setEdition(q.id)}>
-                    <Icone nom="modifier" taille={16} /> Modifier
-                  </button>
-                  <button type="button" className="bouton bouton-danger bouton-petit pousse-droite"
-                    aria-label={`Supprimer la question ${q.ordre}`}
-                    onClick={() => agir(() => api.supprimer(`/createur/questions/${q.id}`), { confirmation: `Supprimer la question ${q.ordre} ?` })}>
-                    <Icone nom="supprimer" taille={16} /> Supprimer
-                  </button>
-                </div>
-              )}
-            </li>
-          )
-        ))}
-        {modifiable && edition === null && (
-          <li>
-            <button type="button" className="carte-ajout" onClick={() => setEdition('nouvelle')}>
-              <span className="icone-tuile"><Icone nom="plus" /></span>
-              Ajouter une question
-            </button>
-          </li>
-        )}
-      </ol>
+      {modifiable && edition === null && questions.length > 1 && (
+        <p className="aide-glisser"><Icone nom="poignee" taille={16} /> Glissez une question pour changer sa place (appui long sur téléphone).</p>
+      )}
+
+      <DndContext sensors={capteurs} collisionDetection={closestCenter} onDragEnd={deposer} accessibility={{ announcements: ANNONCES, screenReaderInstructions: CONSIGNES }}>
+        <SortableContext items={questions.map((q) => q.id)} strategy={rectSortingStrategy}>
+          <ol className="grille-cartes grille-cartes-larges">
+            {questions.map((q, i) => (
+              edition === q.id ? (
+                <li key={q.id} className="carte-pleine-largeur">
+                  <EditeurQuestion question={q} enregistrer={enregistrerQuestion} annuler={() => setEdition(null)} />
+                </li>
+              ) : (
+                <CarteQuestion key={q.id} question={q} numero={i + 1} total={questions.length}
+                  actions={modifiable && edition === null} occupe={action.envoi}
+                  monter={() => deplacer(i, -1)} descendre={() => deplacer(i, 1)}
+                  modifier={() => setEdition(q.id)}
+                  supprimer={() => agir(() => api.supprimer(`/createur/questions/${q.id}`), { confirmation: `Supprimer la question ${i + 1} ?` })} />
+              )
+            ))}
+            {modifiable && edition === null && (
+              <li>
+                <button type="button" className="carte-ajout" onClick={() => setEdition('nouvelle')}>
+                  <span className="icone-tuile"><Icone nom="plus" /></span>
+                  Ajouter une question
+                </button>
+              </li>
+            )}
+          </ol>
+        </SortableContext>
+      </DndContext>
 
       {edition === 'nouvelle' && <div className="carte-pleine-largeur"><EditeurQuestion enregistrer={enregistrerQuestion} annuler={() => setEdition(null)} /></div>}
 
@@ -232,4 +232,63 @@ function Bandeau({ quiz }) {
   }
   if (quiz.statut === 'ARCHIVE') return <p className="alerte alerte-info">Archivé : il n’apparaît plus dans le catalogue.</p>
   return null
+}
+
+// L'ordre choisi par l'utilisateur, tant qu'il porte bien sur les mêmes questions
+function trier(questions, ordre) {
+  if (!ordre || ordre.length !== questions.length) return questions
+  const parId = new Map(questions.map((q) => [q.id, q]))
+  return ordre.every((id) => parId.has(id)) ? ordre.map((id) => parId.get(id)) : questions
+}
+
+// Une question de la liste. Le haut de la carte sert de poignée : souris, doigt (appui long) ou clavier.
+function CarteQuestion({ question: q, numero, total, actions, occupe, monter, descendre, modifier, supprimer }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: q.id, disabled: !actions })
+  const style = { transform: CSS.Translate.toString(transform), transition }
+  return (
+    <li ref={setNodeRef} style={style} className={`carte-element${isDragging ? ' en-deplacement' : ''}`}>
+      <div className={`carte-element-haut${actions ? ' poignee-carte' : ''}`} {...(actions ? { ...attributes, ...listeners } : {})}
+        aria-label={actions ? `Question ${numero} : ${q.enonce}. Espace pour la déplacer.` : undefined}>
+        <span className="icone-tuile numero-question">{numero}</span>
+        <div className="carte-element-titre">
+          <strong>{q.enonce}</strong>
+          <small>{TYPES_QUESTION.find((t) => t.valeur === q.type)?.libelle}</small>
+        </div>
+        {actions && <Icone nom="poignee" taille={18} className="icone-poignee" />}
+      </div>
+      {q.extraitCode && <pre className="code"><code>{q.extraitCode}</code></pre>}
+      <ul className="correction-reponses">
+        {q.reponses.map((r, j) => (
+          <li key={r.id} className={r.estCorrecte ? 'est-correcte' : ''}>
+            <span className="lettre-mini">{'ABCDEF'[j]}</span>{r.texte}
+            {r.estCorrecte && <Icone nom="juste" taille={16} className="icone-juste" />}
+          </li>
+        ))}
+      </ul>
+      {actions && (
+        <div className="carte-actions">
+          <button type="button" className="bouton-icone" disabled={numero === 1 || occupe} onClick={monter}
+            aria-label={`Monter la question ${numero}`} title="Monter"><Icone nom="triMonte" taille={16} /></button>
+          <button type="button" className="bouton-icone" disabled={numero === total || occupe} onClick={descendre}
+            aria-label={`Descendre la question ${numero}`} title="Descendre"><Icone nom="triDescend" taille={16} /></button>
+          <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={modifier}>
+            <Icone nom="modifier" taille={16} /> Modifier
+          </button>
+          <button type="button" className="bouton bouton-danger bouton-petit pousse-droite"
+            aria-label={`Supprimer la question ${numero}`} onClick={supprimer}>
+            <Icone nom="supprimer" taille={16} /> Supprimer
+          </button>
+        </div>
+      )}
+    </li>
+  )
+}
+
+// Ce que lit un lecteur d'écran pendant un déplacement au clavier
+const CONSIGNES = { draggable: 'Pour déplacer une question : Espace pour la prendre, flèches pour la déplacer, Espace pour la poser, Échap pour annuler.' }
+const ANNONCES = {
+  onDragStart: () => 'Question prise.',
+  onDragOver: ({ over }) => (over ? 'Nouvelle place choisie.' : 'Hors de la liste.'),
+  onDragEnd: ({ over }) => (over ? 'Question posée à sa nouvelle place.' : 'Question reposée à sa place.'),
+  onDragCancel: () => 'Déplacement annulé.',
 }

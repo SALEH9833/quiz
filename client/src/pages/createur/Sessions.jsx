@@ -62,6 +62,7 @@ export function Sessions() {
                 <div className="carte-element-meta">
                   <span>{pluriel(s.participants, 'participant')}</span>
                   {s.surveillee && <span><Icone nom="surveille" taille={14} /> {s.avertissements ? `exclusion après ${pluriel(s.avertissements, 'avertissement')}` : 'exclusion immédiate'}</span>}
+                  {s.ordreAleatoire === false && <span><Icone nom="ordre" taille={14} /> même ordre pour tous</span>}
                   <span className="appareils-mini">{s.appareils.map((a) => <Icone key={a} nom={a} taille={15} />)}</span>
                 </div>
                 <div className="carte-actions">
@@ -91,6 +92,12 @@ const ANTI_TRICHE = [
   { valeur: 'IMMEDIAT', surveillee: true, avertissements: 0, icone: 'alerte', libelle: 'Exclusion immédiate', aide: 'Plein écran obligatoire. Exclu dès le premier écart (comme un examen).' },
 ]
 
+// L'ordre des questions : mélangé pour chaque élève, ou celui de l'éditeur pour toute la classe
+const ORDRES = [
+  { valeur: true, icone: 'melange', libelle: 'Mélangé pour chaque élève', aide: 'Deux voisins n’ont pas la même question au même moment.' },
+  { valeur: false, icone: 'ordre', libelle: 'Le même pour tous', aide: 'L’ordre de votre quiz, réponses comprises : pratique pour corriger ensemble.' },
+]
+
 function Lancement({ quizInitial }) {
   const naviguer = useNavigate()
   const mesQuiz = useApi('/createur/quiz')
@@ -98,12 +105,13 @@ function Lancement({ quizInitial }) {
   const [quizId, setQuizId] = useState(quizInitial)
   const [antiTriche, setAntiTriche] = useState('ALERTES')
   const [appareils, setAppareils] = useState(ORDRE_APPAREILS)
+  const [ordreAleatoire, setOrdreAleatoire] = useState(true)
   const jouables = mesQuiz.donnees?.filter((q) => q.nombreQuestions > 0) ?? []
 
   function lancer(e) {
     e.preventDefault()
     const choix = ANTI_TRICHE.find((x) => x.valeur === antiTriche)
-    action.envoyer(() => api.post('/createur/sessions', { quizId, appareils, surveillee: choix.surveillee, avertissements: choix.avertissements }))
+    action.envoyer(() => api.post('/createur/sessions', { quizId, appareils, ordreAleatoire, surveillee: choix.surveillee, avertissements: choix.avertissements }))
       .then((s) => naviguer(`/createur/sessions/${s.id}`)).catch(() => {})
   }
 
@@ -122,6 +130,17 @@ function Lancement({ quizInitial }) {
       </div>
 
       <ChoixAppareils appareils={appareils} changer={setAppareils} />
+
+      <fieldset className="choix-mode choix-ordre">
+        <legend>Ordre des questions</legend>
+        {ORDRES.map((x) => (
+          <label key={x.libelle} className={`choix-mode-option${ordreAleatoire === x.valeur ? ' actif' : ''}`}>
+            <input type="radio" name="ordre-questions" checked={ordreAleatoire === x.valeur} onChange={() => setOrdreAleatoire(x.valeur)} />
+            <span className="icone-tuile"><Icone nom={x.icone} /></span>
+            <span><strong>{x.libelle}</strong><small>{x.aide}</small></span>
+          </label>
+        ))}
+      </fieldset>
 
       <fieldset className="choix-mode choix-antitriche">
         <legend>Anti-triche</legend>

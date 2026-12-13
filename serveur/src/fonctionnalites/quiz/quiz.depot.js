@@ -189,14 +189,31 @@ async function insererQuestion(client, quizId, { enonce, type, image, extraitCod
 }
 
 // La suppression vérifie dans la MÊME requête : l'auteur et un quiz encore modifiable
-export async function supprimerQuestion(questionId, createurId) {
-  const { rowCount } = await requete(
-    `DELETE FROM question q USING quiz z
-     WHERE q.id = $1 AND z.id = q.quiz_id
-       AND z.createur_id = $2 AND z.statut IN ('BROUILLON', 'REFUSE')`,
-    [questionId, createurId]
+// Supprime la question puis renumérote les autres (1, 2, 3...) : pas de trou dans la numérotation
+export function supprimerQuestion(questionId, createurId) {
+  return transaction(async (client) => {
+    const { rows } = await client.query(
+      `DELETE FROM question q USING quiz z
+       WHERE q.id = $1 AND z.id = q.quiz_id
+         AND z.createur_id = $2 AND z.statut IN ('BROUILLON', 'REFUSE')
+       RETURNING q.quiz_id`,
+      [questionId, createurId]
+    );
+    if (rows.length === 0) return false;
+    await renumeroter(client, rows[0].quiz_id);
+    return true;
+  });
+}
+
+// UNIQUE (quiz_id, ordre) : on décale d'abord tout, puis on renumérote dans l'ordre actuel
+async function renumeroter(client, quizId) {
+  await client.query('UPDATE question SET ordre = ordre + 100000 WHERE quiz_id = $1', [quizId]);
+  await client.query(
+    `UPDATE question q SET ordre = n.rang
+     FROM (SELECT id, row_number() OVER (ORDER BY ordre) AS rang FROM question WHERE quiz_id = $1) n
+     WHERE q.id = n.id`,
+    [quizId]
   );
-  return rowCount > 0;
 }
 
 // À la soumission, l'ancien motif de refus est effacé
@@ -295,7 +312,7 @@ export async function idsDesQuestions(quizId) {
 // UNIQUE (quiz_id, ordre) : on décale d'abord tout, sinon deux questions auraient le même numéro
 export function reordonner(quizId, questionIds) {
   return transaction(async (client) => {
-    await client.query('UPDATE question SET ordre = ordre + 10000 WHERE quiz_id = $1', [quizId]);
+    await client.query('UPDATE question SET ordre = ordre + 100000 WHERE quiz_id = $1', [quizId]);
     await client.query(
       `UPDATE question q SET ordre = n.position
        FROM unnest($2::uuid[]) WITH ORDINALITY AS n(id, position)

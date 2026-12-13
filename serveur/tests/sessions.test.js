@@ -79,6 +79,45 @@ describe('Lancer une session (professeur)', () => {
   });
 });
 
+describe('Ordre des questions', () => {
+  // Joue toute la partie et renvoie les questions dans l'ordre reçu, avec l'ordre des réponses
+  async function parcours(agent, depart) {
+    const vues = [];
+    let question = depart.question;
+    while (question) {
+      vues.push({ id: question.id, reponses: question.reponses.map((r) => r.texte) });
+      ({ body: { questionSuivante: question } } = await agent.post(`${API}/parties/${depart.partieId}/reponses`)
+        .send({ questionId: question.id, reponseIds: bonnesReponses(publie, question.id) }).expect(200));
+    }
+    return vues;
+  }
+
+  it('« même ordre pour tous » : l’ordre de l’éditeur, réponses comprises, pour chaque élève', async () => {
+    const { body: s } = await lancer({ quizId: publie.id, ordreAleatoire: false }).expect(201);
+    const { body: suivi } = await prof.get(`${API}/createur/sessions/${s.id}`).expect(200);
+    assert.equal(suivi.session.ordreAleatoire, false);
+    await lancerTest(s);
+    // L'ordre que le professeur voit dans son éditeur
+    const { body: quiz } = await prof.get(`${API}/createur/quiz/${publie.id}`).expect(200);
+    const attendu = quiz.questions.map((q) => ({ id: q.id, reponses: q.reponses.map((r) => r.texte) }));
+    for (const nom of ['Amina B.', 'Yanis K.']) {
+      const { agent, depart } = await entrer(s, nom);
+      assert.deepEqual(await parcours(agent, depart), attendu);
+    }
+  });
+
+  it('par défaut, mélangé : chaque élève reçoit toutes les questions une fois ; 400 si ce n’est pas un booléen', async () => {
+    const { body: s } = await lancer({ quizId: publie.id }).expect(201);
+    const { body: liste } = await prof.get(`${API}/createur/sessions`).expect(200);
+    assert.equal(liste.find((x) => x.id === s.id).ordreAleatoire, true);
+    await lancerTest(s);
+    const { agent, depart } = await entrer(s, 'Lina M.');
+    const vues = await parcours(agent, depart);
+    assert.deepEqual(vues.map((v) => v.id).sort(), publie.questions.map((q) => q.id).sort());
+    await lancer({ quizId: publie.id, ordreAleatoire: 'non' }).expect(400);
+  });
+});
+
 describe('Rejoindre sans compte', () => {
   it('avec le code et un nom ; le professeur voit les participants en direct', async () => {
     const { body: s } = await lancer({ quizId: publie.id }).expect(201);

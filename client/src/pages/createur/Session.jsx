@@ -116,6 +116,7 @@ function Direct({ session, participants, connectes, agir, envoi, voir }) {
                   ? `Exclusion après ${pluriel(session.avertissements, 'avertissement')}`
                   : 'Exclusion immédiate'}</span>
               )}
+              {session.ordreAleatoire === false && <span><Icone nom="ordre" taille={16} /> Même ordre pour tous</span>}
             </span>
           </div>
           <img className="session-qr" src={qr} alt={`QR code pour rejoindre : ${lien}`} />

@@ -21,7 +21,12 @@ if (config.production) app.set('trust proxy', 1);
 app.use(helmet({                              // en-têtes de sécurité
   contentSecurityPolicy: {
     // Les images des questions et les avatars viennent d'autres sites (https) ; le QR code est une image data:
-    directives: { 'img-src': ["'self'", 'data:', 'https:'] },
+    // Cloudflare Web Analytics : le script de mesure d'audience et l'adresse où il envoie les visites
+    directives: {
+      'img-src': ["'self'", 'data:', 'https:'],
+      'script-src': ["'self'", 'https://static.cloudflareinsights.com'],
+      'connect-src': ["'self'", 'https://cloudflareinsights.com'],
+    },
   },
 }));
 // L'import de questions (Excel, CSV) : jusqu'à 200 questions d'un coup, donc un corps plus gros autorisé

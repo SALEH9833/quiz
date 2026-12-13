@@ -8,8 +8,7 @@ Pile technique : React 19 (Vite, React Router), Express 5, PostgreSQL 18, Node.j
 
 ## État du projet
 
-Version v1.0.0, en ligne sur [quiz.salehmahamatsaleh.com](https://quiz.salehmahamatsaleh.com) (214 tests).
-Numérotation à partir de maintenant : v1.0.1 pour une correction, v1.1.0 pour une nouvelle fonctionnalité.
+Version v1.0.0, en ligne sur [quiz.salehmahamatsaleh.com](https://quiz.salehmahamatsaleh.com) (215 tests).
 Prévu ensuite : établissements, classes et messagerie.
 
 Fait : Cahier des charges ([docs/cahier-des-charges](docs/cahier-des-charges/))
@@ -18,7 +17,7 @@ Fait : Diagrammes UML : cas d'utilisation, classes, séquence, états-transition
 
 Fait : Architecture et mise en place du projet
 
-Fait : Développement de la v1.0.0 et tests automatiques (214 tests, GitHub Actions)
+Fait : Développement de la v1.0.0 et tests automatiques (215 tests, GitHub Actions)
 
 [ ] Recette manuelle complète, avec de vrais téléphones ([docs/recette.md](docs/recette.md))
 
@@ -26,7 +25,9 @@ Fait : Mise en ligne (Render et Neon) : voir [docs/deploiement.md](docs/deploiem
 
 [ ] Brancher Brevo pour les e-mails (guide dans docs/deploiement.md)
 
-[ ] Étiquette v1.0.0 sur GitHub après la fusion
+Fait : Étiquette et release v1.0.0 sur GitHub
+
+Fait : Mesure d'audience avec Cloudflare Web Analytics
 
 ## Fonctionnalités
 
@@ -39,6 +40,9 @@ Fait : Mise en ligne (Render et Neon) : voir [docs/deploiement.md](docs/deploiem
 | Admin | Valider ou refuser les quiz, catégories communes, comptes et rôles, liens de nouveau mot de passe, retrait de scores, tableau de bord |
 
 Sécurité : déconnexion automatique après 30 minutes sans activité (et au plus tard 12 h après la connexion).
+
+Audience : Cloudflare Web Analytics compte les visiteurs, les pages vues, les pays et les appareils, sans cookie.
+Les chiffres se lisent sur dash.cloudflare.com, dans Observability, Analytics, Web analytics.
 
 Anti-triche (examens et sessions) : changement d'onglet ou d'application, sortie du plein écran, autre onglet du site,
 page rechargée, autre navigateur, tentative de copie. En examen, le premier écart exclut. En session, le professeur choisit :

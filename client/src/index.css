@@ -1276,3 +1276,17 @@ button.barre-lien { font: inherit; background: none; border: none; width: 100%; 
 .bandeau-expire { position: fixed; z-index: 80; left: 50%; top: 0.8rem; transform: translateX(-50%); width: min(640px, calc(100% - 1.6rem)); display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; padding: 0.8rem 1rem; border-radius: 16px; background: var(--accent); color: var(--accent-texte, #fffdf8); box-shadow: 0 10px 30px rgb(0 0 0 / 0.25); font-weight: 700; }
 .bandeau-expire span { flex: 1 1 14rem; }
 .bandeau-fermer { border: 0; background: transparent; color: inherit; font-size: 1.4rem; line-height: 1; cursor: pointer; padding: 0 0.3rem; }
+
+/* ---------- Demande de compte professeur ---------- */
+.groupe-champs { border: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 1rem; }
+.groupe-champs legend { font-weight: 700; margin-bottom: 0.75rem; padding: 0; }
+.groupe-champs + .groupe-champs { border-top: 1px solid var(--bordure, rgba(0,0,0,.08)); padding-top: 1rem; }
+.demande-attente .badge { align-self: flex-start; }
+.demande-attente p { margin: 0; }
+.demande-refusee { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 1rem; border-left: 4px solid var(--erreur); }
+.demande-infos { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 0.9rem; margin: 0.75rem 0; font-size: 0.92rem; }
+.demande-infos dt { color: var(--texte-doux); }
+.demande-infos dd { margin: 0; overflow-wrap: anywhere; }
+.demande-message { white-space: pre-line; }
+.demande-refus { display: flex; flex-direction: column; gap: 0.5rem; }
+@media (max-width: 480px) { .demande-infos { grid-template-columns: 1fr; } .demande-infos dt { margin-top: 0.4rem; } }

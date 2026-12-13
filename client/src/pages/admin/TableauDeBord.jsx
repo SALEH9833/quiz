@@ -29,9 +29,10 @@ export function TableauDeBord() {
   ]
 
   const aTraiter = [
+    t.demandesProfesseur > 0 && { lien: '/admin/demandes', icone: 'verifie', titre: `${t.demandesProfesseur} demande${t.demandesProfesseur > 1 ? 's' : ''} de compte professeur`, detail: 'Accepter ou refuser avec un motif' },
     t.quiz.aValider > 0 && { lien: '/admin/quiz', icone: 'bouclier', titre: `${t.quiz.aValider} quiz à valider`, detail: 'Relire, puis valider ou refuser avec un motif' },
     t.parties.retirees > 0 && { lien: '/admin/parties', icone: 'liste', titre: `${t.parties.retirees} score${t.parties.retirees > 1 ? 's' : ''} retiré${t.parties.retirees > 1 ? 's' : ''} du classement`, detail: 'À revoir si besoin' },
-    { lien: '/admin/utilisateurs', icone: 'utilisateurs', titre: `${t.utilisateurs.parRole.CREATEUR} créateur${t.utilisateurs.parRole.CREATEUR > 1 ? 's' : ''}`, detail: 'Promouvoir un joueur pour qu’il crée des quiz' },
+    { lien: '/admin/utilisateurs', icone: 'utilisateurs', titre: `${t.utilisateurs.parRole.CREATEUR} créateur${t.utilisateurs.parRole.CREATEUR > 1 ? 's' : ''}`, detail: 'Gérer les rôles et les comptes' },
   ].filter(Boolean)
 
   const max = Math.max(1, ...Object.values(t.quiz.parStatut))

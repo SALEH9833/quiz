@@ -1,3 +1,4 @@
+import { nombreEnAttente } from '../professeurs/professeurs.service.js';
 import { ErreurApi } from '../../middlewares/erreurs.js';
 import * as depot from './admin.depot.js';
 import { lireFiltres } from '../parties/filtres.js';
@@ -130,7 +131,7 @@ export async function modifierUtilisateur(admin, id, { role, actif } = {}) {
 // ---------- Tableau de bord (BF-A05) ----------
 
 export async function tableauDeBord() {
-  const { utilisateurs, quiz, parties } = await depot.tableauDeBord();
+  const [{ utilisateurs, quiz, parties }, demandesProfesseur] = await Promise.all([depot.tableauDeBord(), nombreEnAttente()]);
   // Toujours toutes les clés, même à 0 : l'interface n'a pas à deviner
   const parRole = Object.fromEntries(ROLES.map((r) => [r, 0]));
   let actifs = 0;
@@ -145,6 +146,7 @@ export async function tableauDeBord() {
     utilisateurs: { total: Object.values(parRole).reduce((a, b) => a + b, 0), actifs, parRole },
     quiz: { total: Object.values(parStatut).reduce((a, b) => a + b, 0), aValider: parStatut.SOUMIS, parStatut },
     parties,
+    demandesProfesseur,
   };
 }
 

@@ -1,4 +1,4 @@
-import { requete } from '../../db.js';
+import { requete, transaction } from '../../db.js';
 
 const COLONNES_QUIZ = `id, createur_id, categorie_id, titre, description, niveau,
   temps_par_question, statut, motif_refus, cree_le, publie_le`;
@@ -157,4 +157,20 @@ export async function listerPartiesFiltrees({
 
 export function listerParties(quizId) {
   return listerPartiesFiltrees({ quizId });
+}
+
+// Tout ou rien : les parties du compte (et leurs réponses), puis le compte (ses inscriptions aux examens,
+// ses liens de mot de passe et ses sessions suivent par ON DELETE CASCADE)
+export function supprimerUtilisateur(id) {
+  return transaction(async (c) => {
+    const { rows: [u] } = await c.query(
+      `SELECT u.id, (SELECT count(*)::int FROM quiz q WHERE q.createur_id = u.id) AS quiz
+       FROM utilisateur u WHERE u.id = $1 FOR UPDATE`,
+      [id]
+    );
+    if (!u || u.quiz > 0) return u ?? null;
+    await c.query('DELETE FROM partie WHERE joueur_id = $1', [id]);
+    await c.query('DELETE FROM utilisateur WHERE id = $1', [id]);
+    return u;
+  });
 }

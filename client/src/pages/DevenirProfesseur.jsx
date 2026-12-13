@@ -5,6 +5,7 @@ import { useApi } from '../hooks/useApi.js'
 import { useEnvoi } from '../hooks/useEnvoi.js'
 import { useSession } from '../session/useSession.js'
 import { PageAcces } from '../composants/PageAcces.jsx'
+import { AVANTAGES_PROF } from '../outils/avantages.js'
 import { Champ } from '../composants/Champ.jsx'
 import { ZoneTexte } from '../composants/ZoneTexte.jsx'
 import { Chargement } from '../composants/Chargement.jsx'
@@ -12,23 +13,18 @@ import { MessageErreur } from '../composants/MessageErreur.jsx'
 import { accueilEspace, estEquipe } from '../outils/espace.js'
 import { formaterDate } from '../outils/format.js'
 
-const AVANTAGES_PROF = [
-  ['quiz', 'Créer vos quiz, ou les importer depuis Excel'],
-  ['examen', 'Faire passer des examens surveillés'],
-  ['direct', 'Lancer des sessions en direct avec un QR code'],
-  ['rapport', 'Suivre les résultats et les exporter'],
-]
-const VIDE = { pseudo: '', email: '', motDePasse: '', confirmation: '', etablissement: '', matiere: '', message: '', lien: '' }
+const VIDE = { pseudo: '', email: '', etablissement: '', matiere: '', message: '', lien: '' }
 
-// La porte des professeurs : un compte est créé tout de suite, l'admin donne ensuite les droits de professeur
+// La porte des professeurs : une demande, et rien d'autre. Le compte est créé quand l'admin accepte,
+// et un e-mail envoie le lien pour confirmer que c'est bien lui et choisir son mot de passe.
 export function DevenirProfesseur() {
   const { utilisateur } = useSession()
   return (
     <PageAcces titre="Compte professeur" titreAvantages="Avec un compte professeur" avantages={AVANTAGES_PROF}>
       {utilisateur === undefined ? <Chargement />
         : estEquipe(utilisateur) ? <DejaProfesseur utilisateur={utilisateur} />
-        : utilisateur ? <DemandeDuJoueur />
-        : <Formulaire avecCompte />}
+        : utilisateur ? <DemandeDuJoueur utilisateur={utilisateur} />
+        : <Formulaire />}
     </PageAcces>
   )
 }
@@ -42,16 +38,16 @@ function DejaProfesseur({ utilisateur }) {
   )
 }
 
-// Un joueur connecté : sa dernière demande, ou le formulaire
-function DemandeDuJoueur() {
+// Un joueur connecté : sa dernière demande, ou le formulaire (son compte deviendra professeur, il n'en aura qu'un)
+function DemandeDuJoueur({ utilisateur }) {
   const { donnees: demande, chargement, erreur, recharger } = useApi('/professeurs/demandes/moi')
   if (chargement && demande === undefined) return <Chargement />
   if (erreur) return <MessageErreur erreur={erreur} reessayer={recharger} />
-  if (demande?.statut === 'EN_ATTENTE') return <EnAttente demande={demande} />
+  if (demande?.statut === 'EN_ATTENTE') return <Envoyee demande={demande} />
   if (demande?.statut === 'ACCEPTEE') {
     return (
       <div className="carte formulaire">
-        <p>Votre demande est acceptée. Rechargez la page pour ouvrir votre espace professeur.</p>
+        <p>Votre demande est acceptée : votre compte est maintenant un compte professeur.</p>
         <a href="/createur" className="bouton bouton-pilule bouton-citron bouton-plein">Ouvrir mon espace professeur</a>
       </div>
     )
@@ -65,65 +61,56 @@ function DemandeDuJoueur() {
           <span className="aide">Vous pouvez en déposer une nouvelle ci-dessous.</span>
         </div>
       )}
-      <Formulaire envoyee={recharger} />
+      <Formulaire compte={utilisateur} envoyee={recharger} />
     </>
   )
 }
 
-function EnAttente({ demande }) {
+function Envoyee({ demande }) {
   return (
     <div className="carte formulaire demande-attente" role="status">
-      <span className="badge statut-soumis">En attente</span>
+      <span className="badge statut-soumis">Demande envoyée</span>
       <p>Votre demande du {formaterDate(demande.creeLe)} ({demande.etablissement}, {demande.matiere}) est en cours d’examen.</p>
-      <p className="aide">Vous recevrez un e-mail dès qu’elle sera traitée. En attendant, vous pouvez jouer aux quiz avec votre compte.</p>
-      <Link to="/" className="bouton bouton-pilule bouton-plein">Jouer un quiz</Link>
+      <p className="aide">Un e-mail vous sera envoyé à <strong>{demande.email}</strong> dès qu’elle sera traitée. Acceptée, il contiendra le lien pour confirmer que c’est bien vous et choisir votre mot de passe.</p>
+      <Link to="/" className="bouton bouton-pilule bouton-plein">Retour à l’accueil</Link>
     </div>
   )
 }
 
-function Formulaire({ avecCompte = false, envoyee }) {
-  const { connecter } = useSession()
+function Formulaire({ compte, envoyee }) {
   const [form, setForm] = useState(VIDE)
-  const [erreurLocale, setErreurLocale] = useState(null)
   const [deposee, setDeposee] = useState(null)
   const { envoyer, envoi, erreur } = useEnvoi()
   const modifier = (cle) => (e) => setForm({ ...form, [cle]: e.target.value })
 
   async function soumettre(e) {
     e.preventDefault()
-    if (avecCompte && form.motDePasse !== form.confirmation) {
-      setErreurLocale(new Error('Les deux mots de passe ne sont pas identiques'))
-      return
-    }
-    setErreurLocale(null)
     const corps = { ...form }
-    delete corps.confirmation
-    if (!avecCompte) { delete corps.pseudo; delete corps.email; delete corps.motDePasse }
+    if (compte) { delete corps.pseudo; delete corps.email }
     try {
-      const r = await envoyer(() => api.post('/professeurs/demandes', corps))
-      if (avecCompte) { connecter(r.utilisateur); setDeposee(r.demande) } else envoyee?.()
+      const demande = await envoyer(() => api.post('/professeurs/demandes', corps))
+      if (compte) envoyee?.()
+      else setDeposee(demande)
     } catch {
       // affichée par <MessageErreur>
     }
   }
 
-  if (deposee) return <EnAttente demande={deposee} />
+  if (deposee) return <Envoyee demande={deposee} />
 
   return (
     <>
       <form className="carte formulaire" onSubmit={soumettre}>
-        <MessageErreur erreur={erreurLocale ?? erreur} />
-        {avecCompte && (
+        <MessageErreur erreur={erreur} />
+        {compte ? (
+          <p className="aide">La demande porte sur votre compte <strong>{compte.pseudo}</strong> ({compte.email}) : accepté, il devient professeur.</p>
+        ) : (
           <fieldset className="groupe-champs">
-            <legend>Votre compte</legend>
-            <Champ label="Pseudo" autoComplete="username" required minLength={3} maxLength={30} pattern="[A-Za-z0-9_]{3,30}"
+            <legend>Vous</legend>
+            <Champ label="Pseudo souhaité" autoComplete="username" required minLength={3} maxLength={30} pattern="[A-Za-z0-9_]{3,30}"
               aide="3 à 30 caractères : lettres, chiffres ou _." value={form.pseudo} onChange={modifier('pseudo')} />
             <Champ label="E-mail" type="email" autoComplete="email" required maxLength={255}
-              aide="La réponse à votre demande arrivera ici." value={form.email} onChange={modifier('email')} />
-            <Champ label="Mot de passe" type="password" autoComplete="new-password" required minLength={10}
-              aide="Au moins 10 caractères." value={form.motDePasse} onChange={modifier('motDePasse')} />
-            <Champ label="Confirmer le mot de passe" type="password" autoComplete="new-password" required minLength={10}
-              value={form.confirmation} onChange={modifier('confirmation')} />
+              aide="La réponse, et le lien pour activer votre compte, arriveront ici." value={form.email} onChange={modifier('email')} />
           </fieldset>
         )}
         <fieldset className="groupe-champs">
@@ -142,7 +129,7 @@ function Formulaire({ avecCompte = false, envoyee }) {
           {envoi ? 'Envoi…' : 'Envoyer ma demande'}
         </button>
       </form>
-      {avecCompte && <p className="acces-bas">Vous avez déjà un compte ? <Link to="/connexion?retour=/devenir-professeur">Connectez-vous</Link>, puis revenez ici.</p>}
+      {!compte && <p className="acces-bas">Vous jouez déjà avec un compte ? <Link to="/connexion?retour=/devenir-professeur">Connectez-vous</Link> : il deviendra votre compte professeur.</p>}
     </>
   )
 }

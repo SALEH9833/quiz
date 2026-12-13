@@ -114,7 +114,7 @@ function PiedDePage() {
         </nav>
       </div>
       <div className="pied-bas">
-        <span>© 2026 Quiz. Développé par YümmaDev.</span>
+        <span>© 2026 Quiz · Développé par <strong>YümmaDev</strong></span>
       </div>
     </footer>
   )

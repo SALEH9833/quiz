@@ -8,7 +8,7 @@ Pile technique : React 19 (Vite, React Router), Express 5, PostgreSQL 18, Node.j
 
 ## État du projet
 
-Version v1.0.0, en ligne sur [quiz.salehmahamatsaleh.com](https://quiz.salehmahamatsaleh.com) (233 tests).
+Version v1.0.0, en ligne sur [quiz.salehmahamatsaleh.com](https://quiz.salehmahamatsaleh.com) (238 tests).
 Prévu ensuite : établissements, classes et messagerie.
 
 Fait : Cahier des charges ([docs/cahier-des-charges](docs/cahier-des-charges/))
@@ -17,7 +17,7 @@ Fait : Diagrammes UML : cas d'utilisation, classes, séquence, états-transition
 
 Fait : Architecture et mise en place du projet
 
-Fait : Développement de la v1.0.0 et tests automatiques (233 tests, GitHub Actions)
+Fait : Développement de la v1.0.0 et tests automatiques (238 tests, GitHub Actions)
 
 [ ] Recette manuelle complète, avec de vrais téléphones ([docs/recette.md](docs/recette.md))
 
@@ -37,8 +37,8 @@ Fait : Mesure d'audience avec Cloudflare Web Analytics
 | Joueur | Historique, profil, examens auxquels un professeur l'a inscrit, ou rejoints avec un code d'invitation |
 | Session en direct (sans compte) | Rejoindre avec un code, un lien ou un QR code ; salle d'attente avec personnages et réactions ; le test démarre tout seul au lancement ; ensuite, progression de la salle et podium |
 | Créateur | Créer ses quiz (ou importer les questions depuis Excel / CSV) et les soumettre ; statistiques ; rapports filtrés (catégorie, type, période) exportés en CSV, Excel ou PDF ; ses propres catégories ; examens surveillés, avec code d'invitation ; sessions en direct (appareils autorisés modifiables, anti-triche avec 0 à 2 avertissements, retrait et doublons avant le début, connectés en direct, +10 s, pause, demandes de retour, podium, tricheurs, historique) |
-| Professeur | Demander un compte professeur depuis /devenir-professeur (établissement, matière, message, lien de preuve) : le compte joueur est créé tout de suite, l'admin accepte ou refuse avec un motif, un e-mail prévient le professeur |
-| Admin | Valider ou refuser les quiz et les demandes de compte professeur, catégories communes, comptes et rôles, liens de nouveau mot de passe, retrait de scores, tableau de bord |
+| Professeur | Demander un compte professeur depuis /devenir-professeur (établissement, matière, message, lien de preuve). Aucun compte n'est créé avant la décision de l'admin. Acceptée, le compte professeur est créé et un e-mail envoie le lien pour confirmer que c'est bien lui et choisir son mot de passe ; un joueur garde son compte, qui devient professeur |
+| Admin | Valider ou refuser les quiz et les demandes de compte professeur, catégories communes, comptes et rôles (désactiver ou supprimer un compte), liens de nouveau mot de passe, retrait de scores, tableau de bord |
 
 Sécurité : déconnexion automatique après 30 minutes sans activité (et au plus tard 12 h après la connexion).
 

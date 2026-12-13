@@ -41,6 +41,14 @@ export function Utilisateurs() {
     navigator.clipboard.writeText(lien.lien).then(() => setLien({ ...lien, copie: true })).catch(() => {})
   }
 
+  // Définitif : le compte et ses parties disparaissent. Un auteur de quiz se désactive plutôt (le serveur refuse).
+  function supprimer(u) {
+    const saisie = window.prompt(`Supprimer définitivement le compte ${u.pseudo} et toutes ses parties ? Cette action ne peut pas être annulée.\n\nTapez le pseudo pour confirmer :`)
+    if (saisie === null) return
+    if (saisie.trim() !== u.pseudo) { window.alert('Le pseudo ne correspond pas : rien n’a été supprimé.'); return }
+    action.envoyer(() => api.supprimer(`/admin/utilisateurs/${u.id}`)).then(liste.recharger).catch(() => {})
+  }
+
   function modifier(u, corps) {
     if (corps.actif === false && !window.confirm(`Désactiver le compte de ${u.pseudo} ? Il sera déconnecté immédiatement.`)) return
     if (corps.role === 'ADMIN' && !window.confirm(`Donner tous les droits d’administration à ${u.pseudo} ?`)) return
@@ -49,7 +57,7 @@ export function Utilisateurs() {
 
   return (
     <>
-      <EnTetePage titre="Utilisateurs" resume="Changez le rôle d’un compte, désactivez-le, ou créez un lien pour qu’il choisisse un nouveau mot de passe." />
+      <EnTetePage titre="Utilisateurs" resume="Changez le rôle d’un compte, désactivez-le, supprimez-le, ou créez un lien pour qu’il choisisse un nouveau mot de passe." />
       <div className="barre-outils">
         <ChampRecherche valeur={recherche} placeholder="Pseudo ou e-mail" changer={(v) => { setRecherche(v); setPage(1) }} />
         <Segments libelle="Filtrer par rôle" valeur={role} options={FILTRES} changer={(r) => { setRole(r); setPage(1) }} />
@@ -102,6 +110,11 @@ export function Utilisateurs() {
                     {u.actif && !soiMeme && (
                       <button type="button" className="bouton bouton-lien" disabled={action.envoi} onClick={() => lienReinitialisation(u)}>
                         Mot de passe oublié
+                      </button>
+                    )}
+                    {!soiMeme && u.nombreQuiz === 0 && (
+                      <button type="button" className="bouton bouton-lien danger" disabled={action.envoi} onClick={() => supprimer(u)}>
+                        Supprimer
                       </button>
                     )}
                   </div>

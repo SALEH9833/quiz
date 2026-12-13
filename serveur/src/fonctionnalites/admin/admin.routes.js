@@ -35,6 +35,10 @@ admin.get('/utilisateurs', async (req, res) => {
 admin.patch('/utilisateurs/:id', async (req, res) => {
   res.json(await service.modifierUtilisateur(req.utilisateur, req.params.id, req.body ?? {}));
 });
+admin.delete('/utilisateurs/:id', async (req, res) => {
+  await service.supprimerUtilisateur(req.utilisateur, req.params.id);
+  res.status(204).end();
+});
 
 admin.get('/tableau-de-bord', async (req, res) => {
   res.json(await service.tableauDeBord());

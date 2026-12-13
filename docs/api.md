@@ -80,6 +80,7 @@ Toutes ces routes exigent le rôle ADMIN.
 | POST | /admin/categories | { nom } | BF-A03 |
 | DELETE | /admin/categories/:id | : ses quiz passent dans « Sans catégorie » | BF-A03 |
 | GET | /admin/utilisateurs | ?role=&q=&page= (20 par page ; q cherche dans le pseudo et l'e-mail) | BF-A04 |
+| DELETE | /admin/utilisateurs/:id | Admin | Supprime le compte et ses parties ; 409 pour son propre compte ou pour un auteur de quiz (à désactiver plutôt) | BF-A04 |
 | PATCH | /admin/utilisateurs/:id | { role?, actif? } (409 sur son propre compte) | BF-A04, RG-17 |
 | POST | /admin/utilisateurs/:id/reinitialisation | : { lien, expireLe }, un lien de nouveau mot de passe valable 24 h, à transmettre à la personne | BF-A04 |
 | GET | /admin/tableau-de-bord |  | BF-A05 |
@@ -90,10 +91,13 @@ Toutes ces routes exigent le rôle ADMIN.
 
 | Méthode | Route | Accès | Corps / paramètres | Besoin |
 | --- | --- | --- | --- | --- |
-| POST | /professeurs/demandes | Public ou joueur connecté | { etablissement, matiere, message, lien? } et, pour un invité, { pseudo, email, motDePasse } : crée le compte joueur, connecte, prévient les admins par e-mail ; 409 si une demande est déjà en attente ou si le compte est déjà professeur | Demande prof |
-| GET | /professeurs/demandes/moi | Connecté | La dernière demande (statut EN_ATTENTE, ACCEPTEE ou REFUSEE, motifRefus) ou null | Demande prof |
-| GET | /admin/demandes-professeur | Admin | ?statut=EN_ATTENTE (par défaut), ACCEPTEE, REFUSEE ou TOUTES | Demande prof |
-| PATCH | /admin/demandes-professeur/:id | Admin | { decision: ACCEPTEE } ou { decision: REFUSEE, motif } : acceptée, le compte devient CREATEUR ; un e-mail prévient le professeur ; 409 si déjà traitée | Demande prof |
+| POST | /professeurs/demandes | Public ou joueur connecté | { etablissement, matiere, message, lien? } et, pour un invité, { pseudo, email } : enregistre seulement la demande (aucun compte créé), envoie un accusé de réception et prévient les admins ; 409 si une demande attend déjà pour cet e-mail, si le pseudo est pris ou si le compte est déjà professeur | Demande prof |
+| GET | /professeurs/demandes/moi | Connecté | La dernière demande de son e-mail (EN_ATTENTE, ACCEPTEE ou REFUSEE, motifRefus) ou null | Demande prof |
+| GET | /admin/demandes-professeur | Admin | ?statut=EN_ATTENTE (par défaut), ACCEPTEE, REFUSEE ou TOUTES ; aActiver : compte créé dont le mot de passe n'est pas encore choisi | Demande prof |
+| PATCH | /admin/demandes-professeur/:id | Admin | { decision: ACCEPTEE } ou { decision: REFUSEE, motif } ; 409 si déjà traitée | Demande prof |
+| POST | /admin/demandes-professeur/:id/activation | Admin | Renvoie un nouveau lien d'activation ; 409 si le compte est déjà activé | Demande prof |
+
+Acceptée : si un compte existe avec cet e-mail, il devient CREATEUR (une seule personne, un seul compte) ; sinon un compte CREATEUR est créé (pseudo demandé, ou pseudo_2 s'il a été pris entre temps) et un e-mail envoie le lien /activer/:jeton, valable 7 jours, une fois. Ce lien prouve que l'adresse est bien la sienne : il y choisit son mot de passe (POST /comptes/reinitialiser), puis se connecte.
 
 Le lien de preuve doit commencer par https://. 10 demandes au plus par heure et par adresse IP.
 

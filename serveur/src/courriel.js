@@ -1,11 +1,51 @@
 import { config } from './config.js';
 
-// Envoi d'e-mails. Sans service d'envoi configuré (développement), le message s'affiche dans la console
-// du serveur : le lien « mot de passe oublié » se copie de là. Les tests lisent la boîte de test.
-// En production, brancher ici un service d'envoi (SMTP, Brevo, Resend…).
+// Envoi d'e-mails.
+// - En ligne : avec Brevo (offre gratuite, 300 e-mails par jour) si BREVO_CLE_API et COURRIEL_EXPEDITEUR sont réglés.
+// - En développement, sans clé : le message s'affiche dans la console du serveur (le lien se copie de là).
+// - Les tests lisent la boîte de test.
+// Un e-mail qui ne part pas ne bloque jamais l'action (on le note dans les journaux du serveur).
 export const boiteDeTest = [];
 
+const ECHAPPER = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const echapper = (t) => String(t).replace(/[&<>"']/g, (c) => ECHAPPER[c]);
+
+// Le même message en HTML simple : paragraphes, et les liens deviennent cliquables
+function enHtml(texte) {
+  const corps = texte.split(/\n{2,}/).map((p) => {
+    const html = echapper(p).replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" style="color:#3A2719">${u}</a>`)
+    return `<p style="margin:0 0 14px">${html.replace(/\n/g, '<br>')}</p>`;
+  }).join('');
+  return `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#3A2719;max-width:560px">${corps}
+    <p style="margin:24px 0 0;color:#7A6655;font-size:12px">Quiz · ${echapper(config.urlSite)}</p></div>`;
+}
+
 export async function envoyerCourriel({ a, sujet, texte }) {
-  if (config.test) { boiteDeTest.push({ a, sujet, texte }); return; }
-  console.info(`\n✉  E-mail pour ${a} — ${sujet}\n${texte}\n`);
+  if (config.test) { boiteDeTest.push({ a, sujet, texte }); return true; }
+  if (!config.brevoCle || !config.courrielExpediteur) {
+    console.info(`\n✉  E-mail pour ${a} — ${sujet}\n${texte}\n`);
+    return true;
+  }
+  try {
+    const reponse = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { 'api-key': config.brevoCle, 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({
+        sender: config.courrielExpediteur,
+        to: [{ email: a }],
+        subject: sujet,
+        textContent: texte,
+        htmlContent: enHtml(texte),
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!reponse.ok) {
+      console.error(`E-mail non envoyé à ${a} (Brevo ${reponse.status}) : ${(await reponse.text()).slice(0, 300)}`);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error(`E-mail non envoyé à ${a} : ${err.message}`);
+    return false;
+  }
 }

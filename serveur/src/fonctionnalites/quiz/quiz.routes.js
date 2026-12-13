@@ -26,13 +26,8 @@ createur.post('/categories', async (req, res) => {
 createur.patch('/categories/:id', async (req, res) => {
   res.json(await service.renommerCategorie(req.utilisateur, req.params.id, req.body ?? {}));
 });
-createur.post('/categories/:id/suppression', async (req, res) => {
-  await service.demanderSuppressionCategorie(req.utilisateur, req.params.id);
-  res.status(204).end();
-});
-createur.delete('/categories/:id/suppression', async (req, res) => {
-  await service.retirerDemandeSuppression(req.utilisateur, req.params.id);
-  res.status(204).end();
+createur.delete('/categories/:id', async (req, res) => {
+  res.json(await service.supprimerCategorie(req.utilisateur, req.params.id));
 });
 createur.get('/parties', async (req, res) => {
   res.json(await service.mesParties(req.utilisateur, req.query));
@@ -56,6 +51,9 @@ createur.delete('/quiz/:id', async (req, res) => {
 createur.post('/quiz/:id/questions', async (req, res) => {
   res.status(201).json(await service.ajouterQuestion(req.utilisateur, req.params.id, req.body ?? {}));
 });
+createur.post('/quiz/:id/questions/import', async (req, res) => {
+  res.status(201).json(await service.importerQuestions(req.utilisateur, req.params.id, req.body ?? {}));
+});
 createur.patch('/questions/:id', async (req, res) => {
   res.json(await service.modifierQuestion(req.utilisateur, req.params.id, req.body ?? {}));
 });
@@ -63,7 +61,7 @@ createur.put('/quiz/:id/ordre', async (req, res) => {
   res.json(await service.ordonnerQuestions(req.utilisateur, req.params.id, req.body ?? {}));
 });
 createur.get('/quiz/:id/parties', async (req, res) => {
-  res.json(await service.rapport(req.utilisateur, req.params.id));
+  res.json(await service.rapport(req.utilisateur, req.params.id, req.query));
 });
 createur.get('/quiz/:id/statistiques', async (req, res) => {
   res.json(await service.statistiques(req.utilisateur, req.params.id));

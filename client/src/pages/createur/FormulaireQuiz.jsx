@@ -15,7 +15,7 @@ const MODES = [
 // BF-C01 : sert à la création ET à la modification d'un quiz
 // enregistrer(champs) doit renvoyer une promesse (l'appel à l'API)
 export function FormulaireQuiz({ quiz, enregistrer, libelle }) {
-  const categories = useApi('/categories')
+  const categories = useApi('/createur/categories')       // les communes et les miennes
   const [form, setForm] = useState({
     titre: quiz?.titre ?? '',
     description: quiz?.description ?? '',
@@ -33,7 +33,10 @@ export function FormulaireQuiz({ quiz, enregistrer, libelle }) {
 
   function soumettre(e) {
     e.preventDefault()
-    const champs = { ...form, tempsParQuestion: Number(form.tempsParQuestion), description: form.description.trim() || null }
+    const champs = {
+      ...form, tempsParQuestion: Number(form.tempsParQuestion), description: form.description.trim() || null,
+      categorieId: form.categorieId || null,                // '' = « Sans catégorie »
+    }
     envoyer(() => enregistrer(champs)).then(() => setEnregistre(true)).catch(() => {})
   }
 
@@ -56,9 +59,16 @@ export function FormulaireQuiz({ quiz, enregistrer, libelle }) {
       <div className="champs-ligne">
         <div className="champ">
           <label htmlFor="categorie">Catégorie</label>
-          <select id="categorie" required value={form.categorieId} onChange={changer('categorieId')}>
-            <option value="" disabled>Choisir…</option>
-            {categories.donnees?.map((c) => <option key={c.id} value={c.id}>{c.nom}</option>)}
+          <select id="categorie" value={form.categorieId} onChange={changer('categorieId')}>
+            <option value="">Sans catégorie</option>
+            {categories.donnees && categories.donnees.categories.some((c) => !c.commune) && (
+              <optgroup label="Mes catégories">
+                {categories.donnees.categories.filter((c) => !c.commune).map((c) => <option key={c.id} value={c.id}>{c.nom}</option>)}
+              </optgroup>
+            )}
+            <optgroup label="Catégories communes">
+              {categories.donnees?.categories.filter((c) => c.commune).map((c) => <option key={c.id} value={c.id}>{c.nom}</option>)}
+            </optgroup>
           </select>
         </div>
         <div className="champ">

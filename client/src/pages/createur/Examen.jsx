@@ -15,6 +15,7 @@ import { exporterCsv, exporterExcel, exporterPdf } from '../../outils/export.js'
 import { formaterDateCourte, formaterDuree, pluriel } from '../../outils/format.js'
 import { trier } from '../../outils/tri.js'
 import { LIBELLES_INCIDENT } from '../../outils/incidents.js'
+import { InvitationExamen } from './InvitationExamen.jsx'
 
 const STATUTS = {
   A_PASSER: { libelle: 'À passer', classe: 'statut-brouillon' },
@@ -104,6 +105,8 @@ export function Examen() {
       </div>
 
       <MessageErreur erreur={action.erreur} />
+
+      {examen.statut !== 'ARCHIVE' && <InvitationExamen examen={examen} recharger={recharger} />}
 
       {examen.statut !== 'ARCHIVE' && (
         <form className="carte carte-ajout-ligne" onSubmit={ajouter}>

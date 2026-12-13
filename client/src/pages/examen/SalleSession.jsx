@@ -50,6 +50,11 @@ function Salle() {
   const [erreur, setErreur] = useState(null)
   const [avertissement, setAvertissement] = useState(null)
   const finie = useRef(false)
+  const pouls = usePouls(etape === 'en-cours', (code) => {
+    if (finie.current) return
+    if (code === 'RETIRE') { finie.current = true; quitterPleinEcran(); setEtape('retire') }
+    else if (code === 'FERMEE') { finie.current = true; quitterPleinEcran(); setEtape('suivi') }
+  })
 
   // Exclu ou fini : on ne quitte pas la session, on suit la progression de la salle jusqu'au podium
   function exclure(type) {
@@ -91,24 +96,35 @@ function Salle() {
     }
   }
 
-  // Toutes les sessions sont surveillées : surveillée = exclusion au premier écart ; libre = le professeur est alerté
+  // Toutes les sessions sont surveillées : surveillée = exclusion (après 0, 1 ou 2 avertissements) ; libre = le professeur est alerté
   const minuteurAvertissement = useRef(null)
+  function afficherAvertissement(a, duree) {
+    setAvertissement(a)
+    clearTimeout(minuteurAvertissement.current)
+    minuteurAvertissement.current = setTimeout(() => setAvertissement(null), duree)
+  }
   useSurveillance({
     actif: etape === 'en-cours',
     partieId: partie?.partieId,
     pleinEcranExige: Boolean(session?.surveillee) && pleinEcranPossible(),
     exclure: Boolean(session?.surveillee),
-    signale: (type) => {
-      if (finie.current) return
-      exclure(type)
-      api.post(`/parties/${partie.partieId}/incidents`, { type }).catch(() => {})
+    // Le serveur décide : exclusion, ou avertissement (le professeur a choisi 0, 1 ou 2 avertissements)
+    signale: async (type) => {
+      if (finie.current) return true
+      try {
+        const r = await api.post(`/parties/${partie.partieId}/incidents`, { type })
+        if (r.exclue) { exclure(type); return true }
+        if (r.ignore) return false
+        afficherAvertissement({ type, numero: r.avertissement, restants: r.restants }, 9000)
+        return false
+      } catch {
+        return false                  // réseau coupé : rien n'est décidé, la surveillance continue
+      }
     },
     alerte: (type) => {
       if (finie.current) return
       api.post(`/parties/${partie.partieId}/incidents`, { type }).catch(() => {})
-      setAvertissement(type)
-      clearTimeout(minuteurAvertissement.current)
-      minuteurAvertissement.current = setTimeout(() => setAvertissement(null), 6000)
+      afficherAvertissement({ type }, 6000)
     },
   })
 
@@ -125,9 +141,27 @@ function Salle() {
     contenu = (
       <>
       {avertissement && (
-        <p className="avertissement-triche" role="alert">
-          <Icone nom="alerte" taille={18} /> {AVERTISSEMENTS[avertissement]} Le professeur a été prévenu.
+        <p className={`avertissement-triche${avertissement.numero ? ' avertissement-grave' : ''}`} role="alert">
+          <Icone nom="alerte" taille={18} />
+          <span>
+            {avertissement.numero ? <strong>Avertissement {avertissement.numero} : </strong> : null}
+            {AVERTISSEMENTS[avertissement.type] ?? 'Vous avez quitté le test.'}
+            {avertissement.numero
+              ? (avertissement.restants > 0
+                ? ` Encore ${avertissement.restants} avertissement avant l’exclusion.`
+                : ' Au prochain écart, vous serez exclu.')
+              : ' Le professeur a été prévenu.'}
+          </span>
         </p>
+      )}
+      {pouls.pause && (
+        <div className="voile-pause" role="status">
+          <div className="carte">
+            <Icone nom="pause" taille={34} />
+            <h2>Pause</h2>
+            <p>Le professeur a arrêté le chrono. Le test reprend tout seul : restez sur cette page.</p>
+          </div>
+        </div>
       )}
       {session.surveillee && pleinEcranPossible() && !pleinEcran && (
         <div className="voile-plein-ecran" role="dialog" aria-modal="true" aria-labelledby="titre-voile">
@@ -139,13 +173,15 @@ function Salle() {
           </div>
         </div>
       )}
-      <JeuQuestions key={partie.partieId} examen={session.examen} partieId={partie.partieId} depart={partie}
+      {pouls.annonce && <p className="annonce-temps" role="status"><Icone nom="chrono" taille={18} /> +{pouls.annonce} s ajoutées par le professeur</p>}
+      {pouls.horsLigne && <p className="alerte alerte-info" role="status">Connexion perdue : on se reconnecte… Restez sur cette page.</p>}
+      <JeuQuestions key={partie.partieId} examen={session.examen} partieId={partie.partieId} depart={partie} recalage={pouls.recalage} pause={pouls.pause}
         surFin={() => { finie.current = true; setEtape('suivi'); quitterPleinEcran() }}
         surErreur={(err) => { if (err.code !== 'EXCLU') return false; exclure(); return true }} />
       </>
     )
   } else if (etape === 'suivi') {
-    contenu = <SuiviSession session={session} raisonLocale={raison} />
+    contenu = <SuiviSession session={session} raisonLocale={raison} revenir={() => { finie.current = false; setRaison(null); setEtape('attente') }} />
   } else if (etape === 'retire') {
     contenu = <Fin icone="alerte" danger titre="Vous avez été retiré de la session" texte="Le professeur vous a retiré de la salle. Demandez-lui le code si c’est une erreur." retour={null}><AutreSession /></Fin>
   } else {
@@ -163,6 +199,50 @@ function Salle() {
       <main className="salle-contenu">{contenu}</main>
     </div>
   )
+}
+
+// Pendant le test : « je suis là » toutes les 3 s (le professeur voit qui est connecté).
+// En retour : le temps restant (le professeur a pu ajouter +10 s), ou la session fermée / l'élève retiré.
+const POULS_MS = 3000
+function usePouls(actif, fin) {
+  const [etat, setEtat] = useState({ recalage: null, annonce: null, horsLigne: false, pause: false })
+  const surFin = useEffectEvent(fin)
+  const dernierAjout = useRef(null)
+  const echecs = useRef(0)
+  useEffect(() => {
+    if (!actif) return undefined
+    let vivant = true
+    let minuteurAnnonce
+    const battre = () => api.get('/sessions/participant/pouls')
+      .then((r) => {
+        if (!vivant) return
+        echecs.current = 0
+        if (r.statut === 'FERMEE') { surFin('FERMEE'); return }
+        // Du temps a été ajouté depuis le dernier pouls : on l'annonce (pas au premier pouls)
+        const ajout = dernierAjout.current !== null && r.tempsAjoute > dernierAjout.current ? r.tempsAjoute - dernierAjout.current : null
+        dernierAjout.current = r.tempsAjoute
+        if (ajout) {
+          clearTimeout(minuteurAnnonce)
+          minuteurAnnonce = setTimeout(() => { if (vivant) setEtat((e) => ({ ...e, annonce: null })) }, 3500)
+        }
+        setEtat((e) => ({
+          annonce: ajout ?? e.annonce,
+          horsLigne: false,
+          pause: Boolean(r.pause),
+          recalage: r.partie ? { ...r.partie, fin: Date.now() + r.partie.tempsRestant * 1000, cle: Date.now() } : e.recalage,
+        }))
+      })
+      .catch((err) => {
+        if (!vivant) return
+        if (err.code === 'RETIRE') { surFin('RETIRE'); return }
+        echecs.current += 1
+        if (echecs.current >= 2) setEtat((e) => ({ ...e, horsLigne: true }))
+      })
+    battre()
+    const minuteur = setInterval(battre, POULS_MS)
+    return () => { vivant = false; clearInterval(minuteur); clearTimeout(minuteurAnnonce) }
+  }, [actif])
+  return etat
 }
 
 function SaisieCode({ codeInitial, trouve }) {
@@ -367,6 +447,12 @@ function SalleAttente({ session, commencer, erreur, changer }) {
             </button>
           </div>
           <h1>Vous êtes dans la salle, {etat.nom} !</h1>
+          {!etat.appareilAutorise && (
+            <p className="alerte alerte-erreur" role="alert">
+              Le professeur a changé les appareils : cette session se passe maintenant sur {listeAppareils(etat.session.appareils)}.
+              {' '}Vous ne pourrez pas commencer sur {LIBELLES_APPAREILS[etat.appareil]?.toLowerCase() ?? 'cet appareil'} : rejoignez-la avec le bon appareil.
+            </p>
+          )}
           <p className="attente-texte"><span className="points-attente" aria-hidden="true"><i /><i /><i /></span> Le test commencera tout seul quand {session.hote} le lancera</p>
           {session.surveillee && pleinEcranPossible() && !pleinEcran && (
             <p className="alerte alerte-info rappel-plein-ecran">
@@ -402,10 +488,26 @@ function SalleAttente({ session, commencer, erreur, changer }) {
 }
 
 // Après le test (fini ou exclu) : son résultat, la progression de toute la salle, puis le podium
-function SuiviSession({ session, raisonLocale }) {
+function SuiviSession({ session, raisonLocale, revenir }) {
   const [etat, setEtat] = useState(null)
+  const [demande, setDemande] = useState({ envoi: false, erreur: null })
   const fermee = etat?.statut === 'FERMEE'
-  useEtatParticipant(!fermee, setEtat, () => {})
+  useEtatParticipant(!fermee, (e) => {
+    setEtat(e)
+    // Le professeur a accepté le retour : on reprend le test où on en était
+    if (e.retour === 'ACCEPTE' && !e.exclu && e.partieId && !e.partieTerminee && e.statut === 'LANCEE') revenir()
+  }, () => {})
+
+  async function demanderRetour() {
+    setDemande({ envoi: true, erreur: null })
+    try {
+      await api.post('/sessions/participant/retour')
+      setEtat((e) => ({ ...e, retour: 'EN_ATTENTE' }))
+      setDemande({ envoi: false, erreur: null })
+    } catch (err) {
+      setDemande({ envoi: false, erreur: err })
+    }
+  }
 
   if (!etat) return <Chargement />
   const n = session.nombreQuestions
@@ -425,6 +527,17 @@ function SuiviSession({ session, raisonLocale }) {
           <div>
             <h1>Vous avez été exclu</h1>
             <p>{raison ?? 'Vous avez quitté l’interface.'} Le professeur a été prévenu. Vous pouvez suivre la fin de la session.</p>
+            {!fermee && !etat.retour && (
+              <>
+                <p className="aide">Ce n’était pas volontaire (appel, écran verrouillé…) ? Demandez au professeur de vous laisser revenir. Une seule demande possible.</p>
+                <button type="button" className="bouton bouton-pilule bouton-citron bouton-petit" disabled={demande.envoi} onClick={demanderRetour}>
+                  Demander à revenir au test
+                </button>
+              </>
+            )}
+            {etat.retour === 'EN_ATTENTE' && <p className="pastille-attente retour-statut">Demande envoyée : le professeur va répondre…</p>}
+            {etat.retour === 'REFUSE' && <p className="retour-statut retour-refuse">Le professeur a refusé votre retour. Votre score est gardé : {etat.score} pts.</p>}
+            <MessageErreur erreur={demande.erreur} />
           </div>
         </section>
       ) : (

@@ -4,7 +4,7 @@ import { requete, transaction } from '../../db.js';
 
 export async function listerExamensDuCreateur(createurId) {
   const { rows } = await requete(
-    `SELECT z.id, z.titre, z.statut, z.publie_le, c.nom AS categorie,
+    `SELECT z.id, z.titre, z.statut, z.publie_le, COALESCE(c.nom, 'Sans catégorie') AS categorie,
             (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions,
             (SELECT count(*)::int FROM examen_eleve WHERE quiz_id = z.id) AS nombre_eleves,
             (SELECT count(DISTINCT joueur_id)::int FROM partie
@@ -12,7 +12,7 @@ export async function listerExamensDuCreateur(createurId) {
             (SELECT count(*)::int FROM partie WHERE quiz_id = z.id AND exclue_le IS NOT NULL) AS exclusions,
             (SELECT count(*)::int FROM incident i JOIN partie p ON p.id = i.partie_id
               WHERE p.quiz_id = z.id AND NOT i.vu) AS incidents_non_vus
-     FROM quiz z JOIN categorie c ON c.id = z.categorie_id
+     FROM quiz z LEFT JOIN categorie c ON c.id = z.categorie_id
      WHERE z.createur_id = $1 AND z.mode = 'EXAMEN'
      ORDER BY z.cree_le DESC`,
     [createurId]
@@ -22,9 +22,10 @@ export async function listerExamensDuCreateur(createurId) {
 
 export async function trouverExamenDuCreateur(id, createurId) {
   const { rows } = await requete(
-    `SELECT z.id, z.titre, z.statut, z.temps_par_question, c.nom AS categorie,
+    `SELECT z.id, z.titre, z.statut, z.temps_par_question, COALESCE(c.nom, 'Sans catégorie') AS categorie,
+            z.code_invitation, z.code_expire_le,
             (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions
-     FROM quiz z JOIN categorie c ON c.id = z.categorie_id
+     FROM quiz z LEFT JOIN categorie c ON c.id = z.categorie_id
      WHERE z.id = $1 AND z.createur_id = $2 AND z.mode = 'EXAMEN'`,
     [id, createurId]
   );
@@ -59,7 +60,7 @@ export async function elevesDeLExamen(quizId) {
 // Un compte élève : un joueur actif, retrouvé par son pseudo ou son e-mail
 export async function trouverEleve(identifiant) {
   const { rows } = await requete(
-    `SELECT id, pseudo FROM utilisateur
+    `SELECT id, pseudo, email FROM utilisateur
      WHERE actif AND role = 'JOUEUR' AND (lower(pseudo) = lower($1) OR lower(email) = lower($1))`,
     [identifiant]
   );
@@ -132,14 +133,14 @@ export async function marquerIncidentsVus(quizId) {
 
 export async function examensDeLEleve(eleveId) {
   const { rows } = await requete(
-    `SELECT z.id, z.titre, z.statut, z.temps_par_question, c.nom AS categorie, u.pseudo AS professeur,
+    `SELECT z.id, z.titre, z.statut, z.temps_par_question, COALESCE(c.nom, 'Sans catégorie') AS categorie, u.pseudo AS professeur,
             e.tentatives,
             (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions,
             (SELECT count(*)::int FROM partie WHERE quiz_id = z.id AND joueur_id = $1) AS tentatives_utilisees,
             d.id AS partie_id, d.score, d.terminee_le, d.exclue_le
      FROM examen_eleve e
      JOIN quiz z ON z.id = e.quiz_id AND z.mode = 'EXAMEN' AND z.statut IN ('PUBLIE', 'ARCHIVE')
-     JOIN categorie c ON c.id = z.categorie_id
+     LEFT JOIN categorie c ON c.id = z.categorie_id
      JOIN utilisateur u ON u.id = z.createur_id
      LEFT JOIN LATERAL (
        SELECT id, score, terminee_le, exclue_le FROM partie
@@ -150,4 +151,27 @@ export async function examensDeLEleve(eleveId) {
     [eleveId]
   );
   return rows;
+}
+
+// ---------- Invitations (v1.3) ----------
+
+export async function changerInvitation(quizId, code, expireLe) {
+  const { rows } = await requete(
+    `UPDATE quiz SET code_invitation = $2, code_expire_le = $3 WHERE id = $1 RETURNING code_invitation, code_expire_le`,
+    [quizId, code, expireLe]
+  );
+  return rows[0];
+}
+
+// Un code valable : examen pas fermé, code pas expiré
+export async function examenParCode(code) {
+  const { rows } = await requete(
+    `SELECT z.id, z.titre, z.statut, u.pseudo AS professeur, z.code_expire_le,
+            (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions
+     FROM quiz z JOIN utilisateur u ON u.id = z.createur_id
+     WHERE z.code_invitation = $1 AND z.mode = 'EXAMEN' AND z.statut <> 'ARCHIVE'
+       AND (z.code_expire_le IS NULL OR z.code_expire_le > now())`,
+    [code]
+  );
+  return rows[0] ?? null;
 }

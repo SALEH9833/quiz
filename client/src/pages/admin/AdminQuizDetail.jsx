@@ -28,7 +28,7 @@ export function AdminQuizDetail() {
   const { id } = useParams()
   const { utilisateur } = useSession()
   const { donnees: quiz, erreur, chargement, recharger } = useApi(`/admin/quiz/${id}`)
-  const categories = useApi('/categories')
+  const categories = useApi('/createur/categories')       // l'admin les voit toutes
   const action = useEnvoi()
   const [succes, setSucces] = useState('')
   const [refus, setRefus] = useState(null)        // null = formulaire fermé, sinon le texte du motif
@@ -45,7 +45,7 @@ export function AdminQuizDetail() {
       .catch(() => {})
   }
 
-  const categorie = categories.donnees?.find((c) => c.id === quiz.categorieId)?.nom
+  const categorie = quiz.categorieId ? categories.donnees?.categories.find((c) => c.id === quiz.categorieId)?.nom : 'Sans catégorie'
   return (
     <div>
       <LienRetour to="/admin/quiz">Quiz à valider</LienRetour>

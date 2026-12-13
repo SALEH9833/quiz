@@ -6,11 +6,11 @@ const COLONNES_QUIZ = `id, createur_id, categorie_id, titre, description, niveau
 export async function listerQuiz(statut) {
   const { rows } = await requete(
     `SELECT q.id, q.titre, q.niveau, q.statut, q.cree_le, q.publie_le, q.categorie_id,
-            u.pseudo AS createur, c.nom AS categorie,
+            u.pseudo AS createur, COALESCE(c.nom, 'Sans catégorie') AS categorie,
             (SELECT count(*)::int FROM question WHERE quiz_id = q.id) AS nombre_questions
      FROM quiz q
      JOIN utilisateur u ON u.id = q.createur_id
-     JOIN categorie c ON c.id = q.categorie_id
+     LEFT JOIN categorie c ON c.id = q.categorie_id
      WHERE $1::varchar IS NULL OR q.statut = $1
      ORDER BY q.cree_le`,
     [statut]
@@ -121,24 +121,36 @@ export async function retirerPartie(id, retiree) {
 // Les parties terminées, filtrées par quiz, par catégorie et/ou par créateur du quiz (2000 au plus),
 // retirées et invités compris. Sert à l'admin (scores suspects) et au créateur (ses rapports, ses exports).
 // Jamais d'e-mail. Triées par catégorie, puis quiz, puis meilleur score.
-export async function listerPartiesFiltrees({ quizId = null, categorieId = null, createurId = null }) {
+// Les parties terminées, filtrées : un quiz, une catégorie (ou « sans catégorie »), un créateur,
+// un type (QUIZ en ligne, EXAMEN, SESSION en direct) et une période (du … au …, inclus)
+export async function listerPartiesFiltrees({
+  quizId = null, categorieId = null, createurId = null, sansCategorie = false, type = null, du = null, au = null,
+}) {
   const { rows } = await requete(
     `SELECT p.id, p.score, p.duree_secondes, p.terminee_le, p.retiree_du_classement,
             COALESCE(u.pseudo, p.participant, 'Invité') AS joueur, p.joueur_id IS NULL AS invite, p.exclue_le IS NOT NULL AS exclue,
-            q.id AS quiz_id, q.titre AS quiz, c.id AS categorie_id, c.nom AS categorie,
+            q.id AS quiz_id, q.titre AS quiz, c.id AS categorie_id, COALESCE(c.nom, 'Sans catégorie') AS categorie,
+            CASE WHEN p.session_id IS NOT NULL THEN 'SESSION' WHEN q.mode = 'EXAMEN' THEN 'EXAMEN' ELSE 'QUIZ' END AS type,
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id AND correcte) AS bonnes_reponses,
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id) AS nombre_questions
      FROM partie p
      JOIN quiz q ON q.id = p.quiz_id
-     JOIN categorie c ON c.id = q.categorie_id
+     LEFT JOIN categorie c ON c.id = q.categorie_id
      LEFT JOIN utilisateur u ON u.id = p.joueur_id
      WHERE p.terminee_le IS NOT NULL
        AND ($1::uuid IS NULL OR p.quiz_id = $1)
        AND ($2::uuid IS NULL OR q.categorie_id = $2)
        AND ($3::uuid IS NULL OR q.createur_id = $3)
-     ORDER BY c.nom, q.titre, p.score DESC, p.duree_secondes ASC
+       AND (NOT $4::boolean OR q.categorie_id IS NULL)
+       AND ($5::text IS NULL
+            OR ($5 = 'SESSION' AND p.session_id IS NOT NULL)
+            OR ($5 = 'EXAMEN' AND p.session_id IS NULL AND q.mode = 'EXAMEN')
+            OR ($5 = 'QUIZ' AND p.session_id IS NULL AND q.mode = 'PUBLIC'))
+       AND ($6::date IS NULL OR p.terminee_le >= $6::date)
+       AND ($7::date IS NULL OR p.terminee_le < $7::date + 1)
+     ORDER BY COALESCE(c.nom, 'Sans catégorie'), q.titre, p.score DESC, p.duree_secondes ASC
      LIMIT 2000`,
-    [quizId, categorieId, createurId]
+    [quizId, categorieId, createurId, sansCategorie, type, du, au]
   );
   return rows;
 }

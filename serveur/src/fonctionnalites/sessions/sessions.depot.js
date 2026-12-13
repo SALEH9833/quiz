@@ -1,5 +1,9 @@
 import { requete, transaction } from '../../db.js';
 
+// Un participant est « connecté » si son navigateur s'est manifesté dans les dernières secondes
+// (il se manifeste toutes les 1,5 s en salle d'attente et toutes les 3 s pendant le test)
+export const EN_LIGNE_SECONDES = 10;
+
 export async function quizDeLHote(quizId, hoteId) {
   const { rows } = await requete(
     `SELECT z.id, z.titre, (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions
@@ -10,18 +14,18 @@ export async function quizDeLHote(quizId, hoteId) {
 }
 
 // Le code est tiré au hasard par le service ; l'index unique refuse un code déjà pris par une session ouverte
-export async function creerSession({ quizId, hoteId, code, surveillee, appareils }) {
+export async function creerSession({ quizId, hoteId, code, surveillee, appareils, avertissements }) {
   const { rows } = await requete(
-    `INSERT INTO session (quiz_id, hote_id, code, surveillee, appareils)
-     VALUES ($1, $2, $3, $4, $5::varchar(10)[]) RETURNING id, code`,
-    [quizId, hoteId, code, surveillee, appareils]
+    `INSERT INTO session (quiz_id, hote_id, code, surveillee, appareils, avertissements)
+     VALUES ($1, $2, $3, $4, $5::varchar(10)[], $6) RETURNING id, code`,
+    [quizId, hoteId, code, surveillee, appareils, avertissements]
   );
   return rows[0];
 }
 
 export async function listerSessions(hoteId) {
   const { rows } = await requete(
-    `SELECT s.id, s.code, s.ouverte, s.surveillee, s.appareils, s.creee_le, s.fermee_le, z.titre,
+    `SELECT s.id, s.code, s.ouverte, s.surveillee, s.avertissements, s.appareils, s.creee_le, s.fermee_le, z.titre,
             (SELECT count(*)::int FROM participant WHERE session_id = s.id) AS participants, s.lancee_le
      FROM session s JOIN quiz z ON z.id = s.quiz_id
      WHERE s.hote_id = $1
@@ -35,7 +39,8 @@ export async function listerSessions(hoteId) {
 export async function trouverSession(id, hoteId) {
   const { rows } = await requete(
     `SELECT s.id, s.code, s.ouverte, s.surveillee, s.appareils, s.creee_le, s.fermee_le, s.lancee_le,
-            z.id AS quiz_id, z.titre, z.mode = 'EXAMEN' AS examen,
+            s.temps_ajoute, s.temps_ajoute_le, s.avertissements, s.en_pause_le,
+            z.id AS quiz_id, z.temps_par_question, z.titre, z.mode = 'EXAMEN' AS examen,
             (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions
      FROM session s JOIN quiz z ON z.id = s.quiz_id
      WHERE s.id = $1 AND s.hote_id = $2`,
@@ -48,6 +53,8 @@ export async function trouverSession(id, hoteId) {
 export async function participants(sessionId) {
   const { rows } = await requete(
     `SELECT pa.id, pa.nom, pa.appareil, pa.avatar, pa.rejoint_le, pa.partie_id,
+            pa.vu_le > now() - interval '${EN_LIGNE_SECONDES} seconds' AS en_ligne,
+            pa.retour_demande_le, pa.retour_decision, pa.appareil = ANY(s.appareils) AS appareil_autorise,
             CASE WHEN pa.reaction_le > now() - interval '4 seconds' THEN pa.reaction END AS reaction,
             CASE WHEN pa.reaction_le > now() - interval '4 seconds' THEN pa.reaction_le END AS reaction_le,
             p.score, p.duree_secondes, p.commencee_le, p.terminee_le,
@@ -57,6 +64,7 @@ export async function participants(sessionId) {
             COALESCE((SELECT json_agg(json_build_object('type', i.type, 'survenuLe', i.survenu_le, 'exclusion', i.exclusion) ORDER BY i.survenu_le)
                       FROM incident i WHERE i.partie_id = p.id), '[]') AS incidents
      FROM participant pa
+     JOIN session s ON s.id = pa.session_id
      LEFT JOIN partie p ON p.id = pa.partie_id
      WHERE pa.session_id = $1
      ORDER BY p.id IS NULL, p.exclue_le IS NOT NULL, p.score DESC NULLS LAST, p.duree_secondes NULLS LAST, pa.rejoint_le`,
@@ -65,12 +73,110 @@ export async function participants(sessionId) {
   return rows;
 }
 
+// La page du professeur est ouverte : elle se manifeste toutes les 2 s
+export async function hoteVu(id) {
+  await requete('UPDATE session SET hote_vu_le = now() WHERE id = $1 AND ouverte', [id]);
+}
+
+// Le professeur est parti (plus de nouvelles de sa page depuis 2 minutes) : les sessions se ferment toutes seules
+export const ABANDON_MINUTES = 2;
+export async function fermerSessionsAbandonnees(sessionId = null) {
+  return transaction(async (c) => {
+    const { rows } = await c.query(
+      `UPDATE session SET ouverte = false, fermee_le = now(), en_pause_le = NULL
+       WHERE ouverte AND hote_vu_le < now() - interval '${ABANDON_MINUTES} minutes'
+         AND ($1::uuid IS NULL OR id = $1)
+       RETURNING id`,
+      [sessionId]
+    );
+    if (rows.length === 0) return 0;
+    await c.query(
+      `UPDATE partie SET terminee_le = now(), question_envoyee_le = NULL,
+         duree_secondes = EXTRACT(EPOCH FROM (now() - commencee_le))::int
+       WHERE session_id = ANY($1::uuid[]) AND terminee_le IS NULL`,
+      [rows.map((r) => r.id)]
+    );
+    return rows.length;
+  });
+}
+
+// Changer les appareils autorisés (avant le lancement)
+export async function changerAppareils(id, appareils) {
+  const { rowCount } = await requete(
+    `UPDATE session SET appareils = $2::varchar(10)[] WHERE id = $1 AND ouverte AND lancee_le IS NULL`, [id, appareils]
+  );
+  return rowCount > 0;
+}
+
+// Pause : on note le moment ; reprise : chaque chrono est décalé de la durée de la pause
+export async function mettreEnPause(id) {
+  const { rowCount } = await requete(
+    `UPDATE session SET en_pause_le = now() WHERE id = $1 AND ouverte AND lancee_le IS NOT NULL AND en_pause_le IS NULL`, [id]
+  );
+  return rowCount > 0;
+}
+export async function reprendre(id) {
+  return transaction(async (c) => {
+    const { rows } = await c.query(
+      `SELECT en_pause_le FROM session WHERE id = $1 AND ouverte AND en_pause_le IS NOT NULL FOR UPDATE`, [id]
+    );
+    if (rows.length === 0) return false;
+    await c.query(
+      `UPDATE partie SET question_envoyee_le = question_envoyee_le + (now() - $2::timestamptz)
+       WHERE session_id = $1 AND terminee_le IS NULL AND question_envoyee_le IS NOT NULL`,
+      [id, rows[0].en_pause_le]
+    );
+    await c.query('UPDATE session SET en_pause_le = NULL WHERE id = $1', [id]);
+    return true;
+  });
+}
+
+// La demande de retour d'un élève exclu : accepter (il reprend où il en était) ou refuser (il garde son score)
+export async function deciderRetour(sessionId, participantId, decision) {
+  return transaction(async (c) => {
+    const { rows } = await c.query(
+      `UPDATE participant SET retour_decision = $3::varchar, reprise_autorisee = ($3::varchar = 'ACCEPTE')
+       WHERE id = $2 AND session_id = $1 AND retour_demande_le IS NOT NULL AND retour_decision IS NULL
+       RETURNING partie_id`,
+      [sessionId, participantId, decision]
+    );
+    if (rows.length === 0) return false;
+    if (decision === 'ACCEPTE') {
+      // La partie reprend : plus exclue, plus terminée ; la question en cours repart avec un chrono neuf
+      await c.query(
+        `UPDATE partie SET exclue_le = NULL, terminee_le = NULL, duree_secondes = NULL, question_envoyee_le = now()
+         WHERE id = $1`,
+        [rows[0].partie_id]
+      );
+    }
+    return true;
+  });
+}
+
 // Lancer le test : les participants en salle d'attente peuvent commencer
 export async function lancerTest(id) {
   const { rowCount } = await requete(
     'UPDATE session SET lancee_le = now() WHERE id = $1 AND ouverte AND lancee_le IS NULL', [id]
   );
   return rowCount > 0;
+}
+
+// +N secondes à la question en cours de chacun : on recule le départ de son chrono
+export async function ajouterTemps(id, secondes) {
+  return transaction(async (c) => {
+    const { rowCount } = await c.query(
+      `UPDATE session SET temps_ajoute = temps_ajoute + $2, temps_ajoute_le = now()
+       WHERE id = $1 AND ouverte AND lancee_le IS NOT NULL`,
+      [id, secondes]
+    );
+    if (rowCount === 0) return null;
+    const { rowCount: parties } = await c.query(
+      `UPDATE partie SET question_envoyee_le = question_envoyee_le + make_interval(secs => $2)
+       WHERE session_id = $1 AND terminee_le IS NULL AND question_envoyee_le IS NOT NULL`,
+      [id, secondes]
+    );
+    return parties;
+  });
 }
 
 // Retirer un participant qui n'a pas encore commencé (doublon, intrus…)
@@ -84,7 +190,7 @@ export async function retirerParticipant(sessionId, participantId) {
 // Fermer : plus personne ne rejoint, les parties en cours s'arrêtent avec le score du moment
 export async function fermerSession(id) {
   await transaction(async (c) => {
-    await c.query('UPDATE session SET ouverte = false, fermee_le = now() WHERE id = $1 AND ouverte', [id]);
+    await c.query('UPDATE session SET ouverte = false, fermee_le = now(), en_pause_le = NULL WHERE id = $1 AND ouverte', [id]);
     await c.query(
       `UPDATE partie SET terminee_le = now(), question_envoyee_le = NULL,
          duree_secondes = EXTRACT(EPOCH FROM (now() - commencee_le))::int

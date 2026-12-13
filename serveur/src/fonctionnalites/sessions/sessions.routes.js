@@ -24,6 +24,21 @@ hote.delete('/:id', async (req, res) => {
 hote.get('/:id', async (req, res) => {
   res.json(await service.obtenir(req.utilisateur, req.params.id));
 });
+hote.patch('/:id', async (req, res) => {
+  res.json(await service.modifier(req.utilisateur, req.params.id, req.body ?? {}));
+});
+hote.post('/:id/pause', async (req, res) => {
+  await service.pause(req.utilisateur, req.params.id, true);
+  res.status(204).end();
+});
+hote.post('/:id/reprendre', async (req, res) => {
+  await service.pause(req.utilisateur, req.params.id, false);
+  res.status(204).end();
+});
+hote.post('/:id/participants/:participantId/retour', async (req, res) => {
+  await service.deciderRetour(req.utilisateur, req.params.id, req.params.participantId, req.body ?? {});
+  res.status(204).end();
+});
 hote.post('/:id/lancer', async (req, res) => {
   await service.lancerTest(req.utilisateur, req.params.id);
   res.status(204).end();
@@ -31,6 +46,9 @@ hote.post('/:id/lancer', async (req, res) => {
 hote.delete('/:id/participants/:participantId', async (req, res) => {
   await service.retirerParticipant(req.utilisateur, req.params.id, req.params.participantId);
   res.status(204).end();
+});
+hote.post('/:id/temps', async (req, res) => {
+  res.json(await service.ajouterTemps(req.utilisateur, req.params.id, req.body ?? {}));
 });
 hote.post('/:id/fermer', async (req, res) => {
   await service.fermer(req.utilisateur, req.params.id);

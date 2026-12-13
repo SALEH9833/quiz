@@ -1,4 +1,7 @@
+import { randomInt } from 'node:crypto';
 import { ErreurApi } from '../../middlewares/erreurs.js';
+import { config } from '../../config.js';
+import { envoyerCourriel } from '../../courriel.js';
 import * as depot from './examens.depot.js';
 
 const MINIMUM_QUESTIONS = 5;    // RG-03 : les mêmes règles qu'un quiz
@@ -47,6 +50,12 @@ export async function ajouterEleve(utilisateur, id, { identifiant: saisie } = {}
   if (!eleve) throw new ErreurApi(404, 'Aucun compte joueur actif ne correspond à ce pseudo ou cet e-mail');
   const ajoute = await depot.inscrireEleve(id, eleve.id);
   if (!ajoute) throw new ErreurApi(409, `${eleve.pseudo} est déjà inscrit à cet examen`);
+  // L'élève est prévenu par e-mail (sans attendre : l'envoi ne retarde pas le professeur)
+  envoyerCourriel({
+    a: eleve.email,
+    sujet: `Examen : ${examen.titre}`,
+    texte: `Bonjour ${eleve.pseudo},\n\n${utilisateur.pseudo} vous a inscrit à l'examen « ${examen.titre} » (${examen.nombre_questions} questions).\n\nRetrouvez-le dans « Mes examens » :\n${config.urlSite}/profil/examens\n\nL'examen se passe en plein écran, sous surveillance : préparez-vous avant de commencer.`,
+  }).catch(() => {});
   return { id: eleve.id, pseudo: eleve.pseudo };
 }
 
@@ -112,4 +121,63 @@ export async function monExamenEleve(utilisateur, id) {
   const examen = (await mesExamens(utilisateur)).find((e) => e.id === id);
   if (!examen) throw new ErreurApi(404, 'Examen introuvable');
   return examen;
+}
+
+// ---------- Invitations par code (v1.3) ----------
+// 8 caractères sans ceux qu'on confond (0/O, 1/I/L) : facile à recopier depuis le tableau
+const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const CODE = /^[A-Z2-9]{8}$/;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+// Créer (ou remplacer) le code ; expireLe : AAAA-MM-JJ, valable jusqu'à la fin de ce jour (facultatif)
+export async function creerInvitation(utilisateur, id, { expireLe = null } = {}) {
+  const examen = await monExamen(utilisateur, id);
+  if (examen.statut === 'ARCHIVE') throw new ErreurApi(409, 'Cet examen est fermé');
+  let fin = null;
+  if (expireLe !== null && expireLe !== '') {
+    if (typeof expireLe !== 'string' || !DATE.test(expireLe) || Number.isNaN(Date.parse(`${expireLe}T00:00:00Z`))) {
+      throw new ErreurApi(400, 'expireLe : une date AAAA-MM-JJ');
+    }
+    fin = new Date(Date.parse(`${expireLe}T23:59:59Z`));
+    if (fin <= new Date()) throw new ErreurApi(400, 'La date d’expiration est déjà passée');
+  }
+  for (let essai = 0; essai < 10; essai++) {
+    const code = Array.from({ length: 8 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
+    try {
+      const r = await depot.changerInvitation(id, code, fin);
+      return { code: r.code_invitation, expireLe: r.code_expire_le };
+    } catch (err) {
+      if (err.code !== '23505') throw err;
+    }
+  }
+  throw new ErreurApi(503, 'Impossible de créer un code : réessayez');
+}
+
+export async function desactiverInvitation(utilisateur, id) {
+  await monExamen(utilisateur, id);
+  await depot.changerInvitation(id, null, null);
+}
+
+function codeValide(code) {
+  const propre = typeof code === 'string' ? code.trim().toUpperCase() : '';
+  if (!CODE.test(propre)) throw new ErreurApi(404, 'Code d’invitation inconnu ou expiré');
+  return propre;
+}
+
+// Ce que l'on voit avant de rejoindre (public : la page s'affiche avant la connexion)
+export async function infosInvitation(code) {
+  const examen = await depot.examenParCode(codeValide(code));
+  if (!examen) throw new ErreurApi(404, 'Code d’invitation inconnu ou expiré');
+  return {
+    titre: examen.titre, professeur: examen.professeur, nombreQuestions: examen.nombre_questions,
+    ouvert: examen.statut === 'PUBLIE', expireLe: examen.code_expire_le,
+  };
+}
+
+// Rejoindre : l'élève connecté est inscrit à l'examen (déjà inscrit : rien ne change)
+export async function rejoindreParCode(utilisateur, code) {
+  const examen = await depot.examenParCode(codeValide(code));
+  if (!examen) throw new ErreurApi(404, 'Code d’invitation inconnu ou expiré');
+  const nouveau = await depot.inscrireEleve(examen.id, utilisateur.id);
+  return { examenId: examen.id, titre: examen.titre, ouvert: examen.statut === 'PUBLIE', dejaInscrit: !nouveau };
 }

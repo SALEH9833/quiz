@@ -9,14 +9,10 @@ import { EtatVide } from '../../composants/EtatVide.jsx'
 import { Icone } from '../../composants/Icone.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { formaterDateCourte, pluriel } from '../../outils/format.js'
-import { listeAppareils, ORDRE_APPAREILS } from '../../outils/appareil.js'
+import { ORDRE_APPAREILS } from '../../outils/appareil.js'
+import { ChoixAppareils } from '../../composants/ChoixAppareils.jsx'
 
-// Les appareils : tous, ou un ou deux types au choix
-const APPAREILS = [
-  { valeur: 'ORDINATEUR', libelle: 'Ordinateur' },
-  { valeur: 'TABLETTE', libelle: 'Tablette' },
-  { valeur: 'TELEPHONE', libelle: 'Téléphone' },
-]
+
 
 // Les sessions en direct (comme Wayground) : lancer un de mes quiz, les élèves rejoignent sans compte
 export function Sessions() {
@@ -65,7 +61,7 @@ export function Sessions() {
                 </div>
                 <div className="carte-element-meta">
                   <span>{pluriel(s.participants, 'participant')}</span>
-                  {s.surveillee && <span><Icone nom="surveille" taille={14} /> surveillée</span>}
+                  {s.surveillee && <span><Icone nom="surveille" taille={14} /> {s.avertissements ? `exclusion après ${pluriel(s.avertissements, 'avertissement')}` : 'exclusion immédiate'}</span>}
                   <span className="appareils-mini">{s.appareils.map((a) => <Icone key={a} nom={a} taille={15} />)}</span>
                 </div>
                 <div className="carte-actions">
@@ -87,27 +83,27 @@ export function Sessions() {
   )
 }
 
+// L'anti-triche est toujours actif : on choisit ce qui se passe quand un élève quitte le test
+const ANTI_TRICHE = [
+  { valeur: 'ALERTES', surveillee: false, avertissements: 0, icone: 'surveille', libelle: 'Alertes seulement', aide: 'L’élève continue ; vous voyez chaque écart (onglet, fenêtre, copier).' },
+  { valeur: 'UN', surveillee: true, avertissements: 1, icone: 'alerte', libelle: '1 avertissement, puis exclusion', aide: 'Plein écran obligatoire. Au premier écart l’élève est averti, au deuxième il est exclu.' },
+  { valeur: 'DEUX', surveillee: true, avertissements: 2, icone: 'alerte', libelle: '2 avertissements, puis exclusion', aide: 'Plein écran obligatoire. Exclu au troisième écart.' },
+  { valeur: 'IMMEDIAT', surveillee: true, avertissements: 0, icone: 'alerte', libelle: 'Exclusion immédiate', aide: 'Plein écran obligatoire. Exclu dès le premier écart (comme un examen).' },
+]
+
 function Lancement({ quizInitial }) {
   const naviguer = useNavigate()
   const mesQuiz = useApi('/createur/quiz')
   const action = useEnvoi()
   const [quizId, setQuizId] = useState(quizInitial)
-  const [surveillee, setSurveillee] = useState(false)
+  const [antiTriche, setAntiTriche] = useState('ALERTES')
   const [appareils, setAppareils] = useState(ORDRE_APPAREILS)
-  const tous = appareils.length === ORDRE_APPAREILS.length
-
-  // Depuis « Tous », un clic sur un appareil choisit CET appareil (il ne le retire pas).
-  // Ensuite, chaque clic ajoute ou retire un appareil ; il en reste toujours au moins un.
-  function basculer(a) {
-    if (tous) { setAppareils([a]); return }
-    const suivant = appareils.includes(a) ? appareils.filter((x) => x !== a) : [...appareils, a]
-    if (suivant.length > 0) setAppareils(ORDRE_APPAREILS.filter((x) => suivant.includes(x)))
-  }
   const jouables = mesQuiz.donnees?.filter((q) => q.nombreQuestions > 0) ?? []
 
   function lancer(e) {
     e.preventDefault()
-    action.envoyer(() => api.post('/createur/sessions', { quizId, surveillee, appareils }))
+    const choix = ANTI_TRICHE.find((x) => x.valeur === antiTriche)
+    action.envoyer(() => api.post('/createur/sessions', { quizId, appareils, surveillee: choix.surveillee, avertissements: choix.avertissements }))
       .then((s) => naviguer(`/createur/sessions/${s.id}`)).catch(() => {})
   }
 
@@ -125,36 +121,18 @@ function Lancement({ quizInitial }) {
         </select>
       </div>
 
-      <fieldset className="choix-appareils">
-        <legend>Sur quels appareils se passe le test ?</legend>
-        <button type="button" className={`choix-appareil${tous ? ' actif' : ''}`} aria-pressed={tous} onClick={() => setAppareils(ORDRE_APPAREILS)}>
-          <Icone nom="participants" taille={26} />
-          <span>Tous</span>
-        </button>
-        {APPAREILS.map((c) => {
-          const coche = !tous && appareils.includes(c.valeur)
-          return (
-            <label key={c.valeur} className={`choix-appareil${coche ? ' actif' : ''}`}>
-              <input type="checkbox" checked={coche} onChange={() => basculer(c.valeur)} />
-              <Icone nom={c.valeur} taille={26} />
-              <span>{c.libelle}</span>
-              {coche && <span className="coche-appareil" aria-hidden="true"><Icone nom="juste" taille={13} /></span>}
-            </label>
-          )
-        })}
-        <p className="aide resume-appareils">
-          {tous
-            ? 'Tous les appareils sont acceptés. Pour limiter, cliquez sur un ou deux appareils.'
-            : <>Le test se passe sur <strong>{listeAppareils(appareils)}</strong> seulement. Cliquez encore pour ajouter ou retirer.</>}
-        </p>
-      </fieldset>
+      <ChoixAppareils appareils={appareils} changer={setAppareils} />
 
-      <label className="case-compris">
-        <input type="checkbox" checked={surveillee} onChange={(e) => setSurveillee(e.target.checked)} />
-        <span>
-          Surveillance : plein écran obligatoire ; un élève qui change d’onglet, de fenêtre ou recharge la page est exclu, et vous le voyez.
-        </span>
-      </label>
+      <fieldset className="choix-mode choix-antitriche">
+        <legend>Anti-triche</legend>
+        {ANTI_TRICHE.map((x) => (
+          <label key={x.valeur} className={`choix-mode-option${antiTriche === x.valeur ? ' actif' : ''}`}>
+            <input type="radio" name="anti-triche" value={x.valeur} checked={antiTriche === x.valeur} onChange={() => setAntiTriche(x.valeur)} />
+            <span className="icone-tuile"><Icone nom={x.icone} /></span>
+            <span><strong>{x.libelle}</strong><small>{x.aide}</small></span>
+          </label>
+        ))}
+      </fieldset>
 
       <button type="submit" className="bouton bouton-pilule bouton-citron" disabled={!quizId || action.envoi}>
         <Icone nom="direct" taille={16} /> Ouvrir la salle d’attente

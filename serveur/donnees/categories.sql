@@ -4,4 +4,4 @@ INSERT INTO categorie (nom) VALUES
   ('Mathématiques'),
   ('Réseau'),
   ('Cybersécurité')
-ON CONFLICT (nom) DO NOTHING;
+ON CONFLICT DO NOTHING;   -- les catégories communes (cree_par NULL)

@@ -1,0 +1,117 @@
+import { useState } from 'react'
+import { api } from '../../api.js'
+import { Icone } from '../../composants/Icone.jsx'
+import { MessageErreur } from '../../composants/MessageErreur.jsx'
+import { convertir, lireFichier, MAX_QUESTIONS, telechargerModele } from '../../outils/importQuestions.js'
+import { pluriel } from '../../outils/format.js'
+
+const TYPES = { QCM_UNIQUE: 'QCM', QCM_MULTIPLE: 'QCM multiple', VRAI_FAUX: 'Vrai/Faux' }
+
+// v1.2 : importer des questions depuis Excel ou CSV. On voit tout AVANT d'importer : les questions prêtes
+// et les lignes à corriger (ignorées). Les questions s'ajoutent à la suite de celles du quiz.
+export function ImportQuestions({ quizId, fermer, importe }) {
+  const [fichier, setFichier] = useState(null)
+  const [resultat, setResultat] = useState(null)
+  const [erreur, setErreur] = useState(null)
+  const [envoi, setEnvoi] = useState(false)
+
+  async function choisir(e) {
+    const f = e.target.files?.[0]
+    setResultat(null)
+    setErreur(null)
+    setFichier(f ?? null)
+    if (!f) return
+    try {
+      const r = convertir(await lireFichier(f))
+      if (r.erreurEntete) setErreur(new Error(r.erreurEntete))
+      else if (r.lignes.length === 0) setErreur(new Error('Aucune question trouvée dans le fichier'))
+      else setResultat(r)
+    } catch (err) {
+      setErreur(new Error(err.message || 'Fichier illisible : enregistrez-le en .xlsx ou en .csv'))
+    }
+  }
+
+  const pretes = resultat?.lignes.filter((l) => l.question) ?? []
+  const erreurs = resultat?.lignes.filter((l) => l.erreur) ?? []
+  const trop = pretes.length > MAX_QUESTIONS
+
+  async function importer() {
+    setEnvoi(true)
+    setErreur(null)
+    try {
+      const r = await api.post(`/createur/quiz/${quizId}/questions/import`, { questions: pretes.map((l) => l.question) })
+      importe(r.importees)
+    } catch (err) {
+      setErreur(err)
+    } finally {
+      setEnvoi(false)
+    }
+  }
+
+  return (
+    <section className="carte import-questions" aria-labelledby="titre-import">
+      <div className="titre-actions">
+        <h3 id="titre-import"><Icone nom="excel" taille={20} /> Importer des questions</h3>
+        <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={fermer}>Fermer</button>
+      </div>
+      <p className="aide">
+        Une ligne par question : <strong>Type</strong> (QCM, QCM multiple, Vrai/Faux), <strong>Question</strong>,
+        {' '}<strong>Réponse A</strong> à <strong>F</strong>, <strong>Bonne(s) réponse(s)</strong> (« B », « A,C » ou « Vrai »),
+        {' '}<strong>Explication</strong> et <strong>Code</strong> (facultatifs). Le type peut rester vide : il est deviné.
+      </p>
+      <div className="import-boutons">
+        <span>Le modèle à remplir :</span>
+        <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={() => telechargerModele('xlsx')}>
+          <Icone nom="excel" taille={16} /> Excel
+        </button>
+        <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={() => telechargerModele('csv')}>
+          <Icone nom="telecharger" taille={16} /> CSV
+        </button>
+      </div>
+
+      <label className="zone-fichier">
+        <Icone nom="telecharger" taille={22} />
+        <span>{fichier ? fichier.name : 'Choisir un fichier .xlsx ou .csv'}</span>
+        <input type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" onChange={choisir} />
+      </label>
+
+      <MessageErreur erreur={erreur} />
+
+      {resultat && (
+        <>
+          <p className={erreurs.length ? 'alerte alerte-info' : 'alerte alerte-succes'} role="status">
+            {pluriel(pretes.length, 'question prête', 'questions prêtes')}
+            {erreurs.length > 0 && <> · {pluriel(erreurs.length, 'ligne à corriger', 'lignes à corriger')} (ignorée{erreurs.length > 1 ? 's' : ''})</>}
+          </p>
+          <div className="tableau-defilant">
+            <table className="tableau-import">
+              <thead><tr><th>Ligne</th><th>Question</th><th>Type</th><th>Réponses</th></tr></thead>
+              <tbody>
+                {resultat.lignes.map((l) => (
+                  <tr key={l.numero} className={l.erreur ? 'ligne-erreur' : undefined}>
+                    <td>{l.numero}</td>
+                    {l.erreur
+                      ? <td colSpan={3}><Icone nom="alerte" taille={14} /> {l.erreur}</td>
+                      : (
+                        <>
+                          <td>{l.question.enonce}</td>
+                          <td>{TYPES[l.question.type]}</td>
+                          <td>{l.question.reponses.map((r, i) => (
+                            <span key={i} className={r.estCorrecte ? 'reponse-bonne' : 'reponse-autre'}>{r.estCorrecte && '✓ '}{r.texte}</span>
+                          ))}</td>
+                        </>
+                      )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {trop && <p className="alerte alerte-erreur">{MAX_QUESTIONS} questions au plus par import : coupez le fichier en plusieurs.</p>}
+          <button type="button" className="bouton bouton-pilule bouton-citron" disabled={envoi || pretes.length === 0 || trop} onClick={importer}>
+            {envoi ? 'Import…' : `Importer ${pluriel(pretes.length, 'question')}`}
+          </button>
+        </>
+      )}
+    </section>
+  )
+}

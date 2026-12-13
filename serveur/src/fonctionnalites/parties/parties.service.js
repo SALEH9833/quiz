@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { transaction } from '../../db.js';
 import { ErreurApi } from '../../middlewares/erreurs.js';
 import * as depot from './parties.depot.js';
+import { ABANDON_MINUTES, fermerSessionsAbandonnees } from '../sessions/sessions.depot.js';
 
 const POINTS_BONNE_REPONSE = 100;   // RG-10
 const BONUS_RAPIDITE_MAX = 50;      // RG-10
@@ -122,6 +123,7 @@ export async function repondre(utilisateur, clePartie, id, { questionId, reponse
   if (avant) {
     verifierAcces(avant, utilisateur, clePartie);
     if (!avant.terminee_le) await surveillerExamen(avant, clePartie);
+    if (avant.en_pause && !avant.terminee_le) throw new ErreurApi(409, 'Pause : le professeur a arrêté le chrono', 'EN_PAUSE');
   }
 
   return transaction(async (c) => {
@@ -153,8 +155,9 @@ export async function repondre(utilisateur, clePartie, id, { questionId, reponse
     const correcte = !horsTemps
       && choisies.size === bonnes.length
       && bonnes.every((b) => choisies.has(b));
+    // Le temps ajouté par le professeur ne donne pas plus que le bonus maximal
     const points = correcte
-      ? POINTS_BONNE_REPONSE + Math.round((BONUS_RAPIDITE_MAX * tempsRestant) / temps)
+      ? POINTS_BONNE_REPONSE + Math.round((BONUS_RAPIDITE_MAX * Math.min(tempsRestant, temps)) / temps)
       : 0;
 
     const score = await depot.enregistrerReponse(
@@ -272,11 +275,29 @@ export async function signalerIncident(utilisateur, clePartie, id, { type } = {}
   // Une tentative de copie n'exclut jamais, elle est notée. Une partie hors session et hors examen n'est pas surveillée.
   if (!partie || !proprietaire || (!partie.surveillee && !partie.session_id)) throw new ErreurApi(404, 'Partie introuvable');
   if (partie.surveillee && type !== 'COPIE') {
+    if (partie.session_id) return ecartEnSession(partie, type);
     const exclue = await depot.exclurePartie(id, type);
     return { exclue: exclue || Boolean(partie.exclue_le) };
   }
   await depot.noterAlerte(id, type);
   return { exclue: Boolean(partie.exclue_le) };
+}
+
+// Session surveillée : le professeur a choisi 0, 1 ou 2 avertissements avant l'exclusion.
+// Un même départ déclenche souvent plusieurs événements (onglet caché, plein écran quitté…) : les écarts
+// à moins de 5 s d'intervalle comptent pour un seul. Après un retour accepté, le prochain écart exclut.
+async function ecartEnSession(partie, type) {
+  if (partie.exclue_le) return { exclue: true };
+  if (partie.terminee_le) return { exclue: false };
+  const { nombre, recent } = await depot.ecarts(partie.id);
+  if (recent) return { exclue: false, ignore: true };
+  const tolerance = partie.retour_decision === 'ACCEPTE' ? 0 : (partie.avertissements ?? 0);
+  if (nombre >= tolerance) {
+    await depot.exclurePartie(partie.id, type);
+    return { exclue: true };
+  }
+  await depot.noterAlerte(partie.id, type);
+  return { exclue: false, avertissement: nombre + 1, restants: tolerance - nombre - 1 };
 }
 
 // ---------- Sessions en direct : rejoindre avec un code, sans compte ----------
@@ -337,11 +358,15 @@ export async function rejoindreSession({ code, participant, appareil } = {}, use
   return { participantId, nom, session: infos(session) };
 }
 
+const abandonnee = (s) => s.ouverte && s.hote_vu_le && Date.now() - new Date(s.hote_vu_le).getTime() > ABANDON_MINUTES * 60_000;
+
 async function participantConnu(participantId) {
   if (!participantId) throw new ErreurApi(404, 'Vous ne participez à aucune session', 'RETIRE');
-  const p = await depot.chargerParticipant(participantId);
+  let p = await depot.chargerParticipant(participantId);
   // Retiré par le professeur (ou session supprimée) : la ligne n'existe plus
   if (!p) throw new ErreurApi(404, 'Le professeur vous a retiré de la session', 'RETIRE');
+  // Le professeur a quitté la session depuis plus de 2 minutes : elle se ferme
+  if (abandonnee(p) && await fermerSessionsAbandonnees(p.session_id)) p = await depot.chargerParticipant(participantId);
   return p;
 }
 
@@ -350,6 +375,7 @@ export const REACTIONS = ['coucou', 'feu', 'rire', 'cool', 'bravo', 'fete'];
 
 export async function etatParticipant(participantId) {
   const p = await participantConnu(participantId);
+  await depot.signeDeVie(p.id);
   let statut = 'ATTENTE';
   if (p.lancee_le) statut = 'LANCEE';
   if (!p.ouverte) statut = 'FERMEE';
@@ -359,6 +385,10 @@ export async function etatParticipant(participantId) {
   const salle = await depot.salle(p.session_id);
   return {
     statut,
+    pause: Boolean(p.en_pause_le) && statut === 'LANCEE',
+    appareilAutorise: p.appareils.includes(p.appareil),
+    appareil: p.appareil,
+    retour: p.retour_demande_le ? (p.retour_decision ?? 'EN_ATTENTE') : null,
     nom: p.nom,
     avatar: p.avatar,
     session: infos(p),
@@ -369,6 +399,34 @@ export async function etatParticipant(participantId) {
     raison: p.exclue_le ? p.dernier_incident : null,
     score: p.score ?? 0,
   };
+}
+
+// Toutes les 3 s pendant le test : « je suis toujours là ». En retour, le temps restant de sa question
+// (le professeur a pu ajouter +10 s) : le navigateur recale son chrono.
+export async function pouls(participantId) {
+  if (!participantId) throw new ErreurApi(404, 'Vous ne participez à aucune session', 'RETIRE');
+  let p = await depot.pouls(participantId);
+  if (!p) throw new ErreurApi(404, 'Le professeur vous a retiré de la session', 'RETIRE');
+  if (abandonnee(p) && await fermerSessionsAbandonnees(p.session_id)) p = await depot.pouls(participantId);
+  const partie = p.partie;
+  const enCours = partie && !partie.terminee_le && partie.ecoule !== null;
+  return {
+    statut: !p.ouverte ? 'FERMEE' : p.lancee_le ? 'LANCEE' : 'ATTENTE',
+    pause: Boolean(p.en_pause_le),
+    tempsAjoute: p.temps_ajoute,
+    tempsAjouteLe: p.temps_ajoute_le,
+    partie: enCours
+      ? { position: partie.repondues + 1, tempsRestant: restant(partie.temps_par_question, Number(partie.ecoule)) }
+      : null,
+  };
+}
+
+// Un élève exclu demande à revenir (une seule fois) : le professeur accepte ou refuse
+export async function demanderRetour(participantId) {
+  const p = await participantConnu(participantId);
+  if (!(await depot.demanderRetour(p.id))) {
+    throw new ErreurApi(409, 'Demande impossible : vous n’êtes pas exclu, la session est terminée, ou vous l’avez déjà demandé');
+  }
 }
 
 export async function changerAvatar(participantId, { avatar } = {}) {
@@ -391,15 +449,27 @@ export async function commencerSession(utilisateur, participantId, clePartie) {
   const p = await participantConnu(participantId);
   if (!p.ouverte) throw new ErreurApi(409, 'Cette session est terminée', 'FERMEE');
   if (!p.lancee_le) throw new ErreurApi(409, 'Le professeur n’a pas encore lancé le test', 'ATTENTE');
+  if (!p.appareils.includes(p.appareil)) {
+    const permis = p.appareils.map((a) => LIBELLES_APPAREILS[a]).join(' ou ');
+    throw new ErreurApi(403, `Le professeur a changé les appareils : cette session se passe maintenant sur ${permis}. Vous êtes sur ${LIBELLES_APPAREILS[p.appareil]}.`, 'APPAREIL_INTERDIT');
+  }
 
   if (p.partie_id) {
     if (p.terminee_le) throw new ErreurApi(409, 'Vous avez déjà terminé ce test', 'DEJA_PASSE');
-    // Une partie en cours : page rechargée (ou ouverte ailleurs). Surveillée : exclusion ; sinon on reprend.
-    if (p.surveillee) {
-      await depot.exclurePartie(p.partie_id, clePartie === p.partie_id ? 'PAGE_QUITTEE' : 'AUTRE_NAVIGATEUR');
-      throw exclu();
+    // Une partie en cours : page rechargée (ou ouverte ailleurs). Depuis un autre navigateur : impossible
+    // (exclusion si la session est surveillée). Surveillée : recharger compte comme un écart (avec les
+    // avertissements choisis), sauf juste après un retour accepté par le professeur.
+    if (clePartie !== p.partie_id) {
+      if (p.surveillee) {
+        await depot.exclurePartie(p.partie_id, 'AUTRE_NAVIGATEUR');
+        throw exclu();
+      }
+      throw new ErreurApi(409, 'Ce test a été commencé dans un autre navigateur', 'AUTRE_NAVIGATEUR');
     }
-    if (clePartie !== p.partie_id) throw new ErreurApi(409, 'Ce test a été commencé dans un autre navigateur', 'AUTRE_NAVIGATEUR');
+    if (p.surveillee && !(await depot.consommerReprise(p.id))) {
+      const r = await ecartEnSession(await depot.chargerPartie(p.partie_id), 'PAGE_QUITTEE');
+      if (r.exclue) throw exclu();
+    }
     return { ...(await etat(utilisateur, clePartie, p.partie_id)), reprise: true };
   }
 

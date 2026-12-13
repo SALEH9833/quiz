@@ -8,7 +8,7 @@ import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { ListeParties } from '../../composants/ListeParties.jsx'
 import { Segments } from '../../composants/BarreOutils.jsx'
 import { ExportGroupe } from '../../composants/ExportGroupe.jsx'
-import { categoriesDe } from '../../outils/categories.js'
+import { categoriesDe, idCategorie } from '../../outils/categories.js'
 
 // BF-A06 : toutes les parties d'un quiz, triables ; retirer (ou réintégrer) un score frauduleux
 export function Parties() {
@@ -16,7 +16,7 @@ export function Parties() {
   const publies = useApi('/admin/quiz?statut=PUBLIE')
   const categories = categoriesDe(publies.donnees ?? [])
   const categorieId = url.get('categorie') ?? ''
-  const dansCategorie = (publies.donnees ?? []).filter((q) => !categorieId || q.categorieId === categorieId)
+  const dansCategorie = (publies.donnees ?? []).filter((q) => !categorieId || idCategorie(q) === categorieId)
   const quizId = url.get('quiz') ?? dansCategorie[0]?.id ?? ''
   const liste = useApi(quizId ? `/admin/parties?quizId=${quizId}` : null)
   const envoi = useEnvoi()

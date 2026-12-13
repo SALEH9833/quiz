@@ -4,48 +4,49 @@ const COLONNES_QUIZ = `id, createur_id, categorie_id, titre, description, niveau
   temps_par_question, statut, motif_refus, cree_le, publie_le, mode`;
 
 // ---------- Catégories ----------
+// Communes : cree_par NULL (gérées par l'admin). Personnelles : celles d'un créateur, visibles par lui seul.
 
+// Le filtre du catalogue : les communes, et les catégories qui ont au moins un quiz publié
 export async function listerCategories() {
-  const { rows } = await requete('SELECT id, nom FROM categorie ORDER BY nom');
+  const { rows } = await requete(
+    `SELECT c.id, c.nom FROM categorie c
+     WHERE c.cree_par IS NULL
+        OR EXISTS (SELECT 1 FROM quiz q WHERE q.categorie_id = c.id AND q.statut = 'PUBLIE' AND q.mode = 'PUBLIC')
+     ORDER BY lower(c.nom)`
+  );
   return rows;
 }
 
-// Pour l'espace : qui a créé chaque catégorie, et combien de quiz l'utilisent
-export async function listerCategoriesDetaillees() {
+// Celles qu'un créateur peut choisir : les communes, les siennes, et celles que ses quiz utilisent déjà
+// (createurId NULL = l'admin : toutes)
+export async function categoriesVisibles(createurId) {
   const { rows } = await requete(
     `SELECT c.id, c.nom, c.cree_par, u.pseudo AS createur,
-            (SELECT count(*)::int FROM quiz q WHERE q.categorie_id = c.id) AS nombre_quiz,
-            c.suppression_demandee_par, d.pseudo AS demandeur, c.suppression_demandee_le
+            (SELECT count(*)::int FROM quiz q WHERE q.categorie_id = c.id
+               AND ($1::uuid IS NULL OR q.createur_id = $1)) AS nombre_quiz
      FROM categorie c
      LEFT JOIN utilisateur u ON u.id = c.cree_par
-     LEFT JOIN utilisateur d ON d.id = c.suppression_demandee_par
-     ORDER BY c.suppression_demandee_le IS NULL, c.nom`
+     WHERE $1::uuid IS NULL OR c.cree_par IS NULL OR c.cree_par = $1
+        OR EXISTS (SELECT 1 FROM quiz q WHERE q.categorie_id = c.id AND q.createur_id = $1)
+     ORDER BY c.cree_par IS NULL, lower(c.nom)`,
+    [createurId]
   );
   return rows;
 }
 
-// Un créateur demande la suppression d'une catégorie (une seule demande en cours à la fois)
-export async function demanderSuppression(id, demandeurId) {
+// Ses quiz sans catégorie (après la suppression d'une catégorie)
+export async function nombreSansCategorie(createurId) {
   const { rows } = await requete(
-    `UPDATE categorie SET suppression_demandee_par = $2, suppression_demandee_le = now()
-     WHERE id = $1 AND suppression_demandee_le IS NULL RETURNING id`,
-    [id, demandeurId]
+    'SELECT count(*)::int AS n FROM quiz WHERE categorie_id IS NULL AND ($1::uuid IS NULL OR createur_id = $1)', [createurId]
   );
-  return rows.length > 0;
+  return rows[0].n;
 }
 
-// Retirer la demande : par celui qui l'a faite (restriction), ou par l'admin qui la refuse (restriction = null)
-export async function retirerDemande(id, restriction) {
+// Peut-il ranger un quiz dans cette catégorie ? (commune, ou la sienne ; l'admin : toutes)
+export async function categorieUtilisable(id, createurId) {
   const { rowCount } = await requete(
-    `UPDATE categorie SET suppression_demandee_par = NULL, suppression_demandee_le = NULL
-     WHERE id = $1 AND suppression_demandee_le IS NOT NULL AND ($2::uuid IS NULL OR suppression_demandee_par = $2::uuid)`,
-    [id, restriction]
+    `SELECT 1 FROM categorie WHERE id = $1 AND ($2::uuid IS NULL OR cree_par IS NULL OR cree_par = $2)`, [id, createurId]
   );
-  return rowCount > 0;
-}
-
-export async function categorieExiste(id) {
-  const { rowCount } = await requete('SELECT 1 FROM categorie WHERE id = $1', [id]);
   return rowCount > 0;
 }
 
@@ -57,18 +58,27 @@ export async function creerCategorie(nom, creePar) {
   return rows[0];
 }
 
-// creePar = null : pas de restriction (admin) ; sinon, seulement une catégorie créée par cette personne
+// Renommer : le créateur, seulement les siennes ; l'admin (creePar = null), toutes
 export async function renommerCategorie(id, nom, creePar) {
   const { rows } = await requete(
     `UPDATE categorie SET nom = $2
      WHERE id = $1 AND ($3::uuid IS NULL OR cree_par = $3)
-     RETURNING id, nom, cree_par`,
+     RETURNING id, nom`,
     [id, nom, creePar]
   );
   return rows[0] ?? null;
 }
 
-// ---------- Espace créateur ----------
+// Supprimer : ses quiz passent dans « Sans catégorie » (clé étrangère ON DELETE SET NULL)
+export async function supprimerCategorie(id, creePar) {
+  const { rows } = await requete(
+    `WITH touches AS (SELECT count(*)::int AS n FROM quiz WHERE categorie_id = $1)
+     DELETE FROM categorie WHERE id = $1 AND ($2::uuid IS NULL OR cree_par = $2)
+     RETURNING (SELECT n FROM touches) AS quiz_deplaces`,
+    [id, creePar]
+  );
+  return rows[0] ?? null;
+}
 
 export async function creerQuiz({ createurId, categorieId, titre, description, niveau, tempsParQuestion, mode = 'PUBLIC' }) {
   const { rows } = await requete(
@@ -82,11 +92,11 @@ export async function creerQuiz({ createurId, categorieId, titre, description, n
 
 export async function listerQuizDuCreateur(createurId) {
   const { rows } = await requete(
-    `SELECT q.id, q.titre, q.niveau, q.statut, q.motif_refus, q.cree_le, q.categorie_id, c.nom AS categorie, q.mode,
+    `SELECT q.id, q.titre, q.niveau, q.statut, q.motif_refus, q.cree_le, q.categorie_id, COALESCE(c.nom, 'Sans catégorie') AS categorie, q.mode,
             (SELECT count(*)::int FROM question WHERE quiz_id = q.id) AS nombre_questions,
             (SELECT count(*)::int FROM examen_eleve WHERE quiz_id = q.id) AS nombre_eleves
      FROM quiz q
-     JOIN categorie c ON c.id = q.categorie_id
+     LEFT JOIN categorie c ON c.id = q.categorie_id
      WHERE q.createur_id = $1
      ORDER BY q.cree_le DESC`,
     [createurId]
@@ -122,7 +132,7 @@ export async function listerQuestionsAvecReponses(quizId) {
 export async function modifierQuiz(id, { categorieId, titre, description, niveau, tempsParQuestion, mode }) {
   const { rows } = await requete(
     `UPDATE quiz SET
-       categorie_id       = COALESCE($2, categorie_id),
+       categorie_id       = CASE WHEN $8 THEN NULL ELSE COALESCE($2, categorie_id) END,
        titre              = COALESCE($3, titre),
        description        = COALESCE($4, description),
        niveau             = COALESCE($5, niveau),
@@ -131,7 +141,7 @@ export async function modifierQuiz(id, { categorieId, titre, description, niveau
        statut             = 'BROUILLON'      -- un quiz refusé puis modifié redevient brouillon (RG-01)
      WHERE id = $1
      RETURNING ${COLONNES_QUIZ}`,
-    [id, categorieId, titre, description, niveau, tempsParQuestion, mode]
+    [id, categorieId, titre, description, niveau, tempsParQuestion, mode, categorieId === null]
   );
   return rows[0];
 }
@@ -145,26 +155,37 @@ export async function compterQuestions(quizId) {
   return rows[0].n;
 }
 
-export function ajouterQuestion(quizId, { enonce, type, image, extraitCode, explication, reponses }) {
+export function ajouterQuestion(quizId, question) {
+  return transaction((client) => insererQuestion(client, quizId, question));
+}
+
+// v1.2 : importer plusieurs questions d'un coup (fichier Excel ou CSV) : toutes ou aucune
+export function ajouterQuestions(quizId, questions) {
   return transaction(async (client) => {
-    const { rows: [question] } = await client.query(
-      `INSERT INTO question (quiz_id, ordre, enonce, type, image, extrait_code, explication)
-       VALUES ($1, (SELECT COALESCE(MAX(ordre), 0) + 1 FROM question WHERE quiz_id = $1),
-               $2, $3, $4, $5, $6)
-       RETURNING id, ordre, enonce, type, image, extrait_code, explication`,
-      [quizId, enonce, type, image, extraitCode, explication]
-    );
-    question.reponses = [];
-    for (const r of reponses) {
-      const { rows: [reponse] } = await client.query(
-        `INSERT INTO reponse (question_id, texte, est_correcte) VALUES ($1, $2, $3)
-         RETURNING id, texte, est_correcte AS "estCorrecte"`,
-        [question.id, r.texte, r.estCorrecte]
-      );
-      question.reponses.push(reponse);
-    }
-    return question;
+    const creees = [];
+    for (const q of questions) creees.push(await insererQuestion(client, quizId, q));
+    return creees;
   });
+}
+
+async function insererQuestion(client, quizId, { enonce, type, image, extraitCode, explication, reponses }) {
+  const { rows: [question] } = await client.query(
+    `INSERT INTO question (quiz_id, ordre, enonce, type, image, extrait_code, explication)
+     VALUES ($1, (SELECT COALESCE(MAX(ordre), 0) + 1 FROM question WHERE quiz_id = $1),
+             $2, $3, $4, $5, $6)
+     RETURNING id, ordre, enonce, type, image, extrait_code, explication`,
+    [quizId, enonce, type, image, extraitCode, explication]
+  );
+  question.reponses = [];
+  for (const r of reponses) {
+    const { rows: [reponse] } = await client.query(
+      `INSERT INTO reponse (question_id, texte, est_correcte) VALUES ($1, $2, $3)
+       RETURNING id, texte, est_correcte AS "estCorrecte"`,
+      [question.id, r.texte, r.estCorrecte]
+    );
+    question.reponses.push(reponse);
+  }
+  return question;
 }
 
 // La suppression vérifie dans la MÊME requête : l'auteur et un quiz encore modifiable
@@ -194,14 +215,14 @@ export async function changerStatut(id, statut) {
 // ---------- Catalogue public (BF-P01 à BF-P03) ----------
 
 const COLONNES_PUBLIQUES = `q.id, q.titre, q.description, q.niveau, q.temps_par_question, q.publie_le,
-  c.id AS categorie_id, c.nom AS categorie, u.pseudo AS createur,
+  c.id AS categorie_id, COALESCE(c.nom, 'Sans catégorie') AS categorie, u.pseudo AS createur,
   (SELECT count(*)::int FROM question WHERE quiz_id = q.id) AS nombre_questions`;
 
 // Les mêmes filtres pour la liste et pour le comptage : écrits une seule fois.
 // Uniquement les quiz PUBLIÉS (RG-02). Jamais les questions ni les réponses ici (BNF-03)
 const FILTRES_PUBLICS = `
   FROM quiz q
-  JOIN categorie c ON c.id = q.categorie_id
+  LEFT JOIN categorie c ON c.id = q.categorie_id
   JOIN utilisateur u ON u.id = q.createur_id
   WHERE q.statut = 'PUBLIE' AND q.mode = 'PUBLIC'     -- un examen n'est jamais public
     AND ($1::uuid    IS NULL OR q.categorie_id = $1)
@@ -224,7 +245,7 @@ export async function trouverQuizPublic(id) {
   const { rows } = await requete(
     `SELECT ${COLONNES_PUBLIQUES}
      FROM quiz q
-     JOIN categorie c ON c.id = q.categorie_id
+     LEFT JOIN categorie c ON c.id = q.categorie_id
      JOIN utilisateur u ON u.id = q.createur_id
      WHERE q.id = $1 AND q.statut = 'PUBLIE' AND q.mode = 'PUBLIC'`,
     [id]

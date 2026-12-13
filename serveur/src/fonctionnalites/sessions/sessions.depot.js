@@ -14,18 +14,18 @@ export async function quizDeLHote(quizId, hoteId) {
 }
 
 // Le code est tiré au hasard par le service ; l'index unique refuse un code déjà pris par une session ouverte
-export async function creerSession({ quizId, hoteId, code, surveillee, appareils, avertissements }) {
+export async function creerSession({ quizId, hoteId, code, surveillee, appareils, avertissements, ordreAleatoire }) {
   const { rows } = await requete(
-    `INSERT INTO session (quiz_id, hote_id, code, surveillee, appareils, avertissements)
-     VALUES ($1, $2, $3, $4, $5::varchar(10)[], $6) RETURNING id, code`,
-    [quizId, hoteId, code, surveillee, appareils, avertissements]
+    `INSERT INTO session (quiz_id, hote_id, code, surveillee, appareils, avertissements, ordre_aleatoire)
+     VALUES ($1, $2, $3, $4, $5::varchar(10)[], $6, $7) RETURNING id, code`,
+    [quizId, hoteId, code, surveillee, appareils, avertissements, ordreAleatoire]
   );
   return rows[0];
 }
 
 export async function listerSessions(hoteId) {
   const { rows } = await requete(
-    `SELECT s.id, s.code, s.ouverte, s.surveillee, s.avertissements, s.appareils, s.creee_le, s.fermee_le, z.titre,
+    `SELECT s.id, s.code, s.ouverte, s.surveillee, s.avertissements, s.appareils, s.ordre_aleatoire, s.creee_le, s.fermee_le, z.titre,
             (SELECT count(*)::int FROM participant WHERE session_id = s.id) AS participants, s.lancee_le
      FROM session s JOIN quiz z ON z.id = s.quiz_id
      WHERE s.hote_id = $1
@@ -39,7 +39,7 @@ export async function listerSessions(hoteId) {
 export async function trouverSession(id, hoteId) {
   const { rows } = await requete(
     `SELECT s.id, s.code, s.ouverte, s.surveillee, s.appareils, s.creee_le, s.fermee_le, s.lancee_le,
-            s.temps_ajoute, s.temps_ajoute_le, s.avertissements, s.en_pause_le,
+            s.temps_ajoute, s.temps_ajoute_le, s.avertissements, s.en_pause_le, s.ordre_aleatoire,
             z.id AS quiz_id, z.temps_par_question, z.titre, z.mode = 'EXAMEN' AS examen,
             (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions
      FROM session s JOIN quiz z ON z.id = s.quiz_id

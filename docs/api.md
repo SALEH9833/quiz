@@ -55,7 +55,7 @@ Toutes ces routes exigent le rôle CREATEUR ou ADMIN (sinon 403). Un quiz qui n'
 | POST | /createur/quiz/:id/questions | Auteur | { type, enonce, explication?, extraitCode?, image?, reponses: [{ texte, estCorrecte }] } | BF-C02, BF-C03, RG-06 à RG-08 |
 | POST | /createur/quiz/:id/questions/import | Auteur | { questions: [...] } (1 à 200, même format qu'une question) : tout ou rien ; 400 « Question N : … » ; renvoie { importees } | BF-C02 |
 | PATCH | /createur/questions/:id | Auteur | même corps : remplace l'énoncé et toutes les réponses | BF-C02 |
-| DELETE | /createur/questions/:id | Auteur |  | BF-C02 |
+| DELETE | /createur/questions/:id | Auteur | Les questions suivantes sont renumérotées (1, 2, 3... sans trou) | BF-C02 |
 | PUT | /createur/quiz/:id/ordre | Auteur | { questionIds } : toutes les questions, dans le nouvel ordre | BF-C02 |
 | POST | /createur/quiz/:id/soumettre | Auteur |  | BF-C04, RG-03 |
 | GET | /createur/quiz/:id/statistiques | Auteur |  | BF-C05 |
@@ -132,7 +132,7 @@ que le professeur lance le test, puis jouent chacun à leur rythme. À la fin : 
 
 | Méthode | Route | Accès | Corps / paramètres |
 | --- | --- | --- | --- |
-| POST | /createur/sessions | Professeur | { quizId, surveillee?, appareils?, avertissements? } : un, deux ou les trois parmi ORDINATEUR, TABLETTE, TELEPHONE (les trois par défaut) ; avertissements (0, 1 ou 2) avant l'exclusion d'une session surveillée |
+| POST | /createur/sessions | Professeur | { quizId, surveillee?, appareils?, avertissements?, ordreAleatoire? } : un, deux ou les trois parmi ORDINATEUR, TABLETTE, TELEPHONE (les trois par défaut) ; avertissements (0, 1 ou 2) avant l'exclusion d'une session surveillée ; ordreAleatoire (true par défaut) : chaque élève a son ordre de questions, false : l'ordre de l'éditeur pour tous, réponses comprises |
 | GET | /createur/sessions | Professeur | : ses 50 dernières sessions |
 | GET | /createur/sessions/:id | Professeur | : la session (etape : ATTENTE, EN_COURS, TERMINEE), connectes (en ligne il y a moins de 10 s) et ses participants (statut, score, avancement, appareil, écarts, enLigne, doublon : nom presque identique à un autre) |
 | DELETE | /createur/sessions/:id/participants/:participantId | Professeur | : retire un participant (doublon, intrus) ; 409 s'il a déjà commencé |

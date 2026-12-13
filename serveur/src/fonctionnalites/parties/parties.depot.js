@@ -20,21 +20,29 @@ export async function creerPartie({ quizId, joueurId, jetonPartage, sessionId = 
   return rows[0].id;
 }
 
-// La prochaine question sans réponse, SANS les bonnes réponses (BNF-03), réponses mélangées.
-// L'ordre des questions est tiré au hasard pour CHAQUE partie (md5 de la partie + la question) :
+// La prochaine question sans réponse, SANS les bonnes réponses (BNF-03).
+// Par défaut, l'ordre des questions est tiré au hasard pour CHAQUE partie (md5 de la partie + la question) :
 // deux joueurs côte à côte n'ont pas la même question au même moment, et l'ordre d'une partie
-// reste stable si on recharge la page. « position » : le rang de la question dans CETTE partie.
+// reste stable si on recharge la page ; les réponses sont mélangées.
+// Session « même ordre pour tous » (ordre_aleatoire = false) : l'ordre de l'éditeur, questions et réponses.
+// « position » : le rang de la question dans CETTE partie.
 export async function questionSuivante(quizId, partieId, c = base) {
   const { rows } = await c.query(
-    `SELECT q.id, q.ordre, q.enonce, q.type, q.image, q.extrait_code,
+    `WITH reglage AS (
+       SELECT COALESCE(s.ordre_aleatoire, true) AS melange
+       FROM partie p LEFT JOIN session s ON s.id = p.session_id
+       WHERE p.id = $2
+     )
+     SELECT q.id, q.ordre, q.enonce, q.type, q.image, q.extrait_code,
             (SELECT count(*)::int FROM question WHERE quiz_id = $1) AS nombre_questions,
             (SELECT count(*)::int + 1 FROM reponse_jouee WHERE partie_id = $2) AS position,
-            (SELECT json_agg(json_build_object('id', r.id, 'texte', r.texte) ORDER BY random())
+            (SELECT json_agg(json_build_object('id', r.id, 'texte', r.texte)
+                             ORDER BY CASE WHEN (SELECT melange FROM reglage) THEN random() END, r.id)
                FROM reponse r WHERE r.question_id = q.id) AS reponses
      FROM question q
      WHERE q.quiz_id = $1
        AND NOT EXISTS (SELECT 1 FROM reponse_jouee rj WHERE rj.partie_id = $2 AND rj.question_id = q.id)
-     ORDER BY md5($2::text || q.id::text)
+     ORDER BY CASE WHEN COALESCE((SELECT melange FROM reglage), true) THEN md5($2::text || q.id::text) END, q.ordre
      LIMIT 1`,
     [quizId, partieId]
   );

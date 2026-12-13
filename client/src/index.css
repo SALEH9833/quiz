@@ -1243,8 +1243,8 @@ button.barre-lien { font: inherit; background: none; border: none; width: 100%; 
 .choix-appareils-salle button[aria-pressed="true"] { background: var(--citron); border-color: var(--citron-fonce); color: var(--accent); }
 .badge-appareil { display: inline-block; margin-top: 0.15rem; padding: 0.1rem 0.5rem; border-radius: 999px; background: var(--erreur-doux); color: var(--erreur); font-size: 0.72rem; font-weight: 800; }
 .pastille-pause { padding: 0.3rem 0.75rem; border-radius: 999px; background: var(--citron-doux); color: var(--citron-fonce); font-weight: 800; font-size: 0.85rem; }
-.choix-antitriche { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
-@media (max-width: 640px) { .choix-antitriche { grid-template-columns: minmax(0, 1fr); } }
+.choix-antitriche, .choix-ordre { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+@media (max-width: 640px) { .choix-antitriche, .choix-ordre { grid-template-columns: minmax(0, 1fr); } }
 .session-outils .choix-appareils { flex-basis: 100%; margin-top: 0.4rem; }
 
 /* ---------- invitations aux examens ---------- */
@@ -1296,3 +1296,12 @@ button.barre-lien { font: inherit; background: none; border: none; width: 100%; 
 .demande-message { white-space: pre-line; }
 .demande-refus { display: flex; flex-direction: column; gap: 0.5rem; }
 @media (max-width: 480px) { .demande-infos { grid-template-columns: 1fr; } .demande-infos dt { margin-top: 0.4rem; } }
+
+/* Glisser-déposer des questions dans l'éditeur */
+.aide-glisser { display: flex; align-items: center; gap: 0.4rem; margin: -0.3rem 0 0.8rem; font-size: 0.88rem; color: var(--texte-doux); }
+.poignee-carte { cursor: grab; border-radius: 12px; touch-action: manipulation; }
+.poignee-carte:focus-visible { outline: 3px solid var(--citron); outline-offset: 4px; }
+.icone-poignee { flex-shrink: 0; align-self: flex-start; color: var(--texte-doux); opacity: 0.55; }
+.carte-element:hover .icone-poignee { opacity: 1; }
+.carte-element.en-deplacement { position: relative; z-index: 5; cursor: grabbing; border-color: var(--accent); box-shadow: 0 18px 40px rgba(58, 39, 25, 0.22); }
+.carte-element.en-deplacement .poignee-carte { cursor: grabbing; }

@@ -1,7 +1,7 @@
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, BadgeCheck, ChartColumn, Check, ChevronDown, ChevronRight, Globe, Monitor, Tablet, Smartphone, QrCode, Copy, Radio, Maximize, Users2 as Participants,
   CircleAlert, Download, GraduationCap, Eye, FileChartColumn, FileSpreadsheet, FileText, House, LayoutDashboard, List, ListChecks,
-  Dices, LogOut, Medal, Menu, Pause, Pencil, Play, Plus, Mail, KeyRound, RotateCcw, Search, ShieldCheck, Tag, Timer, Trash2, Trophy, User, UserCog, Users, X, Zap,
+  Dices, GripVertical, ListOrdered, LogOut, Medal, Menu, Pause, Shuffle, Pencil, Play, Plus, Mail, KeyRound, RotateCcw, Search, ShieldCheck, Tag, Timer, Trash2, Trophy, User, UserCog, Users, X, Zap,
 } from 'lucide-react'
 
 // Les icônes du site (Lucide) : une seule famille, un seul trait, partout
@@ -58,6 +58,9 @@ const ICONES = {
   rejouer: RotateCcw,
   de: Dices,
   menu: Menu,
+  poignee: GripVertical,
+  melange: Shuffle,
+  ordre: ListOrdered,
 }
 
 export function Icone({ nom, taille = 20, className = '' }) {

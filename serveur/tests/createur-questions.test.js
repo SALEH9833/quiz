@@ -83,6 +83,16 @@ describe('Réordonner les questions (BF-C02)', () => {
     assert.equal(body.ordre, 4);
   });
 
+  it('une suppression renumérote les suivantes : pas de trou (15 questions numérotées jusqu’à 16)', async () => {
+    const quiz = await creerBrouillon(createur, { questions: QUESTIONS.slice(0, 4) });
+    const [a, b, c, d] = quiz.questions.map((q) => q.id);
+    await createur.delete(`${API}/createur/questions/${b}`).expect(204);
+    const { body } = await createur.get(`${API}/createur/quiz/${quiz.id}`).expect(200);
+    assert.deepEqual(body.questions.map((q) => [q.ordre, q.id]), [[1, a], [2, c], [3, d]]);
+    const { body: nouvelle } = await createur.post(`${API}/createur/quiz/${quiz.id}/questions`).send(QUESTIONS[4]).expect(201);
+    assert.equal(nouvelle.ordre, 4);
+  });
+
   it('400 si la liste est incomplète, en double, étrangère ou mal formée', async () => {
     const quiz = await creerBrouillon(createur, { questions: QUESTIONS.slice(0, 2) });
     const autre = await creerBrouillon(createur, { questions: QUESTIONS.slice(0, 1) });

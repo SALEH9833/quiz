@@ -101,19 +101,21 @@ function PiedDePage() {
           {utilisateur ? (
             <>
               <Link to={estEquipe(utilisateur) ? accueilEspace(utilisateur) : '/profil'}>Mon espace</Link>
+              {!estEquipe(utilisateur) && <Link to="/devenir-professeur">Compte professeur</Link>}
               <button type="button" className="bouton-lien-pied" onClick={() => { naviguer('/'); deconnecter() }}>Se déconnecter</button>
             </>
           ) : (
             <>
               <Link to="/inscription">Créer un compte</Link>
               <Link to="/connexion">Se connecter</Link>
+              <Link to="/devenir-professeur">Compte professeur</Link>
             </>
           )}
         </nav>
       </div>
       <div className="pied-bas">
-        <span>© 2026 Quiz. Projet LP-ISIR, EST Safi.</span>
-              </div>
+        <span>© 2026 Quiz. Développé par YümmaDev.</span>
+      </div>
     </footer>
   )
 }

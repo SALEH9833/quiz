@@ -37,21 +37,25 @@ function valider({ pseudo, email, motDePasse }) {
   validerMotDePasse(motDePasse);
 }
 
-function doublon(err) {
+export function doublon(err) {
   if (err.code === '23505') {              // violation de UNIQUE (RG-16)
     throw new ErreurApi(409, 'Ce pseudo ou cet e-mail est déjà utilisé');
   }
   throw err;
 }
 
-export async function inscrire(donnees) {
+// Vérifie les champs du compte et hache le mot de passe (sert aussi à la demande de compte professeur)
+export async function preparerCompte(donnees) {
   valider(donnees);
-  const motDePasseHache = await bcrypt.hash(donnees.motDePasse, COUT_BCRYPT);
-  return depot.creerUtilisateur({
+  return {
     pseudo: donnees.pseudo,
     email: donnees.email.toLowerCase(),
-    motDePasseHache,
-  }).catch(doublon);
+    motDePasseHache: await bcrypt.hash(donnees.motDePasse, COUT_BCRYPT),
+  };
+}
+
+export async function inscrire(donnees) {
+  return depot.creerUtilisateur(await preparerCompte(donnees)).catch(doublon);
 }
 
 export async function connecter({ email, motDePasse }) {

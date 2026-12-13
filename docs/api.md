@@ -86,6 +86,17 @@ Toutes ces routes exigent le rôle ADMIN.
 | GET | /admin/parties | ?quizId= ou ?categorieId= (avec ?type=, ?du=, ?au=), tous créateurs confondus | BF-A06 |
 | PATCH | /admin/parties/:id | { retireeDuClassement: true \| false } | BF-A06 |
 
+## Demandes de compte professeur, fonctionnalites/professeurs
+
+| Méthode | Route | Accès | Corps / paramètres | Besoin |
+| --- | --- | --- | --- | --- |
+| POST | /professeurs/demandes | Public ou joueur connecté | { etablissement, matiere, message, lien? } et, pour un invité, { pseudo, email, motDePasse } : crée le compte joueur, connecte, prévient les admins par e-mail ; 409 si une demande est déjà en attente ou si le compte est déjà professeur | Demande prof |
+| GET | /professeurs/demandes/moi | Connecté | La dernière demande (statut EN_ATTENTE, ACCEPTEE ou REFUSEE, motifRefus) ou null | Demande prof |
+| GET | /admin/demandes-professeur | Admin | ?statut=EN_ATTENTE (par défaut), ACCEPTEE, REFUSEE ou TOUTES | Demande prof |
+| PATCH | /admin/demandes-professeur/:id | Admin | { decision: ACCEPTEE } ou { decision: REFUSEE, motif } : acceptée, le compte devient CREATEUR ; un e-mail prévient le professeur ; 409 si déjà traitée | Demande prof |
+
+Le lien de preuve doit commencer par https://. 10 demandes au plus par heure et par adresse IP.
+
 ## Examens, fonctionnalites/examens et fonctionnalites/parties
 
 Un examen est un quiz créé avec mode: "EXAMEN". Il n'apparaît jamais dans le catalogue, les classements ni les partages,

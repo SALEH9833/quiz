@@ -11,6 +11,7 @@ import { Invitation } from './pages/Invitation.jsx'
 import { ErreurInattendue } from './pages/ErreurInattendue.jsx'
 import { FicheQuiz } from './pages/FicheQuiz.jsx'
 import { Inscription } from './pages/Inscription.jsx'
+import { DevenirProfesseur } from './pages/DevenirProfesseur.jsx'
 import { PageIntrouvable } from './pages/PageIntrouvable.jsx'
 
 // ---------- Chargement à la demande (lazy) ----------
@@ -44,6 +45,7 @@ export const routeur = createBrowserRouter([
       { path: 'classement', element: <Classement /> },
       { path: 'connexion', element: <Connexion /> },
       { path: 'inscription', element: <Inscription /> },
+      { path: 'devenir-professeur', element: <DevenirProfesseur /> },
       { path: 'mot-de-passe-oublie', element: <MotDePasseOublie /> },
       { path: 'reinitialiser/:jeton', element: <Reinitialiser /> },
       { path: 'invitation/:code', element: <Invitation /> },
@@ -113,6 +115,7 @@ export const routeur = createBrowserRouter([
               { path: 'admin/utilisateurs', element: protegee(admin, 'Utilisateurs') },
               { path: 'admin/categories', element: <Navigate to="/createur/categories" replace /> },
               { path: 'admin/parties', element: protegee(admin, 'Parties') },
+              { path: 'admin/demandes', element: protegee(admin, 'DemandesProfesseur') },
             ],
           },
         ],

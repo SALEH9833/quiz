@@ -7,7 +7,7 @@ const AVANTAGES = [
 ]
 
 // Gabarit commun à la connexion et à l'inscription : le formulaire, et à côté ce qu'apporte un compte
-export function PageAcces({ titre, children }) {
+export function PageAcces({ titre, children, avantages = AVANTAGES, titreAvantages = 'Avec un compte' }) {
   return (
     <section className="page-acces">
       <div className="acces-formulaire">
@@ -15,9 +15,9 @@ export function PageAcces({ titre, children }) {
         {children}
       </div>
       <aside className="plateau plateau-acces">
-        <p className="plateau-categorie">Avec un compte</p>
+        <p className="plateau-categorie">{titreAvantages}</p>
         <ul className="regles-plateau">
-          {AVANTAGES.map(([icone, texte]) => (
+          {avantages.map(([icone, texte]) => (
             <li key={icone}><Icone nom={icone} /> {texte}</li>
           ))}
         </ul>

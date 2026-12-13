@@ -34,10 +34,12 @@ function LienExamens() {
 
 function Administration() {
   const aValider = useApi('/admin/quiz?statut=SOUMIS')
+  const demandes = useApi('/admin/demandes-professeur')
   return (
     <Groupe titre="Administration">
       <Lien to="/admin" icone="tableau" fin>Tableau de bord</Lien>
       <Lien to="/admin/quiz" icone="bouclier" compteur={aValider.donnees?.length}>Quiz à valider</Lien>
+      <Lien to="/admin/demandes" icone="verifie" compteur={demandes.donnees?.length}>Demandes prof</Lien>
       <Lien to="/admin/utilisateurs" icone="utilisateurs">Utilisateurs</Lien>
       <Lien to="/admin/parties" icone="liste">Scores</Lien>
     </Groupe>

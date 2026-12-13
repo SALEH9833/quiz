@@ -55,6 +55,7 @@ export function Inscription() {
         <button type="submit" className="bouton bouton-pilule bouton-citron bouton-plein" disabled={envoi}>{envoi ? 'Création…' : 'Créer mon compte'}</button>
       </form>
       <p className="acces-bas">Déjà inscrit ? <Link to={`/connexion${search}`}>Se connecter</Link></p>
+      <p className="acces-bas">Vous êtes professeur ? <Link to="/devenir-professeur">Demander un compte professeur</Link></p>
     </PageAcces>
   )
 }

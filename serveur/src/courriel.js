@@ -20,10 +20,18 @@ function enHtml(texte) {
     <p style="margin:24px 0 0;color:#7A6655;font-size:12px">Quiz · ${echapper(config.urlSite)}</p></div>`;
 }
 
+// Dans les journaux, une seule ligne par message : un texte saisi par un visiteur (établissement, message…)
+// ne peut pas fabriquer de fausses lignes de journal (retours à la ligne et caractères de contrôle remplacés)
+// (le dernier replace ne change plus rien : c'est la forme que CodeQL reconnaît comme protection)
+const pourJournal = (t) => String(t)
+  .replace(/[\r\n\u2028\u2029]+/g, ' | ')
+  .replace(/[\u0000-\u001f\u007f]/g, '')
+  .replace(/\n/g, '');
+
 export async function envoyerCourriel({ a, sujet, texte }) {
   if (config.test) { boiteDeTest.push({ a, sujet, texte }); return true; }
   if (!config.brevoCle || !config.courrielExpediteur) {
-    console.info(`\n✉  E-mail pour ${a} — ${sujet}\n${texte}\n`);
+    console.info(`✉  E-mail pour ${pourJournal(a)}, ${pourJournal(sujet)} : ${pourJournal(texte)}`);
     return true;
   }
   try {
@@ -40,12 +48,12 @@ export async function envoyerCourriel({ a, sujet, texte }) {
       signal: AbortSignal.timeout(10_000),
     });
     if (!reponse.ok) {
-      console.error(`E-mail non envoyé à ${a} (Brevo ${reponse.status}) : ${(await reponse.text()).slice(0, 300)}`);
+      console.error(`E-mail non envoyé à ${pourJournal(a)} (Brevo ${reponse.status}) : ${pourJournal((await reponse.text()).slice(0, 300))}`);
       return false;
     }
     return true;
   } catch (err) {
-    console.error(`E-mail non envoyé à ${a} : ${err.message}`);
+    console.error(`E-mail non envoyé à ${pourJournal(a)} : ${pourJournal(err.message)}`);
     return false;
   }
 }

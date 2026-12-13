@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
+import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
 import { config } from '../../config.js';
 import * as service from './comptes.service.js';
 import { NOM_COOKIE, cookieBase, cookieSession, exigerConnexion } from '../../middlewares/authentification.js';

@@ -55,11 +55,15 @@ function telecharger(blob, nom) {
 // (injection CSV). On la préfixe d'une apostrophe pour qu'elle reste du texte.
 const sansFormule = (texte) => (/^[=+\-@\t\r]/.test(texte) ? `'${texte}` : texte)
 
+// Dans un CSV, une date « 10/12/2026 18:51 » est convertie par Excel en date… dans une colonne trop étroite,
+// d'où « ######## ». Écrite « le 10/12/2026 à 18:51 », elle reste un texte lisible.
+const dateCsv = (d) => `le ${d.toLocaleDateString('fr-FR')} à ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
+
 export function exporterCsv(parties, titreQuiz, { groupe = false, examen = false } = {}) {
   const COLONNES = colonnes(groupe, examen)
   const cellule = (v) => {
     if (typeof v === 'number') return String(v)        // les nombres restent des nombres dans Excel
-    const texte = v instanceof Date ? dateFr(v) : String(v)
+    const texte = v instanceof Date ? dateCsv(v) : String(v)
     return `"${sansFormule(texte).replaceAll('"', '""')}"`
   }
   const lignes = [
@@ -76,7 +80,7 @@ export async function exporterExcel(parties, titreQuiz, { groupe = false, examen
   const entete = COLONNES.map((c) => ({ value: c.titre, fontWeight: 'bold', backgroundColor: '#EEF6C4' }))
   const lignes = parties.map((p, i) => COLONNES.map((c) => {
     const v = c.valeur(p, i)
-    if (v instanceof Date) return { value: v, type: Date, format: 'dd/mm/yyyy hh:mm' }
+    if (v instanceof Date) return { value: v, type: Date, format: 'dd/mm/yyyy hh:mm', width: 18 }
     return { value: typeof v === 'string' ? sansFormule(v) : v }
   }))
   const blob = await ecrireExcel([entete, ...lignes], {

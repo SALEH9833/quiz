@@ -26,6 +26,9 @@ export const config = Object.freeze({
   port: Number(process.env.PORT ?? 3001),
   databaseUrl: obligatoire('DATABASE_URL'),
   jwtSecret,
+  // Déconnexion automatique après ce temps sans activité (30 min par défaut), et au plus tard après 12 h
+  inactiviteMinutes: Number(process.env.INACTIVITE_MINUTES) > 0 ? Number(process.env.INACTIVITE_MINUTES) : 30,
+  sessionMaxHeures: 12,
   production: process.env.NODE_ENV === 'production',
   // L'adresse du site (pour les liens envoyés par e-mail) : jamais déduite de la requête, qu'un attaquant peut falsifier
   urlSite: (process.env.URL_SITE ?? 'http://localhost:5173').replace(/\/+$/, ''),

@@ -1169,7 +1169,7 @@ button.barre-lien { font: inherit; background: none; border: none; width: 100%; 
   .carte-actions { flex-wrap: wrap; }
 }
 
-/* ---------- v1.1 : connectés, doublons, temps ajouté ---------- */
+/* ---------- connectés, doublons, temps ajouté ---------- */
 .session-classement-entete h2 { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
 .compteur-connectes { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.25rem 0.7rem; border-radius: 999px; background: var(--succes-doux, #e4f4dc); color: var(--succes, #2f7a1f); font-size: 0.85rem; font-weight: 800; }
 .compteur-connectes i { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: currentColor; animation: clignoter 1.6s ease-in-out infinite; }
@@ -1198,14 +1198,14 @@ button.barre-lien { font: inherit; background: none; border: none; width: 100%; 
   .plateau-haut { flex-wrap: wrap; }
 }
 
-/* ---------- v1.2 : rapports filtrés ---------- */
+/* ---------- rapports filtrés ---------- */
 .filtres-rapport { align-items: center; flex-wrap: wrap; gap: 0.6rem; }
 .champ-date { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 700; color: var(--texte-doux); font-size: 0.9rem; }
 .champ-date input { font: inherit; color: var(--texte); padding: 0.45rem 0.6rem; border: 1px solid var(--bordure); border-radius: 12px; background: var(--surface); }
 .titre-filtre { color: var(--texte-doux); font-weight: 700; font-size: 0.85rem; }
 .titre-groupe { margin: 1.6rem 0 0.8rem; font-size: 1.1rem; }
 
-/* ---------- v1.2 : importer des questions ---------- */
+/* ---------- importer des questions ---------- */
 .titre-boutons { display: inline-flex; gap: 0.5rem; flex-wrap: wrap; }
 .import-questions { display: flex; flex-direction: column; gap: 0.9rem; margin-bottom: 1.2rem; }
 .import-questions h3 { display: flex; align-items: center; gap: 0.5rem; margin: 0; }
@@ -1223,7 +1223,7 @@ button.barre-lien { font: inherit; background: none; border: none; width: 100%; 
 .reponse-bonne { background: var(--succes-doux); color: var(--succes); font-weight: 800; }
 .reponse-autre { background: var(--fond-doux, #f1ebe0); color: var(--texte-doux); }
 
-/* ---------- v1.3 : sessions (avertissements, pause, retour, appareils) ---------- */
+/* ---------- sessions (avertissements, pause, retour, appareils) ---------- */
 .avertissement-grave { background: var(--erreur); color: #fff; }
 .voile-pause { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 1rem; background: rgb(46 33 24 / 0.55); backdrop-filter: blur(3px); }
 .voile-pause .carte { max-width: 26rem; text-align: center; display: grid; justify-items: center; gap: 0.4rem; }
@@ -1241,7 +1241,7 @@ button.barre-lien { font: inherit; background: none; border: none; width: 100%; 
 @media (max-width: 640px) { .choix-antitriche { grid-template-columns: minmax(0, 1fr); } }
 .session-outils .choix-appareils { flex-basis: 100%; margin-top: 0.4rem; }
 
-/* ---------- v1.3 : invitations aux examens ---------- */
+/* ---------- invitations aux examens ---------- */
 .invitation-examen { margin-bottom: 1.2rem; }
 .invitation-contenu { display: flex; align-items: center; gap: 1.4rem; flex-wrap: wrap; }
 .invitation-code { flex: 1 1 18rem; display: grid; gap: 0.5rem; min-width: 0; }
@@ -1256,3 +1256,23 @@ button.barre-lien { font: inherit; background: none; border: none; width: 100%; 
 .icone-grande { width: 3.6rem; height: 3.6rem; }
 .invitation-code .aide { overflow-wrap: anywhere; }
 @media (max-width: 420px) { .carte-identite dl { grid-template-columns: minmax(0, 1fr); } .carte-identite dd { overflow-wrap: anywhere; } }
+.suivi-actions { display: flex; justify-content: center; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.4rem; }
+.suivi-aide { text-align: center; }
+.derniere-session { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; max-width: 34rem; margin: 0 auto 1rem; padding: 0.9rem 1.1rem; }
+.derniere-session > span { flex: 1 1 12rem; }
+
+/* Tablettes (600 à 1100 px) : le jeu prend plus de place, texte et cases plus grands au doigt */
+@media (min-width: 600px) and (max-width: 1100px) {
+  .partie { max-width: 920px; }
+  .plateau-partie { padding: 2rem 2.2rem 2.4rem; }
+  .plateau-partie .plateau-question { font-size: clamp(1.8rem, 4vw, 2.3rem); }
+  .plateau-partie .case-reponse { font-size: 1.2rem; min-height: 4.4rem; padding: 1rem 1.1rem; }
+  .plateau-etape, .plateau-score { font-size: 1rem; }
+  .salle-code, .salle-attente-carte, .suivi-session { max-width: 640px; }
+}
+.salle-logo { display: inline-flex; border-radius: 10px; }
+
+/* déconnexion automatique après 30 minutes sans activité */
+.bandeau-expire { position: fixed; z-index: 80; left: 50%; top: 0.8rem; transform: translateX(-50%); width: min(640px, calc(100% - 1.6rem)); display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; padding: 0.8rem 1rem; border-radius: 16px; background: var(--accent); color: var(--accent-texte, #fffdf8); box-shadow: 0 10px 30px rgb(0 0 0 / 0.25); font-weight: 700; }
+.bandeau-expire span { flex: 1 1 14rem; }
+.bandeau-fermer { border: 0; background: transparent; color: inherit; font-size: 1.4rem; line-height: 1; cursor: pointer; padding: 0 0.3rem; }

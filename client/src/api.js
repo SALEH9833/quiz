@@ -2,6 +2,7 @@
 // Les cookies httpOnly (session, partie) sont envoyés automatiquement : même origine grâce au proxy Vite.
 
 const BASE = '/api/v1'
+export const SESSION_EXPIREE = 'quiz:session-expiree'
 
 export class ErreurApi extends Error {
   constructor(statut, message, code) {
@@ -35,6 +36,8 @@ async function requete(methode, chemin, corps, { signal } = {}) {
     if (!donnees && reponse.status >= 500) {
       throw new ErreurApi(0, 'Le serveur ne répond pas. Réessayez dans un instant.')
     }
+    // 401 : la session a expiré (30 min sans activité) : on prévient l'application, qui déconnecte
+    if (reponse.status === 401 && !chemin.startsWith('/comptes/')) window.dispatchEvent(new Event(SESSION_EXPIREE))
     throw new ErreurApi(reponse.status, donnees?.erreur ?? `Erreur ${reponse.status}`, donnees?.code)
   }
   return donnees

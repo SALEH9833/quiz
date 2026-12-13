@@ -238,7 +238,7 @@ export async function ajouterQuestion(utilisateur, quizId, donnees) {          /
   return depot.ajouterQuestion(quizId, validerQuestion(donnees));
 }
 
-// v1.2 : importer des questions (lues dans un fichier Excel ou CSV par le navigateur) — 200 au plus.
+// importer des questions (lues dans un fichier Excel ou CSV par le navigateur) — 200 au plus.
 // Chaque question est vérifiée comme si elle était ajoutée à la main ; une seule erreur et rien n'est importé.
 export const IMPORT_MAX = 200;
 export async function importerQuestions(utilisateur, quizId, { questions } = {}) {

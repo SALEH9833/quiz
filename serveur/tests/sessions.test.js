@@ -313,7 +313,7 @@ describe('Personnages, réactions et suivi de la salle', () => {
   });
 });
 
-describe('v1.1 : connectés, doublons, temps ajouté', () => {
+describe('Connectés, doublons, temps ajouté', () => {
   it('compte les connectés : un participant silencieux depuis 10 s n’est plus « en ligne »', async () => {
     const { body: s } = await lancer({ quizId: publie.id }).expect(201);
     const a = invite();
@@ -385,7 +385,7 @@ describe('v1.1 : connectés, doublons, temps ajouté', () => {
   });
 });
 
-describe('v1.3 : avertissements, retour, pause, appareils, fermeture automatique', () => {
+describe('Avertissements, retour, pause, appareils, fermeture automatique', () => {
   const ecart = (agent, partieId, type = 'ONGLET_CACHE') => agent.post(`${API}/parties/${partieId}/incidents`).send({ type });
   const vieillirEcarts = (partieId) => requete(`UPDATE incident SET survenu_le = survenu_le - interval '10 seconds' WHERE partie_id = $1`, [partieId]);
 

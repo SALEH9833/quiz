@@ -159,7 +159,7 @@ export function ajouterQuestion(quizId, question) {
   return transaction((client) => insererQuestion(client, quizId, question));
 }
 
-// v1.2 : importer plusieurs questions d'un coup (fichier Excel ou CSV) : toutes ou aucune
+// importer plusieurs questions d'un coup (fichier Excel ou CSV) : toutes ou aucune
 export function ajouterQuestions(quizId, questions) {
   return transaction(async (client) => {
     const creees = [];

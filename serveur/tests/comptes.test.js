@@ -109,3 +109,37 @@ describe('Routes inconnues', () => {
     assert.equal(res.headers['x-powered-by'], undefined);
   });
 });
+
+describe('Déconnexion après 30 minutes d’inactivité', () => {
+  const jwtSign = async (payload, options) => (await import('jsonwebtoken')).default.sign(payload, process.env.JWT_SECRET, { algorithm: 'HS256', ...options });
+  const cookie = (jeton) => `session=${jeton}`;
+
+  it('le cookie de session ne vit que 30 minutes, et chaque requête (après 1 min) le prolonge', async () => {
+    const { agent, utilisateur } = await creerCompte('JOUEUR');
+    const vieux = await jwtSign({ sub: utilisateur.id, debut: Math.floor(Date.now() / 1000) - 600, iat: Math.floor(Date.now() / 1000) - 120 }, { expiresIn: '30m' });
+    const r = await invite().get(`${API}/comptes/moi`).set('Cookie', cookie(vieux)).expect(200);
+    assert.equal(r.body.id, utilisateur.id);
+    const nouveau = r.headers['set-cookie']?.find((c) => c.startsWith('session='));
+    assert.ok(nouveau, 'cookie renouvelé');
+    assert.match(nouveau, /Max-Age=1800/);
+    await agent.get(`${API}/comptes/moi`).expect(200);
+  });
+
+  it('30 minutes sans rien : déconnecté (le jeton a expiré)', async () => {
+    const { utilisateur } = await creerCompte('JOUEUR');
+    const ilYa = Math.floor(Date.now() / 1000) - 31 * 60;
+    const expire = await jwtSign({ sub: utilisateur.id, debut: ilYa, iat: ilYa, exp: ilYa + 30 * 60 });
+    const r = await invite().get(`${API}/comptes/moi`).set('Cookie', cookie(expire)).expect(200);
+    assert.equal(r.body, null);
+    assert.ok(r.headers['set-cookie']?.some((c) => c.startsWith('session=;')), 'le cookie est effacé');
+  });
+
+  it('plus de 12 h après la connexion : la session n’est plus prolongée', async () => {
+    const { utilisateur } = await creerCompte('JOUEUR');
+    const maintenant = Math.floor(Date.now() / 1000);
+    const ancien = await jwtSign({ sub: utilisateur.id, debut: maintenant - 13 * 3600, iat: maintenant - 120 }, { expiresIn: '30m' });
+    const r = await invite().get(`${API}/comptes/moi`).set('Cookie', cookie(ancien)).expect(200);
+    assert.equal(r.body.id, utilisateur.id);                       // encore valable…
+    assert.ok(!r.headers['set-cookie']?.some((c) => c.startsWith('session=e')), 'pas renouvelé');   // …mais pas prolongé
+  });
+});

@@ -5,7 +5,7 @@ import { useEnvoi } from '../../hooks/useEnvoi.js'
 import { Icone } from '../../composants/Icone.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 
-// v1.3 : inviter des élèves avec un code (ou un lien, ou un QR code) au lieu de les ajouter un par un.
+// inviter des élèves avec un code (ou un lien, ou un QR code) au lieu de les ajouter un par un.
 // L'élève ouvre le lien, se connecte (ou crée son compte), et il est inscrit à l'examen.
 export function InvitationExamen({ examen, recharger }) {
   const action = useEnvoi()

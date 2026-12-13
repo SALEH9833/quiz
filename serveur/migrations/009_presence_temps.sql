@@ -1,4 +1,4 @@
--- 009 : v1.1 — qui est connecté en ce moment, et du temps ajouté pendant une session
+-- 009 : qui est connecté en ce moment, et du temps ajouté pendant une session
 BEGIN;
 
 -- Le dernier signe de vie de chaque participant (son navigateur se manifeste toutes les quelques secondes)

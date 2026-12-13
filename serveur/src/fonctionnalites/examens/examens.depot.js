@@ -153,7 +153,7 @@ export async function examensDeLEleve(eleveId) {
   return rows;
 }
 
-// ---------- Invitations (v1.3) ----------
+// ---------- Invitations ----------
 
 export async function changerInvitation(quizId, code, expireLe) {
   const { rows } = await requete(

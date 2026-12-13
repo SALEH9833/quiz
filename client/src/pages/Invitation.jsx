@@ -8,7 +8,7 @@ import { Icone } from '../composants/Icone.jsx'
 import { MessageErreur } from '../composants/MessageErreur.jsx'
 import { pluriel } from '../outils/format.js'
 
-// v1.3 : le lien d'invitation à un examen. On voit l'examen ; sans compte, on se connecte ou on s'inscrit
+// le lien d'invitation à un examen. On voit l'examen ; sans compte, on se connecte ou on s'inscrit
 // (et on revient ici) ; connecté, un clic et on est inscrit.
 export function Invitation() {
   const { code } = useParams()

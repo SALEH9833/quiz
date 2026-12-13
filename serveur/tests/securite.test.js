@@ -1,7 +1,9 @@
-import { describe, it, after } from 'node:test';
+import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { API, invite, fermerConnexions } from './aide/api.js';
+import jwt from 'jsonwebtoken';
+import { API, invite, creerCompte, viderBase, fermerConnexions } from './aide/api.js';
 
+before(viderBase);
 after(fermerConnexions);
 
 describe('En-têtes de sécurité', () => {
@@ -11,5 +13,29 @@ describe('En-têtes de sécurité', () => {
     assert.match(csp, /script-src 'self' https:\/\/static\.cloudflareinsights\.com/);
     assert.match(csp, /connect-src 'self' https:\/\/cloudflareinsights\.com/);
     assert.match(csp, /default-src 'self'/);
+  });
+});
+
+describe('Jetons : chaque sorte a son audience', () => {
+  let id;
+  before(async () => {
+    ({ utilisateur: { id } } = await creerCompte());
+  });
+  const moiAvec = (jeton) => invite().get(`${API}/comptes/moi`).set('Cookie', `session=${jeton}`).expect(200);
+  const signer = (options) => jwt.sign({ sub: id }, process.env.JWT_SECRET, { algorithm: 'HS256', expiresIn: '5m', ...options });
+
+  it('un vrai jeton de session connecte', async () => {
+    const res = await moiAvec(signer({ audience: 'quiz-session' }));
+    assert.equal(res.body?.id, id);
+  });
+
+  it('un jeton sans audience ne vaut pas comme session', async () => {
+    const res = await moiAvec(signer({}));
+    assert.equal(res.body, null);
+  });
+
+  it('un jeton d\'une autre sorte (partie) ne vaut pas comme session', async () => {
+    const res = await moiAvec(signer({ audience: 'partie' }));
+    assert.equal(res.body, null);
   });
 });

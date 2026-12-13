@@ -111,7 +111,7 @@ describe('Routes inconnues', () => {
 });
 
 describe('Déconnexion après 30 minutes d’inactivité', () => {
-  const jwtSign = async (payload, options) => (await import('jsonwebtoken')).default.sign(payload, process.env.JWT_SECRET, { algorithm: 'HS256', ...options });
+  const jwtSign = async (payload, options) => (await import('jsonwebtoken')).default.sign(payload, process.env.JWT_SECRET, { algorithm: 'HS256', audience: 'quiz-session', ...options });
   const cookie = (jeton) => `session=${jeton}`;
 
   it('le cookie de session ne vit que 30 minutes, et chaque requête (après 1 min) le prolonge', async () => {

@@ -56,6 +56,8 @@ if (!config.test && existsSync(site)) {
   const accueil = new URL('index.html', site).pathname;
   app.use('/assets', express.static(new URL('assets/', site).pathname, { immutable: true, maxAge: '1y' }));   // noms avec empreinte
   app.use(express.static(site.pathname, { index: false }));
+  // security.txt (RFC 9116) : comment signaler une faille. Le dossier commence par un point, express.static l'ignore
+  app.get('/.well-known/security.txt', (req, res) => res.sendFile(new URL('.well-known/security.txt', site).pathname, { dotfiles: 'allow' }));
   // Toute autre adresse (/quiz/…, /rejoindre/123456…) : c'est React Router qui affiche la bonne page
   app.get(/.*/, (req, res) => res.sendFile(accueil, { headers: { 'Cache-Control': 'no-cache' } }));
 }

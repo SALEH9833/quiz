@@ -34,14 +34,18 @@ export function DemandesProfesseur() {
       .then(() => { setRefus(null); liste.recharger() }).catch(() => {})
   }
   function accepter(d) {
-    if (!window.confirm(`Donner les droits de professeur à ${d.pseudo} ? Un e-mail le prévient.`)) return
+    if (!window.confirm(`Accepter la demande de ${d.pseudo} ? Son compte professeur est créé (ou son compte joueur le devient) et un e-mail le prévient.`)) return
     decider(d.id, { decision: 'ACCEPTEE' })
+  }
+  function renvoyer(d) {
+    action.envoyer(() => api.post(`/admin/demandes-professeur/${d.id}/activation`))
+      .then(() => { liste.recharger(); window.alert(`Nouveau lien d’activation envoyé à ${d.email}.`) }).catch(() => {})
   }
 
   const demandes = liste.donnees ?? []
   return (
     <>
-      <EnTetePage titre="Demandes professeur" resume="Les professeurs qui demandent à créer des quiz, des examens et des sessions. Accepter leur donne le rôle Créateur." />
+      <EnTetePage titre="Demandes professeur" resume="Accepter crée le compte professeur (ou fait de son compte joueur un compte professeur) et lui envoie par e-mail le lien pour l’activer." />
       <div className="barre-outils">
         <Segments libelle="Filtrer par statut" valeur={statut} options={FILTRES} changer={setStatut} />
         {liste.donnees && <span className="liste-compte">{pluriel(demandes.length, 'demande')}</span>}
@@ -59,7 +63,7 @@ export function DemandesProfesseur() {
               <li key={d.id} className="carte-element demande-prof">
                 <div className="carte-element-haut">
                   <div className="carte-element-titre">
-                    <strong>{d.pseudo}</strong>
+                    <strong>{d.pseudoCompte ?? d.pseudo}</strong>
                     <small>{d.email}</small>
                   </div>
                   <span className={`badge ${classe}`}>{libelle}</span>
@@ -74,8 +78,14 @@ export function DemandesProfesseur() {
                 <div className="carte-element-meta">
                   <span>Demandée le {formaterDateCourte(d.creeLe)}</span>
                   {d.traiteeLe && <span>Traitée le {formaterDateCourte(d.traiteeLe)}{d.traiteePar ? ` par ${d.traiteePar}` : ''}</span>}
-                  {!d.actif && <span className="badge statut-refuse">Compte désactivé</span>}
+                  {d.actif === false && <span className="badge statut-refuse">Compte désactivé</span>}
+                  {d.aActiver && <span className="badge statut-soumis">Compte pas encore activé</span>}
                 </div>
+                {d.aActiver && (
+                  <div className="carte-actions">
+                    <button type="button" className="bouton bouton-lien" disabled={action.envoi} onClick={() => renvoyer(d)}>Renvoyer le lien d’activation</button>
+                  </div>
+                )}
                 {d.statut === 'EN_ATTENTE' && (
                   refus?.id === d.id ? (
                     <form className="demande-refus" onSubmit={(e) => { e.preventDefault(); decider(d.id, { decision: 'REFUSEE', motif: refus.motif }) }}>

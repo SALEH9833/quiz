@@ -1,10 +1,13 @@
 import { config } from '../../config.js';
 import { envoyerCourriel } from '../../courriel.js';
 import { ErreurApi } from '../../middlewares/erreurs.js';
-import { preparerCompte, doublon } from '../comptes/comptes.service.js';
+import {
+  validerPseudo, validerEmail, lienActivation, hacheInutilisable, DUREE_ACTIVATION_JOURS,
+} from '../comptes/comptes.service.js';
 import * as depot from './professeurs.depot.js';
 
 const STATUTS = ['EN_ATTENTE', 'ACCEPTEE', 'REFUSEE'];
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function texte(valeur, nom, min, max) {
   const t = typeof valeur === 'string' ? valeur.trim() : '';
@@ -13,8 +16,8 @@ function texte(valeur, nom, min, max) {
 }
 
 // Les informations du professeur : les mêmes règles que la base
-function validerDemande({ etablissement, matiere, message, lien } = {}) {
-  const demande = {
+function validerEnseignement({ etablissement, matiere, message, lien } = {}) {
+  const infos = {
     etablissement: texte(etablissement, 'Établissement', 2, 150),
     matiere: texte(matiere, 'Matière enseignée', 2, 100),
     message: texte(message, 'Message', 10, 1000),
@@ -26,44 +29,48 @@ function validerDemande({ etablissement, matiere, message, lien } = {}) {
     if (!url || url.protocol !== 'https:' || lien.trim().length > 500) {
       throw new ErreurApi(400, 'Lien de preuve : une adresse qui commence par https://');
     }
-    demande.lien = url.href;
+    infos.lien = url.href;
   }
-  return demande;
+  return infos;
 }
 
-const deja = (err) => {
-  if (err.code === '23505' && err.constraint === 'demande_professeur_une_en_attente') {
-    throw new ErreurApi(409, 'Une demande est déjà en attente pour ce compte');
-  }
-  return doublon(err);
-};
-
-// Déposer une demande : un invité crée son compte en même temps, un joueur connecté la dépose pour son compte
+// Déposer une demande. Aucun compte n'est créé ici : seulement la demande, que l'admin acceptera ou refusera.
+// Un joueur connecté la dépose avec son propre compte (accepté, ce même compte devient professeur).
 export async function deposer(utilisateur, corps = {}) {
-  const demande = validerDemande(corps);
-  let resultat;
+  const infos = validerEnseignement(corps);
+  let pseudo;
+  let email;
   if (utilisateur) {
     if (utilisateur.role !== 'JOUEUR') throw new ErreurApi(409, 'Votre compte a déjà les droits de professeur');
-    resultat = { utilisateur, demande: await depot.creerDemande(utilisateur.id, demande).catch(deja), nouveauCompte: false };
+    ({ pseudo, email } = utilisateur);
   } else {
-    const compte = await preparerCompte(corps);
-    resultat = { ...(await depot.creerCompteEtDemande(compte, demande).catch(deja)), nouveauCompte: true };
+    validerPseudo(corps.pseudo);
+    validerEmail(corps.email);
+    pseudo = corps.pseudo;
+    email = corps.email.trim().toLowerCase();
+    if (await depot.pseudoPrisParUnAutre(pseudo, email)) throw new ErreurApi(409, 'Ce pseudo est déjà utilisé, choisissez-en un autre');
   }
-  await prevenirAdmins(resultat.utilisateur, demande);
-  return resultat;
-}
+  const demande = await depot.creerDemande({ pseudo, email, ...infos }).catch((err) => {
+    if (err.code === '23505') throw new ErreurApi(409, 'Une demande est déjà en attente pour cette adresse e-mail');
+    throw err;
+  });
 
-async function prevenirAdmins(utilisateur, { etablissement, matiere }) {
+  await envoyerCourriel({
+    a: email,
+    sujet: 'Votre demande de compte professeur est bien reçue',
+    texte: `Bonjour ${pseudo},\n\nNous avons bien reçu votre demande de compte professeur (${infos.etablissement}, ${infos.matiere}).\n\nVous recevrez un e-mail dès qu'elle sera traitée.`,
+  });
   const admins = await depot.courrielsAdmins();
   await Promise.all(admins.map((a) => envoyerCourriel({
     a,
-    sujet: `Nouvelle demande de compte professeur : ${utilisateur.pseudo}`,
-    texte: `${utilisateur.pseudo} (${utilisateur.email}) demande un compte professeur.\n\nÉtablissement : ${etablissement}\nMatière : ${matiere}\n\nPour accepter ou refuser :\n${config.urlSite}/admin/demandes`,
+    sujet: `Nouvelle demande de compte professeur : ${pseudo}`,
+    texte: `${pseudo} (${email}) demande un compte professeur.\n\nÉtablissement : ${infos.etablissement}\nMatière : ${infos.matiere}\n\nPour accepter ou refuser :\n${config.urlSite}/admin/demandes`,
   })));
+  return demande;
 }
 
 export function maDemande(utilisateur) {
-  return depot.derniereDemande(utilisateur.id);
+  return depot.derniereDemande(utilisateur.email);
 }
 
 export function lister({ statut } = {}) {
@@ -75,21 +82,47 @@ export function lister({ statut } = {}) {
 
 export const nombreEnAttente = () => depot.nombreEnAttente();
 
+async function envoyerActivation(compteId, pseudo, email) {
+  const { lien } = await lienActivation(compteId);
+  await envoyerCourriel({
+    a: email,
+    sujet: 'Votre compte professeur a été créé',
+    texte: `Bonjour ${pseudo},\n\nVotre demande est acceptée : votre compte professeur a été créé.\n\nPour confirmer qu'il s'agit bien de vous et choisir votre mot de passe, ouvrez ce lien (valable ${DUREE_ACTIVATION_JOURS} jours, une seule fois) :\n${lien}\n\nVotre pseudo : ${pseudo}\n\nSi vous n'avez rien demandé, ignorez ce message.`,
+  });
+}
+
 export async function decider(admin, id, { decision, motif } = {}) {
+  if (typeof id !== 'string' || !UUID.test(id)) throw new ErreurApi(400, 'Identifiant invalide');
   if (decision !== 'ACCEPTEE' && decision !== 'REFUSEE') throw new ErreurApi(400, 'decision : ACCEPTEE ou REFUSEE');
   const raison = decision === 'REFUSEE' ? texte(motif, 'Motif du refus', 3, 500) : null;
-  const { demande, traitee } = await depot.decider(id, admin.id, decision, raison);
+  const { demande, compte, traitee } = await depot.decider(id, admin.id, decision, raison, decision === 'ACCEPTEE' ? await hacheInutilisable() : null);
   if (!demande) throw new ErreurApi(404, 'Demande introuvable');
   if (!traitee) throw new ErreurApi(409, 'Cette demande a déjà été traitée');
 
-  await envoyerCourriel(decision === 'ACCEPTEE' ? {
-    a: demande.email,
-    sujet: 'Votre compte professeur est activé',
-    texte: `Bonjour ${demande.pseudo},\n\nVotre demande est acceptée : vous pouvez maintenant créer des quiz, des examens surveillés et des sessions en direct.\n\nConnectez-vous ici :\n${config.urlSite}/connexion`,
-  } : {
-    a: demande.email,
-    sujet: 'Votre demande de compte professeur',
-    texte: `Bonjour ${demande.pseudo},\n\nVotre demande de compte professeur n'a pas été acceptée.\n\nMotif : ${raison}\n\nVous pouvez déposer une nouvelle demande depuis votre espace :\n${config.urlSite}/devenir-professeur`,
-  });
-  return depot.derniereDemande(demande.utilisateur_id);
+  if (decision === 'REFUSEE') {
+    await envoyerCourriel({
+      a: demande.email,
+      sujet: 'Votre demande de compte professeur',
+      texte: `Bonjour ${demande.pseudo},\n\nVotre demande de compte professeur n'a pas été acceptée.\n\nMotif : ${raison}\n\nVous pouvez déposer une nouvelle demande :\n${config.urlSite}/devenir-professeur`,
+    });
+  } else if (compte.cree) {
+    await envoyerActivation(compte.id, compte.pseudo, demande.email);
+  } else {
+    await envoyerCourriel({
+      a: demande.email,
+      sujet: 'Votre compte est maintenant un compte professeur',
+      texte: `Bonjour ${compte.pseudo},\n\nVotre demande est acceptée : votre compte a maintenant les droits de professeur (quiz, examens surveillés, sessions en direct).\n\nConnectez-vous avec votre mot de passe habituel :\n${config.urlSite}/connexion`,
+    });
+  }
+  return depot.trouver(id);
+}
+
+// Le professeur n'a pas reçu ou a laissé expirer son lien : l'admin en renvoie un nouveau
+export async function renvoyerActivation(id) {
+  if (typeof id !== 'string' || !UUID.test(id)) throw new ErreurApi(400, 'Identifiant invalide');
+  const demande = await depot.trouver(id);
+  if (!demande) throw new ErreurApi(404, 'Demande introuvable');
+  if (!demande.a_activer || !demande.actif) throw new ErreurApi(409, 'Ce compte est déjà activé, ou n’a pas besoin de l’être');
+  await envoyerActivation(demande.utilisateur_id, demande.pseudo_compte, demande.email);
+  return depot.trouver(id);
 }

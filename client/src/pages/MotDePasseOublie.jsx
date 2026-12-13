@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '../api.js'
 import { useEnvoi } from '../hooks/useEnvoi.js'
 import { PageAcces } from '../composants/PageAcces.jsx'
+import { AVANTAGES_PROF } from '../outils/avantages.js'
 import { Champ } from '../composants/Champ.jsx'
 import { Icone } from '../composants/Icone.jsx'
 import { MessageErreur } from '../composants/MessageErreur.jsx'
@@ -42,7 +43,12 @@ export function MotDePasseOublie() {
 }
 
 // 2. Le lien reçu ouvre cette page : on choisit le nouveau mot de passe
-export function Reinitialiser() {
+// Le lien d'activation d'un compte professeur : la même mécanique, d'autres mots
+export function Activer() {
+  return <Reinitialiser activation />
+}
+
+export function Reinitialiser({ activation = false }) {
   const { jeton } = useParams()
   const naviguer = useNavigate()
   const [motDePasse, setMotDePasse] = useState('')
@@ -55,20 +61,24 @@ export function Reinitialiser() {
     setLocal(null)
     if (motDePasse !== confirmation) { setLocal(new Error('Les deux mots de passe ne sont pas identiques.')); return }
     envoyer(() => api.post('/comptes/reinitialiser', { jeton, nouveauMotDePasse: motDePasse }))
-      .then(() => naviguer('/connexion', { replace: true, state: { message: 'Mot de passe changé : connectez-vous avec le nouveau.' } }))
+      .then(() => naviguer('/connexion', { replace: true, state: { message: activation
+        ? 'Compte professeur activé : connectez-vous avec votre e-mail et ce mot de passe.'
+        : 'Mot de passe changé : connectez-vous avec le nouveau.' } }))
       .catch(() => {})
   }
 
   return (
-    <PageAcces titre="Nouveau mot de passe">
+    <PageAcces titre={activation ? 'Activer mon compte professeur' : 'Nouveau mot de passe'}
+      {...(activation ? { avantages: AVANTAGES_PROF, titreAvantages: 'Avec votre compte professeur' } : {})}>
       <form className="carte formulaire" onSubmit={soumettre}>
+        {activation && <p>Votre demande est acceptée. Confirmez que c’est bien vous en choisissant votre mot de passe.</p>}
         <MessageErreur erreur={local ?? erreur} />
         {erreur?.code === 'LIEN_INVALIDE' && <p className="aide"><Link to="/mot-de-passe-oublie">Demander un nouveau lien</Link></p>}
-        <Champ label="Nouveau mot de passe" type="password" autoComplete="new-password" required minLength={10} aide="Au moins 10 caractères"
+        <Champ label={activation ? 'Mot de passe' : 'Nouveau mot de passe'} type="password" autoComplete="new-password" required minLength={10} aide="Au moins 10 caractères"
           value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} />
         <Champ label="Confirmer le mot de passe" type="password" autoComplete="new-password" required minLength={10}
           value={confirmation} onChange={(e) => setConfirmation(e.target.value)} />
-        <button type="submit" className="bouton bouton-pilule bouton-citron bouton-plein" disabled={envoi}>{envoi ? 'Enregistrement…' : 'Changer le mot de passe'}</button>
+        <button type="submit" className="bouton bouton-pilule bouton-citron bouton-plein" disabled={envoi}>{envoi ? 'Enregistrement…' : activation ? 'Activer mon compte' : 'Changer le mot de passe'}</button>
       </form>
       <p className="acces-bas"><Link to="/connexion">Retour à la connexion</Link></p>
     </PageAcces>

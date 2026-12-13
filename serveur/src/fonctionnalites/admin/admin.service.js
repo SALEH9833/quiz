@@ -128,6 +128,18 @@ export async function modifierUtilisateur(admin, id, { role, actif } = {}) {
   return utilisateur;
 }
 
+// Supprimer un compte : ses parties partent avec lui. Un compte qui a créé des quiz se désactive plutôt,
+// pour ne pas effacer les quiz, les examens et les scores des autres.
+export async function supprimerUtilisateur(admin, id) {
+  if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) throw new ErreurApi(400, 'Utilisateur : identifiant invalide');
+  if (id.toLowerCase() === admin.id) throw new ErreurApi(409, 'Vous ne pouvez pas supprimer votre propre compte');
+  const resultat = await depot.supprimerUtilisateur(id);
+  if (!resultat) throw new ErreurApi(404, 'Utilisateur introuvable');
+  if (resultat.quiz > 0) {
+    throw new ErreurApi(409, `Ce compte a créé ${resultat.quiz} quiz : désactivez-le plutôt, ses quiz resteraient sans auteur`);
+  }
+}
+
 // ---------- Tableau de bord (BF-A05) ----------
 
 export async function tableauDeBord() {

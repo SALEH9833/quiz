@@ -37,26 +37,24 @@ function valider({ pseudo, email, motDePasse }) {
   validerMotDePasse(motDePasse);
 }
 
-export function doublon(err) {
+function doublon(err) {
   if (err.code === '23505') {              // violation de UNIQUE (RG-16)
     throw new ErreurApi(409, 'Ce pseudo ou cet e-mail est déjà utilisé');
   }
   throw err;
 }
 
-// Vérifie les champs du compte et hache le mot de passe (sert aussi à la demande de compte professeur)
-export async function preparerCompte(donnees) {
+export async function inscrire(donnees) {
   valider(donnees);
-  return {
+  const motDePasseHache = await bcrypt.hash(donnees.motDePasse, COUT_BCRYPT);
+  return depot.creerUtilisateur({
     pseudo: donnees.pseudo,
     email: donnees.email.toLowerCase(),
-    motDePasseHache: await bcrypt.hash(donnees.motDePasse, COUT_BCRYPT),
-  };
+    motDePasseHache,
+  }).catch(doublon);
 }
 
-export async function inscrire(donnees) {
-  return depot.creerUtilisateur(await preparerCompte(donnees)).catch(doublon);
-}
+export { validerPseudo, validerEmail };
 
 export async function connecter({ email, motDePasse }) {
   if (typeof email !== 'string' || typeof motDePasse !== 'string') {
@@ -133,10 +131,21 @@ const DUREE_LIEN_MINUTES = 30;
 const DUREE_LIEN_ADMIN_MINUTES = 24 * 60;
 const empreinte = (jeton) => createHash('sha256').update(jeton).digest('hex');
 
-async function nouveauLien(utilisateurId, minutes) {
+async function nouveauLien(utilisateurId, minutes, page = 'reinitialiser') {
   const jeton = randomBytes(32).toString('base64url');
   const expireLe = await depot.creerReinitialisation(utilisateurId, empreinte(jeton), minutes);
-  return { lien: `${config.urlSite}/reinitialiser/${jeton}`, expireLe };
+  return { lien: `${config.urlSite}/${page}/${jeton}`, expireLe };
+}
+
+// Compte professeur accepté : le lien d'activation (7 jours, une fois) prouve que l'e-mail est bien le sien
+export const DUREE_ACTIVATION_JOURS = 7;
+export function lienActivation(utilisateurId) {
+  return nouveauLien(utilisateurId, DUREE_ACTIVATION_JOURS * 24 * 60, 'activer');
+}
+
+// Un compte créé par l'admin n'a pas encore de mot de passe connu : un haché d'un secret jeté aussitôt
+export function hacheInutilisable() {
+  return bcrypt.hash(randomBytes(32).toString('base64url'), COUT_BCRYPT);
 }
 
 // Toujours la même réponse, que l'e-mail existe ou non : on ne révèle pas qui a un compte

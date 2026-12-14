@@ -1,0 +1,72 @@
+@startuml
+title Séquence - Déroulé en direct (la même question pour toute la classe)
+autonumber
+
+actor "Professeur" as P
+participant "Écran du professeur\n(React, projeté)" as T
+participant "Express\n(API)" as E
+database "PostgreSQL" as DB
+participant "Téléphone\nde l'élève" as Tel
+actor "Élève" as El
+
+== Lancement ==
+P -> T : « Lancer le test » (session ouverte avec le déroulé « En direct »)
+T -> E : POST /createur/sessions/{id}/lancer
+E -> DB : lancee_le = now()
+E -> DB : direct_rang = 1, direct_phase = QUESTION,\ndirect_fin = now() + temps de la question 1
+Tel -> E : POST /sessions/participant/commencer
+E -> DB : INSERT partie (0 point aux questions déjà passées si l'élève arrive en retard)
+E --> Tel : 201 { partieId, direct: true }
+
+== Une question ==
+loop chaque seconde
+  Tel -> E : GET /sessions/participant/direct
+  E -> E : avancer() : étape suivante si c'est l'heure
+  E --> Tel : QUESTION, énoncé, réponses SANS les bonnes, temps restant
+  T -> E : GET /createur/sessions/{id}
+  E --> T : la même question, x / y ont répondu
+end
+
+El -> Tel : choisit une réponse
+Tel -> E : POST /parties/{partieId}/reponses { questionId, reponseIds }
+E -> DB : SELECT ... FOR UPDATE (partie)
+alt plus la question en cours, ou temps écoulé
+  E --> Tel : 409 QUESTION_FINIE
+else déjà répondu
+  E --> Tel : 409 DEJA_REPONDU
+else
+  E -> E : points = 100 + bonus de rapidité\n(sur le temps de CETTE question)
+  E -> DB : INSERT reponse_jouee, reponse_choisie ; score
+  E --> Tel : 200 { enregistree } (pas de correction)
+end
+E -> E : avancer() : tous les élèves en cours ont répondu ?
+
+opt le professeur ajuste
+  P -> T : « +10 s », « Pause » ou « Reprendre »
+  T -> E : POST /createur/sessions/{id}/temps | pause | reprendre
+  E -> DB : direct_fin + 10 s ; ou gel des chronos et des étapes
+end
+
+== Correction puis classement ==
+E -> DB : réponses manquantes = 0 point ;\ndirect_phase = CORRECTION
+Tel -> E : GET /sessions/participant/direct
+E --> Tel : bonne réponse, mes points, répartition des choix
+T -> E : GET /createur/sessions/{id}
+E --> T : correction et barres de répartition
+note over E : après 5 s
+E -> DB : direct_phase = CLASSEMENT
+E --> Tel : top 5 et mon rang
+opt le professeur n'attend pas
+  P -> T : « Question suivante »
+  T -> E : POST /createur/sessions/{id}/suivante
+end
+note over E : après 5 s (ou « Question suivante »)
+E -> DB : direct_rang + 1, direct_phase = QUESTION
+
+== Fin ==
+E -> DB : après la dernière question : ouverte = false,\nparties terminées
+Tel -> E : GET /sessions/participant/direct
+E --> Tel : FERMEE (score final, podium)
+T -> E : GET /createur/sessions/{id}
+E --> T : etape TERMINEE : podium des 3 meilleurs
+@enduml

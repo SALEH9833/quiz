@@ -2,24 +2,51 @@
 title États - Session en direct
 hide empty description
 
-[*] --> SalleAttente : le professeur ouvre la salle\n(code, lien, QR code)
+[*] --> SalleAttente : le professeur ouvre la salle\n(code, lien, QR code, déroulé choisi)
 state "Salle d'attente" as SalleAttente : les participants rejoignent\nle professeur peut en retirer
-state "Test en cours" as EnCours : chacun joue à son rythme\nplus de retrait possible
 state "Terminée" as Terminee : podium des 3 meilleurs\nécarts détectés, export
+
+state "Test en cours" as EnCours {
+  state "À son rythme" as Rythme : chacun joue ses questions\ndans son propre ordre
+  state "En direct (même question pour tous)" as Direct {
+    state "Question" as Q : chrono de la question\nbonnes réponses cachées
+    state "Correction" as C : bonne réponse,\nrépartition des choix (5 s)
+    state "Classement" as K : top 5 (5 s)
+    [*] --> Q : question 1
+    Q --> C : chrono écoulé\nou tous ont répondu\nou « Afficher la réponse »
+    C --> K : après 5 s
+    C --> Q : « Question suivante »\n[il en reste]
+    K --> Q : après 5 s ou « Question suivante »\n[il en reste]
+    K --> [*] : dernière question
+    C --> [*] : « Terminer : podium final »\n[dernière question]
+  }
+  state "En pause" as Pause : chronos et étapes gelés
+  [*] --> Rythme : [ordre aléatoire]
+  [*] --> Direct : [en direct]
+  Rythme --> Pause : « Pause »
+  Direct --> Pause : « Pause »
+  Pause --> Rythme : « Reprendre » [à son rythme]
+  Pause --> Direct : « Reprendre » [en direct]
+}
 
 SalleAttente --> SalleAttente : un participant rejoint / est retiré
 SalleAttente --> EnCours : « Lancer le test »
 SalleAttente --> Terminee : « Fermer »
-EnCours --> Terminee : « Terminer et afficher le podium »
+EnCours --> Terminee : « Terminer et afficher le podium »\nou fin du déroulé en direct
+SalleAttente --> Terminee : page du professeur fermée\ndepuis 2 minutes
+EnCours --> Terminee : page du professeur fermée\ndepuis 2 minutes
 Terminee --> [*]
 
 state "Participant" as P {
   [*] --> Attente : entre dans la salle
   Attente --> Retire : retiré par le professeur
-  Attente --> Joue : test lancé, « Commencer »
+  Attente --> Joue : test lancé
   Attente --> Attente : change de personnage / réagit
   Joue --> Fini : dernière question
-  Joue --> Exclu : change d'onglet / recharge\n[session surveillée]
+  Joue --> Exclu : écart après les avertissements\n[session surveillée]
+  Exclu --> RetourDemande : « Demander à revenir » (une fois)
+  RetourDemande --> Joue : le professeur accepte\n(chrono neuf)
+  RetourDemande --> Exclu : le professeur refuse
   state "Suit la salle" as Suit : voit la progression des autres\npuis le podium
   Fini --> Suit
   Exclu --> Suit

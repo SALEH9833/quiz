@@ -198,11 +198,71 @@ La carte « Tricheurs » résume, pour chacun : exclu ou signalé, les types d'�
 Étape 1 : Sessions en direct → une session terminée → « Effacer » ; « Effacer les sessions terminées » (les ouvertes restent).
 Sur la page de résultats : « Afficher l'anti-triche » cache ou montre les alertes et la carte Tricheurs (mémorisé).
 
-Étape 2 : createur@ → Catégories → « Demander la suppression » sur une catégorie : bandeau « Suppression demandée par vous »,
-« Annuler ma demande ». admin@ → compteur sur « Catégories », la demande est en tête : « Refuser la demande » ou « Supprimer »
-(impossible si des quiz l'utilisent).
+Étape 2 : createur@ → Catégories → créer « Révisions », la renommer, puis la supprimer : ses quiz passent dans « Sans catégorie ».
+Un autre professeur peut avoir sa propre catégorie « Révisions ». admin@ voit et gère aussi les catégories communes.
 
 Étape 3 : Connexion → « Mot de passe oublié ? » → e-mail de lina@ → le lien s'affiche dans la console du serveur → l'ouvrir,
 choisir un nouveau mot de passe → se connecter avec. Le lien ne marche qu'une fois, 30 minutes.
 
 Étape 4 : admin@ → Utilisateurs → « Mot de passe oublié » sur un compte : un lien valable 24 h, à copier et transmettre.
+
+## Temps par question et ordre des questions
+
+Étape 1 : createur@ → un brouillon → « Ajouter une question » : le champ « Secondes pour répondre » vaut 30.
+Mettre 4 ou 301 : refusé. Mettre 45 : la carte de la question affiche « 45 s pour répondre ».
+
+Étape 2 : Sur la carte d'une question, changer le nombre de secondes puis Entrée : la valeur reste après un rechargement.
+La fiche publique du quiz affiche la durée totale (la somme des temps).
+
+Étape 3 : Supprimer la question 2 d'un quiz de 5 questions : les cartes sont numérotées 1 à 4, sans trou.
+
+Étape 4 : Glisser une carte par son haut (souris) à une autre place : les autres se décalent, le nouvel ordre reste après un rechargement.
+Sur téléphone : appui long puis glisser. Au clavier : Tab jusqu'au haut de la carte, Espace, flèches, Espace.
+
+Étape 5 : Importer un fichier Excel avec une colonne Secondes (20, 45, vide) : les questions ont 20 s, 45 s et 30 s.
+
+Étape 6 : Jouer le quiz : la barre du chrono de chaque question part de son propre temps.
+
+## Déroulé en direct (la même question pour toute la classe)
+
+Étape 1 : createur@ → Sessions en direct → choisir un quiz → Déroulé « En direct, la même pour tous » → ouvrir la salle.
+L'historique affiche « en direct » pour cette session.
+
+Étape 2 : Deux téléphones rejoignent avec le code. La salle d'attente indique « En direct : toute la classe répond à la même question ».
+
+Étape 3 : « Lancer le test » : les deux téléphones et l'écran du professeur affichent la même question 1.
+L'écran du professeur ne montre pas la bonne réponse. Le compteur indique « 0 / 2 ont répondu ».
+
+Étape 4 : Un élève répond : son téléphone affiche « Réponse envoyée », le compteur passe à « 1 / 2 ».
+Il ne peut pas répondre une deuxième fois.
+
+Étape 5 : Le deuxième élève répond : la correction s'affiche tout de suite partout. Chaque téléphone affiche
+« Bonne réponse ! +points » ou « Raté », le professeur voit la bonne réponse et combien d'élèves ont choisi chaque réponse.
+
+Étape 6 : Après 5 s, le top 5 s'affiche (avec le rang de l'élève), puis après 5 s la question 2 commence toute seule.
+
+Étape 7 : Pendant une question : « +10 s » rallonge le chrono de tout le monde ; « Pause » gèle le chrono et les étapes,
+« Reprendre » repart d'où il en était. « Afficher la réponse » passe à la correction sans attendre,
+« Question suivante » passe à la question suivante.
+
+Étape 8 : Laisser une question sans répondre : à la fin du chrono, la correction indique « Pas de réponse à temps », 0 point.
+
+Étape 9 : Un troisième téléphone rejoint pendant la question 3 : il arrive sur la question en cours.
+
+Étape 10 : Après la dernière question : « Terminer : podium final » (ou le classement final puis la fin automatique).
+Le professeur voit le podium, les téléphones affichent la fin de la session.
+
+## Demande de compte professeur
+
+Étape 1 : Sans être connecté → « Devenir professeur » → remplir le formulaire avec une vraie adresse e-mail → envoyer.
+Renvoyer une demande avec le même e-mail : refusé tant que la première est en attente.
+
+Étape 2 : admin@ → Demandes de compte professeur → « Accepter » : l'e-mail « Votre compte professeur est créé » arrive avec un lien.
+
+Étape 3 : Ouvrir le lien, choisir un mot de passe, se connecter : le compte a l'espace professeur.
+Le lien ne marche qu'une fois. « Renvoyer le lien » en envoie un nouveau et l'ancien ne marche plus.
+
+Étape 4 : Une autre demande → « Refuser » avec un motif : la demande passe en refusée.
+
+Étape 5 : admin@ → Utilisateurs → « Supprimer » un compte de test : il faut retaper son pseudo.
+Impossible de supprimer son propre compte, ni celui d'un auteur de quiz.

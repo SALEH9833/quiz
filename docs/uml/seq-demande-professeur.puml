@@ -1,0 +1,45 @@
+@startuml
+title Séquence - Demande de compte professeur
+autonumber
+
+actor "Visiteur\n(futur professeur)" as V
+participant "Site\n(React)" as S
+participant "Express\n(API)" as E
+database "PostgreSQL" as DB
+participant "Brevo\n(e-mails)" as B
+actor "Administrateur" as A
+
+V -> S : « Devenir professeur » : pseudo, e-mail,\nétablissement, matière, message, lien
+S -> E : POST /professeurs/demandes
+alt une demande est déjà en attente pour cet e-mail
+  E --> S : 409
+else
+  E -> DB : INSERT demande_professeur (EN_ATTENTE)
+  E --> S : 201
+end
+
+A -> S : Administration > Demandes de compte professeur
+S -> E : GET /admin/demandes-professeur
+E --> S : demandes en attente
+
+alt accepter
+  A -> S : « Accepter »
+  S -> E : PATCH /admin/demandes-professeur/{id} { decision: ACCEPTEE }
+  E -> DB : INSERT utilisateur (CREATEUR, mot de passe inutilisable)
+  E -> DB : INSERT reinitialisation (empreinte SHA-256, 7 jours)
+  E -> B : e-mail « Votre compte professeur est créé » + lien /activer/{jeton}
+  B -> V : e-mail
+  V -> S : ouvre le lien, choisit son mot de passe
+  S -> E : POST /comptes/reinitialiser { jeton, motDePasse }
+  E -> DB : mot de passe haché (bcrypt), lien utilisé
+  E --> S : 204 : le professeur peut se connecter
+else renvoyer le lien
+  A -> S : « Renvoyer le lien »
+  S -> E : POST /admin/demandes-professeur/{id}/activation
+  E -> B : nouveau lien (l'ancien ne marche plus)
+else refuser
+  A -> S : « Refuser » avec un motif
+  S -> E : PATCH /admin/demandes-professeur/{id} { decision: REFUSEE, motif }
+  E -> DB : statut REFUSEE
+end
+@enduml

@@ -1,4 +1,4 @@
-% Cahier des charges de l'application de quiz — version 2 du document (fin de la V1 de l'application)
+% Cahier des charges de l'application de quiz — version 3 du document (application en ligne, v1.0.0)
 % Compiler : pdflatex cahier-des-charges.tex (deux fois, pour la table des matières)
 \documentclass[11pt,a4paper]{article}
 
@@ -34,7 +34,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small\color{marrondoux}Cahier des charges --- application de quiz}
-\fancyhead[R]{\small\color{marrondoux}Version 2 du document --- 9 décembre 2026}
+\fancyhead[R]{\small\color{marrondoux}Version 3 du document --- 14 décembre 2026}
 \fancyfoot[C]{\small\thepage}
 \renewcommand{\headrulewidth}{0.3pt}
 
@@ -76,15 +76,19 @@
   \begin{tabular}{rl}
     \textbf{Auteur} & Saleh \\
     \textbf{Dépôt} & \url{https://github.com/SALEH9833/quiz} \\
-    \textbf{Version du document} & 2 --- 9 décembre 2026 \\
-    \textbf{Version précédente} & 1 --- 8 décembre 2026 \\
-    \textbf{Application} & version 1 (fonctionnalités complètes) \\
+    \textbf{Version du document} & 3 --- 14 décembre 2026 \\
+    \textbf{Versions précédentes} & 2 --- 9 décembre 2026 ; 1 --- 8 décembre 2026 \\
+    \textbf{Application} & version 1.0.0, en ligne \\
+    \textbf{Adresse} & \url{https://quiz.salehmahamatsaleh.com} \\
+    \textbf{Marque} & YümmaDev \\
   \end{tabular}
   \vfill
   \begin{minipage}{0.82\textwidth}\small\color{marrondoux}
-    Cette version du cahier des charges reprend la première et l'aligne sur l'application réellement
-    construite : les besoins d'origine gardent leur code, les nouveaux besoins sont marqués
-    \nouveau{} et chaque besoin indique son état à la fin de la version~1.
+    Cette version du cahier des charges reprend les précédentes et l'aligne sur l'application en ligne :
+    les besoins d'origine gardent leur code, les besoins ajoutés depuis la première version sont marqués
+    \nouveau{} et chaque besoin indique son état. La version 3 ajoute le temps propre à chaque question,
+    le déroulé en direct (toute la classe sur la même question), les demandes de compte professeur,
+    les catégories personnelles, le glisser-déposer des questions et la mise en ligne.
   \end{minipage}
 \end{titlepage}
 \pagecolor{white}
@@ -120,10 +124,12 @@ Elle sert trois buts :
   4 & Le code est versionné sur GitHub, avec une branche par fonctionnalité et une fusion par pull request. & \fait \\
   5 & Une classe rejoint une session en direct en moins d'une minute, sans créer de compte.\nouveau & \fait \\
   6 & Le professeur voit en direct qui triche (changement d'onglet, sortie du plein écran, copie).\nouveau & \fait \\
+  7 & Toute la classe répond à la même question au même moment, avec correction et classement après chacune.\nouveau & \fait \\
+  8 & L'application est en ligne, sur son propre nom de domaine, et envoie ses e-mails.\nouveau & \fait \\
   \bottomrule
 \end{longtable}
 
-\textbf{Nom de l'application :} « Quiz » (nom provisoire).
+\textbf{Nom de l'application :} « Quiz », développée par YümmaDev, en ligne à l'adresse \url{https://quiz.salehmahamatsaleh.com}.
 
 % =====================================================================
 \avantsection
@@ -138,8 +144,8 @@ Le participant est à part : il n'a pas de compte et n'existe que le temps d'une
   Invité & Visiteur sans compte & Parcourir les quiz publiés, jouer, voir et partager son score. Son score n'entre pas au classement. \\
   Participant\nouveau & Élève sans compte, dans une session en direct & Rejoindre avec un code, un lien ou un QR code ; choisir son personnage ; passer le test lancé par le professeur ; suivre la progression de la salle et le podium. \\
   Joueur (élève) & Visiteur inscrit & Tout ce que fait l'invité, plus : historique de ses parties, entrée au classement, profil, examens auxquels un professeur l'a inscrit. \\
-  Créateur (professeur) & Joueur promu par l'admin & Créer ses quiz et les soumettre ; statistiques et rapports ; examens surveillés ; sessions en direct ; catégories (ajouter, renommer les siennes, demander une suppression). \\
-  Administrateur & Propriétaire de l'application & Tout ce que fait le créateur, plus : valider ou refuser les quiz, gérer les catégories et les comptes, retirer un score, créer un lien de nouveau mot de passe. \\
+  Créateur (professeur) & Compte créé quand l'admin accepte une demande de compte professeur, ou joueur promu par l'admin & Créer ses quiz et les soumettre ; régler le temps de chaque question ; importer des questions ; statistiques et rapports ; examens surveillés ; sessions en direct, à son rythme ou en direct ; ses catégories personnelles. \\
+  Administrateur & Propriétaire de l'application & Tout ce que fait le créateur, plus : valider ou refuser les quiz, traiter les demandes de compte professeur, gérer les catégories communes et les comptes (jusqu'à la suppression), retirer un score, créer un lien de nouveau mot de passe. \\
   \bottomrule
 \end{longtable}
 
@@ -147,7 +153,7 @@ Le participant est à part : il n'a pas de compte et n'existe que le temps d'une
 \avantsection
 \section{Besoins fonctionnels}
 
-Les 22 besoins d'origine gardent leur code ; 16 besoins se sont ajoutés pendant le développement (\nouveau).
+Les 22 besoins d'origine gardent leur code ; 25 besoins se sont ajoutés pendant le développement (\nouveau).
 Chacun est un cas d'utilisation dans les diagrammes (\code{docs/uml}). La colonne V1 donne l'état
 à la fin de la version 1 : \fait{} ou \partiel{} (la partie restante est prévue en version 2).
 
@@ -157,7 +163,7 @@ Chacun est un cas d'utilisation dans les diagrammes (\code{docs/uml}). La colonn
   BF-P01 & Parcourir les quiz publiés, filtrés par catégorie et par niveau (facile, moyen, difficile) & Invité & \fait \\
   BF-P02 & Rechercher un quiz par titre & Invité & \fait \\
   BF-P03 & Voir la fiche d'un quiz : description, nombre de questions, durée, niveau, meilleurs scores & Invité & \fait \\
-  BF-P04 & Jouer une partie : une question à la fois, chronomètre par question, \textbf{ordre des questions différent pour chaque joueur} & Invité & \fait \\
+  BF-P04 & Jouer une partie : une question à la fois, chacune avec son propre chronomètre, \textbf{ordre des questions différent pour chaque joueur} & Invité & \fait \\
   BF-P05 & Répondre aux trois types de questions (QCM à une bonne réponse, vrai/faux, plusieurs bonnes réponses), avec une image ou un extrait de code si la question en a & Invité & \fait \\
   BF-P06 & Voir le résultat : score, temps, correction de chaque question avec explication (à la fin seulement, jamais pendant la partie) & Invité & \fait \\
   BF-P07 & Partager son résultat par un lien public. \emph{L'image générée pour les réseaux sociaux passe en V2.} & Invité & \partiel \\
@@ -167,6 +173,8 @@ Chacun est un cas d'utilisation dans les diagrammes (\code{docs/uml}). La colonn
   BF-P11 & Modifier son profil (pseudo, avatar, e-mail, mot de passe) & Joueur & \fait \\
   \codenouveau{BF-P12} & Mot de passe oublié : recevoir un lien pour en choisir un nouveau & Invité & \fait \\
   \codenouveau{BF-P13} & Voir ses examens et passer un examen en plein écran surveillé & Joueur & \fait \\
+  \codenouveau{BF-P14} & Demander un compte professeur (pseudo, e-mail, établissement, matière, message, lien facultatif), suivre sa demande, puis activer son compte par le lien reçu par e-mail en choisissant son mot de passe & Invité & \fait \\
+  \codenouveau{BF-P15} & S'inscrire à un examen avec le code d'invitation donné par le professeur & Joueur & \fait \\
 \end{besoins}
 
 \subsection{Sessions en direct (participant sans compte)\nouveau}
@@ -175,26 +183,32 @@ Chacun est un cas d'utilisation dans les diagrammes (\code{docs/uml}). La colonn
   BF-S01 & Rejoindre une session avec un code à 6 chiffres, un lien ou un QR code, en donnant seulement un nom & Participant & \fait \\
   BF-S02 & Être refusé si l'appareil n'est pas parmi ceux que le professeur a choisis (ordinateur, tablette, téléphone) & Participant & \fait \\
   BF-S03 & Attendre dans la salle : son personnage (qu'on peut changer), ceux des autres, les arrivées annoncées, des réactions (coucou, feu, rire, cool, bravo, fête) & Participant & \fait \\
-  BF-S04 & Commencer automatiquement quand le professeur lance le test, à son rythme & Participant & \fait \\
+  BF-S04 & Commencer automatiquement quand le professeur lance le test : à son rythme, ou en direct avec toute la classe (BF-S06) & Participant & \fait \\
   BF-S05 & Après le test (fini ou exclu) : son score, la progression de toute la salle en direct, puis le podium & Participant & \fait \\
+  \codenouveau{BF-S06} & Déroulé en direct : répondre à la même question que toute la classe, une seule fois ; voir ensuite la bonne réponse et ses points, puis le top 5 et son rang ; un élève en retard rejoint la question en cours & Participant & \fait \\
+  \codenouveau{BF-S07} & Exclu d'une session : demander une fois au professeur de revenir & Participant & \fait \\
 \end{besoins}
 
 
 \subsection{Espace créateur (professeur)}
 
 \begin{besoins}
-  BF-C01 & Créer un quiz : titre, description, catégorie, niveau, temps par question & Créateur & \fait \\
-  BF-C02 & Ajouter, modifier, supprimer et réordonner les questions et leurs réponses & Créateur & \fait \\
+  BF-C01 & Créer un quiz : titre, description, catégorie, niveau (le temps se règle question par question, BF-C13) & Créateur & \fait \\
+  BF-C02 & Ajouter, modifier, supprimer et réordonner les questions et leurs réponses ; réordonner par boutons ou par glisser-déposer (souris, doigt, clavier) & Créateur & \fait \\
   BF-C03 & Joindre une image ou un extrait de code à une question. \emph{Image par adresse \code{https://} ; le téléversement de fichiers passe en V2.} & Créateur & \partiel \\
   BF-C04 & Soumettre un quiz à validation, voir son statut et le motif d'un refus & Créateur & \fait \\
   BF-C05 & Voir les statistiques de ses quiz : parties jouées, score moyen, taux de réussite par question & Créateur & \fait \\
-  \codenouveau{BF-C06} & Catégories : en ajouter, renommer les siennes, demander à l'admin d'en supprimer une & Créateur & \fait \\
+  \codenouveau{BF-C06} & Catégories personnelles : en créer, renommer et supprimer les siennes ; utiliser aussi les catégories communes & Créateur & \fait \\
   \codenouveau{BF-C07} & Rapports : la liste des joueurs de ses quiz, triable et filtrable par catégorie, exportée en CSV, Excel ou PDF & Créateur & \fait \\
-  \codenouveau{BF-C08} & Examens : un quiz privé pour les élèves choisis (un seul possible), surveillé, sans validation admin ; voir les copies et les écarts ; autoriser une nouvelle tentative & Créateur & \fait \\
-  \codenouveau{BF-C09} & Sessions en direct : choisir un quiz (même non publié), un, deux ou les trois types d'appareil, la surveillance ; projeter le code et le QR code ; retirer un participant avant le début ; lancer le test & Créateur & \fait \\
+  \codenouveau{BF-C08} & Examens : un quiz privé pour les élèves choisis (un seul possible), surveillé, sans validation admin ; un code d'invitation à partager, avec une date d'expiration facultative ; voir les copies et les écarts ; autoriser une nouvelle tentative & Créateur & \fait \\
+  \codenouveau{BF-C09} & Sessions en direct : choisir un quiz (même non publié), le déroulé (chacun à son rythme ou en direct), un, deux ou les trois types d'appareil, la surveillance et 0, 1 ou 2 avertissements avant l'exclusion ; projeter le code et le QR code ; retirer un participant avant le début ; lancer le test & Créateur & \fait \\
   \codenouveau{BF-C10} & Suivre la session en direct : classement, avancement, alertes anti-triche au fil de l'eau ; afficher ou cacher l'anti-triche (pour la projection) & Créateur & \fait \\
   \codenouveau{BF-C11} & Terminer la session : podium des 3 meilleurs, carte des tricheurs (quoi, combien de fois, à quelle heure), classement complet, export & Créateur & \fait \\
   \codenouveau{BF-C12} & Effacer de l'historique une session terminée, ou toutes & Créateur & \fait \\
+  \codenouveau{BF-C13} & Régler le temps de chaque question (5 à 300 s, 30 s par défaut), à la création ou directement sur la carte de la question & Créateur & \fait \\
+  \codenouveau{BF-C14} & Importer des questions depuis un fichier Excel ou CSV (modèle téléchargeable, colonnes facultatives Explication, Code et Secondes), tout ou rien & Créateur & \fait \\
+  \codenouveau{BF-C15} & Piloter le test en cours : pause et reprise, +10 s, accepter ou refuser le retour d'un élève exclu & Créateur & \fait \\
+  \codenouveau{BF-C16} & Déroulé en direct : projeter la question (bonnes réponses cachées) et le nombre de réponses ; puis la correction avec la répartition des choix et le top 5 ; afficher la réponse ou passer à la question suivante sans attendre & Créateur & \fait \\
 \end{besoins}
 
 \subsection{Espace administrateur}
@@ -202,12 +216,13 @@ Chacun est un cas d'utilisation dans les diagrammes (\code{docs/uml}). La colonn
 \begin{besoins}
   BF-A01 & Valider ou refuser un quiz soumis, avec un motif & Admin & \fait \\
   BF-A02 & Publier, dépublier ou archiver un quiz & Admin & \fait \\
-  BF-A03 & Gérer les catégories : renommer, supprimer, accepter ou refuser les demandes de suppression des créateurs & Admin & \fait \\
-  BF-A04 & Gérer les utilisateurs : changer le rôle, désactiver un compte & Admin & \fait \\
+  BF-A03 & Gérer les catégories communes, et renommer ou supprimer n'importe quelle catégorie (ses quiz passent dans « Sans catégorie ») & Admin & \fait \\
+  BF-A04 & Gérer les utilisateurs : changer le rôle, désactiver ou supprimer un compte & Admin & \fait \\
   BF-A05 & Voir un tableau de bord : nombre de parties, de joueurs, quiz les plus joués & Admin & \fait \\
   BF-A06 & Retirer un score frauduleux du classement & Admin & \fait \\
   \codenouveau{BF-A07} & Exporter les scores d'une catégorie, tous créateurs confondus & Admin & \fait \\
   \codenouveau{BF-A08} & Créer pour un utilisateur un lien de nouveau mot de passe (valable 24 h) & Admin & \fait \\
+  \codenouveau{BF-A09} & Traiter les demandes de compte professeur : accepter (le compte est créé et le lien d'activation part par e-mail), renvoyer le lien, ou refuser avec un motif & Admin & \fait \\
 \end{besoins}
 
 % =====================================================================
@@ -232,6 +247,8 @@ Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se s
   \item \textbf{RG-07} Une question « plusieurs bonnes réponses » a au moins 2 réponses correctes.
   \item \textbf{RG-08} Une question vrai/faux a exactement deux réponses : Vrai et Faux.
   \item \textbf{RG-09} Chaque question peut avoir une explication, affichée dans la correction.
+  \item \textbf{RG-32}\nouveau{} Chaque question a son temps, de 5 à 300 secondes (30 par défaut). Le bonus de rapidité (RG-10) se calcule sur le temps de la question.
+  \item \textbf{RG-33}\nouveau{} Les questions d'un quiz sont numérotées 1, 2, 3... sans trou : une suppression renumérote les suivantes.
 \end{itemize}
 
 \subsection*{Parties et scores}
@@ -242,7 +259,7 @@ Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se s
   \item \textbf{RG-13} Le score est calculé par le serveur, jamais par le navigateur : le navigateur n'envoie que les réponses choisies.
   \item \textbf{RG-14} Le classement d'un quiz garde la meilleure partie de chaque joueur inscrit ; les parties d'invités, d'examens et de sessions n'y entrent pas.
   \item \textbf{RG-15} Le lien de partage montre le score, le quiz et le pseudo, jamais l'e-mail.
-  \item \textbf{RG-18}\nouveau{} L'ordre des questions est tiré au hasard pour chaque partie ; aucune correction ne s'affiche pendant la partie.
+  \item \textbf{RG-18}\nouveau{} L'ordre des questions est tiré au hasard pour chaque partie ; aucune correction ne s'affiche pendant la partie. Exception : dans le déroulé en direct (RG-34), toute la classe suit l'ordre de l'éditeur.
 \end{itemize}
 
 \subsection*{Comptes}
@@ -250,12 +267,14 @@ Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se s
   \item \textbf{RG-16} L'e-mail et le pseudo sont uniques.
   \item \textbf{RG-17} Un compte désactivé ne peut plus se connecter ; ses scores sortent du classement.
   \item \textbf{RG-19}\nouveau{} « Mot de passe oublié » répond la même chose que l'e-mail existe ou non. Le lien vaut 30 minutes (24 h s'il vient de l'admin), une seule fois ; la base n'en garde que l'empreinte SHA-256. Après le changement, les sessions ouvertes avant sont déconnectées.
+  \item \textbf{RG-38}\nouveau{} Une seule demande de compte professeur en attente par e-mail. À l'acceptation, le compte est créé sans mot de passe utilisable ; le lien d'activation vaut 7 jours, une seule fois, et l'admin peut le renvoyer.
+  \item \textbf{RG-39}\nouveau{} L'admin ne peut supprimer ni son propre compte, ni celui d'un auteur de quiz (il le désactive).
 \end{itemize}
 
 \subsection*{Catégories\nouveau}
 \begin{itemize}
-  \item \textbf{RG-20} Un créateur renomme seulement les catégories qu'il a créées ; l'admin les renomme toutes.
-  \item \textbf{RG-21} Seul l'admin supprime une catégorie, et seulement si aucun quiz ne l'utilise. Un créateur en fait la demande ; l'admin accepte (supprime) ou refuse. Une seule demande en cours par catégorie.
+  \item \textbf{RG-20} Il y a des catégories communes, gérées par l'admin, et des catégories personnelles. Un créateur ne voit, ne renomme et ne supprime que les siennes (plus les communes) ; l'admin agit sur toutes.
+  \item \textbf{RG-21} Quand une catégorie est supprimée, ses quiz passent dans « Sans catégorie ». Un même propriétaire ne peut pas avoir deux catégories du même nom (sans tenir compte des majuscules).
 \end{itemize}
 
 \subsection*{Examens\nouveau}
@@ -263,6 +282,7 @@ Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se s
   \item \textbf{RG-22} Un examen n'est visible que des élèves que le professeur a inscrits ; il s'ouvre sans validation de l'admin.
   \item \textbf{RG-23} Pendant un examen, le premier écart (changer d'onglet ou d'application, quitter le plein écran, ouvrir un autre onglet du site, recharger la page) exclut l'élève immédiatement et le signale au professeur. Le professeur peut autoriser une nouvelle tentative.
   \item \textbf{RG-24} Une réponse qui vient d'un autre navigateur que celui qui a commencé la partie est refusée et signalée.
+  \item \textbf{RG-37}\nouveau{} Le code d'invitation d'un examen a 8 caractères ; le professeur peut le remplacer, le désactiver ou lui donner une date d'expiration. Les essais de code sont limités (20 ratés par quart d'heure).
 \end{itemize}
 
 \subsection*{Sessions en direct\nouveau}
@@ -271,9 +291,12 @@ Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se s
   \item \textbf{RG-26} Le professeur autorise un, deux ou les trois types d'appareil (ordinateur, tablette, téléphone) ; le serveur vérifie l'appareil à l'entrée.
   \item \textbf{RG-27} Le chronomètre d'un participant ne démarre qu'au lancement du test. Le professeur ne peut retirer un participant qu'avant le lancement.
   \item \textbf{RG-28} Un navigateur ne compte qu'un participant par session : un participant exclu ne peut pas revenir sous un autre nom.
-  \item \textbf{RG-29} Session surveillée : le premier écart exclut (comme RG-23), et le plein écran est exigé sur ordinateur. Session libre : un écart alerte le professeur et avertit l'élève, qui continue. Une tentative de copie est bloquée et notée, sans exclure. Une même alerte compte au plus une fois toutes les 3 secondes.
+  \item \textbf{RG-29} Session surveillée : l'élève est exclu après le nombre d'avertissements choisi par le professeur (0, 1 ou 2), et le plein écran est exigé sur ordinateur. Session libre : un écart alerte le professeur et avertit l'élève, qui continue. Une tentative de copie est bloquée et notée, sans exclure. Une même alerte compte au plus une fois toutes les 3 secondes.
   \item \textbf{RG-30} Le podium montre les 3 meilleurs scores parmi les participants non exclus.
   \item \textbf{RG-31} Seule une session terminée peut être effacée de l'historique ; ses résultats partent avec elle.
+  \item \textbf{RG-34} Déroulé en direct : chaque élève répond une seule fois à la question de la salle. La question se termine quand son chrono est écoulé ou que tous les élèves en cours ont répondu ; viennent ensuite la correction (5 s) puis le top 5 (5 s), puis la question suivante, ou le podium après la dernière. Le professeur peut passer à l'étape suivante plus tôt. Les bonnes réponses ne quittent le serveur qu'à la fin de la question, et un élève arrivé en retard a 0 point aux questions déjà passées.
+  \item \textbf{RG-35} La pause gèle tous les chronos (et les étapes du déroulé en direct) ; le temps de la pause n'est pas compté. « +10 s » s'ajoute à la question en cours, autant de fois que nécessaire.
+  \item \textbf{RG-36} Un élève exclu peut demander une fois à revenir. Si le professeur accepte, il reprend sa question avec un chrono neuf, et le prochain écart l'exclut sans avertissement. Une session dont la page du professeur ne donne plus de nouvelles depuis 2 minutes se ferme d'elle-même.
 \end{itemize}
 
 % =====================================================================
@@ -284,15 +307,17 @@ Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se s
   \toprule
   \textbf{Code} & \textbf{Besoin} & \textbf{Mesure ou règle} \\ \midrule\endhead
   BNF-01 Sécurité & Mots de passe hachés (bcrypt), session par JWT dans un cookie httpOnly et SameSite=Strict, droits vérifiés par le serveur à chaque requête & Un appel sans droit renvoie 401 ou 403 ; la ressource d'un autre renvoie 404 \\
-  BNF-02 Sécurité & Requêtes SQL paramétrées (\code{\$1}), entrées validées, limite d'essais (connexion, inscription, mot de passe oublié), exports protégés contre les formules & Aucune injection SQL ni XSS aux tests \\
+  BNF-02 Sécurité & Requêtes SQL paramétrées (\code{\$1}), entrées validées, limite d'essais (connexion par compte et par adresse IP, inscription, mot de passe oublié, codes de session inconnus), corps de requête limités, exports protégés contre les formules & Aucune injection SQL ni XSS aux tests ; 30 codes inconnus par 10 min ; 413 pour une requête trop grosse \\
   BNF-03 Équité & Les bonnes réponses ne sont jamais envoyées au navigateur avant la fin de la question & Invisibles dans l'onglet Network \\
   BNF-04 Performance & Page d'accueil rapide sur téléphone ; pages lourdes chargées à la demande (lazy) & Moins de 2 s en 4G \\
   BNF-05 Adaptabilité & Utilisable sur téléphone, tablette et ordinateur & Dès 360 px de large \\
   BNF-06 Accessibilité & Jouable au clavier, contrastes suffisants, animations réduites si le système le demande & Niveau WCAG AA visé \\
   BNF-07 Langue & Interface en français & Arabe et anglais en V2 \\
-  BNF-08 Qualité & Tests automatiques (node:test et Supertest) sur le score, les droits, les examens, les sessions & 194 tests ; tous verts avant chaque fusion \\
-  \codenouveau{BNF-09} Temps réel & Les écrans de session se mettent à jour seuls & Toutes les 1,5 à 2 s \\
+  BNF-08 Qualité & Tests automatiques (node:test et Supertest) sur le score, les droits, les examens, les sessions, le déroulé en direct & 245 tests ; tous verts avant chaque fusion \\
+  \codenouveau{BNF-09} Temps réel & Les écrans de session se mettent à jour seuls & Toutes les 1 à 2 s ; chaque seconde en direct \\
   \codenouveau{BNF-10} Vie privée & Un participant de session ne donne que son nom ; l'e-mail n'apparaît dans aucun lien ni aucun export public & Aucun compte exigé pour rejoindre \\
+  \codenouveau{BNF-11} Sécurité continue & Analyse CodeQL obligatoire avant chaque fusion, Dependabot, signalement privé des failles (\code{SECURITY.md}, \code{/.well-known/security.txt}), test d'intrusion de l'application & Test d'intrusion du 13 décembre 2026 : 1 faille moyenne et 3 faibles corrigées, contre-testées \\
+  \codenouveau{BNF-12} E-mails & Envoi par Brevo depuis un domaine authentifié (SPF, DKIM), adresse \code{noreply@salehmahamatsaleh.com} & Activation de compte et mot de passe oublié reçus en moins d'une minute \\
   \bottomrule
 \end{longtable}
 
@@ -302,7 +327,10 @@ Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se s
   \item Serveur : Node.js 22 et Express 5, en modules par fonctionnalité.
   \item Base de données : PostgreSQL 18 (identifiants \code{uuidv7()}), SQL écrit à la main.
   \item Versionnement : Git et GitHub (dépôt SALEH9833/quiz), une branche par fonctionnalité, fusion par pull request ; la branche \code{main} est protégée.
-  \item Conception : Astah UML (\code{quiz.asta}) et diagrammes PlantUML (\code{docs/uml}).
+  \item Conception : Astah UML (\code{quiz.asta}) et 15 diagrammes PlantUML (\code{docs/uml}).
+  \item Hébergement : Render (serveur et site), Neon (PostgreSQL), Brevo (e-mails) ; le domaine
+    \url{quiz.salehmahamatsaleh.com} est géré chez Cloudflare (DNS), avec Cloudflare Web Analytics pour les visites.
+  \item Glisser-déposer des questions : bibliothèque dnd-kit (souris, écran tactile et clavier).
   \item Aucun secret dans le dépôt : \code{.env} exclu par \code{.gitignore}, modèles \code{.env.example}.
 \end{itemize}
 
@@ -310,10 +338,10 @@ Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se s
 \begin{itemize}
   \item Code rangé par fonctionnalité : comptes, quiz, parties, examens, sessions, admin. Une mise à jour touche un seul dossier.
   \item Serveur en trois couches : routes (HTTP), services (règles de gestion), dépôts (SQL).
-  \item Base modifiée uniquement par des migrations numérotées (\code{001} à \code{008}), appliquées par \code{npm run migrer}.
+  \item Base modifiée uniquement par des migrations numérotées (\code{001} à \code{015}), appliquées par \code{npm run migrer} et à chaque démarrage du serveur en ligne.
   \item API versionnée (\code{/api/v1/...}), documentée dans \code{docs/api.md}.
-  \item Tests lancés par GitHub Actions à chaque pull request, sur une base PostgreSQL 18 jetable ; on ne fusionne que si tout est vert.
-  \item Versions numérotées (1.0.0, 1.1.0...) avec un fichier CHANGELOG (à créer pour la sortie de la 1.0.0).
+  \item Tests et analyse CodeQL lancés par GitHub Actions à chaque pull request, sur une base PostgreSQL 18 jetable ; on ne fusionne que si tout est vert.
+  \item Version publiée : 1.0.0 (étiquette \code{v1.0.0} et release GitHub), mise à jour après chaque fusion.
 \end{itemize}
 
 % =====================================================================
@@ -321,15 +349,18 @@ Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se s
 \section{Périmètre, livrables et suite}
 
 \subsection*{Périmètre de la version 1}
-La version 1 couvre les 38 besoins fonctionnels ci-dessus, en français : 36 sont faits, 2 sont partiels
+La version 1 couvre les 47 besoins fonctionnels ci-dessus, en français : 45 sont faits, 2 sont partiels
 (BF-P07 et BF-C03). Les sessions en direct, d'abord hors périmètre (« quiz en direct à plusieurs »),
-sont entrées dans la version 1 pour servir pendant la présentation UML.
+sont entrées dans la version 1 pour servir pendant la présentation UML ; le déroulé en direct
+(toute la classe sur la même question) les a complétées.
 
 \subsection*{Prévu pour la version 2}
 \begin{itemize}
   \item Arabe et anglais (BNF-07).
   \item Téléversement d'images pour les questions (fin de BF-C03).
   \item Image de partage générée pour les réseaux sociaux (fin de BF-P07).
+  \item Comptes de démonstration protégés (mot de passe et e-mail non modifiables, données remises à zéro chaque nuit).
+  \item Double authentification pour le compte administrateur ; PostgreSQL local limité à \code{localhost}.
   \item Application mobile native, paiement.
 \end{itemize}
 
@@ -339,7 +370,7 @@ sont entrées dans la version 1 pour servir pendant la présentation UML.
   \textbf{Diagramme} & \textbf{État} \\ \midrule
   Cas d'utilisation : espace public, créateur, administrateur & \fait \\
   Diagramme de classes & \fait \\
-  Séquence : jouer une question, valider un quiz, examen surveillé, session en direct & \fait \\
+  Séquence : jouer une question, valider un quiz, examen surveillé, session en direct, déroulé en direct, demande de compte professeur & \fait \\
   États-transitions : quiz, partie, examen, session & \fait \\
   Modèle relationnel (tables PostgreSQL) & \fait \\
   \bottomrule
@@ -354,20 +385,20 @@ sont entrées dans la version 1 pour servir pendant la présentation UML.
   Tests automatiques et intégration continue & \fait \\
   Données de démonstration (\code{npm run semer}) & \fait \\
   Recette manuelle complète, avec de vrais téléphones & à faire \\
-  Application en ligne (Render et Neon), avec un service d'envoi d'e-mails & à faire \\
-  CHANGELOG et étiquette \code{v1.0.0} & à faire \\
-  Court rapport & à faire \\
+  Application en ligne (Render, Neon, Cloudflare), avec l'envoi d'e-mails (Brevo) & \fait \\
+  Étiquette \code{v1.0.0} et release GitHub & \fait \\
+  Rapport de test d'intrusion (avec captures, avant et après correction) & \fait \\
+  Vidéo de présentation de l'application & \fait \\
   \bottomrule
 \end{longtable}
 
 \needspace{10\baselineskip}
 \subsection*{Fin de la version 1}
 Les fonctionnalités de la version 1 sont gelées : toute nouvelle idée va en version 2.
-La version 1 sera terminée quand ces trois étapes seront passées :
+L'application est en ligne et envoie ses e-mails. La version 1 sera close quand ces deux étapes seront passées :
 \begin{enumerate}
   \item la recette manuelle complète (\code{docs/recette.md}) est passée, avec de vrais téléphones ;
-  \item l'application est en ligne, avec \code{URL\_SITE} réglée et un service d'envoi d'e-mails branché ;
-  \item une session test complète a été répétée dans les conditions de la présentation UML.
+  \item une session test complète, à son rythme puis en direct, a été répétée dans les conditions d'une vraie classe.
 \end{enumerate}
 
 \end{document}

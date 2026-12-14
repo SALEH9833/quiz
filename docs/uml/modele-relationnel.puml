@@ -1,5 +1,5 @@
 @startuml
-title Modèle relationnel - Application Quiz (migrations 001 à 004)
+title Modèle relationnel - Application Quiz (migrations 001 à 015)
 hide circle
 skinparam linetype ortho
 
@@ -19,10 +19,28 @@ entity utilisateur {
 entity categorie {
   * id : uuid <<PK>> = uuidv7()
   --
-  * nom : varchar(50) <<UNIQUE>>
-  cree_par : uuid <<FK, SET NULL>> (002)
-  suppression_demandee_par : uuid <<FK, SET NULL>> (008)
-  suppression_demandee_le : timestamptz (008)
+  * nom : varchar(50)
+  cree_par : uuid <<FK, SET NULL>> (NULL = commune, 002)
+  .. UNIQUE (cree_par, lower(nom)) (010) ..
+}
+
+entity demande_professeur {
+  * id : uuid <<PK>> = uuidv7()
+  --
+  * pseudo : varchar(30)
+  * email : varchar(255) (en minuscules)
+  utilisateur_id : uuid <<FK, SET NULL>> (le compte créé ou promu)
+  * compte_cree : boolean = false
+  * etablissement : varchar(150)
+  * matiere : varchar(100)
+  * message : varchar(1000)
+  lien : varchar(500) (https://)
+  * statut : EN_ATTENTE | ACCEPTEE | REFUSEE
+  motif_refus : varchar(500)
+  * cree_le : timestamptz
+  traitee_le : timestamptz
+  traitee_par : uuid <<FK, SET NULL>>
+  .. UNIQUE (email) si EN_ATTENTE (013) ..
 }
 
 entity reinitialisation {
@@ -40,14 +58,15 @@ entity quiz {
   * id : uuid <<PK>> = uuidv7()
   --
   * createur_id : uuid <<FK>>
-  * categorie_id : uuid <<FK>>
+  categorie_id : uuid <<FK, SET NULL>> (NULL = sans catégorie, 010)
   * titre : varchar(120)
   description : text
   * niveau : FACILE | MOYEN | DIFFICILE
-  * temps_par_question : int (5 à 120 s)
   * statut : BROUILLON | SOUMIS | PUBLIE | REFUSE | ARCHIVE
   * mode : PUBLIC | EXAMEN = PUBLIC (003)
   motif_refus : text
+  code_invitation : varchar(8) <<UNIQUE>> (012)
+  code_expire_le : timestamptz (012)
   * cree_le : timestamptz
   publie_le : timestamptz
 }
@@ -62,7 +81,8 @@ entity question {
   image : text
   extrait_code : text
   explication : text
-  .. UNIQUE (quiz_id, ordre) ..
+  * temps : smallint = 30 (5 à 300 s, 015)
+  .. UNIQUE (quiz_id, ordre), ordre sans trou (014) ..
 }
 
 entity reponse {
@@ -94,7 +114,17 @@ entity session {
   * creee_le : timestamptz
   fermee_le : timestamptz
   lancee_le : timestamptz (NULL = salle d'attente, 005)
-  .. (004) ..
+  * temps_ajoute : int = 0 (009)
+  temps_ajoute_le : timestamptz (009)
+  * avertissements : smallint = 0 (0 à 2, 011)
+  en_pause_le : timestamptz (011)
+  * hote_vu_le : timestamptz (011)
+  * ordre_aleatoire : boolean = true (false = en direct, 014)
+  direct_rang : smallint (015)
+  direct_phase : QUESTION | CORRECTION | CLASSEMENT (015)
+  direct_debut : timestamptz (015)
+  direct_fin : timestamptz (015)
+  .. (004, 009, 011, 014, 015) ..
 }
 
 entity participant {
@@ -108,7 +138,11 @@ entity participant {
   * avatar : smallint 0..9999 (personnage, 006)
   reaction : varchar(10) (006)
   reaction_le : timestamptz (006)
-  .. (005, 006) ..
+  * vu_le : timestamptz (009)
+  retour_demande_le : timestamptz (011)
+  retour_decision : ACCEPTE | REFUSE (011)
+  * reprise_autorisee : boolean = false (011)
+  .. (005, 006, 009, 011) ..
 }
 
 entity partie {
@@ -176,5 +210,6 @@ question ||--o{ reponse_jouee : concerne
 reponse_jouee ||--o{ reponse_choisie : choisit
 reponse ||--o{ reponse_choisie : est choisie
 utilisateur ||--o{ reinitialisation : demande
-utilisateur |o--o{ categorie : demande la suppression
+utilisateur |o--o{ demande_professeur : compte créé
+utilisateur |o--o{ demande_professeur : traite
 @enduml

@@ -28,6 +28,12 @@ rectangle "Application Quiz" {
   usecase "Voir ses examens" as E01
   usecase "Passer un examen\nen plein écran surveillé" as E02
   usecase "Être exclu et signalé" as E03
+  usecase "S'inscrire à un examen\navec un code d'invitation" as E04
+  usecase "Répondre en direct\n(même question pour toute la classe)" as S06
+  usecase "Voir la correction\npuis le top 5" as S07
+  usecase "Demander à revenir\naprès une exclusion" as S08
+  usecase "Demander un compte professeur" as P14
+  usecase "Activer son compte\n(lien reçu par e-mail)" as P15
 }
 
 Invite -- P01
@@ -42,6 +48,9 @@ Joueur -- P10
 Joueur -- P11
 Joueur -- E01
 Joueur -- E02
+Joueur -- E04
+Invite -- P14
+Invite -- P15
 
 P04 .> P05 : <<include>>
 P06 .> P04 : <<extend>>
@@ -53,4 +62,8 @@ E02 .> P05 : <<include>>
 E03 .> E02 : <<extend>>
 P12 .> P09b : <<extend>>
 E03 .> S01 : <<extend>>
+S06 .> S03 : <<extend>>
+S06 .> S07 : <<include>>
+S08 .> E03 : <<extend>>
+P15 .> P14 : <<extend>>
 @enduml

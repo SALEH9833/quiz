@@ -13,7 +13,6 @@ rectangle "Application Quiz" {
   usecase "Soumettre un quiz public" as C04
   usecase "Vérifier le nombre de questions" as RG03
   usecase "Voir le statut et le motif" as C04b
-  usecase "Ajouter ou renommer\nses catégories" as C06
   usecase "Consulter les rapports\n(cartes triables)" as C05
   usecase "Exporter (CSV, Excel, PDF)\npar quiz ou par catégorie" as C07
 
@@ -31,14 +30,22 @@ rectangle "Application Quiz" {
   usecase "Voir le podium\net les tricheurs" as L07
   usecase "Afficher ou cacher\nl'anti-triche" as L08
   usecase "Effacer l'historique\ndes sessions" as L09
-  usecase "Demander la suppression\nd'une catégorie" as C08
+  usecase "Créer, renommer ou supprimer\nses catégories" as C08
+  usecase "Régler le temps\nd'une question" as C13
+  usecase "Réordonner les questions\n(boutons ou glisser-déposer)" as C02b
+  usecase "Importer des questions\n(Excel, CSV)" as C14
+  usecase "Partager un code d'invitation\nà l'examen" as X05
+  usecase "Choisir le déroulé :\nà son rythme ou en direct" as L10
+  usecase "Mettre en pause, reprendre,\najouter 10 s" as L11
+  usecase "Accepter ou refuser\nle retour d'un élève exclu" as L12
+  usecase "Projeter la question en direct,\nla correction et le top 5" as L13
+  usecase "Afficher la réponse ou passer\nà la question suivante" as L14
 }
 
 Createur -- C01
 Createur -- C02
 Createur -- C04
 Createur -- C04b
-Createur -- C06
 Createur -- C05
 Createur -- X01
 Createur -- X02
@@ -52,6 +59,15 @@ Createur -- L09
 Createur -- C08
 
 C03 .> C02 : <<extend>>
+C13 .> C02 : <<extend>>
+C02b .> C02 : <<extend>>
+C14 .> C02 : <<extend>>
+X05 .> X01 : <<extend>>
+L01 .> L10 : <<include>>
+Createur -- L11
+Createur -- L12
+L13 .> L06 : <<extend>>
+L14 .> L13 : <<extend>>
 C04 .> RG03 : <<include>>
 X02 .> RG03 : <<include>>
 C07 .> C05 : <<extend>>

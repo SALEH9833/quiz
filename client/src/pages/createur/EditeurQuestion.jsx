@@ -6,12 +6,18 @@ import { ZoneTexte } from '../../composants/ZoneTexte.jsx'
 import { Icone } from '../../composants/Icone.jsx'
 import { TYPES_QUESTION } from '../../outils/statuts.js'
 import { lireNombre } from '../../outils/nombre.js'
+import { compterTrous, reconstruire } from '../../outils/trous.js'
 
 const nouvelleReponse = (texte = '', estCorrecte = false) => ({ cle: crypto.randomUUID(), texte, estCorrecte })
 const VRAI_FAUX = () => [nouvelleReponse('Vrai', true), nouvelleReponse('Faux')]
 
 // Les règles RG-06 à RG-08, vérifiées AVANT l'envoi pour un message immédiat (le serveur revérifie)
-function verifier({ type, reponses, marge }) {
+function verifier({ type, reponses, marge, enonce }) {
+  if (type === 'TROUS') {
+    const n = compterTrous(enonce)
+    if (n === 0) return 'Mettez au moins un mot entre crochets, ex. : le port [443].'
+    return n > 6 ? '6 trous au plus.' : null
+  }
   if (type === 'NUMERIQUE') {
     if (lireNombre(reponses[0]?.texte) === null) return 'La valeur attendue doit être un nombre (ex. 42, 3,14, -0,5).'
     if (String(marge).trim() !== '' && !(lireNombre(marge) >= 0)) return 'La marge doit être un nombre positif ou nul.'
@@ -19,6 +25,7 @@ function verifier({ type, reponses, marge }) {
   }
   const bonnes = reponses.filter((r) => r.estCorrecte).length
   if (reponses.some((r) => !r.texte.trim())) return 'Chaque réponse doit avoir un texte.'
+  if (type === 'SONDAGE') return reponses.length >= 2 && reponses.length <= 6 ? null : 'Il faut de 2 à 6 choix.'
   if (type === 'ORDRE') return reponses.length >= 2 && reponses.length <= 6 ? null : 'Il faut de 2 à 6 éléments à ranger.'
   if (type === 'REPONSE_COURTE') return reponses.length >= 1 && reponses.length <= 6 ? null : 'Il faut de 1 à 6 réponses acceptées.'
   if (type === 'VRAI_FAUX') return bonnes === 1 ? null : 'Indiquez si la bonne réponse est Vrai ou Faux.'
@@ -31,7 +38,8 @@ function verifier({ type, reponses, marge }) {
 // BF-C02, BF-C03 : ajouter ou modifier une question
 export function EditeurQuestion({ question, enregistrer, annuler }) {
   const [type, setType] = useState(question?.type ?? 'QCM_UNIQUE')
-  const [enonce, setEnonce] = useState(question?.enonce ?? '')
+  // Texte à trous : on remet les mots entre crochets pour les modifier
+  const [enonce, setEnonce] = useState(question?.type === 'TROUS' ? reconstruire(question.enonce, question.reponses) : question?.enonce ?? '')
   const [extraitCode, setExtraitCode] = useState(question?.extraitCode ?? '')
   const [image, setImage] = useState(question?.image ?? '')
   const [explication, setExplication] = useState(question?.explication ?? '')
@@ -46,9 +54,12 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
   function changerType(nouveau) {
     // Réponse courte : les réponses sont les mots acceptés, tous corrects
     if (nouveau === 'REPONSE_COURTE' || nouveau === 'NUMERIQUE') setReponses([nouvelleReponse('', true)])
+    else if (nouveau === 'SONDAGE') setReponses(reponses.length >= 2 && type !== 'VRAI_FAUX'
+      ? reponses.map((x) => ({ ...x, estCorrecte: false })) : [nouvelleReponse(), nouvelleReponse(), nouvelleReponse()])
+    else if (nouveau === 'TROUS') { /* les réponses viennent des crochets de l'énoncé */ }
     else if (nouveau === 'ORDRE') setReponses([nouvelleReponse('', true), nouvelleReponse('', true), nouvelleReponse('', true)])
     else if (nouveau === 'VRAI_FAUX') setReponses(VRAI_FAUX())
-    else if (['VRAI_FAUX', 'REPONSE_COURTE', 'NUMERIQUE', 'ORDRE'].includes(type)) setReponses([nouvelleReponse(), nouvelleReponse(), nouvelleReponse()])
+    else if (['VRAI_FAUX', 'REPONSE_COURTE', 'NUMERIQUE', 'ORDRE', 'TROUS', 'SONDAGE'].includes(type)) setReponses([nouvelleReponse(), nouvelleReponse(), nouvelleReponse()])
     else if (nouveau === 'QCM_UNIQUE') {
       // On ne garde que la première bonne réponse cochée
       let vue = false
@@ -72,7 +83,7 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
 
   function soumettre(e) {
     e.preventDefault()
-    const probleme = verifier({ type, reponses, marge })
+    const probleme = verifier({ type, reponses, marge, enonce })
     setErreurLocale(probleme ? new Error(probleme) : null)
     if (probleme) return
     const corps = {
@@ -82,7 +93,7 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
       image: image.trim() || null,
       explication: explication.trim() || null,
       temps: Number(temps),
-      reponses: reponses.map(({ texte, estCorrecte }) => ({ texte, estCorrecte })),
+      reponses: type === 'TROUS' ? [] : reponses.map(({ texte, estCorrecte }) => ({ texte, estCorrecte: type === 'SONDAGE' ? false : estCorrecte })),
       ...(type === 'NUMERIQUE' ? { marge: marge.trim() === '' ? 0 : marge } : {}),
     }
     envoyer(() => enregistrer(corps)).catch(() => {})
@@ -94,6 +105,8 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
   const minimum = courte ? 1 : 2
   const numerique = type === 'NUMERIQUE'
   const ordre = type === 'ORDRE'
+  const trous = type === 'TROUS'
+  const sondage = type === 'SONDAGE'
   function deplacer(i, vers) {
     if (vers < 0 || vers >= reponses.length) return
     const copie = [...reponses]
@@ -117,9 +130,15 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
         ))}
       </fieldset>
 
-      <ZoneTexte label="Énoncé" required maxLength={1000} value={enonce} onChange={(e) => setEnonce(e.target.value)} />
+      <ZoneTexte label={trous ? 'Texte, avec les mots à trouver entre crochets' : 'Énoncé'} required maxLength={1000}
+        placeholder={trous ? 'HTTPS utilise le port [443] et HTTP le port [80].' : undefined}
+        value={enonce} onChange={(e) => setEnonce(e.target.value)} />
+      {trous && (
+        <p className="aide">Chaque mot entre crochets devient un trou ({compterTrous(enonce)} pour l’instant, 6 au plus).
+          Plusieurs réponses acceptées : séparez-les par une barre, ex. [Context|Contexte]. Majuscules, accents et ponctuation autour ne comptent pas.</p>
+      )}
 
-      {numerique ? (
+      {trous ? null : numerique ? (
         <fieldset className="liste-reponses reponse-numerique">
           <legend>Réponse attendue</legend>
           <p className="aide">L’élève tape un nombre (virgule ou point). Il est juste si l’écart avec la valeur attendue
@@ -134,7 +153,7 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
       ) : (
       <fieldset className="liste-reponses">
         <legend>
-          {ordre ? 'Éléments, dans le bon ordre' : courte ? 'Réponses acceptées' : <>Réponses — {multiple ? 'cochez toutes les bonnes' : 'cochez la bonne'}</>}
+          {sondage ? 'Choix proposés (aucun n’est « bon »)' : ordre ? 'Éléments, dans le bon ordre' : courte ? 'Réponses acceptées' : <>Réponses — {multiple ? 'cochez toutes les bonnes' : 'cochez la bonne'}</>}
         </legend>
         {courte && (
           <p className="aide">L’élève tape sa réponse. Elle est juste si elle correspond à l’une de celles-ci ;
@@ -146,7 +165,7 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
         )}
         {reponses.map((r, i) => (
           <div key={r.cle} className="ligne-reponse">
-            {ordre ? <span className="lettre-mini">{i + 1}</span> : courte ? <Icone nom="juste" taille={18} className="icone-juste" /> : (
+            {sondage ? <span className="lettre-mini">{'ABCDEF'[i]}</span> : ordre ? <span className="lettre-mini">{i + 1}</span> : courte ? <Icone nom="juste" taille={18} className="icone-juste" /> : (
               <input
                 type={multiple ? 'checkbox' : 'radio'}
                 name="bonne"
@@ -160,7 +179,7 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
               value={r.texte}
               maxLength={courte ? 100 : 300}
               readOnly={vraiFaux}
-              placeholder={ordre ? `Élément ${i + 1}` : courte ? `Réponse acceptée ${i + 1}` : `Réponse ${i + 1}`}
+              placeholder={sondage ? `Choix ${i + 1}` : ordre ? `Élément ${i + 1}` : courte ? `Réponse acceptée ${i + 1}` : `Réponse ${i + 1}`}
               aria-label={`Texte de la réponse ${i + 1}`}
               onChange={(e) => modifierReponse(r.cle, { texte: e.target.value })}
             />
@@ -180,7 +199,7 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
         ))}
         {!vraiFaux && reponses.length < 6 && (
           <button type="button" className="bouton bouton-secondaire" onClick={() => setReponses([...reponses, nouvelleReponse('', courte || ordre)])}>
-            <Icone nom="plus" taille={16} /> {ordre ? 'Ajouter un élément' : courte ? 'Ajouter une variante acceptée' : 'Ajouter une réponse'}
+            <Icone nom="plus" taille={16} /> {sondage ? 'Ajouter un choix' : ordre ? 'Ajouter un élément' : courte ? 'Ajouter une variante acceptée' : 'Ajouter une réponse'}
           </button>
         )}
       </fieldset>

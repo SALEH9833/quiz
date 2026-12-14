@@ -41,7 +41,8 @@ export async function trouverSession(id, hoteId) {
     `SELECT s.id, s.code, s.ouverte, s.surveillee, s.appareils, s.creee_le, s.fermee_le, s.lancee_le,
             s.temps_ajoute, s.temps_ajoute_le, s.avertissements, s.en_pause_le, s.ordre_aleatoire,
             z.id AS quiz_id, z.titre, z.mode = 'EXAMEN' AS examen,
-            (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions
+            (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions,
+            (SELECT count(*)::int FROM question WHERE quiz_id = z.id AND type <> 'SONDAGE') AS nombre_notees
      FROM session s JOIN quiz z ON z.id = s.quiz_id
      WHERE s.id = $1 AND s.hote_id = $2`,
     [id, hoteId]

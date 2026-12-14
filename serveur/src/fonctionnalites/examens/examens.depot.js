@@ -40,7 +40,7 @@ export async function elevesDeLExamen(quizId) {
             (SELECT count(*)::int FROM partie WHERE quiz_id = $1 AND joueur_id = u.id) AS tentatives_utilisees,
             d.id AS partie_id, d.score, d.duree_secondes, d.commencee_le, d.terminee_le, d.exclue_le,
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = d.id AND correcte) AS bonnes_reponses,
-            (SELECT count(*)::int FROM question WHERE quiz_id = $1) AS nombre_questions,
+            (SELECT count(*)::int FROM question WHERE quiz_id = $1 AND type <> 'SONDAGE') AS nombre_questions,
             COALESCE((SELECT json_agg(json_build_object('type', i.type, 'survenuLe', i.survenu_le, 'vu', i.vu)
                                       ORDER BY i.survenu_le)
                       FROM incident i JOIN partie p ON p.id = i.partie_id

@@ -9,6 +9,7 @@ import { Icone } from '../composants/Icone.jsx'
 import { formaterDuree } from '../outils/format.js'
 import { estTapee } from '../outils/statuts.js'
 import { formaterNombre } from '../outils/nombre.js'
+import { motsTapes, variantes } from '../outils/trous.js'
 
 // BF-P06 : la correction complète, seulement une fois la partie terminée
 export function Resultat() {
@@ -49,7 +50,9 @@ export function Resultat() {
         <p className="bilan-message">Partie terminée</p>
         <p className="bilan-score">{r.score}<small> points</small></p>
         <div className="bilan-pastilles" aria-label={`${r.bonnesReponses} bonnes réponses sur ${r.nombreQuestions}`}>
-          {r.questions.map((q) => <span key={q.ordre} className={q.correcte ? 'juste' : 'faux'}><Icone nom={q.correcte ? 'juste' : 'faux'} taille={16} /></span>)}
+          {r.questions.map((q) => (q.correcte === null
+            ? <span key={q.ordre} className="sondage" title="Sondage, hors score"><Icone nom="graphique" taille={16} /></span>
+            : <span key={q.ordre} className={q.correcte ? 'juste' : 'faux'}><Icone nom={q.correcte ? 'juste' : 'faux'} taille={16} /></span>))}
         </div>
         <p className="bilan-detail">{r.bonnesReponses} bonne{r.bonnesReponses > 1 ? 's' : ''} réponse{r.bonnesReponses > 1 ? 's' : ''} sur {r.nombreQuestions} · {formaterDuree(r.dureeSecondes)}</p>
         <div className="plateau-actions">
@@ -69,12 +72,15 @@ export function Resultat() {
       <h2>Correction</h2>
       <ol className="correction">
         {r.questions.map((q) => (
-          <li key={q.ordre} className={`carte ${q.correcte ? 'question-juste' : 'question-fausse'}`}>
+          <li key={q.ordre} className={`carte ${q.correcte === null ? 'question-sondage' : q.correcte ? 'question-juste' : 'question-fausse'}`}>
             <p className="correction-entete">
-              <span className="correction-question"><Icone nom={q.correcte ? 'juste' : 'faux'} taille={16} /> Question {q.ordre}</span>
-              <span className="correction-points">{q.correcte ? `+${q.points}` : '0'} pts</span>
+              <span className="correction-question">
+                <Icone nom={q.correcte === null ? 'graphique' : q.correcte ? 'juste' : 'faux'} taille={16} /> Question {q.ordre}
+              </span>
+              <span className="correction-points">{q.correcte === null ? 'Sondage' : q.correcte ? `+${q.points} pts` : '0 pts'}</span>
             </p>
             <p className="correction-enonce">{q.enonce}</p>
+            {q.type === 'TROUS' && <TrousEleve reponses={q.reponses} mots={motsTapes(q.texteSaisi)} />}
             {estTapee(q.type) && (
               <p className={`correction-saisie ${q.correcte ? 'est-correcte' : 'choisie-fausse'}`}>
                 Votre réponse : <strong>{q.texteSaisi ?? '(aucune)'}</strong>
@@ -84,9 +90,9 @@ export function Resultat() {
             {q.type === 'NUMERIQUE' && <p className="correction-acceptees">Réponse attendue :</p>}
             {q.type === 'ORDRE' && <OrdreEleve reponses={q.reponses} />}
             {q.type === 'ORDRE' && !q.correcte && <p className="correction-acceptees">Le bon ordre :</p>}
-            {!(q.type === 'ORDRE' && q.correcte) && <ul className="correction-reponses">
+            {!(q.type === 'ORDRE' && q.correcte) && q.type !== 'TROUS' && <ul className="correction-reponses">
               {q.reponses.map((rep, i) => (
-                <li key={rep.id} className={rep.estCorrecte ? 'est-correcte' : rep.choisie ? 'choisie-fausse' : ''}>
+                <li key={rep.id} className={rep.estCorrecte ? 'est-correcte' : rep.choisie ? (q.type === 'SONDAGE' ? 'choisie' : 'choisie-fausse') : ''}>
                   <span className="lettre-mini">{q.type === 'ORDRE' ? i + 1 : estTapee(q.type) ? <Icone nom="juste" taille={12} /> : 'ABCDEF'[i]}</span>
                   {q.type === 'NUMERIQUE' ? formaterNombre(rep.texte, q.marge) : rep.texte}
                   {rep.choisie && !estTapee(q.type) && q.type !== 'ORDRE' && <em>votre choix</em>}
@@ -149,5 +155,20 @@ function OrdreEleve({ reponses }) {
         ))}
       </ul>
     </>
+  )
+}
+
+// Texte à trous : pour chaque trou, le mot de l'élève (vert s'il est bon) et ce qui était attendu
+function TrousEleve({ reponses, mots }) {
+  return (
+    <ul className="correction-reponses">
+      {reponses.map((r, i) => (
+        <li key={r.id} className={r.choisie ? 'est-correcte' : 'choisie-fausse'}>
+          <span className="lettre-mini">{i + 1}</span>
+          <strong>{mots[i] || '(vide)'}</strong>
+          {r.choisie ? <Icone nom="juste" taille={16} className="icone-juste" /> : <em>attendu : {variantes(r.texte)}</em>}
+        </li>
+      ))}
+    </ul>
   )
 }

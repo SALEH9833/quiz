@@ -1404,3 +1404,17 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 .ranger-fleches .bouton-icone:not(:disabled):hover { background: rgb(255 255 255 / 0.12); }
 .ranger-ordre .consigne { margin: 0; }
 .ranger-ordre .bouton-valider { justify-self: start; }
+
+/* ---------- Texte à trous : le texte avec ses champs ---------- */
+.saisie-trous { display: grid; gap: 0.9rem; margin-top: 0.4rem; }
+.trous-texte { margin: 0; font-size: 1.25rem; font-weight: 700; line-height: 2.4; color: var(--accent-texte); }
+.trous-texte .trou { display: inline-block; min-width: 5ch; max-width: 100%; margin: 0 0.2rem; padding: 0.15rem 0.6rem; border-radius: 10px;
+  border: 2px solid rgb(255 255 255 / 0.3); background: rgb(255 255 255 / 0.1); color: var(--citron); font: inherit; line-height: 1.6; }
+.trous-texte .trou:focus-visible { outline: 3px solid var(--citron); outline-offset: 2px; }
+.saisie-trous .bouton { justify-self: start; }
+.direct-mon-mot { margin-left: auto; font-style: normal; font-size: 0.85em; opacity: 0.8; }
+
+/* ---------- Sondage : ni juste ni faux ---------- */
+.bilan-pastilles .sondage { background: rgb(255 255 255 / 0.1); color: var(--accent-texte); }
+.question-sondage { border-left-color: var(--texte-doux) !important; }
+.correction-reponses .choisie { background: var(--citron-doux); font-weight: 700; }

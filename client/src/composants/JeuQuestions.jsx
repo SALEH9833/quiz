@@ -5,6 +5,7 @@ import { Icone } from './Icone.jsx'
 import { MessageErreur } from './MessageErreur.jsx'
 import { estTapee } from '../outils/statuts.js'
 import { RangerOrdre } from './RangerOrdre.jsx'
+import { SaisieTrous } from './SaisieTrous.jsx'
 
 // Le plateau de jeu : une question, son chrono, ses réponses. Sert au quiz ET à l'examen.
 // Jamais de correction pendant la partie (un voisin pourrait lire l'écran) : elle est sur la page de résultat.
@@ -32,6 +33,7 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
   const [score, setScore] = useState(depart.score ?? 0)
   const [choix, setChoix] = useState([])               // réponses cochées (QCM multiple)
   const [saisie, setSaisie] = useState('')             // le mot tapé (réponse courte)
+  const [mots, setMots] = useState([])                 // un mot par trou (texte à trous)
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState(null)
 
@@ -41,7 +43,7 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
     setEnvoi(true)
     setErreur(null)
     try {
-      const corps = estTapee(question.type) ? { questionId: question.id, texte: texte ?? '' } : { questionId: question.id, reponseIds }
+      const corps = question.type === 'TROUS' ? { questionId: question.id, textes: mots } : estTapee(question.type) ? { questionId: question.id, texte: texte ?? '' } : { questionId: question.id, reponseIds }
       const r = await envoyerAvecReprise(corps)
       if (r.terminee) {
         surFin(r)
@@ -53,6 +55,7 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
       setChrono(nouveauChrono(r.tempsRestant, r.questionSuivante?.temps))
       setChoix([])
       setSaisie('')
+      setMots([])
     } catch (err) {
       if (surErreur?.(err)) return
       // 409 « pas la question en cours » : un autre onglet a avancé, ou la réponse est arrivée
@@ -89,6 +92,7 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
       setChrono(nouveauChrono(e.tempsRestant, e.question?.temps))
       setChoix([])
       setSaisie('')
+      setMots([])
     } catch (err) {
       if (!surErreur?.(err)) setErreur(err)
     }
@@ -106,6 +110,7 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
   const multiple = question.type === 'QCM_MULTIPLE'
   const courte = estTapee(question.type)
   const ordre = question.type === 'ORDRE'
+  const trous = question.type === 'TROUS'
   const ordreActuel = choix.length ? choix : question.reponses.map((r) => r.id)
   function basculer(id) {
     setChoix((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]))
@@ -130,10 +135,14 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
         </div>
         <Chrono fin={fin} total={duree} />
 
-        <h1 className="plateau-question">{question.enonce}</h1>
+        <h1 className="plateau-question">{trous ? 'Complétez le texte' : question.enonce}</h1>
         {question.extraitCode && <pre className="code code-sombre"><code>{question.extraitCode}</code></pre>}
         {question.image && <img className="illustration" src={question.image} alt="" />}
         {multiple && <p className="consigne">Plusieurs bonnes réponses : sélectionnez-les toutes, puis validez.</p>}
+        {question.type === 'SONDAGE' && <p className="consigne">Sondage : pas de bonne réponse, donnez votre avis (hors score).</p>}
+        {trous && (
+          <SaisieTrous key={question.id} enonce={question.enonce} mots={mots} changer={setMots} bloque={envoi || pause} valider={() => repondre([])} />
+        )}
 
         {courte && (
           <SaisieCourte key={question.id} numerique={question.type === 'NUMERIQUE'} valeur={saisie} changer={setSaisie} bloque={envoi || pause} valider={() => repondre([], saisie)} />

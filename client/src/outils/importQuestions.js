@@ -1,8 +1,9 @@
 // importer des questions depuis un fichier Excel (.xlsx) ou CSV.
 // Une ligne par question. Les colonnes (dans n'importe quel ordre, majuscules et accents sans importance) :
-// Type (QCM, QCM multiple, Vrai/Faux, Réponse courte, Numérique, Ordre) | Question | Réponse A … Réponse F | Bonne(s) réponse(s) | Explication | Code | Secondes | Marge
+// Type (QCM, QCM multiple, Vrai/Faux, Réponse courte, Numérique, Ordre, Texte à trous, Sondage) | Question | Réponse A … Réponse F | Bonne(s) réponse(s) | Explication | Code | Secondes | Marge
 // La bibliothèque qui lit l'Excel n'est téléchargée qu'au moment de l'import (import()).
 import { lireNombre } from './nombre.js'
+import { compterTrous, reconstruire } from './trous.js'
 
 export const MAX_QUESTIONS = 200
 const LETTRES = 'ABCDEF'
@@ -71,16 +72,19 @@ export async function analyser(fichier) {
 }
 
 // Le nom des types tel qu'il est écrit dans les fichiers (Excel, CSV)
-const LIBELLES = { QCM_UNIQUE: 'QCM', QCM_MULTIPLE: 'QCM multiple', VRAI_FAUX: 'Vrai/Faux', REPONSE_COURTE: 'Réponse courte', NUMERIQUE: 'Numérique', ORDRE: 'Ordre' }
+const LIBELLES = { QCM_UNIQUE: 'QCM', QCM_MULTIPLE: 'QCM multiple', VRAI_FAUX: 'Vrai/Faux', REPONSE_COURTE: 'Réponse courte', NUMERIQUE: 'Numérique', ORDRE: 'Ordre', TROUS: 'Texte à trous', SONDAGE: 'Sondage' }
 const ENTETE = ['Type', 'Question', 'Réponse A', 'Réponse B', 'Réponse C', 'Réponse D', 'Réponse E', 'Réponse F', 'Bonne(s) réponse(s)', 'Explication', 'Code', 'Secondes', 'Marge']
 
 // Une question (format de l'application) en ligne de tableau, comme dans le modèle
 function versLigne(q, { libelles = false } = {}) {
   const reponses = Array.isArray(q?.reponses) ? q.reponses : []
   const texteDe = (r) => (r && typeof r === 'object' ? String(r.texte ?? '') : String(r ?? ''))
-  const bonnes = ['REPONSE_COURTE', 'NUMERIQUE', 'ORDRE'].includes(q?.type) ? '' : reponses.map((r, i) => (r?.estCorrecte ? LETTRES[i] : null)).filter(Boolean).join(',')
+  const bonnes = ['REPONSE_COURTE', 'NUMERIQUE', 'ORDRE', 'TROUS', 'SONDAGE'].includes(q?.type) ? '' : reponses.map((r, i) => (r?.estCorrecte ? LETTRES[i] : null)).filter(Boolean).join(',')
   const type = libelles ? (LIBELLES[q?.type] ?? '') : String(q?.type ?? '')
-  return [type, String(q?.enonce ?? ''), ...Array.from({ length: 6 }, (_, i) => (reponses[i] === undefined ? '' : texteDe(reponses[i]))),
+  // Texte à trous exporté : les mots reviennent entre crochets dans la question, pas de colonnes Réponse
+  const trous = libelles && q?.type === 'TROUS'
+  const enonce = trous ? reconstruire(q.enonce, reponses) : String(q?.enonce ?? '')
+  return [type, enonce, ...Array.from({ length: 6 }, (_, i) => (trous || reponses[i] === undefined ? '' : texteDe(reponses[i]))),
     bonnes, String(q?.explication ?? ''), String(q?.extraitCode ?? ''), q?.temps == null ? '' : String(q.temps),
     q?.type === 'NUMERIQUE' && q?.marge != null ? String(q.marge) : '']
 }
@@ -114,6 +118,8 @@ function typeDepuis(texte) {
   if (['vraifaux', 'vf', 'vraioufaux', 'truefalse'].includes(t)) return 'VRAI_FAUX'
   if (['qcmmultiple', 'multiple', 'plusieurs', 'qcmmultiples', 'choixmultiple'].includes(t)) return 'QCM_MULTIPLE'
   if (['qcm', 'qcmunique', 'unique', 'simple', 'choixunique'].includes(t)) return 'QCM_UNIQUE'
+  if (['trous', 'texteatrous', 'textetrous', 'acompleter', 'completer', 'textecompleter'].includes(t)) return 'TROUS'
+  if (['sondage', 'avis', 'vote', 'opinion'].includes(t)) return 'SONDAGE'
   if (['ordre', 'remettredanslordre', 'remettreenordre', 'ranger', 'classer', 'miseenordre'].includes(t)) return 'ORDRE'
   if (['numerique', 'nombre', 'numeric', 'valeur'].includes(t)) return 'NUMERIQUE'
   if (['reponsecourte', 'courte', 'texte', 'reponselibre', 'motcle', 'saisie'].includes(t)) return 'REPONSE_COURTE'
@@ -151,9 +157,20 @@ export function convertir(lignesFichier) {
       const choix = []
       textes.forEach((t, i) => { if (t) choix.push({ lettre: LETTRES[i], texte: t }) })
       let type = typeDepuis(lire(col.type))
+      if (!type && choix.length === 0 && compterTrous(enonce) > 0) type = 'TROUS'
       let bonnes
       let marge = null
-      if (type === 'NUMERIQUE') {
+      if (type === 'TROUS') {
+        // Texte à trous : les mots à trouver sont entre crochets dans la colonne Question
+        const n = compterTrous(enonce)
+        if (n === 0) throw new Error('texte à trous : mettez les mots à trouver entre crochets, ex. « le port [443] »')
+        if (n > 6) throw new Error('texte à trous : 6 trous au plus')
+        choix.length = 0
+        bonnes = []
+      } else if (type === 'SONDAGE') {
+        if (choix.length < 2) throw new Error('sondage : au moins 2 choix (Réponse A, B…)')
+        bonnes = []
+      } else if (type === 'NUMERIQUE') {
         // Numérique : Réponse A = la valeur attendue, colonne Marge facultative (0 = valeur exacte)
         if (choix.length !== 1 || choix[0].lettre !== 'A') throw new Error('numérique : seulement la valeur attendue, dans Réponse A')
         const valeur = lireNombre(choix[0].texte)
@@ -192,7 +209,7 @@ export function convertir(lignesFichier) {
         if (inconnue) throw new Error(`la bonne réponse « ${inconnue} » ne correspond à aucune réponse remplie`)
         if (choix.length < 2) throw new Error('il faut au moins 2 réponses')
 
-        if (type === 'INCONNU') throw new Error('type inconnu : QCM, QCM multiple, Vrai/Faux, Réponse courte, Numérique ou Ordre')
+        if (type === 'INCONNU') throw new Error('type inconnu : QCM, QCM multiple, Vrai/Faux, Réponse courte, Numérique, Ordre, Texte à trous ou Sondage')
         if (!type) {
           const vraiFaux = choix.length === 2 && choix.map((c) => normaliser(c.texte)).sort().join() === 'faux,vrai'
           type = vraiFaux ? 'VRAI_FAUX' : bonnes.length > 1 ? 'QCM_MULTIPLE' : 'QCM_UNIQUE'
@@ -235,6 +252,8 @@ const MODELE = [
   ['Vrai/Faux', 'Une classe abstraite peut être instanciée.', 'Vrai', 'Faux', '', '', '', '', 'Faux', 'On instancie seulement ses sous-classes.', '', '20', ''],
   ['Réponse courte', 'Dans Strategy, quelle classe garde une référence vers la stratégie ?', 'Context', 'Contexte', '', '', '', '', '', 'Le Context délègue le travail à la stratégie choisie.', '', '30', ''],
   ['Numérique', 'Combien vaut pi, à 0,01 près ?', '3,14', '', '', '', '', '', '', '', '', '30', '0,01'],
+  ['Texte à trous', 'HTTPS utilise le port [443] et HTTP le port [80].', '', '', '', '', '', '', '', '', '', '30', ''],
+  ['Sondage', 'Quel langage préférez-vous ?', 'JavaScript', 'Python', 'Java', '', '', '', '', '', '', '20', ''],
   ['Ordre', 'Les étapes d’un pentest, dans l’ordre', 'Reconnaissance', 'Scan', 'Exploitation', 'Rapport', '', '', '', '', '', '45', ''],
 ]
 
@@ -281,6 +300,9 @@ const EXEMPLE_JSON = {
       reponses: [{ texte: '3.14', estCorrecte: true }] },
     { type: 'ORDRE', enonce: 'Les étapes d’un pentest, dans l’ordre', temps: 45,
       reponses: ['Reconnaissance', 'Scan', 'Exploitation', 'Rapport'].map((texte) => ({ texte, estCorrecte: true })) },
+    { type: 'TROUS', enonce: 'HTTPS utilise le port [443] et HTTP le port [80].', temps: 30 },
+    { type: 'SONDAGE', enonce: 'Quel langage préférez-vous ?', temps: 20,
+      reponses: ['JavaScript', 'Python', 'Java'].map((texte) => ({ texte, estCorrecte: false })) },
   ],
 }
 
@@ -303,13 +325,13 @@ export async function exporterQuestions(titre, questions, format) {
       titre,
       questions: questions.map((q) => ({
         type: q.type,
-        enonce: q.enonce,
+        enonce: q.type === 'TROUS' ? reconstruire(q.enonce, q.reponses) : q.enonce,
         temps: q.temps,
         ...(q.type === 'NUMERIQUE' ? { marge: q.marge ?? 0 } : {}),
         explication: q.explication || undefined,
         extraitCode: q.extraitCode || undefined,
         image: q.image || undefined,
-        reponses: q.reponses.map((r) => ({ texte: r.texte, estCorrecte: r.estCorrecte })),
+        ...(q.type === 'TROUS' ? {} : { reponses: q.reponses.map((r) => ({ texte: r.texte, estCorrecte: r.estCorrecte })) }),
       })),
     }, nom)
   }

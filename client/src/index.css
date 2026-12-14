@@ -1385,3 +1385,22 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 
 /* ---------- Numérique : valeur attendue et marge côte à côte ---------- */
 .numerique-champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.8rem; }
+
+/* ---------- Remettre dans l'ordre : la liste à ranger ---------- */
+.ranger-ordre { display: grid; gap: 0.8rem; margin-top: 0.6rem; }
+.ranger-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.ranger-element { display: flex; align-items: stretch; gap: 0.4rem; border-radius: 16px; background: rgb(255 255 255 / 0.08);
+  border: 2px solid rgb(255 255 255 / 0.18); color: var(--accent-texte); }
+.ranger-element.en-deplacement { position: relative; z-index: 5; border-color: var(--citron); background: rgb(255 255 255 / 0.16);
+  box-shadow: 0 12px 28px rgb(0 0 0 / 0.35); }
+.ranger-poignee { flex: 1; display: flex; align-items: center; gap: 0.8rem; min-height: 3.4rem; padding: 0.4rem 0.8rem;
+  cursor: grab; touch-action: none; font-weight: 800; font-size: 1.05rem; }
+.ranger-poignee:focus-visible { outline: 3px solid var(--citron); outline-offset: 2px; border-radius: 14px; }
+.ranger-poignee .lettre { flex: none; }
+.ranger-texte { flex: 1; }
+.ranger-fleches { display: flex; flex-direction: column; justify-content: center; padding-right: 0.3rem; }
+.ranger-fleches .bouton-icone { color: var(--accent-texte); background: transparent; border: 0; box-shadow: none; min-width: 2.2rem; min-height: 1.7rem; }
+.ranger-fleches .bouton-icone:disabled { opacity: 0.25; }
+.ranger-fleches .bouton-icone:not(:disabled):hover { background: rgb(255 255 255 / 0.12); }
+.ranger-ordre .consigne { margin: 0; }
+.ranger-ordre .bouton-valider { justify-self: start; }

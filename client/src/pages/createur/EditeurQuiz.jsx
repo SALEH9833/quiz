@@ -278,7 +278,7 @@ function CarteQuestion({ question: q, numero, total, actions, occupe, monter, de
       <ul className="correction-reponses">
         {q.reponses.map((r, j) => (
           <li key={r.id} className={r.estCorrecte ? 'est-correcte' : ''}>
-            <span className="lettre-mini">{'ABCDEF'[j]}</span>{q.type === 'NUMERIQUE' ? formaterNombre(r.texte, q.marge) : r.texte}
+            <span className="lettre-mini">{q.type === 'ORDRE' ? j + 1 : 'ABCDEF'[j]}</span>{q.type === 'NUMERIQUE' ? formaterNombre(r.texte, q.marge) : r.texte}
             {r.estCorrecte && <Icone nom="juste" taille={16} className="icone-juste" />}
           </li>
         ))}

@@ -52,7 +52,7 @@ Toutes ces routes exigent le rôle CREATEUR ou ADMIN (sinon 403). Un quiz qui n'
 | GET | /createur/quiz/:id | Auteur |  | BF-C01, BF-C02 |
 | PATCH | /createur/quiz/:id | Auteur | mêmes champs, tous facultatifs | BF-C01, RG-04 |
 | DELETE | /createur/quiz/:id | Auteur | (brouillon uniquement) | RG-01 |
-| POST | /createur/quiz/:id/questions | Auteur | { type, enonce, explication?, extraitCode?, image?, temps? (5 à 300 s, 30 par défaut), reponses: [{ texte, estCorrecte }] } ; type QCM_UNIQUE, QCM_MULTIPLE, VRAI_FAUX ou REPONSE_COURTE (1 à 6 réponses acceptées, toutes justes, 100 caractères au plus) ou NUMERIQUE (une réponse : la valeur attendue, et marge? positive, 0 par défaut) | BF-C02, BF-C03, RG-06 à RG-08 |
+| POST | /createur/quiz/:id/questions | Auteur | { type, enonce, explication?, extraitCode?, image?, temps? (5 à 300 s, 30 par défaut), reponses: [{ texte, estCorrecte }] } ; type QCM_UNIQUE, QCM_MULTIPLE, VRAI_FAUX ou REPONSE_COURTE (1 à 6 réponses acceptées, toutes justes, 100 caractères au plus) ou NUMERIQUE (une réponse : la valeur attendue, et marge? positive, 0 par défaut) ou ORDRE (2 à 6 éléments, donnés dans le bon ordre) | BF-C02, BF-C03, RG-06 à RG-08 |
 | POST | /createur/quiz/:id/questions/import | Auteur | { questions: [...] } (1 à 200, même format qu'une question) : tout ou rien ; 400 « Question N : … » ; renvoie { importees } | BF-C02 |
 | PATCH | /createur/questions/:id | Auteur | même corps : remplace l'énoncé et toutes les réponses ; sans temps, la question garde le sien | BF-C02 |
 | PUT | /createur/questions/:id/temps | Auteur | { temps } (5 à 300 s) : change seulement le temps de la question (depuis sa carte) ; quiz modifiable | BF-C02 |
@@ -194,3 +194,10 @@ L'élève tape un nombre, avec une virgule ou un point, et des espaces s'il veut
 La réponse est juste si l'écart avec la valeur attendue ne dépasse pas la marge de la question. Un texte qui n'est pas un nombre est faux.
 La valeur attendue n'est jamais envoyée pendant la question. Après la réponse : reponsesAcceptees (la valeur) et marge.
 Dans l'import Excel ou CSV : type Numérique, la valeur dans Réponse A, l'écart dans la colonne Marge (facultative).
+
+## Remettre dans l'ordre
+
+Le professeur donne les éléments dans le bon ordre. L'élève les reçoit toujours mélangés, jamais déjà dans le bon ordre, avec le même mélange s'il recharge la page.
+L'élève renvoie reponseIds avec TOUS les éléments, dans son ordre. C'est juste seulement si tout l'ordre est bon (pas de points partiels).
+Le résultat de la partie donne, pour chaque élément, sa position chez l'élève (position). En direct, la correction donne le nombre d'élèves qui ont trouvé (justes).
+Dans l'import Excel ou CSV : type Ordre, les éléments dans Réponse A, B, C… dans le bon ordre.

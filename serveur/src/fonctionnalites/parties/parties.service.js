@@ -243,7 +243,18 @@ function noterNumerique(reponses, marge, reponseIds, texte, temps, tempsRestant,
   };
 }
 
+// Remettre dans l'ordre : l'élève envoie TOUS les éléments, dans son ordre. Juste si c'est le bon ordre
+// en entier (comme le QCM multiple : pas de points partiels). reponses arrive trié dans le bon ordre.
+function noterOrdre(reponses, reponseIds, temps, tempsRestant, horsTemps) {
+  const bon = reponses.map((r) => r.id);
+  const complet = reponseIds.length === bon.length && new Set(reponseIds).size === bon.length;
+  if (reponseIds.length > 0 && !complet) throw new ErreurApi(400, 'Remettre dans l’ordre : envoyez tous les éléments, chacun une fois');
+  const correcte = !horsTemps && complet && reponseIds.every((id, i) => id === bon[i]);
+  return { bonnes: bon, correcte, points: pointsPour(correcte, temps, tempsRestant), enregistrees: reponseIds, texteSaisi: null };
+}
+
 function noterSelonType(type, { reponses, marge, reponseIds, choisies, texte, temps, tempsRestant, horsTemps }) {
+  if (type === 'ORDRE') return noterOrdre(reponses, reponseIds, temps, tempsRestant, horsTemps);
   if (type === 'REPONSE_COURTE') return noterCourte(reponses, reponseIds, texte, temps, tempsRestant, horsTemps);
   if (type === 'NUMERIQUE') return noterNumerique(reponses, marge, reponseIds, texte, temps, tempsRestant, horsTemps);
   return { ...noter(reponses, choisies, temps, tempsRestant, horsTemps), enregistrees: reponseIds, texteSaisi: null };

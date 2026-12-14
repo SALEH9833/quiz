@@ -7,6 +7,7 @@ import { Personnage } from './Personnage.jsx'
 import { SaisieCourte } from './JeuQuestions.jsx'
 import { estTapee } from '../outils/statuts.js'
 import { formaterNombre } from '../outils/nombre.js'
+import { RangerOrdre } from './RangerOrdre.jsx'
 
 const RAFRAICHISSEMENT = 1000      // en direct, l'écran suit la salle chaque seconde
 const LETTRES = 'ABCDEF'
@@ -75,6 +76,8 @@ export function JeuDirect({ partieId, pause, surFin, surErreur }) {
   const multiple = question.type === 'QCM_MULTIPLE'
   const courte = estTapee(question.type)
   const numerique = question.type === 'NUMERIQUE'
+  const ordre = question.type === 'ORDRE'
+  const ordreActuel = choix.length ? choix : question.reponses.map((r) => r.id)
   const repondu = vue.moi?.aRepondu || envoye === question.id
   const mesChoix = vue.moi?.choix?.length ? vue.moi.choix : choix
   const fin = recu + vue.tempsRestant * 1000
@@ -112,10 +115,19 @@ export function JeuDirect({ partieId, pause, surFin, surErreur }) {
               <p className="direct-ma-saisie">Votre réponse : <strong>{vue.moi?.texte ?? '(aucune)'}</strong></p>
             )}
 
+            {ordre && phase === 'QUESTION' && !repondu && (
+              <RangerOrdre key={question.id} elements={question.reponses} ordre={ordreActuel} changer={setChoix}
+                bloque={envoi || pause} valider={() => repondre(ordreActuel)} />
+            )}
+            {ordre && phase === 'CORRECTION' && (
+              <p className="direct-ma-saisie">Le bon ordre{vue.moi?.choix?.length ? ' (vert : à la bonne place chez vous)' : ''} :</p>
+            )}
+
             <div className="plateau-reponses">
-              {question.reponses.map((r, i) => {
+              {(!ordre || phase === 'CORRECTION') && question.reponses.map((r, i) => {
                 const choisie = mesChoix.includes(r.id)
-                const etat = phase === 'CORRECTION'
+                const etat = ordre ? (mesChoix[i] === r.id ? ' est-juste' : ' est-fausse')
+                  : phase === 'CORRECTION'
                   ? (r.estCorrecte ? ' est-juste' : choisie ? ' est-fausse' : ' est-eteinte')
                   : choisie ? ' allumee' : ''
                 return (
@@ -125,9 +137,9 @@ export function JeuDirect({ partieId, pause, surFin, surErreur }) {
                     onClick={() => (multiple
                       ? setChoix((c) => (c.includes(r.id) ? c.filter((x) => x !== r.id) : [...c, r.id]))
                       : repondre([r.id]))}>
-                    <span className="lettre">{phase === 'CORRECTION' && r.estCorrecte ? <Icone nom="juste" taille={16} /> : LETTRES[i]}</span>
+                    <span className="lettre">{ordre ? i + 1 : phase === 'CORRECTION' && r.estCorrecte ? <Icone nom="juste" taille={16} /> : LETTRES[i]}</span>
                     {numerique ? formaterNombre(r.texte, question.marge) : r.texte}
-                    {phase === 'CORRECTION' && <span className="choisie-par" title="Élèves qui ont choisi cette réponse">{r.choisiePar}</span>}
+                    {phase === 'CORRECTION' && !ordre && <span className="choisie-par" title="Élèves qui ont choisi cette réponse">{r.choisiePar}</span>}
                   </button>
                 )
               })}

@@ -1,4 +1,5 @@
 import { requete } from '../../db.js';
+import { melanger } from '../../ordre.js';
 
 // Hors transaction, on utilise le pool ; dans une transaction, le service passe son client
 const base = { query: requete };
@@ -38,8 +39,8 @@ export async function questionSuivante(quizId, partieId, c = base) {
             (SELECT count(*)::int + 1 FROM reponse_jouee WHERE partie_id = $2) AS position,
             -- Réponse courte et numérique : les réponses acceptées ne partent JAMAIS vers le joueur
             CASE WHEN q.type IN ('REPONSE_COURTE', 'NUMERIQUE') THEN '[]'::json ELSE
-            (SELECT json_agg(json_build_object('id', r.id, 'texte', r.texte)
-                             ORDER BY CASE WHEN (SELECT melange FROM reglage) THEN random() END, r.id)
+            (SELECT json_agg(json_build_object('id', r.id, 'texte', r.texte, 'rang', r.rang)
+                             ORDER BY CASE WHEN (SELECT melange FROM reglage) THEN random() END, r.rang NULLS LAST, r.id)
                FROM reponse r WHERE r.question_id = q.id) END AS reponses
      FROM question q
      WHERE q.quiz_id = $1
@@ -48,7 +49,16 @@ export async function questionSuivante(quizId, partieId, c = base) {
      LIMIT 1`,
     [quizId, partieId]
   );
-  return rows[0] ?? null;
+  const question = rows[0] ?? null;
+  if (!question) return null;
+  // Remettre dans l'ordre : TOUJOURS mélangé (même « le même ordre pour tous »), jamais dans le bon ordre.
+  // melanger() compare avec le BON ordre : on trie d'abord par rang (la requête a pu mélanger au hasard).
+  if (question.type === 'ORDRE') {
+    question.reponses = melanger([...question.reponses].sort((a, b) => a.rang - b.rang), partieId);
+  }
+  // Le rang (le bon ordre) ne part jamais vers le joueur
+  question.reponses = question.reponses.map(({ id, texte }) => ({ id, texte }));
+  return question;
 }
 
 export async function marquerQuestionEnvoyee(partieId, c = base) {
@@ -78,7 +88,7 @@ export async function chargerPartie(id, c = base, { verrouiller = false } = {}) 
 export async function correction(questionId, c = base) {
   const { rows } = await c.query(
     `SELECT q.explication, q.marge::float8 AS marge,
-            json_agg(json_build_object('id', r.id, 'texte', r.texte, 'est_correcte', r.est_correcte) ORDER BY r.id) AS reponses
+            json_agg(json_build_object('id', r.id, 'texte', r.texte, 'est_correcte', r.est_correcte) ORDER BY r.rang NULLS LAST, r.id) AS reponses
      FROM question q
      JOIN reponse r ON r.question_id = q.id
      WHERE q.id = $1
@@ -97,7 +107,8 @@ export async function enregistrerReponse({ partieId, questionId, tempsRestant, c
   );
   if (reponseIds.length > 0) {
     await c.query(
-      `INSERT INTO reponse_choisie (reponse_jouee_id, reponse_id) SELECT $1, unnest($2::uuid[])`,
+      `INSERT INTO reponse_choisie (reponse_jouee_id, reponse_id, position)
+       SELECT $1, t.id, t.position FROM unnest($2::uuid[]) WITH ORDINALITY AS t(id, position)`,
       [reponseJouee.id, reponseIds]
     );
   }
@@ -126,8 +137,10 @@ export async function detailPartie(partieId) {
             (SELECT json_agg(json_build_object(
                       'id', r.id, 'texte', r.texte, 'estCorrecte', r.est_correcte,
                       'choisie', EXISTS (SELECT 1 FROM reponse_choisie rc
-                                         WHERE rc.reponse_jouee_id = rj.id AND rc.reponse_id = r.id))
-                    ORDER BY r.id)
+                                         WHERE rc.reponse_jouee_id = rj.id AND rc.reponse_id = r.id),
+                      'position', (SELECT rc.position FROM reponse_choisie rc
+                                   WHERE rc.reponse_jouee_id = rj.id AND rc.reponse_id = r.id))
+                    ORDER BY r.rang NULLS LAST, r.id)
                FROM reponse r WHERE r.question_id = q.id) AS reponses
      FROM reponse_jouee rj
      JOIN question q ON q.id = rj.question_id

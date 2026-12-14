@@ -19,6 +19,7 @@ function verifier({ type, reponses, marge }) {
   }
   const bonnes = reponses.filter((r) => r.estCorrecte).length
   if (reponses.some((r) => !r.texte.trim())) return 'Chaque réponse doit avoir un texte.'
+  if (type === 'ORDRE') return reponses.length >= 2 && reponses.length <= 6 ? null : 'Il faut de 2 à 6 éléments à ranger.'
   if (type === 'REPONSE_COURTE') return reponses.length >= 1 && reponses.length <= 6 ? null : 'Il faut de 1 à 6 réponses acceptées.'
   if (type === 'VRAI_FAUX') return bonnes === 1 ? null : 'Indiquez si la bonne réponse est Vrai ou Faux.'
   if (reponses.length < 2 || reponses.length > 6) return 'Il faut de 2 à 6 réponses.'
@@ -45,8 +46,9 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
   function changerType(nouveau) {
     // Réponse courte : les réponses sont les mots acceptés, tous corrects
     if (nouveau === 'REPONSE_COURTE' || nouveau === 'NUMERIQUE') setReponses([nouvelleReponse('', true)])
+    else if (nouveau === 'ORDRE') setReponses([nouvelleReponse('', true), nouvelleReponse('', true), nouvelleReponse('', true)])
     else if (nouveau === 'VRAI_FAUX') setReponses(VRAI_FAUX())
-    else if (type === 'VRAI_FAUX' || type === 'REPONSE_COURTE' || type === 'NUMERIQUE') setReponses([nouvelleReponse(), nouvelleReponse(), nouvelleReponse()])
+    else if (['VRAI_FAUX', 'REPONSE_COURTE', 'NUMERIQUE', 'ORDRE'].includes(type)) setReponses([nouvelleReponse(), nouvelleReponse(), nouvelleReponse()])
     else if (nouveau === 'QCM_UNIQUE') {
       // On ne garde que la première bonne réponse cochée
       let vue = false
@@ -91,6 +93,14 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
   const courte = type === 'REPONSE_COURTE'
   const minimum = courte ? 1 : 2
   const numerique = type === 'NUMERIQUE'
+  const ordre = type === 'ORDRE'
+  function deplacer(i, vers) {
+    if (vers < 0 || vers >= reponses.length) return
+    const copie = [...reponses]
+    const [element] = copie.splice(i, 1)
+    copie.splice(vers, 0, element)
+    setReponses(copie)
+  }
 
   return (
     <form className="carte formulaire editeur-question" onSubmit={soumettre}>
@@ -124,15 +134,19 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
       ) : (
       <fieldset className="liste-reponses">
         <legend>
-          {courte ? 'Réponses acceptées' : <>Réponses — {multiple ? 'cochez toutes les bonnes' : 'cochez la bonne'}</>}
+          {ordre ? 'Éléments, dans le bon ordre' : courte ? 'Réponses acceptées' : <>Réponses — {multiple ? 'cochez toutes les bonnes' : 'cochez la bonne'}</>}
         </legend>
         {courte && (
           <p className="aide">L’élève tape sa réponse. Elle est juste si elle correspond à l’une de celles-ci ;
             les majuscules, les accents et la ponctuation autour ne comptent pas. Ajoutez les variantes (ex. : Context, Contexte).</p>
         )}
+        {ordre && (
+          <p className="aide">Écrivez les éléments dans le bon ordre, du premier au dernier. L’élève les reçoit mélangés
+            et doit les remettre en place ; c’est juste seulement si tout l’ordre est bon.</p>
+        )}
         {reponses.map((r, i) => (
           <div key={r.cle} className="ligne-reponse">
-            {courte ? <Icone nom="juste" taille={18} className="icone-juste" /> : (
+            {ordre ? <span className="lettre-mini">{i + 1}</span> : courte ? <Icone nom="juste" taille={18} className="icone-juste" /> : (
               <input
                 type={multiple ? 'checkbox' : 'radio'}
                 name="bonne"
@@ -146,10 +160,18 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
               value={r.texte}
               maxLength={courte ? 100 : 300}
               readOnly={vraiFaux}
-              placeholder={courte ? `Réponse acceptée ${i + 1}` : `Réponse ${i + 1}`}
+              placeholder={ordre ? `Élément ${i + 1}` : courte ? `Réponse acceptée ${i + 1}` : `Réponse ${i + 1}`}
               aria-label={`Texte de la réponse ${i + 1}`}
               onChange={(e) => modifierReponse(r.cle, { texte: e.target.value })}
             />
+            {ordre && (
+              <>
+                <button type="button" className="bouton-icone" disabled={i === 0} aria-label={`Monter l’élément ${i + 1}`}
+                  onClick={() => deplacer(i, i - 1)}><Icone nom="triMonte" taille={16} /></button>
+                <button type="button" className="bouton-icone" disabled={i === reponses.length - 1} aria-label={`Descendre l’élément ${i + 1}`}
+                  onClick={() => deplacer(i, i + 1)}><Icone nom="triDescend" taille={16} /></button>
+              </>
+            )}
             {!vraiFaux && reponses.length > minimum && (
               <button type="button" className="bouton-icone" aria-label={`Retirer la réponse ${i + 1}`}
                 onClick={() => setReponses(reponses.filter((x) => x.cle !== r.cle))}><Icone nom="supprimer" taille={16} /></button>
@@ -157,8 +179,8 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
           </div>
         ))}
         {!vraiFaux && reponses.length < 6 && (
-          <button type="button" className="bouton bouton-secondaire" onClick={() => setReponses([...reponses, nouvelleReponse('', courte)])}>
-            <Icone nom="plus" taille={16} /> {courte ? 'Ajouter une variante acceptée' : 'Ajouter une réponse'}
+          <button type="button" className="bouton bouton-secondaire" onClick={() => setReponses([...reponses, nouvelleReponse('', courte || ordre)])}>
+            <Icone nom="plus" taille={16} /> {ordre ? 'Ajouter un élément' : courte ? 'Ajouter une variante acceptée' : 'Ajouter une réponse'}
           </button>
         )}
       </fieldset>

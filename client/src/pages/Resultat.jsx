@@ -82,15 +82,17 @@ export function Resultat() {
             )}
             {q.type === 'REPONSE_COURTE' && <p className="correction-acceptees">Réponses acceptées :</p>}
             {q.type === 'NUMERIQUE' && <p className="correction-acceptees">Réponse attendue :</p>}
-            <ul className="correction-reponses">
+            {q.type === 'ORDRE' && <OrdreEleve reponses={q.reponses} />}
+            {q.type === 'ORDRE' && !q.correcte && <p className="correction-acceptees">Le bon ordre :</p>}
+            {!(q.type === 'ORDRE' && q.correcte) && <ul className="correction-reponses">
               {q.reponses.map((rep, i) => (
                 <li key={rep.id} className={rep.estCorrecte ? 'est-correcte' : rep.choisie ? 'choisie-fausse' : ''}>
-                  <span className="lettre-mini">{estTapee(q.type) ? <Icone nom="juste" taille={12} /> : 'ABCDEF'[i]}</span>
+                  <span className="lettre-mini">{q.type === 'ORDRE' ? i + 1 : estTapee(q.type) ? <Icone nom="juste" taille={12} /> : 'ABCDEF'[i]}</span>
                   {q.type === 'NUMERIQUE' ? formaterNombre(rep.texte, q.marge) : rep.texte}
-                  {rep.choisie && !estTapee(q.type) && <em>votre choix</em>}
+                  {rep.choisie && !estTapee(q.type) && q.type !== 'ORDRE' && <em>votre choix</em>}
                 </li>
               ))}
-            </ul>
+            </ul>}
             {q.explication && <p className="retour-explication">{q.explication}</p>}
           </li>
         ))}
@@ -128,5 +130,24 @@ function Partager({ jeton, titre, score }) {
         )}
       </div>
     </div>
+  )
+}
+
+// Remettre dans l'ordre : l'ordre donné par l'élève, chaque élément vert s'il est à sa bonne place
+function OrdreEleve({ reponses }) {
+  const rangs = reponses.map((r, i) => ({ ...r, bonRang: i + 1 })).filter((r) => r.position).sort((a, b) => a.position - b.position)
+  if (rangs.length === 0) return <p className="correction-saisie choisie-fausse">Votre ordre : <strong>(aucun, temps écoulé)</strong></p>
+  return (
+    <>
+      <p className="correction-acceptees">Votre ordre :</p>
+      <ul className="correction-reponses">
+        {rangs.map((r) => (
+          <li key={r.id} className={r.position === r.bonRang ? 'est-correcte' : 'choisie-fausse'}>
+            <span className="lettre-mini">{r.position}</span>{r.texte}
+            {r.position === r.bonRang ? <Icone nom="juste" taille={16} className="icone-juste" /> : <em>place {r.bonRang}</em>}
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }

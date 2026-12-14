@@ -5,6 +5,7 @@ import * as depot from './parties.depot.js';
 import { ABANDON_MINUTES, fermerSessionsAbandonnees } from '../sessions/sessions.depot.js';
 import * as direct from '../sessions/direct.js';
 import { LONGUEUR_MAX, trouver } from '../../reponseCourte.js';
+import { dansLaMarge, lireNombre } from '../../nombre.js';
 
 const POINTS_BONNE_REPONSE = 100;   // RG-10
 const BONUS_RAPIDITE_MAX = 50;      // RG-10
@@ -153,7 +154,7 @@ export async function repondre(utilisateur, clePartie, id, { questionId, reponse
       throw new ErreurApi(409, "Ce n'est pas la question en cours");
     }
 
-    const { explication, reponses } = await depot.correction(questionId, c);
+    const { explication, reponses, marge } = await depot.correction(questionId, c);
     const idsDeLaQuestion = new Set(reponses.map((r) => r.id));
     if (reponseIds.some((r) => !idsDeLaQuestion.has(r))) {
       throw new ErreurApi(400, "Une réponse n'appartient pas à cette question");
@@ -164,9 +165,8 @@ export async function repondre(utilisateur, clePartie, id, { questionId, reponse
     const ecoule = Number(partie.ecoule);
     const horsTemps = ecoule > temps + TOLERANCE_RESEAU;                       // RG-12
     const tempsRestant = horsTemps ? 0 : restant(temps, ecoule);
-    const { bonnes, correcte, points, enregistrees, texteSaisi } = courante.type === 'REPONSE_COURTE'
-      ? noterCourte(reponses, reponseIds, texte, temps, tempsRestant, horsTemps)
-      : { ...noter(reponses, choisies, temps, tempsRestant, horsTemps), enregistrees: reponseIds, texteSaisi: null };
+    const { bonnes, correcte, points, enregistrees, texteSaisi } =
+      noterSelonType(courante.type, { reponses, marge, reponseIds, choisies, texte, temps, tempsRestant, horsTemps });
 
     const score = await depot.enregistrerReponse(
       { partieId: partie.id, questionId, tempsRestant, correcte, points, reponseIds: enregistrees, texteSaisi }, c);
@@ -187,7 +187,8 @@ export async function repondre(utilisateur, clePartie, id, { questionId, reponse
       points,
       score,
       bonnesReponses: bonnes,              // révélées APRÈS la réponse seulement
-      ...(courante.type === 'REPONSE_COURTE' ? { reponsesAcceptees: reponses.map((r) => r.texte) } : {}),
+      ...(['REPONSE_COURTE', 'NUMERIQUE'].includes(courante.type) ? { reponsesAcceptees: reponses.map((r) => r.texte) } : {}),
+      ...(courante.type === 'NUMERIQUE' ? { marge } : {}),
       explication,
       questionSuivante: suivante,
       tempsRestant: suivante ? suivante.temps : 0,
@@ -226,6 +227,28 @@ function noterCourte(reponses, reponseIds, texte, temps, tempsRestant, horsTemps
   };
 }
 
+// Numérique : juste si le nombre tapé est à moins de « marge » de la valeur attendue.
+// Un texte qui n'est pas un nombre est simplement faux (et gardé tel quel pour la correction).
+function noterNumerique(reponses, marge, reponseIds, texte, temps, tempsRestant, horsTemps) {
+  if (reponseIds.length > 0) throw new ErreurApi(400, 'Numérique : envoyez le nombre tapé, pas des réponses');
+  const tape = (texte ?? '').trim();
+  const attendue = reponses[0];
+  const correcte = !horsTemps && dansLaMarge(lireNombre(tape), lireNombre(attendue.texte), marge);
+  return {
+    bonnes: [attendue.id],
+    correcte,
+    points: pointsPour(correcte, temps, tempsRestant),
+    enregistrees: correcte ? [attendue.id] : [],
+    texteSaisi: tape || null,
+  };
+}
+
+function noterSelonType(type, { reponses, marge, reponseIds, choisies, texte, temps, tempsRestant, horsTemps }) {
+  if (type === 'REPONSE_COURTE') return noterCourte(reponses, reponseIds, texte, temps, tempsRestant, horsTemps);
+  if (type === 'NUMERIQUE') return noterNumerique(reponses, marge, reponseIds, texte, temps, tempsRestant, horsTemps);
+  return { ...noter(reponses, choisies, temps, tempsRestant, horsTemps), enregistrees: reponseIds, texteSaisi: null };
+}
+
 // Session en direct : on répond à la question de la salle, tant que son chrono tourne.
 // La correction n'est pas renvoyée : toute la salle la découvre en même temps, à la fin de la question.
 async function repondreDirect(utilisateur, clePartie, id, questionId, reponseIds, texte) {
@@ -242,7 +265,7 @@ async function repondreDirect(utilisateur, clePartie, id, questionId, reponseIds
     if (!q || q.direct_phase !== 'QUESTION' || q.question_id !== questionId) {
       throw new ErreurApi(409, 'Cette question est terminée', 'QUESTION_FINIE');
     }
-    const { reponses } = await depot.correction(questionId, c);
+    const { reponses, marge } = await depot.correction(questionId, c);
     const idsDeLaQuestion = new Set(reponses.map((r) => r.id));
     if (reponseIds.some((r) => !idsDeLaQuestion.has(r))) {
       throw new ErreurApi(400, "Une réponse n'appartient pas à cette question");
@@ -250,9 +273,8 @@ async function repondreDirect(utilisateur, clePartie, id, questionId, reponseIds
     const reste = Number(q.restant);
     const horsTemps = reste < -TOLERANCE_RESEAU;
     const tempsRestant = horsTemps ? 0 : Math.max(0, Math.floor(reste));
-    const { correcte, points, enregistrees, texteSaisi } = q.type === 'REPONSE_COURTE'
-      ? noterCourte(reponses, reponseIds, texte, q.temps, tempsRestant, horsTemps)
-      : { ...noter(reponses, new Set(reponseIds), q.temps, tempsRestant, horsTemps), enregistrees: reponseIds, texteSaisi: null };
+    const { correcte, points, enregistrees, texteSaisi } = noterSelonType(q.type,
+      { reponses, marge, reponseIds, choisies: new Set(reponseIds), texte, temps: q.temps, tempsRestant, horsTemps });
     try {
       await depot.enregistrerReponse({ partieId: partie.id, questionId, tempsRestant, correcte, points, reponseIds: enregistrees, texteSaisi }, c);
     } catch (err) {

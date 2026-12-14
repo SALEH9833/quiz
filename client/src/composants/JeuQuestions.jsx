@@ -3,6 +3,7 @@ import { api } from '../api.js'
 import { Chrono } from './Chrono.jsx'
 import { Icone } from './Icone.jsx'
 import { MessageErreur } from './MessageErreur.jsx'
+import { estTapee } from '../outils/statuts.js'
 
 // Le plateau de jeu : une question, son chrono, ses réponses. Sert au quiz ET à l'examen.
 // Jamais de correction pendant la partie (un voisin pourrait lire l'écran) : elle est sur la page de résultat.
@@ -39,7 +40,7 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
     setEnvoi(true)
     setErreur(null)
     try {
-      const corps = question.type === 'REPONSE_COURTE' ? { questionId: question.id, texte: texte ?? '' } : { questionId: question.id, reponseIds }
+      const corps = estTapee(question.type) ? { questionId: question.id, texte: texte ?? '' } : { questionId: question.id, reponseIds }
       const r = await envoyerAvecReprise(corps)
       if (r.terminee) {
         surFin(r)
@@ -101,7 +102,7 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
   }, [fin, pause])
 
   const multiple = question.type === 'QCM_MULTIPLE'
-  const courte = question.type === 'REPONSE_COURTE'
+  const courte = estTapee(question.type)
   function basculer(id) {
     setChoix((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]))
   }
@@ -131,7 +132,7 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
         {multiple && <p className="consigne">Plusieurs bonnes réponses : sélectionnez-les toutes, puis validez.</p>}
 
         {courte && (
-          <SaisieCourte key={question.id} valeur={saisie} changer={setSaisie} bloque={envoi || pause} valider={() => repondre([], saisie)} />
+          <SaisieCourte key={question.id} numerique={question.type === 'NUMERIQUE'} valeur={saisie} changer={setSaisie} bloque={envoi || pause} valider={() => repondre([], saisie)} />
         )}
 
         <div className="plateau-reponses">
@@ -163,13 +164,14 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
   )
 }
 
-// Réponse courte : un champ, Entrée ou « Valider » pour envoyer
-export function SaisieCourte({ valeur, changer, bloque, valider }) {
+// Réponse courte ou numérique : un champ, Entrée ou « Valider » pour envoyer
+export function SaisieCourte({ valeur, changer, bloque, valider, numerique = false }) {
   return (
     <form className="saisie-courte" onSubmit={(e) => { e.preventDefault(); if (valeur.trim()) valider() }}>
       <label className="visuellement-cache" htmlFor="reponse-courte">Votre réponse</label>
-      <input id="reponse-courte" type="text" value={valeur} maxLength={100} autoFocus autoComplete="off"
-        autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="Tapez votre réponse…"
+      <input id="reponse-courte" type="text" value={valeur} maxLength={numerique ? 30 : 100} autoFocus autoComplete="off"
+        autoCapitalize="off" autoCorrect="off" spellCheck={false} inputMode={numerique ? 'decimal' : undefined}
+        placeholder={numerique ? 'Tapez un nombre…' : 'Tapez votre réponse…'}
         disabled={bloque} onChange={(e) => changer(e.target.value)} />
       <button type="submit" className="bouton bouton-pilule bouton-citron" disabled={bloque || !valeur.trim()}>Valider</button>
     </form>

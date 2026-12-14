@@ -18,6 +18,7 @@ import { FormulaireQuiz } from './FormulaireQuiz.jsx'
 import { LienRetour } from '../../composants/LienRetour.jsx'
 import { EnTetePage } from '../../composants/EnTetePage.jsx'
 import { Icone } from '../../composants/Icone.jsx'
+import { formaterNombre } from '../../outils/nombre.js'
 
 // BF-C01 à BF-C04 : modifier un quiz, gérer ses questions, le soumettre
 export function EditeurQuiz() {
@@ -277,7 +278,7 @@ function CarteQuestion({ question: q, numero, total, actions, occupe, monter, de
       <ul className="correction-reponses">
         {q.reponses.map((r, j) => (
           <li key={r.id} className={r.estCorrecte ? 'est-correcte' : ''}>
-            <span className="lettre-mini">{'ABCDEF'[j]}</span>{r.texte}
+            <span className="lettre-mini">{'ABCDEF'[j]}</span>{q.type === 'NUMERIQUE' ? formaterNombre(r.texte, q.marge) : r.texte}
             {r.estCorrecte && <Icone nom="juste" taille={16} className="icone-juste" />}
           </li>
         ))}

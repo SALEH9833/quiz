@@ -36,8 +36,8 @@ export async function questionSuivante(quizId, partieId, c = base) {
      SELECT q.id, q.ordre, q.enonce, q.type, q.image, q.extrait_code, q.temps,
             (SELECT count(*)::int FROM question WHERE quiz_id = $1) AS nombre_questions,
             (SELECT count(*)::int + 1 FROM reponse_jouee WHERE partie_id = $2) AS position,
-            -- Réponse courte : les réponses acceptées ne partent JAMAIS vers le joueur
-            CASE WHEN q.type = 'REPONSE_COURTE' THEN '[]'::json ELSE
+            -- Réponse courte et numérique : les réponses acceptées ne partent JAMAIS vers le joueur
+            CASE WHEN q.type IN ('REPONSE_COURTE', 'NUMERIQUE') THEN '[]'::json ELSE
             (SELECT json_agg(json_build_object('id', r.id, 'texte', r.texte)
                              ORDER BY CASE WHEN (SELECT melange FROM reglage) THEN random() END, r.id)
                FROM reponse r WHERE r.question_id = q.id) END AS reponses
@@ -77,7 +77,7 @@ export async function chargerPartie(id, c = base, { verrouiller = false } = {}) 
 
 export async function correction(questionId, c = base) {
   const { rows } = await c.query(
-    `SELECT q.explication,
+    `SELECT q.explication, q.marge::float8 AS marge,
             json_agg(json_build_object('id', r.id, 'texte', r.texte, 'est_correcte', r.est_correcte) ORDER BY r.id) AS reponses
      FROM question q
      JOIN reponse r ON r.question_id = q.id
@@ -122,7 +122,7 @@ export async function terminerPartie(partieId, c = base) {
 // Après la fin seulement : la correction complète, avec ce que le joueur a choisi
 export async function detailPartie(partieId) {
   const { rows } = await requete(
-    `SELECT q.ordre, q.enonce, q.type, q.explication, rj.correcte, rj.points, rj.temps_restant, rj.texte_saisi,
+    `SELECT q.ordre, q.enonce, q.type, q.explication, q.marge::float8 AS marge, rj.correcte, rj.points, rj.temps_restant, rj.texte_saisi,
             (SELECT json_agg(json_build_object(
                       'id', r.id, 'texte', r.texte, 'estCorrecte', r.est_correcte,
                       'choisie', EXISTS (SELECT 1 FROM reponse_choisie rc

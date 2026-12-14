@@ -7,6 +7,8 @@ import { MessageErreur } from '../composants/MessageErreur.jsx'
 import { LienRetour } from '../composants/LienRetour.jsx'
 import { Icone } from '../composants/Icone.jsx'
 import { formaterDuree } from '../outils/format.js'
+import { estTapee } from '../outils/statuts.js'
+import { formaterNombre } from '../outils/nombre.js'
 
 // BF-P06 : la correction complète, seulement une fois la partie terminée
 export function Resultat() {
@@ -73,18 +75,19 @@ export function Resultat() {
               <span className="correction-points">{q.correcte ? `+${q.points}` : '0'} pts</span>
             </p>
             <p className="correction-enonce">{q.enonce}</p>
-            {q.type === 'REPONSE_COURTE' && (
+            {estTapee(q.type) && (
               <p className={`correction-saisie ${q.correcte ? 'est-correcte' : 'choisie-fausse'}`}>
                 Votre réponse : <strong>{q.texteSaisi ?? '(aucune)'}</strong>
               </p>
             )}
             {q.type === 'REPONSE_COURTE' && <p className="correction-acceptees">Réponses acceptées :</p>}
+            {q.type === 'NUMERIQUE' && <p className="correction-acceptees">Réponse attendue :</p>}
             <ul className="correction-reponses">
               {q.reponses.map((rep, i) => (
                 <li key={rep.id} className={rep.estCorrecte ? 'est-correcte' : rep.choisie ? 'choisie-fausse' : ''}>
-                  <span className="lettre-mini">{q.type === 'REPONSE_COURTE' ? <Icone nom="juste" taille={12} /> : 'ABCDEF'[i]}</span>
-                  {rep.texte}
-                  {rep.choisie && q.type !== 'REPONSE_COURTE' && <em>votre choix</em>}
+                  <span className="lettre-mini">{estTapee(q.type) ? <Icone nom="juste" taille={12} /> : 'ABCDEF'[i]}</span>
+                  {q.type === 'NUMERIQUE' ? formaterNombre(rep.texte, q.marge) : rep.texte}
+                  {rep.choisie && !estTapee(q.type) && <em>votre choix</em>}
                 </li>
               ))}
             </ul>

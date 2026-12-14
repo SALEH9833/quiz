@@ -5,6 +5,8 @@ import { Icone } from './Icone.jsx'
 import { MessageErreur } from './MessageErreur.jsx'
 import { Personnage } from './Personnage.jsx'
 import { SaisieCourte } from './JeuQuestions.jsx'
+import { estTapee } from '../outils/statuts.js'
+import { formaterNombre } from '../outils/nombre.js'
 
 const RAFRAICHISSEMENT = 1000      // en direct, l'écran suit la salle chaque seconde
 const LETTRES = 'ABCDEF'
@@ -49,7 +51,7 @@ export function JeuDirect({ partieId, pause, surFin, surErreur }) {
     setEnvoi(true)
     setErreur(null)
     try {
-      const corps = vue.question.type === 'REPONSE_COURTE'
+      const corps = estTapee(vue.question.type)
         ? { questionId: vue.question.id, texte } : { questionId: vue.question.id, reponseIds }
       await api.post(`/parties/${partieId}/reponses`, corps)
       setEnvoye(vue.question.id)
@@ -71,7 +73,8 @@ export function JeuDirect({ partieId, pause, surFin, surErreur }) {
 
   const { phase, question } = vue
   const multiple = question.type === 'QCM_MULTIPLE'
-  const courte = question.type === 'REPONSE_COURTE'
+  const courte = estTapee(question.type)
+  const numerique = question.type === 'NUMERIQUE'
   const repondu = vue.moi?.aRepondu || envoye === question.id
   const mesChoix = vue.moi?.choix?.length ? vue.moi.choix : choix
   const fin = recu + vue.tempsRestant * 1000
@@ -103,7 +106,7 @@ export function JeuDirect({ partieId, pause, surFin, surErreur }) {
             {phase === 'QUESTION' && multiple && !repondu && <p className="consigne">Plusieurs bonnes réponses : sélectionnez-les toutes, puis validez.</p>}
 
             {courte && phase === 'QUESTION' && !repondu && (
-              <SaisieCourte valeur={saisie} changer={setSaisie} bloque={envoi || pause} valider={() => repondre([], saisie)} />
+              <SaisieCourte numerique={numerique} valeur={saisie} changer={setSaisie} bloque={envoi || pause} valider={() => repondre([], saisie)} />
             )}
             {courte && phase === 'CORRECTION' && (
               <p className="direct-ma-saisie">Votre réponse : <strong>{vue.moi?.texte ?? '(aucune)'}</strong></p>
@@ -123,7 +126,7 @@ export function JeuDirect({ partieId, pause, surFin, surErreur }) {
                       ? setChoix((c) => (c.includes(r.id) ? c.filter((x) => x !== r.id) : [...c, r.id]))
                       : repondre([r.id]))}>
                     <span className="lettre">{phase === 'CORRECTION' && r.estCorrecte ? <Icone nom="juste" taille={16} /> : LETTRES[i]}</span>
-                    {r.texte}
+                    {numerique ? formaterNombre(r.texte, question.marge) : r.texte}
                     {phase === 'CORRECTION' && <span className="choisie-par" title="Élèves qui ont choisi cette réponse">{r.choisiePar}</span>}
                   </button>
                 )

@@ -6,7 +6,7 @@ export function Champ({ label, aide, ...props }) {
   return (
     <div className="champ">
       <label htmlFor={id}>{label}</label>
-      <input id={id} aria-describedby={aide ? `${id}-aide` : undefined} {...props} />
+      <input id={id} dir="auto" aria-describedby={aide ? `${id}-aide` : undefined} {...props} />
       {aide && <small id={`${id}-aide`} className="aide">{aide}</small>}
     </div>
   )

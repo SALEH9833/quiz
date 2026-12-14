@@ -33,6 +33,9 @@ describe('Numérique : lire et comparer un nombre', () => {
     assert.equal(lireNombre(' 1 000 '), 1000);
     assert.equal(lireNombre('-0,5'), -0.5);
     assert.equal(lireNombre(',5'), 0.5);
+    assert.equal(lireNombre('٣٫١٤'), 3.14);                            // chiffres et virgule arabes
+    assert.equal(lireNombre('٤٤٣'), 443);
+    assert.equal(lireNombre('١٬٠٠٠'), 1000);
     assert.equal(lireNombre('+2.'), 2);
     for (const faux of ['', 'abc', '1,2,3', '1e3', '12a', '--1', 'Infinity', '9'.repeat(20)]) assert.equal(lireNombre(faux), null, faux);
   });

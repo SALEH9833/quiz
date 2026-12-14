@@ -98,7 +98,7 @@ export function AdminQuizDetail() {
         {quiz.questions.map((q) => (
           <li key={q.id} className="carte apercu-question">
             <span className="meta">Question {q.ordre} · {TYPES_QUESTION.find((t) => t.valeur === q.type)?.libelle}</span>
-            <p className="apercu-enonce">{q.enonce}</p>
+            <p className="apercu-enonce" dir="auto">{q.enonce}</p>
             {q.extraitCode && <pre className="code"><code>{q.extraitCode}</code></pre>}
             {q.image && <img className="illustration" src={q.image} alt="" referrerPolicy="no-referrer" />}
             <ul className="correction-reponses">
@@ -106,7 +106,7 @@ export function AdminQuizDetail() {
                 <li key={r.id} className={r.estCorrecte ? 'est-correcte' : ''}><span className="lettre-mini">{q.type === 'ORDRE' || q.type === 'TROUS' ? i + 1 : 'ABCDEF'[i]}</span>{q.type === 'NUMERIQUE' ? formaterNombre(r.texte, q.marge) : q.type === 'TROUS' ? variantes(r.texte) : r.texte}{r.estCorrecte && <Icone nom="juste" taille={16} className="icone-juste" />}</li>
               ))}
             </ul>
-            {q.explication ? <p className="retour-explication">{q.explication}</p> : <p className="aide">Pas d’explication.</p>}
+            {q.explication ? <p className="retour-explication" dir="auto">{q.explication}</p> : <p className="aide">Pas d’explication.</p>}
           </li>
         ))}
       </ol>

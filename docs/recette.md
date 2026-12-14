@@ -365,3 +365,15 @@ Ceux qui ont fini passent en haut, les exclus en bas. Quand un élève répond, 
 Étape 5 : Sur un téléphone, une question avec du code long : le code passe à la ligne, plus besoin de glisser de gauche à droite. Les cartes de réponse sont plus compactes.
 
 Étape 6 : Exporter → « HTML (à imprimer) », puis Importer ce fichier : les questions reviennent. Une page HTML enregistrée depuis Word avec le même tableau s'importe aussi.
+
+## Quiz écrit en arabe (interface en français)
+
+Étape 1 : Importer « Questions test arabe.xlsx » : 16 questions prêtes, tous les types.
+
+Étape 2 : Jouer sur téléphone : chaque énoncé, réponse et explication en arabe s'affiche de droite à gauche, aligné à droite ; le code et le français restent de gauche à droite.
+
+Étape 3 : Réponse courte « ما هي عاصمة المغرب؟ » : الرباط, الرِّباط (avec voyelles) ou الرباط؟ sont justes. « ألف » accepte إلف ou الف.
+
+Étape 4 : Numérique : ٣٢ (chiffres arabes) et ٣٫١٤ (virgule arabe) sont lus comme 32 et 3,14.
+
+Étape 5 : Texte à trous : القاهره est accepté pour القاهرة (ta marbuta).

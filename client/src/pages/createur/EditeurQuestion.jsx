@@ -178,6 +178,7 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
             )}
             <input
               type="text"
+              dir="auto"
               value={r.texte}
               maxLength={courte ? 100 : 300}
               readOnly={vraiFaux}

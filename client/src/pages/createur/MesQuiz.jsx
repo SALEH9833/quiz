@@ -50,7 +50,7 @@ export function MesQuiz() {
               <li key={q.id} className="carte-element">
                 <div className="carte-element-haut">
                   <div className="carte-element-titre">
-                    <strong>{q.titre}</strong>
+                    <strong dir="auto">{q.titre}</strong>
                     <small>{q.categorie} · créé le {formaterDateCourte(q.creeLe)}</small>
                   </div>
                   <BadgeStatut statut={q.statut} />

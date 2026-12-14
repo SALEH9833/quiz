@@ -55,7 +55,7 @@ export function QuestionDirect({ direct, session, agir, envoi }) {
         </div>
       ) : (
         <>
-          <h2 className="direct-enonce">{question.enonce}</h2>
+          <h2 className="direct-enonce" dir="auto">{question.enonce}</h2>
           {question.extraitCode && <pre className="code"><code>{question.extraitCode}</code></pre>}
           {question.image && <img className="illustration" src={question.image} alt="" />}
           {question.type === 'TROUS' && !devoile && (
@@ -86,7 +86,7 @@ export function QuestionDirect({ direct, session, agir, envoi }) {
             {question.reponses.map((r, i) => (
               <li key={r.id} className={devoile && question.type !== 'SONDAGE' ? (r.estCorrecte ? 'est-juste' : 'est-eteinte') : ''}>
                 <span className="lettre-mini">{question.type === 'TROUS' ? i + 1 : question.type === 'SONDAGE' ? LETTRES[i] : question.type === 'ORDRE' ? (devoile ? i + 1 : '•') : devoile && r.estCorrecte ? <Icone nom="juste" taille={14} /> : LETTRES[i]}</span>
-                <span className="direct-texte">{question.type === 'NUMERIQUE' ? formaterNombre(r.texte, question.marge) : question.type === 'TROUS' ? variantes(r.texte) : r.texte}</span>
+                <span className="direct-texte" dir="auto">{question.type === 'NUMERIQUE' ? formaterNombre(r.texte, question.marge) : question.type === 'TROUS' ? variantes(r.texte) : r.texte}</span>
                 {devoile && question.type !== 'ORDRE' && (
                   <span className="direct-barre" aria-label={`${r.choisiePar} élève(s)`}>
                     <span style={{ width: `${(r.choisiePar / maxChoix) * 100}%` }} />
@@ -96,7 +96,7 @@ export function QuestionDirect({ direct, session, agir, envoi }) {
               </li>
             ))}
           </ul>
-          {devoile && question.explication && <p className="direct-explication">{question.explication}</p>}
+          {devoile && question.explication && <p className="direct-explication" dir="auto">{question.explication}</p>}
         </>
       )}
 

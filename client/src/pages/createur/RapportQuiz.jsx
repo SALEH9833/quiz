@@ -44,7 +44,7 @@ export function RapportQuiz({ quizId, titreQuiz, filtres = '' }) {
             <ol className="taux">
               {s.questions.map((q) => (
                 <li key={q.id}>
-                  <div className="taux-texte"><span>{q.ordre}. {q.enonce}</span><strong>{q.tauxReussite} %</strong></div>
+                  <div className="taux-texte"><span dir="auto">{q.ordre}. {q.enonce}</span><strong>{q.tauxReussite} %</strong></div>
                   <div className="taux-barre" role="img" aria-label={`${q.tauxReussite} % de bonnes réponses sur ${q.reponses}`}>
                     <div className={`taux-remplissage${q.tauxReussite < 40 ? ' taux-faible' : ''}`} style={{ width: `${q.tauxReussite}%` }} />
                   </div>

@@ -29,7 +29,8 @@ before(async () => {
 });
 after(fermerConnexions);
 
-const lancer = (corps) => prof.post(`${API}/createur/sessions`).send(corps);
+// Ces tests font entrer des élèves après le lancement : les retardataires sont acceptés
+const lancer = (corps) => prof.post(`${API}/createur/sessions`).send({ retardataires: true, ...corps });
 const rejoindre = (agent, code, participant, ua = UA.ORDINATEUR, appareil) =>
   agent.post(`${API}/sessions/${code}/participants`).set('User-Agent', ua).send({ participant, appareil });
 const commencer = (agent) => agent.post(`${API}/sessions/participant/commencer`);

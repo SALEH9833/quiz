@@ -487,6 +487,10 @@ export async function rejoindreSession({ code, participant, appareil } = {}, use
   if (deja && deja.session_id === session.id) {
     throw new ErreurApi(409, `Vous êtes déjà dans cette session sous le nom « ${deja.nom} »`, 'DEJA_DANS_LA_SESSION');
   }
+  // Le test a commencé : plus personne n'entre (ceux qui sont déjà dans la salle reviennent, eux, avec leur navigateur)
+  if (session.lancee_le && !session.retardataires) {
+    throw new ErreurApi(409, 'Le test a déjà commencé : on ne peut plus entrer dans cette session. Demandez au professeur.', 'DEJA_LANCE');
+  }
   const nom = typeof participant === 'string' ? participant.trim().replace(/\s+/g, ' ') : '';
   if (!NOM.test(nom)) {
     throw new ErreurApi(400, 'Votre nom : 2 à 30 caractères, en commençant par une lettre ou un chiffre');

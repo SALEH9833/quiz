@@ -39,6 +39,10 @@ hote.post('/:id/participants/:participantId/retour', async (req, res) => {
   await service.deciderRetour(req.utilisateur, req.params.id, req.params.participantId, req.body ?? {});
   res.status(204).end();
 });
+hote.post('/:id/participants/:participantId/reprise', async (req, res) => {
+  await service.autoriserReprise(req.utilisateur, req.params.id, req.params.participantId);
+  res.status(204).end();
+});
 hote.post('/:id/lancer', async (req, res) => {
   await service.lancerTest(req.utilisateur, req.params.id);
   res.status(204).end();

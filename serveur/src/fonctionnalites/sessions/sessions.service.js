@@ -31,11 +31,12 @@ function appareilsChoisis(appareils) {
 // surveillee : plein écran obligatoire et exclusion ; avertissements : 0 (exclu au premier écart), 1 ou 2
 // ordreAleatoire : true, chaque élève a son ordre ; false, l'ordre du quiz pour tous (en direct)
 // pilote : en direct, le professeur passe lui-même de la correction au classement puis à la question suivante
-export async function lancer(utilisateur, { quizId, surveillee = false, appareils = APPAREILS, avertissements = 0, ordreAleatoire = true, pilote = false } = {}) {
+export async function lancer(utilisateur, { quizId, surveillee = false, appareils = APPAREILS, avertissements = 0, ordreAleatoire = true, pilote = false, retardataires = false } = {}) {
   identifiant(quizId, 'Quiz');
   if (typeof surveillee !== 'boolean') throw new ErreurApi(400, 'surveillee : true ou false');
   if (typeof ordreAleatoire !== 'boolean') throw new ErreurApi(400, 'ordreAleatoire : true ou false');
   if (typeof pilote !== 'boolean') throw new ErreurApi(400, 'pilote : true ou false');
+  if (typeof retardataires !== 'boolean') throw new ErreurApi(400, 'retardataires : true ou false');
   if (!Number.isInteger(avertissements) || avertissements < 0 || avertissements > 2) {
     throw new ErreurApi(400, 'avertissements : 0, 1 ou 2');
   }
@@ -50,7 +51,7 @@ export async function lancer(utilisateur, { quizId, surveillee = false, appareil
     try {
       return await depot.creerSession({
         quizId, hoteId: utilisateur.id, code, surveillee, appareils: choisis, avertissements: surveillee ? avertissements : 0, ordreAleatoire,
-        pilote: !ordreAleatoire && pilote,
+        pilote: !ordreAleatoire && pilote, retardataires,
       });
     } catch (err) {
       if (err.code !== '23505') throw err;
@@ -123,11 +124,46 @@ export async function ajouterTemps(utilisateur, id, { secondes = 10 } = {}) {
 
 // Changer les appareils autorisés, tant que le test n'est pas lancé. Ceux qui sont déjà là avec un
 // appareil qui n'est plus permis restent dans la salle, avertis : ils ne pourront pas commencer.
-export async function modifier(utilisateur, id, { appareils } = {}) {
+// Avant le lancement, le professeur peut encore changer les appareils et le déroulé, sans revenir en arrière
+// Les retardataires (entrer après le lancement) : modifiable à tout moment tant que la session est ouverte
+export async function modifier(utilisateur, id, { appareils, ordreAleatoire, pilote, retardataires } = {}) {
+  const session = await maSession(utilisateur, id);
+  const reponse = {};
+  if (retardataires !== undefined) {
+    if (typeof retardataires !== 'boolean') throw new ErreurApi(400, 'retardataires : true ou false');
+    if (!(await depot.changerRetardataires(id, retardataires))) throw new ErreurApi(409, 'La session est terminée');
+    reponse.retardataires = retardataires;
+  }
+  // D'abord vérifier ce qui est envoyé (400), ensuite si c'est encore possible (409)
+  const choisis = appareils !== undefined ? appareilsChoisis(appareils) : null;
+  if ((ordreAleatoire !== undefined && typeof ordreAleatoire !== 'boolean') || (pilote !== undefined && typeof pilote !== 'boolean')) {
+    throw new ErreurApi(400, 'ordreAleatoire et pilote : true ou false');
+  }
+  const avantLancement = appareils !== undefined || ordreAleatoire !== undefined || pilote !== undefined;
+  if (avantLancement && (session.lancee_le || !session.ouverte)) throw new ErreurApi(409, 'Le test est déjà lancé', 'DEJA_LANCE');
+  if (choisis) {
+    if (!(await depot.changerAppareils(id, choisis))) throw new ErreurApi(409, 'Le test est déjà lancé', 'DEJA_LANCE');
+    reponse.appareils = choisis;
+  }
+  if (ordreAleatoire !== undefined || pilote !== undefined) {
+    const aleatoire = ordreAleatoire ?? session.ordre_aleatoire;
+    const pil = pilote ?? session.pilote;
+    if (typeof aleatoire !== 'boolean' || typeof pil !== 'boolean') throw new ErreurApi(400, 'ordreAleatoire et pilote : true ou false');
+    if (!(await depot.changerDeroule(id, aleatoire, !aleatoire && pil))) throw new ErreurApi(409, 'Le test est déjà lancé', 'DEJA_LANCE');
+    Object.assign(reponse, { ordreAleatoire: aleatoire, pilote: !aleatoire && pil });
+  }
+  if (Object.keys(reponse).length === 0) throw new ErreurApi(400, 'Rien à modifier : appareils, ordreAleatoire, pilote ou retardataires');
+  return reponse;
+}
+
+// Un élève dont la connexion a lâché (téléphone éteint, réseau coupé, page fermée) : le professeur
+// l'autorise à reprendre. Recharger ne compte pas comme un écart, et s'il a été exclu, il revient.
+export async function autoriserReprise(utilisateur, id, participantId) {
   await maSession(utilisateur, id);
-  const choisis = appareilsChoisis(appareils);
-  if (!(await depot.changerAppareils(id, choisis))) throw new ErreurApi(409, 'Le test est déjà lancé', 'DEJA_LANCE');
-  return { appareils: choisis };
+  identifiant(participantId, 'Participant');
+  if (!(await depot.autoriserReprise(id, participantId))) {
+    throw new ErreurApi(409, 'Cet élève n’a pas de test en cours ou interrompu', 'PAS_DE_REPRISE');
+  }
 }
 
 export async function pause(utilisateur, id, enPause) {

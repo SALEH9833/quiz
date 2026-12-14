@@ -351,3 +351,17 @@ Ceux qui ont fini passent en haut, les exclus en bas. Quand un élève répond, 
 Étape 4 : En direct, la question en cours est tout en haut de l'écran du professeur, au-dessus des cartes.
 
 Étape 5 : « En direct, vous pilotez » : après la question, la correction reste affichée. « Afficher le classement », puis « Question suivante » : rien n'avance tout seul.
+
+## Salle, reprise, images, import HTML
+
+Étape 1 : Salle d'attente → « Changer le déroulé » : les trois choix, modifiables jusqu'au lancement, sans revenir en arrière.
+
+Étape 2 : Lancer le test, puis essayer de rejoindre avec un nouveau téléphone : « Le test a déjà commencé ». « Accepter les retardataires » rouvre les entrées, « Fermer les entrées » les referme.
+
+Étape 3 : Pendant le test, un élève dont le téléphone s'éteint (point gris) ou qui est exclu : « Autoriser à reprendre » sur sa carte. Il rouvre le lien : pas d'écart compté, il reprend où il en était.
+
+Étape 4 : Éditeur → Code ou image → « Envoyer une image depuis l'appareil » : une photo de plusieurs Mo est réduite (moins de 1 Mo) et s'affiche dans la question. Un fichier qui n'est pas une image est refusé.
+
+Étape 5 : Sur un téléphone, une question avec du code long : le code passe à la ligne, plus besoin de glisser de gauche à droite. Les cartes de réponse sont plus compactes.
+
+Étape 6 : Exporter → « HTML (à imprimer) », puis Importer ce fichier : les questions reviennent. Une page HTML enregistrée depuis Word avec le même tableau s'importe aussi.

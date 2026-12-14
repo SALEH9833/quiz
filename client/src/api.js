@@ -15,7 +15,11 @@ export class ErreurApi extends Error {
 
 async function requete(methode, chemin, corps, { signal } = {}) {
   const options = { method: methode, credentials: 'same-origin', signal, headers: {} }
-  if (corps !== undefined) {
+  if (corps instanceof Blob) {
+    // Un fichier (une image) : envoyé tel quel, avec son type
+    options.headers['Content-Type'] = corps.type
+    options.body = corps
+  } else if (corps !== undefined) {
     options.headers['Content-Type'] = 'application/json'
     options.body = JSON.stringify(corps)
   }

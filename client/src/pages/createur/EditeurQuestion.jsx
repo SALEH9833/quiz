@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useEnvoi } from '../../hooks/useEnvoi.js'
 import { Champ } from '../../composants/Champ.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
@@ -7,6 +7,8 @@ import { Icone } from '../../composants/Icone.jsx'
 import { TYPES_QUESTION } from '../../outils/statuts.js'
 import { lireNombre } from '../../outils/nombre.js'
 import { compterTrous, reconstruire } from '../../outils/trous.js'
+import { preparerImage } from '../../outils/images.js'
+import { api } from '../../api.js'
 
 const nouvelleReponse = (texte = '', estCorrecte = false) => ({ cle: crypto.randomUUID(), texte, estCorrecte })
 const VRAI_FAUX = () => [nouvelleReponse('Vrai', true), nouvelleReponse('Faux')]
@@ -208,8 +210,7 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
       <details className="options" open={Boolean(extraitCode || image)}>
         <summary>Code ou image (facultatif)</summary>
         <ZoneTexte label="Extrait de code" maxLength={5000} className="zone-code" value={extraitCode} onChange={(e) => setExtraitCode(e.target.value)} />
-        <Champ label="Image" type="url" placeholder="https://…" maxLength={500} aide="Une adresse https:// uniquement."
-          value={image} onChange={(e) => setImage(e.target.value)} />
+        <ChoixImage image={image} changer={setImage} />
       </details>
 
       <Champ label="Secondes pour répondre" type="number" min={5} max={300} step={1} required className="champ-temps"
@@ -222,5 +223,53 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
         <button type="button" className="bouton bouton-secondaire" onClick={annuler}>Annuler</button>
       </div>
     </form>
+  )
+}
+
+// L'image de la question : envoyée depuis l'appareil (réduite avant l'envoi), ou une adresse https://
+function ChoixImage({ image, changer }) {
+  const id = useId()
+  const [envoi, setEnvoi] = useState(false)
+  const [erreur, setErreur] = useState(null)
+  const envoyee = image.startsWith('/api/v1/images/')
+
+  async function choisir(e) {
+    const fichier = e.target.files?.[0]
+    e.target.value = ''
+    if (!fichier) return
+    setErreur(null)
+    setEnvoi(true)
+    try {
+      const { url } = await api.post('/createur/images', await preparerImage(fichier))
+      changer(url)
+    } catch (err) {
+      setErreur(err)
+    } finally {
+      setEnvoi(false)
+    }
+  }
+
+  return (
+    <div className="champ choix-image">
+      <span className="etiquette-champ">Image</span>
+      {image && (
+        <div className="apercu-image">
+          <img src={image} alt="Aperçu de l’image de la question" referrerPolicy="no-referrer" />
+          <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={() => changer('')}>
+            <Icone nom="supprimer" taille={14} /> Retirer l’image
+          </button>
+        </div>
+      )}
+      <MessageErreur erreur={erreur} />
+      <label className="bouton bouton-secondaire bouton-petit bouton-fichier" htmlFor={id} aria-disabled={envoi}>
+        <Icone nom="image" taille={16} /> {envoi ? 'Envoi…' : image ? 'Changer d’image' : 'Envoyer une image depuis l’appareil'}
+      </label>
+      <input id={id} className="visuellement-cache" type="file" accept="image/*" disabled={envoi} onChange={choisir} />
+      {!envoyee && (
+        <input type="url" placeholder="… ou une adresse https://" maxLength={500} aria-label="Adresse de l’image (https)"
+          value={image} onChange={(e) => changer(e.target.value)} />
+      )}
+      <small className="aide">Photo ou capture : elle est réduite avant l’envoi (1 Mo au plus). Les réponses restent au choix : une ou plusieurs bonnes.</small>
+    </div>
   )
 }

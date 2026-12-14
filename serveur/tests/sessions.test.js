@@ -92,6 +92,37 @@ describe('Ordre des questions', () => {
     return vues;
   }
 
+  it('piloté par le professeur : la correction et le classement attendent qu’il avance', async () => {
+    const { body: s } = await lancer({ quizId: publie.id, ordreAleatoire: false, pilote: true }).expect(201);
+    await lancer({ quizId: publie.id, ordreAleatoire: false, pilote: 'oui' }).expect(400);
+    const amina = invite();
+    await rejoindre(amina, s.code, 'Amina P.').expect(201);
+    await lancerTest(s);
+    const { body: d } = await commencer(amina).expect(201);
+    const lire = () => prof.get(`${API}/createur/sessions/${s.id}`).expect(200).then((r) => r.body);
+    let hote = await lire();
+    assert.equal(hote.session.pilote, true);
+    assert.equal(hote.direct.pilote, true);
+    const q = hote.direct.question;
+    await amina.post(`${API}/parties/${d.partieId}/reponses`).send({ questionId: q.id, reponseIds: bonnesReponses(publie, q.id) }).expect(200);
+    // On vieillit la correction : sans pilote, elle serait passée au classement depuis longtemps
+    await requete(`UPDATE session SET direct_debut = now() - interval '1 minute' WHERE id = $1`, [s.id]);
+    hote = await lire();
+    assert.equal(hote.direct.phase, 'CORRECTION');
+    assert.equal(hote.direct.prochaineEtape, null);
+    // La carte du participant garde sa dernière réponse (juste) avec son heure
+    assert.equal(hote.participants[0].derniereReponse.correcte, true);
+    assert.ok(hote.participants[0].derniereReponse.le);
+    await prof.post(`${API}/createur/sessions/${s.id}/suivante`).expect(204);
+    hote = await lire();
+    assert.equal(hote.direct.phase, 'CLASSEMENT');
+    await requete(`UPDATE session SET direct_debut = now() - interval '1 minute' WHERE id = $1`, [s.id]);
+    assert.equal((await lire()).direct.phase, 'CLASSEMENT');
+    await prof.post(`${API}/createur/sessions/${s.id}/suivante`).expect(204);
+    hote = await lire();
+    assert.deepEqual([hote.direct.phase, hote.direct.rang], ['QUESTION', 2]);
+  });
+
   it('« même ordre pour tous » : en direct, toute la salle sur la même question, correction puis classement', async () => {
     const { body: s } = await lancer({ quizId: publie.id, ordreAleatoire: false }).expect(201);
     const { body: quiz } = await prof.get(`${API}/createur/quiz/${publie.id}`).expect(200);   // l'ordre de l'éditeur
@@ -541,6 +572,11 @@ describe('Avertissements, retour, pause, appareils, fermeture automatique', () =
     const { body: reprise } = await commencer(agent).expect(200);                              // pas compté comme un écart
     assert.equal(reprise.question.position, 2);
     assert.equal(reprise.score > 0, true);
+    // Il peut répondre à la question reprise et passer à la suivante
+    const { body: r2 } = await agent.post(`${API}/parties/${d.partieId}/reponses`)
+      .send({ questionId: reprise.question.id, reponseIds: bonnesReponses(publie, reprise.question.id) }).expect(200);
+    assert.equal(r2.correcte, true);
+    assert.equal(r2.questionSuivante.position, 3);
     await vieillirEcarts(d.partieId);
     assert.equal((await ecart(agent, d.partieId)).body.exclue, true);
     ({ body: live } = await prof.get(`${API}/createur/sessions/${s.id}`).expect(200));

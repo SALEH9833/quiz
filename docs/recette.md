@@ -338,3 +338,16 @@ Le compteur indique 2 trous. Sans crochets, l'enregistrement est refusé. « Mod
 Étape 3 : En direct, la correction montre la répartition des réponses, sans juste ni faux, et l'élève voit « Merci pour votre avis ».
 
 Étape 4 : Exporter en Excel puis réimporter : les trous gardent leurs crochets, le sondage ses choix.
+
+## Session : cartes des élèves et déroulé piloté
+
+Étape 1 : Sessions en direct → Déroulé : trois choix. « Chacun à son rythme », « En direct, automatique », « En direct, vous pilotez ».
+
+Étape 2 : Salle d'attente : la croix « Retirer » est à gauche de l'avatar ; une réaction envoyée par un élève (à droite) ne la cache plus.
+
+Étape 3 : Test lancé : une carte par élève avec son avatar, son score, sa barre de progression et sa question (« Question 3 / 5 » à son rythme).
+Ceux qui ont fini passent en haut, les exclus en bas. Quand un élève répond, sa carte affiche « Juste » ou « Faux » pendant 3 secondes (« A voté » pour un sondage).
+
+Étape 4 : En direct, la question en cours est tout en haut de l'écran du professeur, au-dessus des cartes.
+
+Étape 5 : « En direct, vous pilotez » : après la question, la correction reste affichée. « Afficher le classement », puis « Question suivante » : rien n'avance tout seul.

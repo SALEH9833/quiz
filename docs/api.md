@@ -48,13 +48,14 @@ Toutes ces routes exigent le rôle CREATEUR ou ADMIN (sinon 403). Un quiz qui n'
 | Méthode | Route | Accès | Corps / paramètres | Besoin |
 | --- | --- | --- | --- | --- |
 | GET | /createur/quiz | Créateur |  | BF-C04 |
-| POST | /createur/quiz | Créateur | { titre, description?, niveau, tempsParQuestion?, categorieId } | BF-C01 |
+| POST | /createur/quiz | Créateur | { titre, description?, niveau, categorieId } : le temps se règle question par question ; la réponse donne dureeTotale (la somme des temps) | BF-C01 |
 | GET | /createur/quiz/:id | Auteur |  | BF-C01, BF-C02 |
 | PATCH | /createur/quiz/:id | Auteur | mêmes champs, tous facultatifs | BF-C01, RG-04 |
 | DELETE | /createur/quiz/:id | Auteur | (brouillon uniquement) | RG-01 |
-| POST | /createur/quiz/:id/questions | Auteur | { type, enonce, explication?, extraitCode?, image?, reponses: [{ texte, estCorrecte }] } | BF-C02, BF-C03, RG-06 à RG-08 |
+| POST | /createur/quiz/:id/questions | Auteur | { type, enonce, explication?, extraitCode?, image?, temps? (5 à 300 s, 30 par défaut), reponses: [{ texte, estCorrecte }] } | BF-C02, BF-C03, RG-06 à RG-08 |
 | POST | /createur/quiz/:id/questions/import | Auteur | { questions: [...] } (1 à 200, même format qu'une question) : tout ou rien ; 400 « Question N : … » ; renvoie { importees } | BF-C02 |
-| PATCH | /createur/questions/:id | Auteur | même corps : remplace l'énoncé et toutes les réponses | BF-C02 |
+| PATCH | /createur/questions/:id | Auteur | même corps : remplace l'énoncé et toutes les réponses ; sans temps, la question garde le sien | BF-C02 |
+| PUT | /createur/questions/:id/temps | Auteur | { temps } (5 à 300 s) : change seulement le temps de la question (depuis sa carte) ; quiz modifiable | BF-C02 |
 | DELETE | /createur/questions/:id | Auteur | Les questions suivantes sont renumérotées (1, 2, 3... sans trou) | BF-C02 |
 | PUT | /createur/quiz/:id/ordre | Auteur | { questionIds } : toutes les questions, dans le nouvel ordre | BF-C02 |
 | POST | /createur/quiz/:id/soumettre | Auteur |  | BF-C04, RG-03 |
@@ -132,7 +133,7 @@ que le professeur lance le test, puis jouent chacun à leur rythme. À la fin : 
 
 | Méthode | Route | Accès | Corps / paramètres |
 | --- | --- | --- | --- |
-| POST | /createur/sessions | Professeur | { quizId, surveillee?, appareils?, avertissements?, ordreAleatoire? } : un, deux ou les trois parmi ORDINATEUR, TABLETTE, TELEPHONE (les trois par défaut) ; avertissements (0, 1 ou 2) avant l'exclusion d'une session surveillée ; ordreAleatoire (true par défaut) : chaque élève a son ordre de questions, false : l'ordre de l'éditeur pour tous, réponses comprises |
+| POST | /createur/sessions | Professeur | { quizId, surveillee?, appareils?, avertissements?, ordreAleatoire? } : un, deux ou les trois parmi ORDINATEUR, TABLETTE, TELEPHONE (les trois par défaut) ; avertissements (0, 1 ou 2) avant l'exclusion d'une session surveillée ; ordreAleatoire (true par défaut) : chacun à son rythme, ordre mélangé ; false : en direct, toute la classe sur la même question en même temps (ordre de l'éditeur, réponses comprises), avec correction puis classement après chaque question |
 | GET | /createur/sessions | Professeur | : ses 50 dernières sessions |
 | GET | /createur/sessions/:id | Professeur | : la session (etape : ATTENTE, EN_COURS, TERMINEE), connectes (en ligne il y a moins de 10 s) et ses participants (statut, score, avancement, appareil, écarts, enLigne, doublon : nom presque identique à un autre) |
 | DELETE | /createur/sessions/:id/participants/:participantId | Professeur | : retire un participant (doublon, intrus) ; 409 s'il a déjà commencé |
@@ -141,13 +142,15 @@ que le professeur lance le test, puis jouent chacun à leur rythme. À la fin : 
 | POST | /createur/sessions/:id/reprendre | Professeur | : relance les chronos (le temps de la pause n'est pas compté) |
 | POST | /createur/sessions/:id/participants/:participantId/retour | Professeur | { decision } : ACCEPTE (l'élève exclu reprend sa question, chrono neuf) ou REFUSE (il garde son score) |
 | POST | /createur/sessions/:id/lancer | Professeur | : ouvre le test à toute la salle ; 409 si déjà lancé |
-| POST | /createur/sessions/:id/temps | Professeur | { secondes } (5 à 60, 10 par défaut) : ajoute ce temps à la question en cours de chaque élève, autant de fois que nécessaire ; renvoie { ajoute, total, parties } ; 409 PAS_EN_COURS avant le lancement ou après la fin |
+| POST | /createur/sessions/:id/temps | Professeur | { secondes } (5 à 60, 10 par défaut) : ajoute ce temps à la question en cours de chaque élève (en direct : à la question de la salle), autant de fois que nécessaire ; renvoie { ajoute, total, parties } ; 409 PAS_EN_COURS avant le lancement ou après la fin |
+| POST | /createur/sessions/:id/suivante | Professeur | Session en direct : passe tout de suite à l'étape suivante (QUESTION → CORRECTION, puis la question suivante ou le podium final) ; 409 EN_PAUSE ou PAS_EN_COURS |
 | POST | /createur/sessions/:id/fermer | Professeur | : plus personne ne rejoint, les parties en cours s'arrêtent |
 | DELETE | /createur/sessions/:id | Professeur | : efface de l'historique une session terminée (409 OUVERTE sinon) |
 | DELETE | /createur/sessions | Professeur | : efface toutes ses sessions terminées, { supprimees } |
 | GET | /sessions/:code | Public | : le quiz, les appareils autorisés, la surveillance, lancee ; 30 codes inconnus (404) par 10 minutes et par adresse IP, puis 429 (contre la recherche de codes au hasard) |
 | POST | /sessions/:code/participants | Public | { participant, appareil? } : entre dans la salle (cookie « participant », 6 h) ; 403 APPAREIL_INTERDIT, 409 NOM_PRIS, 409 DEJA_DANS_LA_SESSION si ce navigateur y est déjà (même exclu) |
 | GET | /sessions/participant | Cookie participant | : statut ATTENTE, LANCEE ou FERMEE, son personnage, la salle (noms, personnages, réactions) ; une fois fini ou exclu, aussi l'avancement et les scores des autres ; 404 RETIRE si le professeur l'a retiré |
+| GET | /sessions/participant/direct | Cookie participant | Session en direct, interrogée chaque seconde : { statut, exclu, score, direct } ; direct = { phase (QUESTION, CORRECTION, CLASSEMENT), rang, nombre, temps, tempsRestant, repondus, actifs, question, moi } ; les bonnes réponses et la répartition des choix seulement après la question, le top 5 pendant CLASSEMENT |
 | GET | /sessions/participant/pouls | Cookie participant | : signe de vie toutes les 3 s pendant le test (le professeur voit qui est connecté) ; renvoie statut, tempsAjoute et la partie en cours { position, tempsRestant } pour recaler le chrono ; 404 RETIRE |
 | POST | /sessions/participant/retour | Cookie participant | : un élève exclu demande à revenir (une seule fois) ; 409 sinon |
 | PATCH | /sessions/participant | Cookie participant | { avatar } (0 à 9999) : change de personnage ; 409 DEJA_COMMENCE après le début |

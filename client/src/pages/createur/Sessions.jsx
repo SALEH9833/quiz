@@ -62,7 +62,7 @@ export function Sessions() {
                 <div className="carte-element-meta">
                   <span>{pluriel(s.participants, 'participant')}</span>
                   {s.surveillee && <span><Icone nom="surveille" taille={14} /> {s.avertissements ? `exclusion après ${pluriel(s.avertissements, 'avertissement')}` : 'exclusion immédiate'}</span>}
-                  {s.ordreAleatoire === false && <span><Icone nom="ordre" taille={14} /> même ordre pour tous</span>}
+                  {s.ordreAleatoire === false && <span><Icone nom="direct" taille={14} /> en direct</span>}
                   <span className="appareils-mini">{s.appareils.map((a) => <Icone key={a} nom={a} taille={15} />)}</span>
                 </div>
                 <div className="carte-actions">
@@ -94,8 +94,8 @@ const ANTI_TRICHE = [
 
 // L'ordre des questions : mélangé pour chaque élève, ou celui de l'éditeur pour toute la classe
 const ORDRES = [
-  { valeur: true, icone: 'melange', libelle: 'Mélangé pour chaque élève', aide: 'Deux voisins n’ont pas la même question au même moment.' },
-  { valeur: false, icone: 'ordre', libelle: 'Le même pour tous', aide: 'L’ordre de votre quiz, réponses comprises : pratique pour corriger ensemble.' },
+  { valeur: true, icone: 'melange', libelle: 'Chacun à son rythme', aide: 'Ordre mélangé pour chaque élève : deux voisins n’ont pas la même question au même moment.' },
+  { valeur: false, icone: 'direct', libelle: 'En direct, la même pour tous', aide: 'Toute la classe sur la même question, en même temps : correction et classement après chacune, vous pilotez.' },
 ]
 
 function Lancement({ quizInitial }) {
@@ -132,7 +132,7 @@ function Lancement({ quizInitial }) {
       <ChoixAppareils appareils={appareils} changer={setAppareils} />
 
       <fieldset className="choix-mode choix-ordre">
-        <legend>Ordre des questions</legend>
+        <legend>Déroulé</legend>
         {ORDRES.map((x) => (
           <label key={x.libelle} className={`choix-mode-option${ordreAleatoire === x.valeur ? ' actif' : ''}`}>
             <input type="radio" name="ordre-questions" checked={ordreAleatoire === x.valeur} onChange={() => setOrdreAleatoire(x.valeur)} />

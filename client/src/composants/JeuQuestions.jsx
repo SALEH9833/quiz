@@ -16,9 +16,10 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
   const [question, setQuestion] = useState(depart.question)
   // Le chrono : le moment où le temps est écoulé (d'après le serveur), quand on l'a fixé, et la durée
   // de la question (plus longue si le professeur a ajouté du temps : c'est la longueur de la barre)
-  const [chrono, setChrono] = useState(() => nouveauChrono(depart.tempsRestant))
-  function nouveauChrono(tempsRestant) {
-    return { fin: Date.now() + tempsRestant * 1000, le: Date.now(), duree: Math.max(quiz.tempsParQuestion, tempsRestant) }
+  // Chaque question a son propre temps (temps) : c'est la longueur de la barre
+  const [chrono, setChrono] = useState(() => nouveauChrono(depart.tempsRestant, depart.question?.temps))
+  function nouveauChrono(tempsRestant, temps = tempsRestant) {
+    return { fin: Date.now() + tempsRestant * 1000, le: Date.now(), duree: Math.max(temps, tempsRestant) }
   }
   // Un recalage plus récent, pour la même question, et vraiment différent : le serveur a raison
   const recale = recalage && recalage.position === question.position && recalage.cle > chrono.le
@@ -44,7 +45,7 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
       // Le chrono de la question suivante tourne déjà côté serveur : on l'affiche tout de suite
       if (!examen) setScore(r.score)
       setQuestion(r.questionSuivante)
-      setChrono(nouveauChrono(r.tempsRestant))
+      setChrono(nouveauChrono(r.tempsRestant, r.questionSuivante?.temps))
       setChoix([])
     } catch (err) {
       if (surErreur?.(err)) return
@@ -79,7 +80,7 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
       if (e.terminee) { surFin(e); return }
       if (!examen) setScore(e.score)
       setQuestion(e.question)
-      setChrono(nouveauChrono(e.tempsRestant))
+      setChrono(nouveauChrono(e.tempsRestant, e.question?.temps))
       setChoix([])
     } catch (err) {
       if (!surErreur?.(err)) setErreur(err)

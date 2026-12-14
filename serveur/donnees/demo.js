@@ -29,7 +29,7 @@ const vf = (enonce, vrai, explication) => ({
 // statut voulu : PUBLIE (défaut), SOUMIS, REFUSE, BROUILLON, ARCHIVE
 export const QUIZ = [
   {
-    titre: 'Les bases de JavaScript', categorie: 'JavaScript', niveau: 'FACILE', tempsParQuestion: 20,
+    titre: 'Les bases de JavaScript', categorie: 'JavaScript', niveau: 'FACILE', temps: 20,
     description: 'Variables, types et tableaux : les fondations du langage.',
     questions: [
       q('Quel mot-clé déclare une constante ?', ['const'], ['var', 'let'], 'const crée une liaison qui ne peut pas être réassignée.'),
@@ -40,7 +40,7 @@ export const QUIZ = [
     ],
   },
   {
-    titre: 'Promesses et async/await', categorie: 'JavaScript', niveau: 'DIFFICILE', tempsParQuestion: 30,
+    titre: 'Promesses et async/await', categorie: 'JavaScript', niveau: 'DIFFICILE', temps: 30,
     description: 'Maîtriser l’asynchrone sans se perdre dans les callbacks.',
     questions: [
       q('Dans quel ordre s’affichent les lettres ?', ['A, C, B'], ['A, B, C', 'B, A, C'], 'Le callback de setTimeout passe après le code synchrone.', { extraitCode: "console.log('A')\nsetTimeout(() => console.log('B'), 0)\nconsole.log('C')" }),
@@ -51,7 +51,7 @@ export const QUIZ = [
     ],
   },
   {
-    titre: 'HTML et CSS essentiels', categorie: 'Développement web', niveau: 'FACILE', tempsParQuestion: 20,
+    titre: 'HTML et CSS essentiels', categorie: 'Développement web', niveau: 'FACILE', temps: 20,
     description: 'Les balises et propriétés qu’on utilise tous les jours.',
     questions: [
       q('Quelle balise pour le titre principal d’une page ?', ['<h1>'], ['<title>', '<header>'], '<title> sert à l’onglet du navigateur, <h1> au contenu.'),
@@ -62,7 +62,7 @@ export const QUIZ = [
     ],
   },
   {
-    titre: 'Fractions et pourcentages', categorie: 'Mathématiques', niveau: 'MOYEN', tempsParQuestion: 25,
+    titre: 'Fractions et pourcentages', categorie: 'Mathématiques', niveau: 'MOYEN', temps: 25,
     description: 'Les calculs du quotidien, sans calculatrice.',
     questions: [
       q('Combien font 20 % de 150 ?', ['30'], ['20', '35'], '150 × 0,2 = 30.'),
@@ -73,7 +73,7 @@ export const QUIZ = [
     ],
   },
   {
-    titre: 'Le modèle OSI et TCP/IP', categorie: 'Réseau', niveau: 'MOYEN', tempsParQuestion: 25,
+    titre: 'Le modèle OSI et TCP/IP', categorie: 'Réseau', niveau: 'MOYEN', temps: 25,
     description: 'Les couches, les protocoles et les ports à connaître.',
     questions: [
       q('Quel port utilise HTTPS par défaut ?', ['443'], ['80', '22'], 'HTTPS = HTTP + TLS, sur le port 443.'),
@@ -84,7 +84,7 @@ export const QUIZ = [
     ],
   },
   {
-    titre: 'Sécurité web : les failles classiques', categorie: 'Cybersécurité', niveau: 'DIFFICILE', tempsParQuestion: 30,
+    titre: 'Sécurité web : les failles classiques', categorie: 'Cybersécurité', niveau: 'DIFFICILE', temps: 30,
     description: 'Injections SQL, XSS, CSRF : comprendre pour mieux se protéger.',
     questions: [
       q('Quelle défense bloque l’injection SQL ?', ['Les requêtes paramétrées'], ['Cacher les messages d’erreur', 'Le HTTPS'], 'Les valeurs ne sont jamais interprétées comme du SQL.'),
@@ -95,7 +95,7 @@ export const QUIZ = [
     ],
   },
   {
-    titre: 'Git au quotidien', categorie: 'Développement web', niveau: 'FACILE', tempsParQuestion: 20, statut: 'SOUMIS',
+    titre: 'Git au quotidien', categorie: 'Développement web', niveau: 'FACILE', temps: 20, statut: 'SOUMIS',
     description: 'Branches, commits et Pull Requests.',
     questions: [
       q('Quelle commande crée une branche et s’y place ?', ['git checkout -b'], ['git branch -d', 'git merge'], 'Ou git switch -c.'),
@@ -106,7 +106,7 @@ export const QUIZ = [
     ],
   },
   {
-    titre: 'Suites numériques', categorie: 'Mathématiques', niveau: 'DIFFICILE', tempsParQuestion: 30, statut: 'REFUSE',
+    titre: 'Suites numériques', categorie: 'Mathématiques', niveau: 'DIFFICILE', temps: 30, statut: 'REFUSE',
     motif: 'Les questions 2 et 4 n’ont pas d’explication, et la question 5 a deux réponses possibles. Merci de corriger.',
     description: 'Arithmétiques, géométriques, limites.',
     questions: [
@@ -118,7 +118,7 @@ export const QUIZ = [
     ],
   },
   {
-    titre: 'Les bases de SQL', categorie: 'Développement web', niveau: 'MOYEN', tempsParQuestion: 25, statut: 'BROUILLON',
+    titre: 'Les bases de SQL', categorie: 'Développement web', niveau: 'MOYEN', temps: 25, statut: 'BROUILLON',
     description: 'SELECT, WHERE, JOIN (en cours d’écriture).',
     questions: [
       q('Quel mot-clé filtre les lignes ?', ['WHERE'], ['ORDER BY', 'GROUP BY'], 'ORDER BY trie, GROUP BY regroupe.'),
@@ -126,7 +126,7 @@ export const QUIZ = [
     ],
   },
   {
-    titre: 'Ancien quiz HTML4', categorie: 'Développement web', niveau: 'FACILE', tempsParQuestion: 20, statut: 'ARCHIVE',
+    titre: 'Ancien quiz HTML4', categorie: 'Développement web', niveau: 'FACILE', temps: 20, statut: 'ARCHIVE',
     description: 'Remplacé par « HTML et CSS essentiels ».',
     questions: [
       q('Quelle balise pour centrer en HTML4 ?', ['<center>'], ['<middle>', '<align>'], 'Elle est obsolète : on utilise le CSS.'),

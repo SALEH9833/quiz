@@ -46,7 +46,7 @@ export function Preparation() {
         <p className="introduction">Le chrono démarre quand vous cliquez sur « Commencer ».</p>
         <ul className="liste-icones">
           <li><span className="icone-tuile"><Icone nom="quiz" /></span>{pluriel(quiz.nombreQuestions, 'question')}</li>
-          <li><span className="icone-tuile"><Icone nom="chrono" /></span>{formaterDuree(quiz.tempsParQuestion)} par question</li>
+          <li><span className="icone-tuile"><Icone nom="chrono" /></span>{formaterDuree(quiz.dureeTotale)} au maximum, chaque question a son chrono</li>
           <li><span className="icone-tuile"><Icone nom="trophee" /></span>jusqu’à {quiz.nombreQuestions * 150} points</li>
         </ul>
       </div>

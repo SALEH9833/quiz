@@ -1305,3 +1305,57 @@ button.barre-lien { font: inherit; background: none; border: none; width: 100%; 
 .carte-element:hover .icone-poignee { opacity: 1; }
 .carte-element.en-deplacement { position: relative; z-index: 5; cursor: grabbing; border-color: var(--accent); box-shadow: 0 18px 40px rgba(58, 39, 25, 0.22); }
 .carte-element.en-deplacement .poignee-carte { cursor: grabbing; }
+
+/* Le temps d'une question, sur sa carte dans l'éditeur */
+.temps-question { display: inline-flex; align-items: center; gap: 0.4rem; align-self: flex-start; margin: 0; padding: 0.25rem 0.7rem 0.25rem 0.55rem; border-radius: 999px; background: var(--citron-doux); color: var(--accent); font-size: 0.88rem; font-weight: 700; }
+.temps-question input { width: 3.6rem; height: 1.9rem; padding: 0 0.4rem; font: inherit; font-weight: 800; text-align: center; border: 1px solid var(--bordure); border-radius: 8px; background: var(--surface); color: var(--accent); }
+.temps-question input:focus-visible { outline: 3px solid var(--citron); outline-offset: 1px; }
+.champ-temps { max-width: 9rem; }
+
+/* ---------- Session en direct : la même question pour toute la classe ---------- */
+/* Élève : la correction sur le plateau */
+.case-reponse.est-juste, button.case-reponse.est-juste:disabled { opacity: 1; background: var(--citron); color: var(--accent); border-color: var(--citron); }
+.case-reponse.est-juste .lettre { background: var(--accent); color: var(--citron); }
+.case-reponse.est-fausse, button.case-reponse.est-fausse:disabled { opacity: 1; background: var(--brique); border-color: var(--brique); color: #fff; }
+button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
+.direct-plateau button.case-reponse:disabled { cursor: default; }
+.choisie-par { margin-left: auto; min-width: 1.8rem; padding: 0.1rem 0.5rem; border-radius: 999px; background: rgb(0 0 0 / 0.15); font-weight: 900; font-size: 0.85rem; text-align: center; }
+.direct-verdict { display: flex; align-items: center; gap: 0.5rem; margin: 0.2rem 0 1rem; padding: 0.7rem 1rem; border-radius: 14px; font-weight: 800; font-size: 1.1rem; }
+.direct-verdict strong { margin-left: auto; font-size: 1.3rem; }
+.verdict-juste { background: var(--citron); color: var(--accent); }
+.verdict-faux { background: rgb(255 255 255 / 0.1); color: var(--accent-texte); }
+.direct-envoye { display: flex; align-items: center; gap: 0.5rem; margin: 1rem 0 0; color: var(--citron); font-weight: 700; }
+.direct-explication { margin: 1rem 0 0; padding: 0.8rem 1rem; border-left: 4px solid var(--citron); border-radius: 0 12px 12px 0; background: rgb(255 255 255 / 0.08); }
+.direct-attente p { margin: 0; font-weight: 800; color: var(--accent-texte); }
+
+/* Le top 5, chez l'élève (plateau sombre) comme chez le professeur (carte claire) */
+.direct-classement h2 { display: flex; align-items: center; gap: 0.5rem; margin: 0.4rem 0 1rem; font-size: 1.4rem; }
+.direct-classement ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.direct-classement li { display: flex; align-items: center; gap: 0.7rem; padding: 0.55rem 0.9rem; border-radius: 14px; background: rgb(127 127 127 / 0.12); }
+.direct-classement li:first-child { background: var(--citron); color: var(--accent); }
+.direct-classement li.moi { outline: 3px solid var(--citron); }
+.direct-classement .rang { width: 1.6rem; font-weight: 900; text-align: center; }
+.direct-classement strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.direct-classement .points { font-weight: 900; font-variant-numeric: tabular-nums; }
+.direct-mon-rang { margin: 1rem 0 0; }
+
+/* Professeur : la question à projeter */
+.direct-question { display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem; padding: 1.4rem 1.6rem; }
+.direct-haut { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.direct-haut .plateau-etape { color: var(--texte-doux); font-weight: 800; }
+.direct-repondus { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.8rem; border-radius: 999px; background: var(--citron-doux); color: var(--accent); font-weight: 800; }
+.direct-question .chrono { margin: 0; }
+.direct-enonce { margin: 0; font-size: clamp(1.4rem, 2.6vw, 2.1rem); line-height: 1.2; color: var(--accent); }
+.direct-reponses { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.direct-reponses li { display: flex; align-items: center; gap: 0.6rem; padding: 0.8rem 1rem; border-radius: 14px; background: var(--fond); border: 1px solid var(--bordure); font-size: 1.1rem; font-weight: 700; flex-wrap: wrap; }
+.direct-reponses li.est-juste { background: var(--citron); border-color: var(--citron); color: var(--accent); }
+.direct-reponses li.est-juste .lettre-mini { background: var(--accent); color: var(--citron); }
+.direct-reponses li.est-eteinte { opacity: 0.55; }
+.direct-texte { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.direct-barre { display: flex; align-items: center; gap: 0.5rem; flex-basis: 100%; }
+.direct-barre span { height: 0.5rem; min-width: 0.3rem; border-radius: 999px; background: var(--accent); transition: width 0.4s; }
+.direct-barre b { font-size: 0.95rem; }
+.direct-question .direct-explication { background: var(--fond); color: var(--texte); }
+.direct-actions { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+.direct-pause { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-weight: 800; color: var(--accent); }
+@media (max-width: 640px) { .direct-reponses { grid-template-columns: minmax(0, 1fr); } .direct-question { padding: 1rem; } }

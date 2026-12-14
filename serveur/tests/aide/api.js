@@ -66,18 +66,19 @@ export const QUESTIONS = [
   },
 ];
 
-// Crée un brouillon (et ses questions) avec le navigateur d'un créateur
-export async function creerBrouillon(createur, { questions = QUESTIONS, tempsParQuestion = 20, ...champs } = {}) {
+// Crée un brouillon (et ses questions) avec le navigateur d'un créateur.
+// temps : le temps de chaque question (sauf si la question a déjà le sien)
+export async function creerBrouillon(createur, { questions = QUESTIONS, temps = 20, ...champs } = {}) {
   const { body: quiz } = await createur
     .post(`${API}/createur/quiz`)
     .send({
-      titre: 'Les bases de JavaScript', niveau: 'FACILE', tempsParQuestion,
+      titre: 'Les bases de JavaScript', niveau: 'FACILE',
       categorieId: await premiereCategorie(), ...champs,
     })
     .expect(201);
   quiz.questions = [];
   for (const q of questions) {
-    const { body } = await createur.post(`${API}/createur/quiz/${quiz.id}/questions`).send(q).expect(201);
+    const { body } = await createur.post(`${API}/createur/quiz/${quiz.id}/questions`).send({ temps, ...q }).expect(201);
     quiz.questions.push(body);
   }
   return quiz;

@@ -3,6 +3,7 @@ import { transaction } from '../../db.js';
 import { ErreurApi } from '../../middlewares/erreurs.js';
 import * as depot from './parties.depot.js';
 import { ABANDON_MINUTES, fermerSessionsAbandonnees } from '../sessions/sessions.depot.js';
+import * as direct from '../sessions/direct.js';
 
 const POINTS_BONNE_REPONSE = 100;   // RG-10
 const BONUS_RAPIDITE_MAX = 50;      // RG-10
@@ -42,7 +43,7 @@ async function surveillerExamen(partie, clePartie) {
 }
 
 function infosQuiz(partie) {
-  return { id: partie.quiz_id, titre: partie.titre, tempsParQuestion: partie.temps_par_question };
+  return { id: partie.quiz_id, titre: partie.titre };
 }
 
 function restant(temps, ecoule) {
@@ -74,13 +75,18 @@ function lancer(quiz, joueurId, session = {}) {
       ...session,                                                              // sessionId, participant, appareil
       jetonPartage: randomBytes(16).toString('base64url'),                     // RG-15 : impossible à deviner
     }, c);
+    // Session en direct : pas de chrono personnel, la question en cours est celle de toute la salle
+    if (quiz.direct) {
+      await direct.rattraper(c, session.sessionId, partieId);
+      return { partieId, quiz: { id: quiz.id, titre: quiz.titre }, direct: true };
+    }
     const question = await depot.questionSuivante(quizId, partieId, c);
     await depot.marquerQuestionEnvoyee(partieId, c);                           // le chrono démarre ICI
     return {
       partieId,
-      quiz: { id: quiz.id, titre: quiz.titre, tempsParQuestion: quiz.temps_par_question },
+      quiz: { id: quiz.id, titre: quiz.titre },
       question,
-      tempsRestant: quiz.temps_par_question,
+      tempsRestant: question.temps,                                            // chaque question a son temps
     };
   });
 }
@@ -95,13 +101,15 @@ export async function etat(utilisateur, clePartie, id) {
     };
   }
   await surveillerExamen(partie, clePartie);
+  if (partie.direct) return { partieId: partie.id, quiz: infosQuiz(partie), score: partie.score, terminee: false, direct: true };
+  const question = await depot.questionSuivante(partie.quiz_id, partie.id);
   return {
     partieId: partie.id,
     quiz: infosQuiz(partie),
     score: partie.score,
     terminee: false,
-    question: await depot.questionSuivante(partie.quiz_id, partie.id),
-    tempsRestant: restant(partie.temps_par_question, Number(partie.ecoule)),
+    question,
+    tempsRestant: question ? restant(question.temps, Number(partie.ecoule)) : 0,
   };
 }
 
@@ -124,6 +132,7 @@ export async function repondre(utilisateur, clePartie, id, { questionId, reponse
     verifierAcces(avant, utilisateur, clePartie);
     if (!avant.terminee_le) await surveillerExamen(avant, clePartie);
     if (avant.en_pause && !avant.terminee_le) throw new ErreurApi(409, 'Pause : le professeur a arrêté le chrono', 'EN_PAUSE');
+    if (avant.direct) return repondreDirect(utilisateur, clePartie, id, questionId, reponseIds);
   }
 
   return transaction(async (c) => {
@@ -146,19 +155,11 @@ export async function repondre(utilisateur, clePartie, id, { questionId, reponse
     }
 
     // ---- Le calcul : uniquement côté serveur (RG-10 à RG-13) ----
-    const bonnes = reponses.filter((r) => r.est_correcte).map((r) => r.id);
-    const temps = partie.temps_par_question;
+    const temps = courante.temps;                                              // le temps de CETTE question
     const ecoule = Number(partie.ecoule);
     const horsTemps = ecoule > temps + TOLERANCE_RESEAU;                       // RG-12
     const tempsRestant = horsTemps ? 0 : restant(temps, ecoule);
-    // RG-11 : toutes les bonnes réponses ET aucune mauvaise, sinon 0 point
-    const correcte = !horsTemps
-      && choisies.size === bonnes.length
-      && bonnes.every((b) => choisies.has(b));
-    // Le temps ajouté par le professeur ne donne pas plus que le bonus maximal
-    const points = correcte
-      ? POINTS_BONNE_REPONSE + Math.round((BONUS_RAPIDITE_MAX * Math.min(tempsRestant, temps)) / temps)
-      : 0;
+    const { bonnes, correcte, points } = noter(reponses, choisies, temps, tempsRestant, horsTemps);
 
     const score = await depot.enregistrerReponse(
       { partieId: partie.id, questionId, tempsRestant, correcte, points, reponseIds }, c);
@@ -170,7 +171,7 @@ export async function repondre(utilisateur, clePartie, id, { questionId, reponse
     // Examen : rien n'est révélé pendant l'épreuve (ni correction, ni points) : les autres
     // élèves ne doivent pas pouvoir récupérer les bonnes réponses
     if (partie.mode === 'EXAMEN') {
-      return { questionSuivante: suivante, tempsRestant: suivante ? temps : 0, terminee: !suivante };
+      return { questionSuivante: suivante, tempsRestant: suivante ? suivante.temps : 0, terminee: !suivante };
     }
 
     return {
@@ -181,10 +182,58 @@ export async function repondre(utilisateur, clePartie, id, { questionId, reponse
       bonnesReponses: bonnes,              // révélées APRÈS la réponse seulement
       explication,
       questionSuivante: suivante,
-      tempsRestant: suivante ? temps : 0,
+      tempsRestant: suivante ? suivante.temps : 0,
       terminee: !suivante,
     };
   });
+}
+
+// RG-11 : toutes les bonnes réponses ET aucune mauvaise, sinon 0 point.
+// Le temps ajouté par le professeur ne donne pas plus que le bonus maximal.
+function noter(reponses, choisies, temps, tempsRestant, horsTemps) {
+  const bonnes = reponses.filter((r) => r.est_correcte).map((r) => r.id);
+  const correcte = !horsTemps && choisies.size === bonnes.length && bonnes.every((b) => choisies.has(b));
+  const points = correcte
+    ? POINTS_BONNE_REPONSE + Math.round((BONUS_RAPIDITE_MAX * Math.min(tempsRestant, temps)) / temps)
+    : 0;
+  return { bonnes, correcte, points };
+}
+
+// Session en direct : on répond à la question de la salle, tant que son chrono tourne.
+// La correction n'est pas renvoyée : toute la salle la découvre en même temps, à la fin de la question.
+async function repondreDirect(utilisateur, clePartie, id, questionId, reponseIds) {
+  if (reponseIds.length === 0) throw new ErreurApi(400, 'Choisissez au moins une réponse');
+  const sessionId = await transaction(async (c) => {
+    const partie = await depot.chargerPartie(id, c, { verrouiller: true });
+    if (!partie) throw new ErreurApi(404, 'Partie introuvable');
+    verifierAcces(partie, utilisateur, clePartie);
+    if (partie.exclue_le) throw exclu();
+    if (partie.terminee_le) throw new ErreurApi(409, 'Cette partie est terminée');
+
+    const q = await direct.questionEnCours(c, partie.session_id);
+    if (q?.en_pause_le) throw new ErreurApi(409, 'Pause : le professeur a arrêté le chrono', 'EN_PAUSE');
+    if (!q || q.direct_phase !== 'QUESTION' || q.question_id !== questionId) {
+      throw new ErreurApi(409, 'Cette question est terminée', 'QUESTION_FINIE');
+    }
+    const { reponses } = await depot.correction(questionId, c);
+    const idsDeLaQuestion = new Set(reponses.map((r) => r.id));
+    if (reponseIds.some((r) => !idsDeLaQuestion.has(r))) {
+      throw new ErreurApi(400, "Une réponse n'appartient pas à cette question");
+    }
+    const reste = Number(q.restant);
+    const horsTemps = reste < -TOLERANCE_RESEAU;
+    const tempsRestant = horsTemps ? 0 : Math.max(0, Math.floor(reste));
+    const { correcte, points } = noter(reponses, new Set(reponseIds), q.temps, tempsRestant, horsTemps);
+    try {
+      await depot.enregistrerReponse({ partieId: partie.id, questionId, tempsRestant, correcte, points, reponseIds }, c);
+    } catch (err) {
+      if (err.code === '23505') throw new ErreurApi(409, 'Vous avez déjà répondu à cette question', 'DEJA_REPONDU');
+      throw err;
+    }
+    return partie.session_id;
+  });
+  await direct.avancer(sessionId);                     // tout le monde a répondu : la correction s'affiche
+  return { enregistree: true };
 }
 
 export async function resultat(utilisateur, clePartie, id) {                   // BF-P06
@@ -323,7 +372,7 @@ export function typeAppareil(userAgent = '', annonce) {
 function infos(s) {
   return {
     code: s.code, titre: s.titre, hote: s.hote, examen: s.examen,
-    nombreQuestions: s.nombre_questions, tempsParQuestion: s.temps_par_question,
+    nombreQuestions: s.nombre_questions, dureeTotale: s.duree_totale, direct: s.ordre_aleatoire === false,
     surveillee: s.surveillee, appareils: s.appareils, lancee: Boolean(s.lancee_le),
   };
 }
@@ -409,14 +458,15 @@ export async function pouls(participantId) {
   if (!p) throw new ErreurApi(404, 'Le professeur vous a retiré de la session', 'RETIRE');
   if (abandonnee(p) && await fermerSessionsAbandonnees(p.session_id)) p = await depot.pouls(participantId);
   const partie = p.partie;
-  const enCours = partie && !partie.terminee_le && partie.ecoule !== null;
+  const enCours = partie && !partie.terminee_le && partie.ecoule !== null && !partie.direct;
+  const question = enCours ? await depot.questionSuivante(partie.quiz_id, partie.id) : null;
   return {
     statut: !p.ouverte ? 'FERMEE' : p.lancee_le ? 'LANCEE' : 'ATTENTE',
     pause: Boolean(p.en_pause_le),
     tempsAjoute: p.temps_ajoute,
     tempsAjouteLe: p.temps_ajoute_le,
     partie: enCours
-      ? { position: partie.repondues + 1, tempsRestant: restant(partie.temps_par_question, Number(partie.ecoule)) }
+      ? { position: partie.repondues + 1, tempsRestant: question ? restant(question.temps, Number(partie.ecoule)) : 0 }
       : null,
   };
 }
@@ -474,10 +524,23 @@ export async function commencerSession(utilisateur, participantId, clePartie) {
   }
 
   const partie = await lancer(
-    { id: p.quiz_id, titre: p.titre, temps_par_question: p.temps_par_question },
+    { id: p.quiz_id, titre: p.titre, direct: p.ordre_aleatoire === false },
     utilisateur?.id ?? null,
     { sessionId: p.session_id, participant: p.nom, appareil: p.appareil },
   );
   await depot.lierPartie(p.id, partie.partieId);
   return partie;
+}
+
+// Session en direct : l'élève interroge chaque seconde. Le déroulé avance (si c'est l'heure), puis il reçoit
+// la question de la salle, la correction ou le classement selon l'étape.
+export async function etatDirect(participantId) {
+  const p = await participantConnu(participantId);
+  await depot.signeDeVie(p.id);
+  if (p.ordre_aleatoire !== false) throw new ErreurApi(404, 'Cette session n’est pas en direct');
+  await direct.avancer(p.session_id);
+  const s = await depot.chargerParticipant(p.id);
+  const statut = !s.ouverte ? 'FERMEE' : s.lancee_le ? 'LANCEE' : 'ATTENTE';
+  const vue = statut === 'LANCEE' ? await direct.etat(p.session_id, { partieId: s.partie_id }) : null;
+  return { statut, exclu: Boolean(s.exclue_le), score: s.score ?? 0, direct: vue };
 }

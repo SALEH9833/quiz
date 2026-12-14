@@ -75,7 +75,7 @@ export function Examen() {
     <>
       <LienRetour to="/createur/examens">Examens</LienRetour>
       <EnTetePage titre={examen.titre} surTitre="Examen privé"
-        resume={`${examen.categorie} · ${pluriel(examen.nombreQuestions, 'question')} · ${formaterDuree(examen.tempsParQuestion)} par question`}>
+        resume={`${examen.categorie} · ${pluriel(examen.nombreQuestions, 'question')} · ${formaterDuree(examen.dureeTotale)} au total`}>
         {examen.statut === 'BROUILLON' && (
           <>
             <Link to={`/createur/quiz/${id}`} className="bouton bouton-pilule bouton-secondaire"><Icone nom="modifier" taille={16} /> Questions</Link>

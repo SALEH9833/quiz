@@ -17,7 +17,7 @@ export function CarteQuiz({ quiz }) {
       {quiz.description && <p className="description">{quiz.description}</p>}
       <div className="carte-quiz-bas">
         <p className="meta">
-          {pluriel(quiz.nombreQuestions, 'question')} · <Icone nom="chrono" taille={14} /> {formaterDuree(quiz.tempsParQuestion)}<br />
+          {pluriel(quiz.nombreQuestions, 'question')} · <Icone nom="chrono" taille={14} /> {formaterDuree(quiz.dureeTotale)}<br />
           par {quiz.createur}
         </p>
         <span className="rond-fleche" aria-hidden="true"><Icone nom="fleche" taille={18} /></span>

@@ -27,6 +27,7 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
   const [extraitCode, setExtraitCode] = useState(question?.extraitCode ?? '')
   const [image, setImage] = useState(question?.image ?? '')
   const [explication, setExplication] = useState(question?.explication ?? '')
+  const [temps, setTemps] = useState(question?.temps ?? 30)          // secondes pour répondre, 30 par défaut
   const [reponses, setReponses] = useState(() =>
     question ? question.reponses.map((r) => nouvelleReponse(r.texte, r.estCorrecte)) : [nouvelleReponse(), nouvelleReponse(), nouvelleReponse()]
   )
@@ -68,6 +69,7 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
       extraitCode: extraitCode.trim() || null,
       image: image.trim() || null,
       explication: explication.trim() || null,
+      temps: Number(temps),
       reponses: reponses.map(({ texte, estCorrecte }) => ({ texte, estCorrecte })),
     }
     envoyer(() => enregistrer(corps)).catch(() => {})
@@ -134,6 +136,9 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
         <Champ label="Image" type="url" placeholder="https://…" maxLength={500} aide="Une adresse https:// uniquement."
           value={image} onChange={(e) => setImage(e.target.value)} />
       </details>
+
+      <Champ label="Secondes pour répondre" type="number" min={5} max={300} step={1} required className="champ-temps"
+        aide="De 5 à 300 secondes. Modifiable aussi sur la carte de la question." value={temps} onChange={(e) => setTemps(e.target.value)} />
 
       <ZoneTexte label="Explication (montrée après la réponse)" maxLength={1000} value={explication} onChange={(e) => setExplication(e.target.value)} />
 

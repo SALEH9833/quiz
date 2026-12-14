@@ -11,6 +11,7 @@ import { LienRetour } from '../../composants/LienRetour.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { Personnage } from '../../composants/Personnage.jsx'
 import { PodiumJoueurs } from '../../composants/PodiumJoueurs.jsx'
+import { QuestionDirect } from './QuestionDirect.jsx'
 import { ChoixAppareils } from '../../composants/ChoixAppareils.jsx'
 import { LIBELLES_APPAREILS, listeAppareils } from '../../outils/appareil.js'
 import { exporterCsv, exporterExcel, exporterPdf } from '../../outils/export.js'
@@ -18,6 +19,7 @@ import { formaterDuree, pluriel } from '../../outils/format.js'
 import { LIBELLES_INCIDENT } from '../../outils/incidents.js'
 
 const RAFRAICHISSEMENT = 2000      // l'écran se met à jour toutes les 2 secondes
+const RAFRAICHISSEMENT_DIRECT = 1000   // en direct (même question pour tous) : chaque seconde
 const STATUTS = { ATTENTE: 'Dans la salle', EN_COURS: 'En cours', TERMINE: 'Terminé', EXCLU: 'Exclu' }
 
 // Une session en direct, en trois temps, comme Wayground :
@@ -29,14 +31,15 @@ export function Session() {
   const action = useEnvoi()
   const naviguer = useNavigate()
   const etape = donnees?.session.etape
+  const enDirect = donnees?.session.ordreAleatoire === false
   const [voir, setVoir] = useState(lireVoirTriche)
 
   // Tant que la session n'est pas terminée, on redemande l'état régulièrement
   useEffect(() => {
     if (!etape || etape === 'TERMINEE') return undefined
-    const minuteur = setInterval(recharger, RAFRAICHISSEMENT)
+    const minuteur = setInterval(recharger, enDirect ? RAFRAICHISSEMENT_DIRECT : RAFRAICHISSEMENT)
     return () => clearInterval(minuteur)
-  }, [etape, recharger])
+  }, [etape, enDirect, recharger])
 
   if (chargement && !donnees) return <Chargement />
   if (erreur && !donnees) return <><LienRetour to="/createur/sessions">Sessions</LienRetour><MessageErreur erreur={erreur} reessayer={recharger} /></>
@@ -63,12 +66,12 @@ export function Session() {
               if (!window.confirm('Effacer cette session de l’historique ? Ses résultats seront perdus (exportez-les avant si besoin).')) return
               action.envoyer(() => api.supprimer(`/createur/sessions/${session.id}`)).then(() => naviguer('/createur/sessions')).catch(() => {})
             }} />
-        : <Direct session={session} participants={participants} connectes={connectes} agir={agir} envoi={action.envoi} voir={voir} />}
+        : <Direct session={session} direct={donnees.direct} participants={participants} connectes={connectes} agir={agir} envoi={action.envoi} voir={voir} />}
     </>
   )
 }
 
-function Direct({ session, participants, connectes, agir, envoi, voir }) {
+function Direct({ session, direct, participants, connectes, agir, envoi, voir }) {
   const [copie, setCopie] = useState(false)
   const [ajout, setAjout] = useState(null)          // « +10 s pour tout le monde » : confirmation brève
   const [appareilsOuverts, setAppareilsOuverts] = useState(false)
@@ -116,7 +119,7 @@ function Direct({ session, participants, connectes, agir, envoi, voir }) {
                   ? `Exclusion après ${pluriel(session.avertissements, 'avertissement')}`
                   : 'Exclusion immédiate'}</span>
               )}
-              {session.ordreAleatoire === false && <span><Icone nom="ordre" taille={16} /> Même ordre pour tous</span>}
+              {session.ordreAleatoire === false && <span><Icone nom="direct" taille={16} /> En direct, même question pour tous</span>}
             </span>
           </div>
           <img className="session-qr" src={qr} alt={`QR code pour rejoindre : ${lien}`} />
@@ -137,7 +140,7 @@ function Direct({ session, participants, connectes, agir, envoi, voir }) {
               : (
                 <span className="entete-direct">
                   <button type="button" className="bouton bouton-pilule bouton-citron bouton-petit bouton-temps" disabled={envoi} onClick={ajouterTemps}
-                    title="Ajoute 10 secondes à la question en cours de chaque élève (cliquez encore si ça ne suffit pas)">
+                    title={session.ordreAleatoire === false ? 'Ajoute 10 secondes à la question en cours (cliquez encore si ça ne suffit pas)' : 'Ajoute 10 secondes à la question en cours de chaque élève (cliquez encore si ça ne suffit pas)'}>
                     <Icone nom="chrono" taille={16} /> +10 s
                   </button>
                   <button type="button" className="bouton bouton-pilule bouton-secondaire bouton-petit" disabled={envoi}
@@ -220,6 +223,8 @@ function Direct({ session, participants, connectes, agir, envoi, voir }) {
           )}
         </div>
       </div>
+
+      {direct && <QuestionDirect direct={direct} session={session} agir={agir} envoi={envoi} />}
 
       {!attente && voir && <FilAlertes participants={participants} surveillee={session.surveillee} avertissements={session.avertissements} />}
 

@@ -22,7 +22,7 @@ export async function listerExamensDuCreateur(createurId) {
 
 export async function trouverExamenDuCreateur(id, createurId) {
   const { rows } = await requete(
-    `SELECT z.id, z.titre, z.statut, z.temps_par_question, COALESCE(c.nom, 'Sans catégorie') AS categorie,
+    `SELECT z.id, z.titre, z.statut, (SELECT COALESCE(sum(temps), 0)::int FROM question WHERE quiz_id = z.id) AS duree_totale, COALESCE(c.nom, 'Sans catégorie') AS categorie,
             z.code_invitation, z.code_expire_le,
             (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions
      FROM quiz z LEFT JOIN categorie c ON c.id = z.categorie_id
@@ -133,7 +133,7 @@ export async function marquerIncidentsVus(quizId) {
 
 export async function examensDeLEleve(eleveId) {
   const { rows } = await requete(
-    `SELECT z.id, z.titre, z.statut, z.temps_par_question, COALESCE(c.nom, 'Sans catégorie') AS categorie, u.pseudo AS professeur,
+    `SELECT z.id, z.titre, z.statut, (SELECT COALESCE(sum(temps), 0)::int FROM question WHERE quiz_id = z.id) AS duree_totale, COALESCE(c.nom, 'Sans catégorie') AS categorie, u.pseudo AS professeur,
             e.tentatives,
             (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions,
             (SELECT count(*)::int FROM partie WHERE quiz_id = z.id AND joueur_id = $1) AS tentatives_utilisees,

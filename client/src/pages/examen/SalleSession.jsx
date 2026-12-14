@@ -5,6 +5,7 @@ import { useSurveillance } from '../../hooks/useSurveillance.js'
 import { Chargement } from '../../composants/Chargement.jsx'
 import { Icone } from '../../composants/Icone.jsx'
 import { JeuQuestions } from '../../composants/JeuQuestions.jsx'
+import { JeuDirect } from '../../composants/JeuDirect.jsx'
 import { MarqueLogo } from '../../composants/Logo.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { Personnage } from '../../composants/Personnage.jsx'
@@ -196,9 +197,15 @@ function Salle() {
       )}
       {pouls.annonce && <p className="annonce-temps" role="status"><Icone nom="chrono" taille={18} /> +{pouls.annonce} s ajoutées par le professeur</p>}
       {pouls.horsLigne && <p className="alerte alerte-info" role="status">Connexion perdue : on se reconnecte… Restez sur cette page.</p>}
-      <JeuQuestions key={partie.partieId} examen={session.examen} partieId={partie.partieId} depart={partie} recalage={pouls.recalage} pause={pouls.pause}
-        surFin={() => { finie.current = true; setEtape('suivi'); quitterPleinEcran() }}
-        surErreur={(err) => { if (err.code !== 'EXCLU') return false; exclure(); return true }} />
+      {partie.direct ? (
+        <JeuDirect key={partie.partieId} partieId={partie.partieId} pause={pouls.pause}
+          surFin={() => { finie.current = true; setEtape('suivi'); quitterPleinEcran() }}
+          surErreur={(err) => { if (err.code !== 'EXCLU') return false; exclure(); return true }} />
+      ) : (
+        <JeuQuestions key={partie.partieId} examen={session.examen} partieId={partie.partieId} depart={partie} recalage={pouls.recalage} pause={pouls.pause}
+          surFin={() => { finie.current = true; setEtape('suivi'); quitterPleinEcran() }}
+          surErreur={(err) => { if (err.code !== 'EXCLU') return false; exclure(); return true }} />
+      )}
       </>
     )
   } else if (etape === 'suivi') {
@@ -336,7 +343,9 @@ function SaisieNom({ session, entre }) {
       <h1>{session.titre}</h1>
       <ul className="liste-icones">
         <li><span className="icone-tuile"><Icone nom="quiz" /></span>{pluriel(session.nombreQuestions, 'question')}</li>
-        <li><span className="icone-tuile"><Icone nom="chrono" /></span>{formaterDuree(session.tempsParQuestion)} par question, à votre rythme</li>
+        <li><span className="icone-tuile"><Icone nom="chrono" /></span>{session.direct
+          ? 'En direct : toute la classe répond à la même question, en même temps'
+          : `${formaterDuree(session.dureeTotale)} au maximum, à votre rythme`}</li>
         <li>
           <span className="icone-tuile"><Icone nom={appareil} /></span>
           {session.appareils.length === 3 ? 'Tous les appareils sont acceptés' : `Uniquement sur ${listeAppareils(session.appareils)}`}

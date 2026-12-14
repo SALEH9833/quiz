@@ -92,18 +92,99 @@ describe('Ordre des questions', () => {
     return vues;
   }
 
-  it('« même ordre pour tous » : l’ordre de l’éditeur, réponses comprises, pour chaque élève', async () => {
+  it('« même ordre pour tous » : en direct, toute la salle sur la même question, correction puis classement', async () => {
     const { body: s } = await lancer({ quizId: publie.id, ordreAleatoire: false }).expect(201);
-    const { body: suivi } = await prof.get(`${API}/createur/sessions/${s.id}`).expect(200);
-    assert.equal(suivi.session.ordreAleatoire, false);
+    const { body: quiz } = await prof.get(`${API}/createur/quiz/${publie.id}`).expect(200);   // l'ordre de l'éditeur
+    const amina = invite();
+    const yanis = invite();
+    await rejoindre(amina, s.code, 'Amina B.').expect(201);
+    await rejoindre(yanis, s.code, 'Yanis K.').expect(201);
+    const { body: infos } = await invite().get(`${API}/sessions/${s.code}`).expect(200);
+    assert.equal(infos.direct, true);
     await lancerTest(s);
-    // L'ordre que le professeur voit dans son éditeur
-    const { body: quiz } = await prof.get(`${API}/createur/quiz/${publie.id}`).expect(200);
-    const attendu = quiz.questions.map((q) => ({ id: q.id, reponses: q.reponses.map((r) => r.texte) }));
-    for (const nom of ['Amina B.', 'Yanis K.']) {
-      const { agent, depart } = await entrer(s, nom);
-      assert.deepEqual(await parcours(agent, depart), attendu);
+    const { body: da } = await commencer(amina).expect(201);
+    const { body: dy } = await commencer(yanis).expect(201);
+    assert.equal(da.direct, true);
+    const direct = (agent) => agent.get(`${API}/sessions/participant/direct`).expect(200).then((r) => r.body.direct);
+    const repondre = (agent, partieId, questionId, reponseIds) =>
+      agent.post(`${API}/parties/${partieId}/reponses`).send({ questionId, reponseIds });
+
+    // Question 1 : la même pour tous, dans l'ordre de l'éditeur, sans les bonnes réponses
+    let vue = await direct(amina);
+    assert.equal(vue.phase, 'QUESTION');
+    assert.equal(vue.rang, 1);
+    assert.equal(vue.question.id, quiz.questions[0].id);
+    assert.deepEqual(vue.question.reponses.map((r) => r.texte), quiz.questions[0].reponses.map((r) => r.texte));
+    assert.doesNotMatch(JSON.stringify(vue), /estCorrecte/);
+    assert.equal((await direct(yanis)).question.id, vue.question.id);
+    const { body: hote } = await prof.get(`${API}/createur/sessions/${s.id}`).expect(200);
+    assert.equal(hote.direct.phase, 'QUESTION');
+    assert.equal(hote.direct.actifs, 2);
+
+    const q1 = quiz.questions[0];
+    const bonne = q1.reponses.filter((r) => r.estCorrecte).map((r) => r.id);
+    const fausse = [q1.reponses.find((r) => !r.estCorrecte).id];
+    assert.deepEqual((await repondre(amina, da.partieId, q1.id, bonne).expect(200)).body, { enregistree: true });
+    await repondre(amina, da.partieId, q1.id, bonne).expect(409);                       // une seule réponse
+    vue = await direct(amina);
+    assert.equal(vue.phase, 'QUESTION');                                                // Yanis n'a pas répondu
+    assert.equal(vue.moi.aRepondu, true);
+    await repondre(yanis, dy.partieId, q1.id, fausse).expect(200);
+
+    // Tout le monde a répondu : la correction, pour toute la salle en même temps
+    vue = await direct(amina);
+    assert.equal(vue.phase, 'CORRECTION');
+    assert.equal(vue.moi.correcte, true);
+    assert.ok(vue.moi.points > 100);
+    assert.equal(vue.question.reponses.find((r) => r.id === bonne[0]).choisiePar, 1);
+    assert.equal((await direct(yanis)).moi.correcte, false);
+    const res = await repondre(yanis, dy.partieId, q1.id, bonne).expect(409);
+    assert.equal(res.body.code, 'QUESTION_FINIE');
+
+    // Le professeur passe à la question suivante sans attendre
+    await prof.post(`${API}/createur/sessions/${s.id}/suivante`).expect(204);
+    vue = await direct(yanis);
+    assert.equal(vue.rang, 2);
+    assert.equal(vue.phase, 'QUESTION');
+
+    // +10 s pour la question en cours ; pause : rien n'avance
+    const avant = vue.tempsRestant;
+    await prof.post(`${API}/createur/sessions/${s.id}/temps`).send({ secondes: 10 }).expect(200);
+    assert.ok((await direct(yanis)).tempsRestant >= avant + 9);
+    await prof.post(`${API}/createur/sessions/${s.id}/pause`).expect(204);
+    await prof.post(`${API}/createur/sessions/${s.id}/suivante`).expect(409);
+    await prof.post(`${API}/createur/sessions/${s.id}/reprendre`).expect(204);
+
+    // Le chrono s'écoule sans réponse : 0 point, correction, classement, puis question 3
+    await requete(`UPDATE session SET direct_fin = now() - interval '1 second' WHERE id = $1`, [s.id]);
+    vue = await direct(amina);
+    assert.equal(vue.phase, 'CORRECTION');
+    assert.equal(vue.moi.points, 0);
+    await requete(`UPDATE session SET direct_debut = direct_debut - interval '6 seconds' WHERE id = $1`, [s.id]);
+    vue = await direct(amina);
+    assert.equal(vue.phase, 'CLASSEMENT');
+    assert.deepEqual(vue.classement.map((c) => c.nom), ['Amina B.', 'Yanis K.']);
+    assert.equal(vue.monRang, 1);
+    await requete(`UPDATE session SET direct_debut = direct_debut - interval '6 seconds' WHERE id = $1`, [s.id]);
+    assert.equal((await direct(amina)).rang, 3);
+
+    // Un élève qui arrive maintenant : 0 aux questions déjà passées, il joue la question en cours
+    const lina = invite();
+    await rejoindre(lina, s.code, 'Lina M.').expect(201);
+    const { body: dl } = await commencer(lina).expect(201);
+    const { rows: [n] } = await requete('SELECT count(*)::int AS n FROM reponse_jouee WHERE partie_id = $1', [dl.partieId]);
+    assert.equal(n.n, 2);
+
+    // Jusqu'au bout : chaque question passe en correction, puis la suivante ; après la dernière, le podium
+    for (let rang = 3; rang <= 5; rang++) {
+      await prof.post(`${API}/createur/sessions/${s.id}/suivante`).expect(204);          // la réponse
+      await prof.post(`${API}/createur/sessions/${s.id}/suivante`).expect(204);          // la suivante (ou la fin)
     }
+    const { body: fin } = await amina.get(`${API}/sessions/participant/direct`).expect(200);
+    assert.equal(fin.statut, 'FERMEE');
+    const { body: suivi } = await prof.get(`${API}/createur/sessions/${s.id}`).expect(200);
+    assert.equal(suivi.session.etape, 'TERMINEE');
+    assert.ok(suivi.participants.every((p) => p.statut === 'TERMINE'));
   });
 
   it('par défaut, mélangé : chaque élève reçoit toutes les questions une fois ; 400 si ce n’est pas un booléen', async () => {

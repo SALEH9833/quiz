@@ -36,13 +36,6 @@ function validerQuiz(d, partiel = false) {
     if (!NIVEAUX.includes(d.niveau)) throw new ErreurApi(400, `Niveau : ${NIVEAUX.join(', ')}`);
     champs.niveau = d.niveau;
   }
-  if (present('tempsParQuestion')) {
-    const t = d.tempsParQuestion ?? 30;
-    if (!Number.isInteger(t) || t < 5 || t > 120) {
-      throw new ErreurApi(400, 'Temps par question : un entier de 5 à 120 secondes');
-    }
-    champs.tempsParQuestion = t;
-  }
   // La catégorie : facultative (null ou '' = « Sans catégorie »)
   if (present('categorieId') && d.categorieId !== undefined) {
     if (d.categorieId === null || d.categorieId === '') champs.categorieId = null;
@@ -56,6 +49,17 @@ function validerQuiz(d, partiel = false) {
   return champs;
 }
 
+// Le temps d'une question : de 5 à 300 secondes (30 par défaut à la création ; null = inchangé)
+const TEMPS_MIN = 5;
+const TEMPS_MAX = 300;
+function tempsQuestion(t, optionnel = false) {
+  if ((t === undefined || t === null) && optionnel) return null;
+  if (!Number.isInteger(t) || t < TEMPS_MIN || t > TEMPS_MAX) {
+    throw new ErreurApi(400, `Temps : un entier de ${TEMPS_MIN} à ${TEMPS_MAX} secondes`);
+  }
+  return t;
+}
+
 function validerQuestion(d) {
   if (!TYPES.includes(d.type)) throw new ErreurApi(400, `Type : ${TYPES.join(', ')}`);
   const question = {
@@ -64,6 +68,7 @@ function validerQuestion(d) {
     explication: texte(d.explication, "L'explication", { max: 1000, optionnel: true }),
     extraitCode: texte(d.extraitCode, "L'extrait de code", { max: 5000, optionnel: true }),
     image: texte(d.image, "L'image", { max: 500, optionnel: true }),
+    temps: tempsQuestion(d.temps, true),
   };
   // Seulement https:// : bloque les adresses piégées comme javascript:…
   if (question.image && !question.image.startsWith('https://')) {
@@ -257,6 +262,13 @@ export async function importerQuestions(utilisateur, quizId, { questions } = {})
   return { importees: creees.length };
 }
 
+export async function modifierTemps(utilisateur, questionId, { temps } = {}) {
+  if (typeof questionId !== 'string' || !UUID.test(questionId)) throw new ErreurApi(404, 'Question introuvable');
+  const question = await depot.modifierTempsQuestion(questionId, utilisateur.id, tempsQuestion(temps));
+  if (!question) throw new ErreurApi(404, 'Question introuvable ou quiz non modifiable');
+  return question;
+}
+
 export async function supprimerQuestion(utilisateur, questionId) {            // BF-C02
   const supprimee = await depot.supprimerQuestion(questionId, utilisateur.id).catch(dejaJoue);
   if (!supprimee) throw new ErreurApi(404, 'Question introuvable ou quiz non modifiable');
@@ -365,6 +377,6 @@ export async function listerQuizPublics(query) {
 export async function obtenirQuizPublic(id) {
   const quiz = await depot.trouverQuizPublic(id);
   if (!quiz) throw new ErreurApi(404, 'Quiz introuvable');   // brouillon, soumis, archivé… : invisible (RG-02)
-  quiz.duree_estimee_secondes = quiz.nombre_questions * quiz.temps_par_question;
+  quiz.duree_estimee_secondes = quiz.duree_totale;
   return quiz;
 }

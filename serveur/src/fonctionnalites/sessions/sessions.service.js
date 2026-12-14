@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { ErreurApi } from '../../middlewares/erreurs.js';
 import * as depot from './sessions.depot.js';
+import * as direct from './direct.js';
 
 const APPAREILS = ['ORDINATEUR', 'TABLETTE', 'TELEPHONE'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -90,11 +91,15 @@ function doublons(liste) {
 
 export async function obtenir(utilisateur, id) {
   await depot.hoteVu(id);                          // la page du professeur est ouverte
+  await maSession(utilisateur, id);
+  await direct.avancer(id);                        // session en direct : l'étape suivante, si c'est l'heure
   const session = await maSession(utilisateur, id);
   const liste = await depot.participants(id);
   const suspects = doublons(liste);
   return {
     session: { ...session, etape: etape(session) },
+    direct: session.ordre_aleatoire === false && session.lancee_le && session.ouverte
+      ? await direct.etat(id, { pourHote: true }) : null,
     connectes: liste.filter((p) => p.en_ligne).length,
     participants: liste.map((p, i) => {
       const { retour_decision: _decision, retour_demande_le: demandeLe, ...reste } = p;
@@ -140,6 +145,15 @@ export async function deciderRetour(utilisateur, id, participantId, { decision }
 export async function lancerTest(utilisateur, id) {
   await maSession(utilisateur, id);
   if (!(await depot.lancerTest(id))) throw new ErreurApi(409, 'Le test est déjà lancé, ou la session est terminée');
+  await direct.avancer(id);                            // session en direct : la première question commence
+}
+
+// Session en direct : passer tout de suite à l'étape suivante (la réponse, ou la question suivante)
+export async function suivante(utilisateur, id) {
+  await maSession(utilisateur, id);
+  const resultat = await direct.forcer(id);
+  if (resultat === 'EN_PAUSE') throw new ErreurApi(409, 'Reprenez d’abord le test', 'EN_PAUSE');
+  if (resultat !== 'OK') throw new ErreurApi(409, 'Aucune question en direct en cours', 'PAS_EN_COURS');
 }
 
 export async function retirerParticipant(utilisateur, id, participantId) {

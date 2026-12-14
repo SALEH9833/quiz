@@ -47,6 +47,10 @@ hote.delete('/:id/participants/:participantId', async (req, res) => {
   await service.retirerParticipant(req.utilisateur, req.params.id, req.params.participantId);
   res.status(204).end();
 });
+hote.post('/:id/suivante', async (req, res) => {
+  await service.suivante(req.utilisateur, req.params.id);
+  res.status(204).end();
+});
 hote.post('/:id/temps', async (req, res) => {
   res.json(await service.ajouterTemps(req.utilisateur, req.params.id, req.body ?? {}));
 });

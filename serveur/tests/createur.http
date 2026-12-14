@@ -20,7 +20,6 @@ Content-Type: application/json
   "titre": "Les bases de JavaScript",
   "description": "Variables, fonctions et tableaux",
   "niveau": "FACILE",
-  "tempsParQuestion": 20,
   "categorieId": "{{categories.response.body.$[2].id}}"
 }
 

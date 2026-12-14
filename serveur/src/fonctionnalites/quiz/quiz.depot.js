@@ -1,7 +1,9 @@
 import { requete, transaction } from '../../db.js';
 
+// duree_totale : la somme des temps de ses questions (chaque question a son temps)
 const COLONNES_QUIZ = `id, createur_id, categorie_id, titre, description, niveau,
-  temps_par_question, statut, motif_refus, cree_le, publie_le, mode`;
+  statut, motif_refus, cree_le, publie_le, mode,
+  (SELECT COALESCE(sum(temps), 0)::int FROM question WHERE quiz_id = quiz.id) AS duree_totale`;
 
 // ---------- Catégories ----------
 // Communes : cree_par NULL (gérées par l'admin). Personnelles : celles d'un créateur, visibles par lui seul.
@@ -80,12 +82,12 @@ export async function supprimerCategorie(id, creePar) {
   return rows[0] ?? null;
 }
 
-export async function creerQuiz({ createurId, categorieId, titre, description, niveau, tempsParQuestion, mode = 'PUBLIC' }) {
+export async function creerQuiz({ createurId, categorieId, titre, description, niveau, mode = 'PUBLIC' }) {
   const { rows } = await requete(
-    `INSERT INTO quiz (createur_id, categorie_id, titre, description, niveau, temps_par_question, mode)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
+    `INSERT INTO quiz (createur_id, categorie_id, titre, description, niveau, mode)
+     VALUES ($1, $2, $3, $4, $5, $6)
      RETURNING ${COLONNES_QUIZ}`,
-    [createurId, categorieId, titre, description, niveau, tempsParQuestion, mode]
+    [createurId, categorieId, titre, description, niveau, mode]
   );
   return rows[0];
 }
@@ -115,7 +117,7 @@ export async function trouverQuizDuCreateur(id, createurId) {
 
 export async function listerQuestionsAvecReponses(quizId) {
   const { rows } = await requete(
-    `SELECT q.id, q.ordre, q.enonce, q.type, q.image, q.extrait_code, q.explication,
+    `SELECT q.id, q.ordre, q.enonce, q.type, q.image, q.extrait_code, q.explication, q.temps,
             json_agg(json_build_object('id', r.id, 'texte', r.texte, 'estCorrecte', r.est_correcte)
                      ORDER BY r.id) AS reponses
      FROM question q
@@ -129,19 +131,18 @@ export async function listerQuestionsAvecReponses(quizId) {
 }
 
 // Un champ non fourni (undefined → NULL) garde sa valeur grâce à COALESCE
-export async function modifierQuiz(id, { categorieId, titre, description, niveau, tempsParQuestion, mode }) {
+export async function modifierQuiz(id, { categorieId, titre, description, niveau, mode }) {
   const { rows } = await requete(
     `UPDATE quiz SET
-       categorie_id       = CASE WHEN $8 THEN NULL ELSE COALESCE($2, categorie_id) END,
+       categorie_id       = CASE WHEN $7 THEN NULL ELSE COALESCE($2, categorie_id) END,
        titre              = COALESCE($3, titre),
        description        = COALESCE($4, description),
        niveau             = COALESCE($5, niveau),
-       temps_par_question = COALESCE($6, temps_par_question),
-       mode               = COALESCE($7, mode),
+       mode               = COALESCE($6, mode),
        statut             = 'BROUILLON'      -- un quiz refusé puis modifié redevient brouillon (RG-01)
      WHERE id = $1
      RETURNING ${COLONNES_QUIZ}`,
-    [id, categorieId, titre, description, niveau, tempsParQuestion, mode, categorieId === null]
+    [id, categorieId, titre, description, niveau, mode, categorieId === null]
   );
   return rows[0];
 }
@@ -168,13 +169,13 @@ export function ajouterQuestions(quizId, questions) {
   });
 }
 
-async function insererQuestion(client, quizId, { enonce, type, image, extraitCode, explication, reponses }) {
+async function insererQuestion(client, quizId, { enonce, type, image, extraitCode, explication, temps, reponses }) {
   const { rows: [question] } = await client.query(
-    `INSERT INTO question (quiz_id, ordre, enonce, type, image, extrait_code, explication)
+    `INSERT INTO question (quiz_id, ordre, enonce, type, image, extrait_code, explication, temps)
      VALUES ($1, (SELECT COALESCE(MAX(ordre), 0) + 1 FROM question WHERE quiz_id = $1),
-             $2, $3, $4, $5, $6)
-     RETURNING id, ordre, enonce, type, image, extrait_code, explication`,
-    [quizId, enonce, type, image, extraitCode, explication]
+             $2, $3, $4, $5, $6, COALESCE($7, 30))
+     RETURNING id, ordre, enonce, type, image, extrait_code, explication, temps`,
+    [quizId, enonce, type, image, extraitCode, explication, temps]
   );
   question.reponses = [];
   for (const r of reponses) {
@@ -231,7 +232,8 @@ export async function changerStatut(id, statut) {
 
 // ---------- Catalogue public (BF-P01 à BF-P03) ----------
 
-const COLONNES_PUBLIQUES = `q.id, q.titre, q.description, q.niveau, q.temps_par_question, q.publie_le,
+const COLONNES_PUBLIQUES = `q.id, q.titre, q.description, q.niveau, q.publie_le,
+  (SELECT COALESCE(sum(temps), 0)::int FROM question WHERE quiz_id = q.id) AS duree_totale,
   c.id AS categorie_id, COALESCE(c.nom, 'Sans catégorie') AS categorie, u.pseudo AS createur,
   (SELECT count(*)::int FROM question WHERE quiz_id = q.id) AS nombre_questions`;
 
@@ -282,13 +284,15 @@ export async function trouverQuestionDuCreateur(questionId, createurId) {
 }
 
 // Remplace l'énoncé ET toutes les réponses, en une seule transaction
-export function remplacerQuestion(questionId, { enonce, type, image, extraitCode, explication, reponses }) {
+// temps non fourni (null) : la question garde le sien
+export function remplacerQuestion(questionId, { enonce, type, image, extraitCode, explication, temps, reponses }) {
   return transaction(async (client) => {
     const { rows: [question] } = await client.query(
-      `UPDATE question SET enonce = $2, type = $3, image = $4, extrait_code = $5, explication = $6
+      `UPDATE question SET enonce = $2, type = $3, image = $4, extrait_code = $5, explication = $6,
+                           temps = COALESCE($7, temps)
        WHERE id = $1
-       RETURNING id, ordre, enonce, type, image, extrait_code, explication`,
-      [questionId, enonce, type, image, extraitCode, explication]
+       RETURNING id, ordre, enonce, type, image, extrait_code, explication, temps`,
+      [questionId, enonce, type, image, extraitCode, explication, temps]
     );
     await client.query('DELETE FROM reponse WHERE question_id = $1', [questionId]);
     question.reponses = [];
@@ -302,6 +306,18 @@ export function remplacerQuestion(questionId, { enonce, type, image, extraitCode
     }
     return question;
   });
+}
+
+// Changer seulement le temps d'une question (depuis sa carte, dans l'éditeur) : quiz modifiable uniquement
+export async function modifierTempsQuestion(questionId, createurId, temps) {
+  const { rows } = await requete(
+    `UPDATE question q SET temps = $3
+     FROM quiz z
+     WHERE q.id = $1 AND z.id = q.quiz_id AND z.createur_id = $2 AND z.statut IN ('BROUILLON', 'REFUSE')
+     RETURNING q.id, q.temps`,
+    [questionId, createurId, temps]
+  );
+  return rows[0] ?? null;
 }
 
 export async function idsDesQuestions(quizId) {

@@ -71,6 +71,36 @@ describe('Modifier une question (BF-C02)', () => {
   });
 });
 
+describe('Temps de chaque question', () => {
+  it('30 s par défaut ; réglable à la création, sur la carte (PUT temps) ; le jeu suit le temps de chaque question', async () => {
+    const quiz = await creerBrouillon(createur, { questions: [] });
+    const { body: q1 } = await createur.post(`${API}/createur/quiz/${quiz.id}/questions`).send({ ...QUESTIONS[0], temps: undefined }).expect(201);
+    assert.equal(q1.temps, 30);
+    const { body: q2 } = await createur.post(`${API}/createur/quiz/${quiz.id}/questions`).send({ ...QUESTIONS[1], temps: 45 }).expect(201);
+    assert.equal(q2.temps, 45);
+    const { body: change } = await createur.put(`${API}/createur/questions/${q1.id}/temps`).send({ temps: 12 }).expect(200);
+    assert.equal(change.temps, 12);
+    // Modifier l'énoncé sans envoyer le temps : il est gardé
+    const { body: modifiee } = await createur.patch(`${API}/createur/questions/${q2.id}`).send({ ...QUESTIONS[1], temps: undefined }).expect(200);
+    assert.equal(modifiee.temps, 45);
+    const { body: complet } = await createur.get(`${API}/createur/quiz/${quiz.id}`).expect(200);
+    assert.deepEqual(complet.questions.map((q) => q.temps), [12, 45]);
+    assert.equal(complet.dureeTotale, 57);
+  });
+
+  it('400 hors de 5 à 300 s ou pas un entier ; 404 pour la question d’un autre ou un quiz soumis', async () => {
+    const quiz = await creerBrouillon(createur);
+    const id = quiz.questions[0].id;
+    for (const temps of [2, 301, 10.5, '20', null]) {
+      await createur.put(`${API}/createur/questions/${id}/temps`).send({ temps }).expect(400);
+    }
+    await createur.post(`${API}/createur/quiz/${quiz.id}/questions`).send({ ...QUESTIONS[0], temps: 4 }).expect(400);
+    await autreCreateur.put(`${API}/createur/questions/${id}/temps`).send({ temps: 20 }).expect(404);
+    await createur.post(`${API}/createur/quiz/${quiz.id}/soumettre`).expect(200);
+    await createur.put(`${API}/createur/questions/${id}/temps`).send({ temps: 20 }).expect(404);
+  });
+});
+
 describe('Réordonner les questions (BF-C02)', () => {
   it('applique le nouvel ordre', async () => {
     const quiz = await creerBrouillon(createur, { questions: QUESTIONS.slice(0, 3) });

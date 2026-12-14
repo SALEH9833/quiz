@@ -1,6 +1,6 @@
 // importer des questions depuis un fichier Excel (.xlsx) ou CSV.
 // Une ligne par question. Les colonnes (dans n'importe quel ordre, majuscules et accents sans importance) :
-// Type | Question | Réponse A … Réponse F | Bonne(s) réponse(s) | Explication | Code
+// Type | Question | Réponse A … Réponse F | Bonne(s) réponse(s) | Explication | Code | Secondes
 // La bibliothèque qui lit l'Excel n'est téléchargée qu'au moment de l'import (import()).
 
 export const MAX_QUESTIONS = 200
@@ -15,6 +15,7 @@ const ENTETES = {
   bonnes: ['bonnereponse', 'bonnesreponses', 'bonnesreponse', 'reponsecorrecte', 'reponsescorrectes', 'correcte', 'correctes', 'solution'],
   explication: ['explication', 'correction', 'commentaire'],
   code: ['code', 'extraitdecode', 'extraitcode'],
+  temps: ['secondes', 'temps', 'duree', 'chrono', 'tempsensecondes'],
 }
 function colonneReponse(nom) {
   const m = /^(?:reponse|choix|proposition)([a-f]|[1-6])$/.exec(nom)
@@ -125,6 +126,10 @@ export function convertir(lignesFichier) {
       if (type === 'QCM_MULTIPLE' && bonnes.length < 2) throw new Error('QCM multiple : au moins 2 bonnes réponses')
       if (enonce.length > 1000) throw new Error('question trop longue (1000 caractères au plus)')
       if (choix.some((c) => c.texte.length > 300)) throw new Error('une réponse dépasse 300 caractères')
+      // Le temps (facultatif) : 30 s si la case est vide
+      const tempsLu = lire(col.temps)
+      const temps = tempsLu === '' ? 30 : Number(tempsLu.replace(/\s*s(ec(ondes?)?)?$/i, ''))
+      if (!Number.isInteger(temps) || temps < 5 || temps > 300) throw new Error('secondes : un nombre entier de 5 à 300')
 
       resultat.push({
         numero,
@@ -133,6 +138,7 @@ export function convertir(lignesFichier) {
           enonce,
           explication: lire(col.explication) || null,
           extraitCode: lire(col.code) || null,
+          temps,
           reponses: choix.map((c) => ({ texte: c.texte, estCorrecte: bonnes.includes(c.lettre) })),
         },
       })
@@ -145,10 +151,10 @@ export function convertir(lignesFichier) {
 
 // Le modèle à remplir, avec trois exemples (un par type)
 const MODELE = [
-  ['Type', 'Question', 'Réponse A', 'Réponse B', 'Réponse C', 'Réponse D', 'Réponse E', 'Réponse F', 'Bonne(s) réponse(s)', 'Explication', 'Code'],
-  ['QCM', 'Quel diagramme UML montre les acteurs et leurs actions ?', 'Diagramme de cas d’utilisation', 'Diagramme de classes', 'Diagramme de séquence', '', '', '', 'A', 'Il représente les fonctionnalités vues par les acteurs.', ''],
-  ['QCM multiple', 'Lesquels sont des diagrammes de comportement ?', 'Séquence', 'Activité', 'Classes', 'Composants', '', '', 'A,B', '', ''],
-  ['Vrai/Faux', 'Une classe abstraite peut être instanciée.', 'Vrai', 'Faux', '', '', '', '', 'Faux', 'On instancie seulement ses sous-classes.', ''],
+  ['Type', 'Question', 'Réponse A', 'Réponse B', 'Réponse C', 'Réponse D', 'Réponse E', 'Réponse F', 'Bonne(s) réponse(s)', 'Explication', 'Code', 'Secondes'],
+  ['QCM', 'Quel diagramme UML montre les acteurs et leurs actions ?', 'Diagramme de cas d’utilisation', 'Diagramme de classes', 'Diagramme de séquence', '', '', '', 'A', 'Il représente les fonctionnalités vues par les acteurs.', '', '30'],
+  ['QCM multiple', 'Lesquels sont des diagrammes de comportement ?', 'Séquence', 'Activité', 'Classes', 'Composants', '', '', 'A,B', '', '', '45'],
+  ['Vrai/Faux', 'Une classe abstraite peut être instanciée.', 'Vrai', 'Faux', '', '', '', '', 'Faux', 'On instancie seulement ses sous-classes.', '', '20'],
 ]
 
 function telecharger(blob, nom) {

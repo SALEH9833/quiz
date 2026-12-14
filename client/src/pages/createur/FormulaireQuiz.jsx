@@ -20,7 +20,6 @@ export function FormulaireQuiz({ quiz, enregistrer, libelle }) {
     titre: quiz?.titre ?? '',
     description: quiz?.description ?? '',
     niveau: quiz?.niveau ?? 'FACILE',
-    tempsParQuestion: quiz?.tempsParQuestion ?? 30,
     categorieId: quiz?.categorieId ?? '',
     mode: quiz?.mode ?? 'PUBLIC',
   })
@@ -34,7 +33,7 @@ export function FormulaireQuiz({ quiz, enregistrer, libelle }) {
   function soumettre(e) {
     e.preventDefault()
     const champs = {
-      ...form, tempsParQuestion: Number(form.tempsParQuestion), description: form.description.trim() || null,
+      ...form, description: form.description.trim() || null,
       categorieId: form.categorieId || null,                // '' = « Sans catégorie »
     }
     envoyer(() => enregistrer(champs)).then(() => setEnregistre(true)).catch(() => {})
@@ -77,8 +76,6 @@ export function FormulaireQuiz({ quiz, enregistrer, libelle }) {
             {NIVEAUX.map((n) => <option key={n.valeur} value={n.valeur}>{n.libelle}</option>)}
           </select>
         </div>
-        <Champ label="Secondes par question" type="number" min={5} max={120} step={1} required
-          value={form.tempsParQuestion} onChange={changer('tempsParQuestion')} />
       </div>
       <button type="submit" className="bouton" disabled={envoi}>{envoi ? 'Enregistrement…' : libelle}</button>
     </form>

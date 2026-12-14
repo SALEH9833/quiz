@@ -3,6 +3,8 @@ import { api } from '../../api.js'
 import { Chrono } from '../../composants/Chrono.jsx'
 import { Icone } from '../../composants/Icone.jsx'
 import { Personnage } from '../../composants/Personnage.jsx'
+import { estTapee } from '../../outils/statuts.js'
+import { formaterNombre } from '../../outils/nombre.js'
 
 const LETTRES = 'ABCDEF'
 
@@ -54,17 +56,20 @@ export function QuestionDirect({ direct, session, agir, envoi }) {
           <h2 className="direct-enonce">{question.enonce}</h2>
           {question.extraitCode && <pre className="code"><code>{question.extraitCode}</code></pre>}
           {question.image && <img className="illustration" src={question.image} alt="" />}
-          {question.type === 'REPONSE_COURTE' && !devoile && (
+          {estTapee(question.type) && !devoile && (
             <p className="direct-consigne-courte">Les élèves tapent leur réponse sur leur téléphone.</p>
           )}
           {question.type === 'REPONSE_COURTE' && devoile && (
             <p className="direct-consigne-courte">Réponses acceptées, et combien d’élèves les ont trouvées :</p>
           )}
+          {question.type === 'NUMERIQUE' && devoile && (
+            <p className="direct-consigne-courte">Réponse attendue, et combien d’élèves l’ont trouvée :</p>
+          )}
           <ul className="direct-reponses">
             {question.reponses.map((r, i) => (
               <li key={r.id} className={devoile ? (r.estCorrecte ? 'est-juste' : 'est-eteinte') : ''}>
                 <span className="lettre-mini">{devoile && r.estCorrecte ? <Icone nom="juste" taille={14} /> : LETTRES[i]}</span>
-                <span className="direct-texte">{r.texte}</span>
+                <span className="direct-texte">{question.type === 'NUMERIQUE' ? formaterNombre(r.texte, question.marge) : r.texte}</span>
                 {devoile && (
                   <span className="direct-barre" aria-label={`${r.choisiePar} élève(s)`}>
                     <span style={{ width: `${(r.choisiePar / maxChoix) * 100}%` }} />

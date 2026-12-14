@@ -119,7 +119,7 @@ export async function etat(sessionId, { pourHote = false, partieId = null } = {}
             GREATEST(0, EXTRACT(EPOCH FROM (s.direct_fin - COALESCE(s.en_pause_le, now())))) AS restant,
             GREATEST(0, EXTRACT(EPOCH FROM (COALESCE(s.en_pause_le, now()) - s.direct_debut))) AS depuis,
             (SELECT count(*)::int FROM question WHERE quiz_id = s.quiz_id) AS nombre,
-            q.id AS question_id, q.enonce, q.type, q.image, q.extrait_code, q.explication, q.temps
+            q.id AS question_id, q.enonce, q.type, q.image, q.extrait_code, q.explication, q.temps, q.marge::float8 AS marge
      FROM session s LEFT JOIN question q ON q.quiz_id = s.quiz_id AND q.ordre = s.direct_rang
      WHERE s.id = $1`,
     [sessionId]
@@ -163,8 +163,9 @@ export async function etat(sessionId, { pourHote = false, partieId = null } = {}
     question: {
       id: s.question_id, enonce: s.enonce, type: s.type, image: s.image, extraitCode: s.extrait_code,
       explication: devoile ? s.explication : null,
-      // Réponse courte : les réponses acceptées restent cachées tant que la question tourne
-      reponses: (s.type === 'REPONSE_COURTE' && !devoile ? [] : reponses).map((r) => ({
+      ...(s.type === 'NUMERIQUE' && devoile ? { marge: s.marge } : {}),
+      // Réponse courte et numérique : la bonne réponse reste cachée tant que la question tourne
+      reponses: (['REPONSE_COURTE', 'NUMERIQUE'].includes(s.type) && !devoile ? [] : reponses).map((r) => ({
         id: r.id,
         texte: r.texte,
         ...(devoile ? { estCorrecte: r.est_correcte, choisiePar: r.choisie_par } : {}),

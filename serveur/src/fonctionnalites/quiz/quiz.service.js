@@ -1,4 +1,5 @@
 import { LONGUEUR_MAX, normaliser } from '../../reponseCourte.js';
+import { lireNombre } from '../../nombre.js';
 import { ErreurApi } from '../../middlewares/erreurs.js';
 import * as depot from './quiz.depot.js';
 import { listerPartiesFiltrees } from '../admin/admin.depot.js';
@@ -6,7 +7,7 @@ import { lireFiltres } from '../parties/filtres.js';
 
 const NIVEAUX = ['FACILE', 'MOYEN', 'DIFFICILE'];
 const MODES = ['PUBLIC', 'EXAMEN'];
-const TYPES = ['QCM_UNIQUE', 'VRAI_FAUX', 'QCM_MULTIPLE', 'REPONSE_COURTE'];
+const TYPES = ['QCM_UNIQUE', 'VRAI_FAUX', 'QCM_MULTIPLE', 'REPONSE_COURTE', 'NUMERIQUE'];
 const MODIFIABLES = ['BROUILLON', 'REFUSE'];   // RG-04
 const MINIMUM_QUESTIONS = 5;                     // RG-03
 
@@ -70,12 +71,25 @@ function validerQuestion(d) {
     extraitCode: texte(d.extraitCode, "L'extrait de code", { max: 5000, optionnel: true }),
     image: texte(d.image, "L'image", { max: 500, optionnel: true }),
     temps: tempsQuestion(d.temps, true),
+    marge: null,
   };
   // Seulement https:// : bloque les adresses piégées comme javascript:…
   if (question.image && !question.image.startsWith('https://')) {
     throw new ErreurApi(400, "L'image doit être une adresse https://");
   }
   if (!Array.isArray(d.reponses)) throw new ErreurApi(400, 'Les réponses sont obligatoires');
+
+  // Numérique : une seule réponse, la valeur attendue (gardée telle qu'écrite, avec un point), et une marge
+  if (question.type === 'NUMERIQUE') {
+    if (d.reponses.length !== 1) throw new ErreurApi(400, 'Numérique : une seule réponse, la valeur attendue');
+    const valeur = lireNombre(d.reponses[0]?.texte);
+    if (valeur === null) throw new ErreurApi(400, 'Numérique : la valeur attendue doit être un nombre (ex. 42, 3,14, -0,5)');
+    const marge = d.marge === undefined || d.marge === null || d.marge === '' ? 0 : lireNombre(d.marge);
+    if (marge === null || marge < 0) throw new ErreurApi(400, 'Numérique : la marge doit être un nombre positif ou nul');
+    question.marge = marge;
+    question.reponses = [{ texte: String(valeur), estCorrecte: true }];
+    return question;
+  }
 
   // Réponse courte : les réponses sont les mots ACCEPTÉS (toutes correctes), de 1 à 6
   const courte = question.type === 'REPONSE_COURTE';

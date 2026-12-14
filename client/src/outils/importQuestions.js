@@ -1,7 +1,8 @@
 // importer des questions depuis un fichier Excel (.xlsx) ou CSV.
 // Une ligne par question. Les colonnes (dans n'importe quel ordre, majuscules et accents sans importance) :
-// Type (QCM, QCM multiple, Vrai/Faux, Réponse courte) | Question | Réponse A … Réponse F | Bonne(s) réponse(s) | Explication | Code | Secondes
+// Type (QCM, QCM multiple, Vrai/Faux, Réponse courte, Numérique) | Question | Réponse A … Réponse F | Bonne(s) réponse(s) | Explication | Code | Secondes | Marge
 // La bibliothèque qui lit l'Excel n'est téléchargée qu'au moment de l'import (import()).
+import { lireNombre } from './nombre.js'
 
 export const MAX_QUESTIONS = 200
 const LETTRES = 'ABCDEF'
@@ -16,6 +17,7 @@ const ENTETES = {
   explication: ['explication', 'correction', 'commentaire'],
   code: ['code', 'extraitdecode', 'extraitcode'],
   temps: ['secondes', 'temps', 'duree', 'chrono', 'tempsensecondes'],
+  marge: ['marge', 'margederreur', 'tolerance', 'ecart', 'precision'],
 }
 function colonneReponse(nom) {
   const m = /^(?:reponse|choix|proposition)([a-f]|[1-6])$/.exec(nom)
@@ -69,17 +71,18 @@ export async function analyser(fichier) {
 }
 
 // Le nom des types tel qu'il est écrit dans les fichiers (Excel, CSV)
-const LIBELLES = { QCM_UNIQUE: 'QCM', QCM_MULTIPLE: 'QCM multiple', VRAI_FAUX: 'Vrai/Faux', REPONSE_COURTE: 'Réponse courte' }
-const ENTETE = ['Type', 'Question', 'Réponse A', 'Réponse B', 'Réponse C', 'Réponse D', 'Réponse E', 'Réponse F', 'Bonne(s) réponse(s)', 'Explication', 'Code', 'Secondes']
+const LIBELLES = { QCM_UNIQUE: 'QCM', QCM_MULTIPLE: 'QCM multiple', VRAI_FAUX: 'Vrai/Faux', REPONSE_COURTE: 'Réponse courte', NUMERIQUE: 'Numérique' }
+const ENTETE = ['Type', 'Question', 'Réponse A', 'Réponse B', 'Réponse C', 'Réponse D', 'Réponse E', 'Réponse F', 'Bonne(s) réponse(s)', 'Explication', 'Code', 'Secondes', 'Marge']
 
 // Une question (format de l'application) en ligne de tableau, comme dans le modèle
 function versLigne(q, { libelles = false } = {}) {
   const reponses = Array.isArray(q?.reponses) ? q.reponses : []
   const texteDe = (r) => (r && typeof r === 'object' ? String(r.texte ?? '') : String(r ?? ''))
-  const bonnes = q?.type === 'REPONSE_COURTE' ? '' : reponses.map((r, i) => (r?.estCorrecte ? LETTRES[i] : null)).filter(Boolean).join(',')
+  const bonnes = q?.type === 'REPONSE_COURTE' || q?.type === 'NUMERIQUE' ? '' : reponses.map((r, i) => (r?.estCorrecte ? LETTRES[i] : null)).filter(Boolean).join(',')
   const type = libelles ? (LIBELLES[q?.type] ?? '') : String(q?.type ?? '')
   return [type, String(q?.enonce ?? ''), ...Array.from({ length: 6 }, (_, i) => (reponses[i] === undefined ? '' : texteDe(reponses[i]))),
-    bonnes, String(q?.explication ?? ''), String(q?.extraitCode ?? ''), q?.temps == null ? '' : String(q.temps)]
+    bonnes, String(q?.explication ?? ''), String(q?.extraitCode ?? ''), q?.temps == null ? '' : String(q.temps),
+    q?.type === 'NUMERIQUE' && q?.marge != null ? String(q.marge) : '']
 }
 
 // Import JSON : { questions: [{ type, enonce, reponses: [{ texte, estCorrecte }], explication?, extraitCode?, image?, temps? }] }
@@ -111,6 +114,7 @@ function typeDepuis(texte) {
   if (['vraifaux', 'vf', 'vraioufaux', 'truefalse'].includes(t)) return 'VRAI_FAUX'
   if (['qcmmultiple', 'multiple', 'plusieurs', 'qcmmultiples', 'choixmultiple'].includes(t)) return 'QCM_MULTIPLE'
   if (['qcm', 'qcmunique', 'unique', 'simple', 'choixunique'].includes(t)) return 'QCM_UNIQUE'
+  if (['numerique', 'nombre', 'numeric', 'valeur'].includes(t)) return 'NUMERIQUE'
   if (['reponsecourte', 'courte', 'texte', 'reponselibre', 'motcle', 'saisie'].includes(t)) return 'REPONSE_COURTE'
   return 'INCONNU'
 }
@@ -147,7 +151,18 @@ export function convertir(lignesFichier) {
       textes.forEach((t, i) => { if (t) choix.push({ lettre: LETTRES[i], texte: t }) })
       let type = typeDepuis(lire(col.type))
       let bonnes
-      if (type === 'REPONSE_COURTE') {
+      let marge = null
+      if (type === 'NUMERIQUE') {
+        // Numérique : Réponse A = la valeur attendue, colonne Marge facultative (0 = valeur exacte)
+        if (choix.length !== 1 || choix[0].lettre !== 'A') throw new Error('numérique : seulement la valeur attendue, dans Réponse A')
+        const valeur = lireNombre(choix[0].texte)
+        if (valeur === null) throw new Error(`numérique : « ${choix[0].texte} » n'est pas un nombre`)
+        const margeLue = lire(col.marge)
+        marge = margeLue === '' ? 0 : lireNombre(margeLue)
+        if (marge === null || marge < 0) throw new Error('numérique : la marge doit être un nombre positif ou nul')
+        choix[0].texte = String(valeur)
+        bonnes = ['A']
+      } else if (type === 'REPONSE_COURTE') {
         // Réponse courte : les réponses remplies sont les mots acceptés (la colonne des bonnes réponses est ignorée)
         if (choix.length < 1) throw new Error('réponse courte : au moins une réponse acceptée (colonne Réponse A)')
         if (choix.some((c) => c.texte.length > 100)) throw new Error('réponse courte : 100 caractères au plus par réponse acceptée')
@@ -169,7 +184,7 @@ export function convertir(lignesFichier) {
         if (inconnue) throw new Error(`la bonne réponse « ${inconnue} » ne correspond à aucune réponse remplie`)
         if (choix.length < 2) throw new Error('il faut au moins 2 réponses')
 
-        if (type === 'INCONNU') throw new Error('type inconnu : QCM, QCM multiple, Vrai/Faux ou Réponse courte')
+        if (type === 'INCONNU') throw new Error('type inconnu : QCM, QCM multiple, Vrai/Faux, Réponse courte ou Numérique')
         if (!type) {
           const vraiFaux = choix.length === 2 && choix.map((c) => normaliser(c.texte)).sort().join() === 'faux,vrai'
           type = vraiFaux ? 'VRAI_FAUX' : bonnes.length > 1 ? 'QCM_MULTIPLE' : 'QCM_UNIQUE'
@@ -194,6 +209,7 @@ export function convertir(lignesFichier) {
           extraitCode: lire(col.code) || null,
           temps,
           reponses: choix.map((c) => ({ texte: c.texte, estCorrecte: bonnes.includes(c.lettre) })),
+          ...(type === 'NUMERIQUE' ? { marge } : {}),
         },
       })
     } catch (err) {
@@ -206,10 +222,11 @@ export function convertir(lignesFichier) {
 // Le modèle à remplir, avec un exemple par type
 const MODELE = [
   ENTETE,
-  ['QCM', 'Quel diagramme UML montre les acteurs et leurs actions ?', 'Diagramme de cas d’utilisation', 'Diagramme de classes', 'Diagramme de séquence', '', '', '', 'A', 'Il représente les fonctionnalités vues par les acteurs.', '', '30'],
-  ['QCM multiple', 'Lesquels sont des diagrammes de comportement ?', 'Séquence', 'Activité', 'Classes', 'Composants', '', '', 'A,B', '', '', '45'],
-  ['Vrai/Faux', 'Une classe abstraite peut être instanciée.', 'Vrai', 'Faux', '', '', '', '', 'Faux', 'On instancie seulement ses sous-classes.', '', '20'],
-  ['Réponse courte', 'Dans Strategy, quelle classe garde une référence vers la stratégie ?', 'Context', 'Contexte', '', '', '', '', '', 'Le Context délègue le travail à la stratégie choisie.', '', '30'],
+  ['QCM', 'Quel diagramme UML montre les acteurs et leurs actions ?', 'Diagramme de cas d’utilisation', 'Diagramme de classes', 'Diagramme de séquence', '', '', '', 'A', 'Il représente les fonctionnalités vues par les acteurs.', '', '30', ''],
+  ['QCM multiple', 'Lesquels sont des diagrammes de comportement ?', 'Séquence', 'Activité', 'Classes', 'Composants', '', '', 'A,B', '', '', '45', ''],
+  ['Vrai/Faux', 'Une classe abstraite peut être instanciée.', 'Vrai', 'Faux', '', '', '', '', 'Faux', 'On instancie seulement ses sous-classes.', '', '20', ''],
+  ['Réponse courte', 'Dans Strategy, quelle classe garde une référence vers la stratégie ?', 'Context', 'Contexte', '', '', '', '', '', 'Le Context délègue le travail à la stratégie choisie.', '', '30', ''],
+  ['Numérique', 'Combien vaut pi, à 0,01 près ?', '3,14', '', '', '', '', '', '', '', '', '30', '0,01'],
 ]
 
 function telecharger(blob, nom) {
@@ -232,7 +249,7 @@ async function ecrireTableau(lignes, format, nom) {
   const { default: ecrireExcel } = await import('write-excel-file/browser')
   const cellules = lignes.map((l, i) => l.map((v) => (i === 0 ? { value: v, fontWeight: 'bold', backgroundColor: '#EEF6C4' } : { value: v, wrap: true })))
   const blob = await ecrireExcel(cellules, {
-    columns: [14, 50, 26, 26, 26, 26, 18, 18, 18, 40, 30, 10].map((width) => ({ width })),
+    columns: [14, 50, 26, 26, 26, 26, 18, 18, 18, 40, 30, 10, 10].map((width) => ({ width })),
     sheet: 'Questions',
     stickyRowsCount: 1,
   }).toBlob()
@@ -251,6 +268,8 @@ const EXEMPLE_JSON = {
       reponses: [{ texte: 'Vrai', estCorrecte: false }, { texte: 'Faux', estCorrecte: true }] },
     { type: 'REPONSE_COURTE', enonce: 'Dans Strategy, quelle classe garde une référence vers la stratégie ?', temps: 30,
       reponses: [{ texte: 'Context', estCorrecte: true }, { texte: 'Contexte', estCorrecte: true }] },
+    { type: 'NUMERIQUE', enonce: 'Combien vaut pi, à 0,01 près ?', temps: 30, marge: 0.01,
+      reponses: [{ texte: '3.14', estCorrecte: true }] },
   ],
 }
 
@@ -275,6 +294,7 @@ export async function exporterQuestions(titre, questions, format) {
         type: q.type,
         enonce: q.enonce,
         temps: q.temps,
+        ...(q.type === 'NUMERIQUE' ? { marge: q.marge ?? 0 } : {}),
         explication: q.explication || undefined,
         extraitCode: q.extraitCode || undefined,
         image: q.image || undefined,

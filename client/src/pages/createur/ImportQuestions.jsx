@@ -4,8 +4,9 @@ import { Icone } from '../../composants/Icone.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { analyser, MAX_QUESTIONS, telechargerModele } from '../../outils/importQuestions.js'
 import { pluriel } from '../../outils/format.js'
+import { formaterNombre } from '../../outils/nombre.js'
 
-const TYPES = { QCM_UNIQUE: 'QCM', QCM_MULTIPLE: 'QCM multiple', VRAI_FAUX: 'Vrai/Faux', REPONSE_COURTE: 'Réponse courte' }
+const TYPES = { QCM_UNIQUE: 'QCM', QCM_MULTIPLE: 'QCM multiple', VRAI_FAUX: 'Vrai/Faux', REPONSE_COURTE: 'Réponse courte', NUMERIQUE: 'Numérique' }
 
 // importer des questions depuis Excel, CSV ou JSON. On voit tout AVANT d'importer : les questions prêtes
 // et les lignes à corriger (ignorées). Les questions s'ajoutent à la suite de celles du quiz.
@@ -57,7 +58,7 @@ export function ImportQuestions({ quizId, fermer, importe }) {
       <p className="aide">
         Une ligne par question : <strong>Type</strong> (QCM, QCM multiple, Vrai/Faux), <strong>Question</strong>,
         {' '}<strong>Réponse A</strong> à <strong>F</strong>, <strong>Bonne(s) réponse(s)</strong> (« B », « A,C » ou « Vrai »),
-        {' '}<strong>Explication</strong>, <strong>Code</strong> et <strong>Secondes</strong> (facultatifs, 30 s par défaut). Le type peut rester vide : il est deviné. Pour une <strong>Réponse courte</strong>, mettez les mots acceptés dans Réponse A, B…
+        {' '}<strong>Explication</strong>, <strong>Code</strong> et <strong>Secondes</strong> (facultatifs, 30 s par défaut). Le type peut rester vide : il est deviné. Pour une <strong>Réponse courte</strong>, mettez les mots acceptés dans Réponse A, B… Pour un <strong>Numérique</strong>, la valeur dans Réponse A et l'écart accepté dans <strong>Marge</strong>.
         {' '}Un fichier <strong>JSON</strong> exporté depuis un autre quiz s'importe aussi.
       </p>
       <div className="import-boutons">
@@ -101,7 +102,7 @@ export function ImportQuestions({ quizId, fermer, importe }) {
                           <td>{l.question.enonce}</td>
                           <td>{TYPES[l.question.type]}</td>
                           <td>{l.question.reponses.map((r, i) => (
-                            <span key={i} className={r.estCorrecte ? 'reponse-bonne' : 'reponse-autre'}>{r.estCorrecte && '✓ '}{r.texte}</span>
+                            <span key={i} className={r.estCorrecte ? 'reponse-bonne' : 'reponse-autre'}>{r.estCorrecte && '✓ '}{l.question.type === 'NUMERIQUE' ? formaterNombre(r.texte, l.question.marge) : r.texte}</span>
                           ))}</td>
                         </>
                       )}

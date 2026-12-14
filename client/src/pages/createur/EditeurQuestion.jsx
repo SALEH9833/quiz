@@ -5,12 +5,18 @@ import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { ZoneTexte } from '../../composants/ZoneTexte.jsx'
 import { Icone } from '../../composants/Icone.jsx'
 import { TYPES_QUESTION } from '../../outils/statuts.js'
+import { lireNombre } from '../../outils/nombre.js'
 
 const nouvelleReponse = (texte = '', estCorrecte = false) => ({ cle: crypto.randomUUID(), texte, estCorrecte })
 const VRAI_FAUX = () => [nouvelleReponse('Vrai', true), nouvelleReponse('Faux')]
 
 // Les règles RG-06 à RG-08, vérifiées AVANT l'envoi pour un message immédiat (le serveur revérifie)
-function verifier({ type, reponses }) {
+function verifier({ type, reponses, marge }) {
+  if (type === 'NUMERIQUE') {
+    if (lireNombre(reponses[0]?.texte) === null) return 'La valeur attendue doit être un nombre (ex. 42, 3,14, -0,5).'
+    if (String(marge).trim() !== '' && !(lireNombre(marge) >= 0)) return 'La marge doit être un nombre positif ou nul.'
+    return null
+  }
   const bonnes = reponses.filter((r) => r.estCorrecte).length
   if (reponses.some((r) => !r.texte.trim())) return 'Chaque réponse doit avoir un texte.'
   if (type === 'REPONSE_COURTE') return reponses.length >= 1 && reponses.length <= 6 ? null : 'Il faut de 1 à 6 réponses acceptées.'
@@ -32,14 +38,15 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
   const [reponses, setReponses] = useState(() =>
     question ? question.reponses.map((r) => nouvelleReponse(r.texte, r.estCorrecte)) : [nouvelleReponse(), nouvelleReponse(), nouvelleReponse()]
   )
+  const [marge, setMarge] = useState(question?.marge ? String(question.marge).replace('.', ',') : '')
   const [erreurLocale, setErreurLocale] = useState(null)
   const { envoyer, envoi, erreur } = useEnvoi()
 
   function changerType(nouveau) {
     // Réponse courte : les réponses sont les mots acceptés, tous corrects
-    if (nouveau === 'REPONSE_COURTE') setReponses([nouvelleReponse('', true)])
+    if (nouveau === 'REPONSE_COURTE' || nouveau === 'NUMERIQUE') setReponses([nouvelleReponse('', true)])
     else if (nouveau === 'VRAI_FAUX') setReponses(VRAI_FAUX())
-    else if (type === 'VRAI_FAUX' || type === 'REPONSE_COURTE') setReponses([nouvelleReponse(), nouvelleReponse(), nouvelleReponse()])
+    else if (type === 'VRAI_FAUX' || type === 'REPONSE_COURTE' || type === 'NUMERIQUE') setReponses([nouvelleReponse(), nouvelleReponse(), nouvelleReponse()])
     else if (nouveau === 'QCM_UNIQUE') {
       // On ne garde que la première bonne réponse cochée
       let vue = false
@@ -63,7 +70,7 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
 
   function soumettre(e) {
     e.preventDefault()
-    const probleme = verifier({ type, reponses })
+    const probleme = verifier({ type, reponses, marge })
     setErreurLocale(probleme ? new Error(probleme) : null)
     if (probleme) return
     const corps = {
@@ -74,6 +81,7 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
       explication: explication.trim() || null,
       temps: Number(temps),
       reponses: reponses.map(({ texte, estCorrecte }) => ({ texte, estCorrecte })),
+      ...(type === 'NUMERIQUE' ? { marge: marge.trim() === '' ? 0 : marge } : {}),
     }
     envoyer(() => enregistrer(corps)).catch(() => {})
   }
@@ -82,6 +90,7 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
   const vraiFaux = type === 'VRAI_FAUX'
   const courte = type === 'REPONSE_COURTE'
   const minimum = courte ? 1 : 2
+  const numerique = type === 'NUMERIQUE'
 
   return (
     <form className="carte formulaire editeur-question" onSubmit={soumettre}>
@@ -100,6 +109,19 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
 
       <ZoneTexte label="Énoncé" required maxLength={1000} value={enonce} onChange={(e) => setEnonce(e.target.value)} />
 
+      {numerique ? (
+        <fieldset className="liste-reponses reponse-numerique">
+          <legend>Réponse attendue</legend>
+          <p className="aide">L’élève tape un nombre (virgule ou point). Il est juste si l’écart avec la valeur attendue
+            ne dépasse pas la marge. Marge 0 : la valeur exacte.</p>
+          <div className="numerique-champs">
+            <Champ label="Valeur attendue" inputMode="decimal" required maxLength={30} placeholder="ex. 3,14"
+              value={reponses[0]?.texte ?? ''} onChange={(e) => setReponses([{ ...reponses[0], texte: e.target.value, estCorrecte: true }])} />
+            <Champ label="Marge d’erreur (±)" inputMode="decimal" maxLength={30} placeholder="0"
+              value={marge} onChange={(e) => setMarge(e.target.value)} />
+          </div>
+        </fieldset>
+      ) : (
       <fieldset className="liste-reponses">
         <legend>
           {courte ? 'Réponses acceptées' : <>Réponses — {multiple ? 'cochez toutes les bonnes' : 'cochez la bonne'}</>}
@@ -140,6 +162,7 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
           </button>
         )}
       </fieldset>
+      )}
 
       <details className="options" open={Boolean(extraitCode || image)}>
         <summary>Code ou image (facultatif)</summary>

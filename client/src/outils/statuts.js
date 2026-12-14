@@ -15,4 +15,8 @@ export const TYPES_QUESTION = [
   { valeur: 'QCM_MULTIPLE', libelle: 'QCM, plusieurs bonnes réponses' },
   { valeur: 'VRAI_FAUX', libelle: 'Vrai ou faux' },
   { valeur: 'REPONSE_COURTE', libelle: 'Réponse courte (l’élève tape un mot)' },
+  { valeur: 'NUMERIQUE', libelle: 'Numérique (l’élève tape un nombre)' },
 ]
+
+// Les types où l'élève TAPE sa réponse (pas de choix affichés)
+export const estTapee = (type) => type === 'REPONSE_COURTE' || type === 'NUMERIQUE'

@@ -291,3 +291,16 @@ Refaire avec le fichier Excel et le fichier CSV : même résultat.
 Étape 3 : « Le modèle à remplir » → JSON : un exemple avec un QCM, un QCM multiple, un Vrai/Faux et une réponse courte.
 
 Étape 4 : Un JSON abîmé (une virgule en trop) : message « Fichier JSON illisible ». Une question avec 7 réponses : « 6 réponses au plus », les autres questions restent importables.
+
+## Numérique
+
+Étape 1 : createur@ → un brouillon → « Ajouter une question » → type « Numérique ». Valeur attendue 3,14, marge 0,01, enregistrer.
+La carte affiche « 3,14 (± 0,01) ». Une valeur qui n'est pas un nombre, ou une marge négative, est refusée.
+
+Étape 2 : Publier, jouer sur téléphone : le clavier propose les chiffres. 3,1416 ou 3.15 : juste. 3,16 : faux. « trois » : faux.
+
+Étape 3 : Le résultat montre « Votre réponse » et « Réponse attendue : 3,14 (± 0,01) ».
+
+Étape 4 : En direct, la valeur n'apparaît sur l'écran projeté qu'à la correction, avec le nombre d'élèves qui l'ont trouvée.
+
+Étape 5 : Importer une ligne Numérique (valeur dans Réponse A, colonne Marge), puis exporter le quiz et le réimporter : la marge est gardée.

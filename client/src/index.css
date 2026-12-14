@@ -1382,3 +1382,6 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 .menu-export-choix { position: absolute; right: 0; top: calc(100% + 0.4rem); z-index: 20; display: grid; gap: 0.4rem; min-width: 11rem;
   padding: 0.6rem; border-radius: 14px; background: var(--surface, #fffdf6); box-shadow: 0 10px 30px rgb(0 0 0 / 0.15); }
 .menu-export-choix .bouton { justify-content: flex-start; }
+
+/* ---------- Numérique : valeur attendue et marge côte à côte ---------- */
+.numerique-champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.8rem; }

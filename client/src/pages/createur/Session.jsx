@@ -18,6 +18,7 @@ import { LIBELLES_APPAREILS, listeAppareils } from '../../outils/appareil.js'
 import { exporterCsv, exporterExcel, exporterPdf } from '../../outils/export.js'
 import { formaterDuree, pluriel } from '../../outils/format.js'
 import { LIBELLES_INCIDENT } from '../../outils/incidents.js'
+import { copierTexte } from '../../outils/pressePapiers.js'
 
 const RAFRAICHISSEMENT = 2000      // l'écran se met à jour toutes les 2 secondes
 const RAFRAICHISSEMENT_DIRECT = 1000   // en direct (même question pour tous) : chaque seconde
@@ -90,7 +91,7 @@ function Direct({ session, direct, participants, connectes, agir, envoi, voir })
   const local = ['localhost', '127.0.0.1'].includes(window.location.hostname)
 
   function copier() {
-    navigator.clipboard.writeText(lien).then(() => { setCopie(true); setTimeout(() => setCopie(false), 2000) }).catch(() => {})
+    copierTexte(lien).then(() => { setCopie(true); setTimeout(() => setCopie(false), 2000) }).catch(() => {})
   }
   // +10 s : sans confirmation (il faut pouvoir cliquer vite, plusieurs fois de suite)
   function ajouterTemps() {

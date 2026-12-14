@@ -4,6 +4,7 @@ import { api } from '../../api.js'
 import { useEnvoi } from '../../hooks/useEnvoi.js'
 import { Icone } from '../../composants/Icone.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
+import { copierTexte } from '../../outils/pressePapiers.js'
 
 // inviter des élèves avec un code (ou un lien, ou un QR code) au lieu de les ajouter un par un.
 // L'élève ouvre le lien, se connecte (ou crée son compte), et il est inscrit à l'examen.
@@ -31,7 +32,7 @@ export function InvitationExamen({ examen, recharger }) {
     action.envoyer(() => api.supprimer(`/createur/examens/${examen.id}/invitation`)).then(recharger).catch(() => {})
   }
   function copier(texte, quoi) {
-    navigator.clipboard.writeText(texte).then(() => { setCopie(quoi); setTimeout(() => setCopie(''), 2000) }).catch(() => {})
+    copierTexte(texte).then(() => { setCopie(quoi); setTimeout(() => setCopie(''), 2000) }).catch(() => {})
   }
 
   return (

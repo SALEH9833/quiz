@@ -270,7 +270,7 @@ function CarteQuestion({ question: q, numero, total, actions, occupe, monter, de
         aria-label={actions ? `Question ${numero} : ${q.enonce}. Espace pour la déplacer.` : undefined}>
         <span className="icone-tuile numero-question">{numero}</span>
         <div className="carte-element-titre">
-          <strong>{q.enonce}</strong>
+          <strong dir="auto">{q.enonce}</strong>
           <small>{TYPES_QUESTION.find((t) => t.valeur === q.type)?.libelle}</small>
         </div>
         {actions && <Icone nom="poignee" taille={18} className="icone-poignee" />}

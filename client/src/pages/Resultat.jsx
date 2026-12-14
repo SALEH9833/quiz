@@ -79,7 +79,7 @@ export function Resultat() {
               </span>
               <span className="correction-points">{q.correcte === null ? 'Sondage' : q.correcte ? `+${q.points} pts` : '0 pts'}</span>
             </p>
-            <p className="correction-enonce">{q.enonce}</p>
+            <p className="correction-enonce" dir="auto">{q.enonce}</p>
             {q.type === 'TROUS' && <TrousEleve reponses={q.reponses} mots={motsTapes(q.texteSaisi)} />}
             {estTapee(q.type) && (
               <p className={`correction-saisie ${q.correcte ? 'est-correcte' : 'choisie-fausse'}`}>
@@ -94,12 +94,12 @@ export function Resultat() {
               {q.reponses.map((rep, i) => (
                 <li key={rep.id} className={rep.estCorrecte ? 'est-correcte' : rep.choisie ? (q.type === 'SONDAGE' ? 'choisie' : 'choisie-fausse') : ''}>
                   <span className="lettre-mini">{q.type === 'ORDRE' ? i + 1 : estTapee(q.type) ? <Icone nom="juste" taille={12} /> : 'ABCDEF'[i]}</span>
-                  {q.type === 'NUMERIQUE' ? formaterNombre(rep.texte, q.marge) : rep.texte}
+                  <span dir="auto" className="texte-reponse">{q.type === 'NUMERIQUE' ? formaterNombre(rep.texte, q.marge) : rep.texte}</span>
                   {rep.choisie && !estTapee(q.type) && q.type !== 'ORDRE' && <em>votre choix</em>}
                 </li>
               ))}
             </ul>}
-            {q.explication && <p className="retour-explication">{q.explication}</p>}
+            {q.explication && <p className="retour-explication" dir="auto">{q.explication}</p>}
           </li>
         ))}
       </ol>
@@ -149,7 +149,7 @@ function OrdreEleve({ reponses }) {
       <ul className="correction-reponses">
         {rangs.map((r) => (
           <li key={r.id} className={r.position === r.bonRang ? 'est-correcte' : 'choisie-fausse'}>
-            <span className="lettre-mini">{r.position}</span>{r.texte}
+            <span className="lettre-mini">{r.position}</span><span dir="auto" className="texte-reponse">{r.texte}</span>
             {r.position === r.bonRang ? <Icone nom="juste" taille={16} className="icone-juste" /> : <em>place {r.bonRang}</em>}
           </li>
         ))}
@@ -165,7 +165,7 @@ function TrousEleve({ reponses, mots }) {
       {reponses.map((r, i) => (
         <li key={r.id} className={r.choisie ? 'est-correcte' : 'choisie-fausse'}>
           <span className="lettre-mini">{i + 1}</span>
-          <strong>{mots[i] || '(vide)'}</strong>
+          <strong dir="auto">{mots[i] || '(vide)'}</strong>
           {r.choisie ? <Icone nom="juste" taille={16} className="icone-juste" /> : <em>attendu : {variantes(r.texte)}</em>}
         </li>
       ))}

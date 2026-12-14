@@ -135,7 +135,7 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
         </div>
         <Chrono fin={fin} total={duree} />
 
-        <h1 className="plateau-question">{trous ? 'Complétez le texte' : question.enonce}</h1>
+        <h1 className="plateau-question" dir="auto">{trous ? 'Complétez le texte' : question.enonce}</h1>
         {question.extraitCode && <pre className="code code-sombre"><code>{question.extraitCode}</code></pre>}
         {question.image && <img className="illustration" src={question.image} alt="" />}
         {multiple && <p className="consigne">Plusieurs bonnes réponses : sélectionnez-les toutes, puis validez.</p>}
@@ -166,7 +166,7 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
                 onClick={() => (multiple ? basculer(r.id) : repondre([r.id]))}
               >
                 <span className="lettre">{multiple && cochee ? <Icone nom="juste" taille={16} /> : 'ABCDEF'[i]}</span>
-                {r.texte}
+                <span dir="auto" className="texte-reponse">{r.texte}</span>
               </button>
             )
           })}
@@ -187,7 +187,7 @@ export function SaisieCourte({ valeur, changer, bloque, valider, numerique = fal
   return (
     <form className="saisie-courte" onSubmit={(e) => { e.preventDefault(); if (valeur.trim()) valider() }}>
       <label className="visuellement-cache" htmlFor="reponse-courte">Votre réponse</label>
-      <input id="reponse-courte" type="text" value={valeur} maxLength={numerique ? 30 : 100} autoFocus autoComplete="off"
+      <input id="reponse-courte" type="text" dir="auto" value={valeur} maxLength={numerique ? 30 : 100} autoFocus autoComplete="off"
         autoCapitalize="off" autoCorrect="off" spellCheck={false} inputMode={numerique ? 'decimal' : undefined}
         placeholder={numerique ? 'Tapez un nombre…' : 'Tapez votre réponse…'}
         disabled={bloque} onChange={(e) => changer(e.target.value)} />

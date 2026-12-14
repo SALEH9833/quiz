@@ -15,12 +15,12 @@ export function SaisieTrous({ enonce, mots, changer, bloque, valider }) {
 
   return (
     <form className="saisie-trous" onSubmit={(e) => { e.preventDefault(); if (complet) valider() }}>
-      <p className="trous-texte">
+      <p className="trous-texte" dir="auto">
         {morceaux.map((morceau, i) => (
           <span key={i}>
             {morceau}
             {i < nombre && (
-              <input className="trou" type="text" value={mots[i] ?? ''} maxLength={100} autoFocus={i === 0} autoComplete="off"
+              <input className="trou" type="text" dir="auto" value={mots[i] ?? ''} maxLength={100} autoFocus={i === 0} autoComplete="off"
                 autoCapitalize="off" autoCorrect="off" spellCheck={false} disabled={bloque} aria-label={`Trou ${i + 1} sur ${nombre}`}
                 size={Math.max(6, (mots[i] ?? '').length + 1)}
                 onChange={(e) => modifier(i, e.target.value)}

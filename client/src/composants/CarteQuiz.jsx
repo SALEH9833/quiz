@@ -12,7 +12,7 @@ export function CarteQuiz({ quiz }) {
       </div>
       <h3>
         {/* Toute la carte est cliquable grâce au lien étiré (voir .lien-etire dans le CSS) */}
-        <Link to={`/quiz/${quiz.id}`} className="lien-etire">{quiz.titre}</Link>
+        <Link to={`/quiz/${quiz.id}`} className="lien-etire" dir="auto">{quiz.titre}</Link>
       </h3>
       {quiz.description && <p className="description">{quiz.description}</p>}
       <div className="carte-quiz-bas">

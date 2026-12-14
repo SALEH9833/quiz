@@ -51,6 +51,17 @@ describe('Réponse courte : créer la question', () => {
     assert.equal(normaliser('« Élève »'), 'eleve');
     assert.equal(normaliser('a.b'), 'a.b');                 // la ponctuation au milieu reste
   });
+
+  it('arabe : voyelles courtes, hamza, ta marbuta, alif maqsura et ponctuation arabe ne comptent pas', () => {
+    assert.equal(normaliser('كِتَابٌ'), normaliser('كتاب'));
+    assert.equal(normaliser('أحمد'), normaliser('احمد'));
+    assert.equal(normaliser('إسلام'), normaliser('اسلام'));
+    assert.equal(normaliser('مدرسة'), normaliser('مدرسه'));
+    assert.equal(normaliser('على'), normaliser('علي'));
+    assert.equal(normaliser('الرّباط؟ '), normaliser('الرباط'));
+    assert.equal(normaliser('٤٤٣'), '443');
+    assert.notEqual(normaliser('كتاب'), normaliser('كاتب'));            // un autre mot reste différent
+  });
 });
 
 describe('Réponse courte : jouer', () => {

@@ -42,7 +42,7 @@ export function Preparation() {
     <section className="preparation">
       <div className="preparation-texte">
         <LienRetour to={`/quiz/${quiz.id}`}>Fiche du quiz</LienRetour>
-        <h1 className="titre-geant titre-moyen">{quiz.titre}</h1>
+        <h1 className="titre-geant titre-moyen" dir="auto">{quiz.titre}</h1>
         <p className="introduction">Le chrono démarre quand vous cliquez sur « Commencer ».</p>
         <ul className="liste-icones">
           <li><span className="icone-tuile"><Icone nom="quiz" /></span>{pluriel(quiz.nombreQuestions, 'question')}</li>

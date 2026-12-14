@@ -34,7 +34,7 @@ export function FicheQuiz() {
       <div className="fiche-grille">
         <div>
           <LienRetour to="/">Tous les quiz</LienRetour>
-          <h1 className="titre-geant titre-moyen">{quiz.titre}</h1>
+          <h1 className="titre-geant titre-moyen" dir="auto">{quiz.titre}</h1>
           {quiz.description && <p className="introduction">{quiz.description}</p>}
           <dl className="faits faits-ligne">
             <div><dt>Niveau</dt><dd><BadgeNiveau niveau={quiz.niveau} /></dd></div>

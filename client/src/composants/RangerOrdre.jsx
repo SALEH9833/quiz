@@ -51,7 +51,7 @@ function Element({ id, texte, rang, total, bloque, monter, descendre }) {
     <li ref={setNodeRef} style={style} className={`ranger-element${isDragging ? ' en-deplacement' : ''}`}>
       <span className="ranger-poignee" {...attributes} {...listeners} aria-label={`${texte}, place ${rang} sur ${total}. Espace pour le déplacer.`}>
         <span className="lettre">{rang}</span>
-        <span className="ranger-texte">{texte}</span>
+        <span className="ranger-texte" dir="auto">{texte}</span>
         <Icone nom="poignee" taille={18} />
       </span>
       <span className="ranger-fleches">

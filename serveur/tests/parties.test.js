@@ -3,16 +3,18 @@ import assert from 'node:assert/strict';
 import jwt from 'jsonwebtoken';
 import {
   API, UUID_INCONNU, invite, creerCompte, creerBrouillon, creerQuizPublie, bonnesReponses, reculerChrono,
-  viderBase, fermerConnexions, requete,
+  viderBase, fermerConnexions, requete, QUESTIONS,
 } from './aide/api.js';
 
 let quiz;          // publié, 5 questions, 20 s par question
 let brouillon;
+let admin;
+let createur;
 
 before(async () => {
   await viderBase();
-  const { agent: admin } = await creerCompte('ADMIN');
-  const { agent: createur } = await creerCompte('CREATEUR');
+  ({ agent: admin } = await creerCompte('ADMIN'));
+  ({ agent: createur } = await creerCompte('CREATEUR'));
   quiz = await creerQuizPublie(createur, admin);
   brouillon = await creerBrouillon(createur);
 });
@@ -51,7 +53,6 @@ describe('Démarrer (BF-P04, BNF-03)', () => {
 
   it('201 : première question, sans les bonnes réponses', async () => {
     const res = await demarrer(invite()).expect(201);
-    assert.equal(res.body.quiz.tempsParQuestion, 20);
     assert.equal(res.body.tempsRestant, 20);
     assert.equal(res.body.question.position, 1);
     assert.equal(res.body.question.nombreQuestions, 5);
@@ -75,7 +76,25 @@ describe('Démarrer (BF-P04, BNF-03)', () => {
     const etat = await agent.get(`${API}/parties/${body.partieId}`).expect(200);
     assert.equal(etat.body.question.id, body.question.id);
     assert.equal(etat.body.tempsRestant, 11);
-    assert.deepEqual(etat.body.quiz, { id: quiz.id, titre: 'Les bases de JavaScript', tempsParQuestion: 20 });
+    assert.deepEqual(etat.body.quiz, { id: quiz.id, titre: 'Les bases de JavaScript' });
+  });
+});
+
+describe('Temps propre à chaque question', () => {
+  it('le chrono de chaque question suit son temps', async () => {
+    const temps = [10, 15, 20, 25, 30];
+    const varie = await creerQuizPublie(createur, admin, { questions: QUESTIONS.map((q, i) => ({ ...q, temps: temps[i] })), titre: 'Temps variés' });
+    const agent = invite();
+    const { body } = await agent.post(`${API}/parties`).send({ quizId: varie.id }).expect(201);
+    const tempsDe = (id) => varie.questions.find((q) => q.id === id).temps;
+    assert.equal(body.tempsRestant, tempsDe(body.question.id));
+    let question = body.question;
+    while (question) {
+      const { body: r } = await agent.post(`${API}/parties/${body.partieId}/reponses`)
+        .send({ questionId: question.id, reponseIds: bonnesReponses(varie, question.id) }).expect(200);
+      question = r.questionSuivante;
+      if (question) assert.equal(r.tempsRestant, tempsDe(question.id));
+    }
   });
 });
 

@@ -58,11 +58,14 @@ async function main() {
   for (const def of QUIZ) {
     const quiz = attendu(await createur.post(`${API}/createur/quiz`).send({
       titre: def.titre, description: def.description, niveau: def.niveau,
-      tempsParQuestion: def.tempsParQuestion, categorieId: idCategorie(def.categorie),
+      categorieId: idCategorie(def.categorie),
     }), 201, `Création de « ${def.titre} »`);
     quiz.questions = [];
+    quiz.temps = def.temps;
     for (const question of def.questions) {
-      quiz.questions.push(attendu(await createur.post(`${API}/createur/quiz/${quiz.id}/questions`).send(question), 201, 'Question'));
+      // Le temps de chaque question : celui de la question, sinon celui du quiz de démo
+      quiz.questions.push(attendu(await createur.post(`${API}/createur/quiz/${quiz.id}/questions`)
+        .send({ temps: def.temps, ...question }), 201, 'Question'));
     }
 
     const statut = def.statut ?? 'PUBLIE';
@@ -94,7 +97,7 @@ async function main() {
     let question = debut.question;
     while (question) {
       // Simule un temps de réflexion : on recule l'heure d'envoi de la question
-      const reflexion = Math.round(3 + hasard() * (quiz.tempsParQuestion - 5));
+      const reflexion = Math.round(3 + hasard() * (question.temps - 5));
       await requete(`UPDATE partie SET question_envoyee_le = now() - make_interval(secs => $2) WHERE id = $1`,
         [debut.partieId, reflexion]);
       const juste = hasard() < niveau;
@@ -111,7 +114,7 @@ async function main() {
          commencee_le = now() - make_interval(days => $3::int, secs => $2::int),
          terminee_le  = now() - make_interval(days => $3::int)
        WHERE id = $1`,
-      [debut.partieId, Math.round(quiz.tempsParQuestion * 5 * (0.4 + hasard() * 0.4)), joursAvant]);
+      [debut.partieId, Math.round(quiz.temps * 5 * (0.4 + hasard() * 0.4)), joursAvant]);
     return debut.partieId;
   }
 
@@ -143,12 +146,12 @@ async function main() {
   // ---------- Un examen privé (mode examen) ----------
   // yasmine doit encore le passer, karim l'a rendu, lina a été exclue (elle a changé d'onglet)
   const examen = attendu(await createur.post(`${API}/createur/quiz`).send({
-    titre: 'Contrôle : les bases de JavaScript', niveau: 'FACILE', tempsParQuestion: 20,
+    titre: 'Contrôle : les bases de JavaScript', niveau: 'FACILE',
     categorieId: idCategorie('JavaScript'), mode: 'EXAMEN',
   }), 201, 'Création de l’examen');
   examen.questions = [];
   for (const question of QUIZ[0].questions) {
-    examen.questions.push(attendu(await createur.post(`${API}/createur/quiz/${examen.id}/questions`).send(question), 201, 'Question'));
+    examen.questions.push(attendu(await createur.post(`${API}/createur/quiz/${examen.id}/questions`).send({ temps: 20, ...question }), 201, 'Question'));
   }
   for (const eleve of ['yasmine', 'karim_dev', 'lina']) {
     attendu(await createur.post(`${API}/createur/examens/${examen.id}/eleves`).send({ identifiant: eleve }), 201, 'Inscription à l’examen');

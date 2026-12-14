@@ -38,15 +38,12 @@ describe('Créer et modifier un quiz (BF-C01)', () => {
     }).expect(201);
     assert.equal(res.body.statut, 'BROUILLON');
     assert.equal(res.body.titre, 'Mon quiz');            // espaces retirés
-    assert.equal(res.body.tempsParQuestion, 30);         // valeur par défaut
+    assert.equal(res.body.dureeTotale, 0);               // pas encore de question
   });
 
   const invalides = [
     ['titre trop court', { titre: 'ab' }],
     ['niveau inconnu', { niveau: 'EXPERT' }],
-    ['temps trop court', { tempsParQuestion: 2 }],
-    ['temps non entier', { tempsParQuestion: 10.5 }],
-    ['temps en texte', { tempsParQuestion: '20' }],
   ];
   for (const [nom, modif] of invalides) {
     it(`400 : ${nom}`, async () => {
@@ -66,7 +63,7 @@ describe('Créer et modifier un quiz (BF-C01)', () => {
     const res = await createur.patch(`${API}/createur/quiz/${quiz.id}`).send({ titre: 'Nouveau titre' }).expect(200);
     assert.equal(res.body.titre, 'Nouveau titre');
     assert.equal(res.body.niveau, 'FACILE');
-    assert.equal(res.body.tempsParQuestion, 20);
+    assert.equal(res.body.dureeTotale, 0);
   });
 });
 

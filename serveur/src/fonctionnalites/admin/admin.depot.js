@@ -1,7 +1,8 @@
 import { requete, transaction } from '../../db.js';
 
 const COLONNES_QUIZ = `id, createur_id, categorie_id, titre, description, niveau,
-  temps_par_question, statut, motif_refus, cree_le, publie_le`;
+  statut, motif_refus, cree_le, publie_le,
+  (SELECT COALESCE(sum(temps), 0)::int FROM question WHERE quiz_id = quiz.id) AS duree_totale`;
 
 export async function listerQuiz(statut) {
   const { rows } = await requete(

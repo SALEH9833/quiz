@@ -53,7 +53,7 @@ export function AdminQuizDetail() {
         <BadgeStatut statut={quiz.statut} />
       </EnTetePage>
       <p className="meta">
-        {categorie} · <BadgeNiveau niveau={quiz.niveau} /> · {pluriel(quiz.nombreQuestions, 'question')} · {formaterDuree(quiz.tempsParQuestion)} par question
+        {categorie} · <BadgeNiveau niveau={quiz.niveau} /> · {pluriel(quiz.nombreQuestions, 'question')} · {formaterDuree(quiz.dureeTotale)} au total
       </p>
       {quiz.description && <p>{quiz.description}</p>}
       {quiz.statut === 'REFUSE' && <p className="alerte alerte-erreur"><span><strong>Motif du refus :</strong> {quiz.motifRefus}</span></p>}

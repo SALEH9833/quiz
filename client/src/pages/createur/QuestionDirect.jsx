@@ -1,0 +1,90 @@
+import { useState } from 'react'
+import { api } from '../../api.js'
+import { Chrono } from '../../composants/Chrono.jsx'
+import { Icone } from '../../composants/Icone.jsx'
+import { Personnage } from '../../composants/Personnage.jsx'
+
+const LETTRES = 'ABCDEF'
+
+// Chaque temps restant reçu du serveur (+10 s, reprise après pause) recrée le chrono : il se recale
+function ChronoRecale({ restant, total }) {
+  const [fin] = useState(() => Date.now() + restant * 1000)
+  return <Chrono fin={fin} total={total} />
+}
+
+// Session en direct, côté professeur : la question de toute la classe, à projeter.
+// Pendant la question, les bonnes réponses restent cachées (l'écran est vu par les élèves) ;
+// ensuite : la bonne réponse et combien d'élèves ont choisi chaque réponse, puis le top 5.
+export function QuestionDirect({ direct, session, agir, envoi }) {
+  const { phase, question } = direct
+  const devoile = phase !== 'QUESTION'
+  const maxChoix = Math.max(1, ...question.reponses.map((r) => r.choisiePar ?? 0))
+  const suivante = () => agir(() => api.post(`/createur/sessions/${session.id}/suivante`))
+
+  let bouton = 'Afficher la réponse'
+  if (phase !== 'QUESTION') bouton = direct.derniere ? 'Terminer : podium final' : 'Question suivante'
+
+  return (
+    <section className={`carte direct-question direct-${phase.toLowerCase()}`} aria-label="Question en direct">
+      <div className="direct-haut">
+        <span className="plateau-etape">Question {direct.rang} / {direct.nombre}</span>
+        <span className="direct-repondus"><Icone nom="participants" taille={16} /> {direct.repondus} / {direct.actifs} ont répondu</span>
+      </div>
+
+      {phase === 'QUESTION' && (direct.pause
+        ? <p className="direct-pause"><Icone nom="pause" taille={18} /> En pause · {direct.tempsRestant} s restantes</p>
+        : <ChronoRecale key={`${direct.rang}-${direct.tempsRestant}`} restant={direct.tempsRestant} total={Math.max(direct.temps, direct.tempsRestant)} />)}
+
+      {phase === 'CLASSEMENT' ? (
+        <div className="direct-classement">
+          <h2><Icone nom="trophee" taille={22} /> {direct.derniere ? 'Classement final' : 'Classement'}</h2>
+          <ol>
+            {(direct.classement ?? []).map((l) => (
+              <li key={l.rang}>
+                <span className="rang">{l.rang}</span>
+                <Personnage graine={l.avatar} taille={34} nom={l.nom} />
+                <strong>{l.nom}</strong>
+                <span className="points">{l.score}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ) : (
+        <>
+          <h2 className="direct-enonce">{question.enonce}</h2>
+          {question.extraitCode && <pre className="code"><code>{question.extraitCode}</code></pre>}
+          {question.image && <img className="illustration" src={question.image} alt="" />}
+          <ul className="direct-reponses">
+            {question.reponses.map((r, i) => (
+              <li key={r.id} className={devoile ? (r.estCorrecte ? 'est-juste' : 'est-eteinte') : ''}>
+                <span className="lettre-mini">{devoile && r.estCorrecte ? <Icone nom="juste" taille={14} /> : LETTRES[i]}</span>
+                <span className="direct-texte">{r.texte}</span>
+                {devoile && (
+                  <span className="direct-barre" aria-label={`${r.choisiePar} élève(s)`}>
+                    <span style={{ width: `${(r.choisiePar / maxChoix) * 100}%` }} />
+                    <b>{r.choisiePar}</b>
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+          {devoile && question.explication && <p className="direct-explication">{question.explication}</p>}
+        </>
+      )}
+
+      <div className="direct-actions">
+        <button type="button" className="bouton bouton-pilule bouton-citron" disabled={envoi || direct.pause} onClick={suivante}>
+          <Icone nom={phase === 'QUESTION' ? 'juste' : 'fleche'} taille={16} /> {bouton}
+        </button>
+        {direct.prochaineEtape !== null && !direct.pause && (
+          <span className="aide">
+            {phase === 'CORRECTION' ? 'Classement' : direct.derniere ? 'Podium final' : 'Question suivante'} dans {direct.prochaineEtape} s
+          </span>
+        )}
+        {phase === 'QUESTION' && !direct.pause && (
+          <span className="aide">La réponse s’affiche quand le temps est écoulé ou que tout le monde a répondu.</span>
+        )}
+      </div>
+    </section>
+  )
+}

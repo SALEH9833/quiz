@@ -52,7 +52,7 @@ export function MesExamens() {
               </div>
               <div className="carte-element-meta">
                 <span>{pluriel(x.nombreQuestions, 'question')}</span>
-                <span>{formaterDuree(x.tempsParQuestion)} par question</span>
+                <span>{formaterDuree(x.dureeTotale)} au total</span>
                 {x.score !== null && <strong>{x.score} points</strong>}
               </div>
               {x.statut === 'A_PASSER' && (

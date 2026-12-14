@@ -5,7 +5,7 @@ const base = { query: requete };
 
 export async function trouverQuizJouable(id) {
   const { rows } = await requete(
-    `SELECT id, titre, temps_par_question FROM quiz WHERE id = $1 AND statut = 'PUBLIE' AND mode = 'PUBLIC'`,
+    `SELECT id, titre FROM quiz WHERE id = $1 AND statut = 'PUBLIE' AND mode = 'PUBLIC'`,
     [id]
   );
   return rows[0] ?? null;
@@ -33,7 +33,7 @@ export async function questionSuivante(quizId, partieId, c = base) {
        FROM partie p LEFT JOIN session s ON s.id = p.session_id
        WHERE p.id = $2
      )
-     SELECT q.id, q.ordre, q.enonce, q.type, q.image, q.extrait_code,
+     SELECT q.id, q.ordre, q.enonce, q.type, q.image, q.extrait_code, q.temps,
             (SELECT count(*)::int FROM question WHERE quiz_id = $1) AS nombre_questions,
             (SELECT count(*)::int + 1 FROM reponse_jouee WHERE partie_id = $2) AS position,
             (SELECT json_agg(json_build_object('id', r.id, 'texte', r.texte)
@@ -57,7 +57,7 @@ export async function marquerQuestionEnvoyee(partieId, c = base) {
 export async function chargerPartie(id, c = base, { verrouiller = false } = {}) {
   const { rows } = await c.query(
     `SELECT p.id, p.quiz_id, p.joueur_id, p.score, p.duree_secondes, p.jeton_partage, p.terminee_le,
-            p.exclue_le, p.session_id, z.titre, z.temps_par_question, z.mode,
+            p.exclue_le, p.session_id, z.titre, z.mode, s.ordre_aleatoire = false AS direct,
             (z.mode = 'EXAMEN' OR COALESCE(s.surveillee, false)) AS surveillee,
             s.avertissements, s.en_pause_le IS NOT NULL AS en_pause,
             (SELECT retour_decision FROM participant WHERE partie_id = p.id) AS retour_decision,
@@ -223,7 +223,7 @@ export async function noterAlerte(partieId, type, c = base) {
 // Un examen ouvert que cet élève a le droit de passer, avec ses parties déjà commencées
 export async function examenDeLEleve(quizId, eleveId, c = base) {
   const { rows: [examen] } = await c.query(
-    `SELECT z.id, z.titre, z.temps_par_question, z.statut, e.tentatives
+    `SELECT z.id, z.titre, z.statut, e.tentatives
      FROM quiz z JOIN examen_eleve e ON e.quiz_id = z.id AND e.eleve_id = $2
      WHERE z.id = $1 AND z.mode = 'EXAMEN'`,
     [quizId, eleveId]
@@ -240,7 +240,8 @@ export async function examenDeLEleve(quizId, eleveId, c = base) {
 
 export async function trouverSessionOuverte(code) {
   const { rows } = await requete(
-    `SELECT s.id, s.code, s.surveillee, s.appareils, s.lancee_le, z.id AS quiz_id, z.titre, z.temps_par_question,
+    `SELECT s.id, s.code, s.surveillee, s.appareils, s.lancee_le, s.ordre_aleatoire, z.id AS quiz_id, z.titre,
+            (SELECT COALESCE(sum(temps), 0)::int FROM question WHERE quiz_id = z.id) AS duree_totale,
             z.mode = 'EXAMEN' AS examen, u.pseudo AS hote,
             (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions
      FROM session s JOIN quiz z ON z.id = s.quiz_id JOIN utilisateur u ON u.id = s.hote_id
@@ -270,7 +271,8 @@ export async function chargerParticipant(id) {
     `SELECT pa.id, pa.nom, pa.appareil, pa.avatar, pa.partie_id, pa.session_id,
             s.code, s.ouverte, s.lancee_le, s.surveillee, s.appareils, s.quiz_id, s.avertissements, s.en_pause_le,
             pa.retour_demande_le, pa.retour_decision, pa.reprise_autorisee, s.hote_vu_le,
-            z.titre, z.temps_par_question, z.mode = 'EXAMEN' AS examen, u.pseudo AS hote,
+            s.ordre_aleatoire, z.titre, z.mode = 'EXAMEN' AS examen, u.pseudo AS hote,
+            (SELECT COALESCE(sum(temps), 0)::int FROM question WHERE quiz_id = z.id) AS duree_totale,
             (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions,
             pt.terminee_le, pt.exclue_le, pt.score,
             (SELECT type FROM incident WHERE partie_id = pt.id ORDER BY survenu_le DESC LIMIT 1) AS dernier_incident
@@ -342,7 +344,7 @@ export async function pouls(participantId) {
   if (!p) return null;
   if (!p.partie_id) return { ...p, partie: null };
   const { rows: parties } = await requete(
-    `SELECT p.terminee_le, p.exclue_le, z.temps_par_question,
+    `SELECT p.id, p.quiz_id, p.terminee_le, p.exclue_le, s.ordre_aleatoire = false AS direct,
             EXTRACT(EPOCH FROM (COALESCE(s.en_pause_le, now()) - p.question_envoyee_le)) AS ecoule,
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id) AS repondues
      FROM partie p JOIN quiz z ON z.id = p.quiz_id JOIN session s ON s.id = p.session_id WHERE p.id = $1`,

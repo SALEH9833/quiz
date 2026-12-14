@@ -39,7 +39,6 @@ export function FicheQuiz() {
           <dl className="faits faits-ligne">
             <div><dt>Niveau</dt><dd><BadgeNiveau niveau={quiz.niveau} /></dd></div>
             <div><dt>Questions</dt><dd>{quiz.nombreQuestions}</dd></div>
-            <div><dt>Par question</dt><dd>{formaterDuree(quiz.tempsParQuestion)}</dd></div>
             <div><dt>Durée maximale</dt><dd>{formaterDuree(quiz.dureeEstimeeSecondes)}</dd></div>
           </dl>
           <p className="meta">Créé par {quiz.createur} · publié le {formaterDate(quiz.publieLe)}</p>
@@ -50,7 +49,7 @@ export function FicheQuiz() {
           <p className="plateau-question">Comment ça se passe</p>
           <ul className="regles-plateau">
             <li><Icone nom="quiz" taille={18} /> {pluriel(quiz.nombreQuestions, 'question')}</li>
-            <li><Icone nom="chrono" taille={18} /> {formaterDuree(quiz.tempsParQuestion)} pour chacune</li>
+            <li><Icone nom="chrono" taille={18} /> {formaterDuree(quiz.dureeTotale)} au maximum</li>
             <li><Icone nom="trophee" taille={18} /> jusqu’à {quiz.nombreQuestions * 150} points</li>
           </ul>
           <Link to={`/jouer/${quiz.id}`} className="bouton bouton-pilule bouton-citron bouton-grand">

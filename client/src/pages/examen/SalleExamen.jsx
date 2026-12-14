@@ -131,7 +131,7 @@ function Accueil({ examen, commencer, demarrage, erreur, pleinEcran }) {
         <h1>{examen.titre}</h1>
         <ul className="liste-icones">
           <li><span className="icone-tuile"><Icone nom="quiz" /></span>{pluriel(examen.nombreQuestions, 'question')}</li>
-          <li><span className="icone-tuile"><Icone nom="chrono" /></span>{formaterDuree(examen.tempsParQuestion)} par question</li>
+          <li><span className="icone-tuile"><Icone nom="chrono" /></span>{formaterDuree(examen.dureeTotale)} au maximum</li>
           <li><span className="icone-tuile"><Icone nom="surveille" /></span>Pas de correction pendant l’examen : votre professeur reçoit vos résultats</li>
         </ul>
 

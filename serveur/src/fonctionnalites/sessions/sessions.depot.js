@@ -40,7 +40,7 @@ export async function trouverSession(id, hoteId) {
   const { rows } = await requete(
     `SELECT s.id, s.code, s.ouverte, s.surveillee, s.appareils, s.creee_le, s.fermee_le, s.lancee_le,
             s.temps_ajoute, s.temps_ajoute_le, s.avertissements, s.en_pause_le, s.ordre_aleatoire,
-            z.id AS quiz_id, z.temps_par_question, z.titre, z.mode = 'EXAMEN' AS examen,
+            z.id AS quiz_id, z.titre, z.mode = 'EXAMEN' AS examen,
             (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions
      FROM session s JOIN quiz z ON z.id = s.quiz_id
      WHERE s.id = $1 AND s.hote_id = $2`,
@@ -126,7 +126,14 @@ export async function reprendre(id) {
        WHERE session_id = $1 AND terminee_le IS NULL AND question_envoyee_le IS NOT NULL`,
       [id, rows[0].en_pause_le]
     );
-    await c.query('UPDATE session SET en_pause_le = NULL WHERE id = $1', [id]);
+    // Session en direct : le chrono de la question et l'étape en cours reprennent là où ils étaient
+    await c.query(
+      `UPDATE session SET en_pause_le = NULL,
+              direct_debut = direct_debut + (now() - en_pause_le),
+              direct_fin = direct_fin + (now() - en_pause_le)
+       WHERE id = $1`,
+      [id]
+    );
     return true;
   });
 }
@@ -173,6 +180,11 @@ export async function ajouterTemps(id, secondes) {
     const { rowCount: parties } = await c.query(
       `UPDATE partie SET question_envoyee_le = question_envoyee_le + make_interval(secs => $2)
        WHERE session_id = $1 AND terminee_le IS NULL AND question_envoyee_le IS NOT NULL`,
+      [id, secondes]
+    );
+    // Session en direct : le chrono de la question de la salle
+    await c.query(
+      `UPDATE session SET direct_fin = direct_fin + make_interval(secs => $2) WHERE id = $1 AND direct_phase = 'QUESTION'`,
       [id, secondes]
     );
     return parties;

@@ -1,0 +1,161 @@
+import { useEffect, useEffectEvent, useState } from 'react'
+import { api } from '../api.js'
+import { Chrono } from './Chrono.jsx'
+import { Icone } from './Icone.jsx'
+import { MessageErreur } from './MessageErreur.jsx'
+import { Personnage } from './Personnage.jsx'
+
+const RAFRAICHISSEMENT = 1000      // en direct, l'écran suit la salle chaque seconde
+const LETTRES = 'ABCDEF'
+
+// Session en direct (« même ordre pour tous ») : toute la classe est sur la même question.
+// QUESTION : on répond (une fois) ; CORRECTION : la bonne réponse et ses points ; CLASSEMENT : le top 5.
+// Le serveur décide de tout (chrono, fin de la question, passage à la suivante) : la page ne fait que suivre.
+export function JeuDirect({ partieId, pause, surFin, surErreur }) {
+  const [vue, setVue] = useState(null)
+  const [recu, setRecu] = useState(0)               // le moment de la dernière réponse du serveur (pour le chrono)
+  const [choix, setChoix] = useState([])
+  const [envoye, setEnvoye] = useState(null)        // la question à laquelle on vient de répondre (avant confirmation)
+  const [envoi, setEnvoi] = useState(false)
+  const [erreur, setErreur] = useState(null)
+  const finir = useEffectEvent(surFin)
+  const echouer = useEffectEvent(surErreur)
+
+  useEffect(() => {
+    let vivant = true
+    const lire = () => api.get('/sessions/participant/direct')
+      .then((r) => {
+        if (!vivant) return
+        if (r.statut === 'FERMEE') { finir(); return }
+        if (r.exclu) { echouer({ code: 'EXCLU' }); return }
+        setVue(r.direct)
+        setRecu(Date.now())
+      })
+      .catch((err) => { if (vivant && !echouer(err)) setErreur(err) })
+    lire()
+    const minuteur = setInterval(lire, RAFRAICHISSEMENT)
+    return () => { vivant = false; clearInterval(minuteur) }
+  }, [])
+
+  // Une nouvelle question : on efface les choix de la précédente
+  const questionId = vue?.question.id
+  const [questionConnue, setQuestionConnue] = useState(null)
+  if (questionId !== questionConnue) { setQuestionConnue(questionId); setChoix([]); setErreur(null) }
+
+  async function repondre(reponseIds) {
+    if (envoi || !vue) return
+    setEnvoi(true)
+    setErreur(null)
+    try {
+      await api.post(`/parties/${partieId}/reponses`, { questionId: vue.question.id, reponseIds })
+      setEnvoye(vue.question.id)
+    } catch (err) {
+      if (!surErreur(err) && err.code !== 'QUESTION_FINIE' && err.code !== 'DEJA_REPONDU') setErreur(err)
+    } finally {
+      setEnvoi(false)
+    }
+  }
+
+  if (!vue) {
+    return (
+      <section className="partie">
+        <MessageErreur erreur={erreur} />
+        <article className="plateau plateau-partie direct-attente"><p>La première question arrive…</p></article>
+      </section>
+    )
+  }
+
+  const { phase, question } = vue
+  const multiple = question.type === 'QCM_MULTIPLE'
+  const repondu = vue.moi?.aRepondu || envoye === question.id
+  const mesChoix = vue.moi?.choix?.length ? vue.moi.choix : choix
+  const fin = recu + vue.tempsRestant * 1000
+
+  return (
+    <section className="partie">
+      <MessageErreur erreur={erreur} />
+      <article className={`plateau plateau-partie direct-plateau direct-${phase.toLowerCase()}`}>
+        <div className="plateau-haut">
+          <span className="plateau-etape">Question {vue.rang} / {vue.nombre}</span>
+          <span className="plateau-score">{vue.moi?.score ?? 0} <small>pts</small></span>
+        </div>
+        <div className="plateau-progression" aria-hidden="true">
+          {Array.from({ length: vue.nombre }, (_, i) => (
+            <i key={i} className={i + 1 < vue.rang ? 'faite' : i + 1 === vue.rang ? 'en-cours-plein' : ''} />
+          ))}
+        </div>
+
+        {phase === 'QUESTION' && <Chrono fin={fin} total={Math.max(vue.temps, vue.tempsRestant)} />}
+        {phase === 'CORRECTION' && <Verdict moi={vue.moi} />}
+
+        {phase === 'CLASSEMENT' ? (
+          <Classement lignes={vue.classement ?? []} monRang={vue.monRang} score={vue.moi?.score ?? 0} derniere={vue.derniere} />
+        ) : (
+          <>
+            <h1 className="plateau-question">{question.enonce}</h1>
+            {question.extraitCode && <pre className="code code-sombre"><code>{question.extraitCode}</code></pre>}
+            {question.image && <img className="illustration" src={question.image} alt="" />}
+            {phase === 'QUESTION' && multiple && !repondu && <p className="consigne">Plusieurs bonnes réponses : sélectionnez-les toutes, puis validez.</p>}
+
+            <div className="plateau-reponses">
+              {question.reponses.map((r, i) => {
+                const choisie = mesChoix.includes(r.id)
+                const etat = phase === 'CORRECTION'
+                  ? (r.estCorrecte ? ' est-juste' : choisie ? ' est-fausse' : ' est-eteinte')
+                  : choisie ? ' allumee' : ''
+                return (
+                  <button key={r.id} type="button" className={`case-reponse${etat}`}
+                    aria-pressed={multiple && phase === 'QUESTION' ? choisie : undefined}
+                    disabled={phase !== 'QUESTION' || repondu || envoi || pause}
+                    onClick={() => (multiple
+                      ? setChoix((c) => (c.includes(r.id) ? c.filter((x) => x !== r.id) : [...c, r.id]))
+                      : repondre([r.id]))}>
+                    <span className="lettre">{phase === 'CORRECTION' && r.estCorrecte ? <Icone nom="juste" taille={16} /> : LETTRES[i]}</span>
+                    {r.texte}
+                    {phase === 'CORRECTION' && <span className="choisie-par" title="Élèves qui ont choisi cette réponse">{r.choisiePar}</span>}
+                  </button>
+                )
+              })}
+            </div>
+
+            {phase === 'QUESTION' && multiple && !repondu && (
+              <button type="button" className="bouton bouton-pilule bouton-citron bouton-valider" disabled={envoi || pause || choix.length === 0} onClick={() => repondre(choix)}>
+                Valider ma réponse
+              </button>
+            )}
+            {phase === 'QUESTION' && repondu && (
+              <p className="direct-envoye" role="status"><Icone nom="juste" taille={18} /> Réponse envoyée. La correction s’affiche quand le temps est écoulé ou que toute la classe a répondu ({vue.repondus} / {vue.actifs}).</p>
+            )}
+            {phase === 'CORRECTION' && question.explication && <p className="direct-explication">{question.explication}</p>}
+          </>
+        )}
+      </article>
+    </section>
+  )
+}
+
+function Verdict({ moi }) {
+  if (!moi) return null
+  if (moi.correcte) return <p className="direct-verdict verdict-juste" role="status"><Icone nom="juste" taille={20} /> Bonne réponse ! <strong>+{moi.points}</strong></p>
+  if (!moi.aRepondu) return <p className="direct-verdict verdict-faux" role="status"><Icone nom="chrono" taille={20} /> Pas de réponse à temps</p>
+  return <p className="direct-verdict verdict-faux" role="status"><Icone nom="faux" taille={20} /> Raté, ce sera pour la prochaine</p>
+}
+
+function Classement({ lignes, monRang, score, derniere }) {
+  return (
+    <div className="direct-classement">
+      <h2><Icone nom="trophee" taille={22} /> {derniere ? 'Classement final' : 'Classement'}</h2>
+      <ol>
+        {lignes.map((l) => (
+          <li key={l.rang} className={l.moi ? 'moi' : ''}>
+            <span className="rang">{l.rang}</span>
+            <Personnage graine={l.avatar} taille={34} nom={l.nom} />
+            <strong>{l.nom}{l.moi ? ' (vous)' : ''}</strong>
+            <span className="points">{l.score}</span>
+          </li>
+        ))}
+      </ol>
+      {monRang > lignes.length && <p className="direct-mon-rang">Vous êtes <strong>{monRang}e</strong> avec {score} points.</p>}
+    </div>
+  )
+}

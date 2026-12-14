@@ -57,7 +57,7 @@ export function ImportQuestions({ quizId, fermer, importe }) {
       <p className="aide">
         Une ligne par question : <strong>Type</strong> (QCM, QCM multiple, Vrai/Faux), <strong>Question</strong>,
         {' '}<strong>Réponse A</strong> à <strong>F</strong>, <strong>Bonne(s) réponse(s)</strong> (« B », « A,C » ou « Vrai »),
-        {' '}<strong>Explication</strong> et <strong>Code</strong> (facultatifs). Le type peut rester vide : il est deviné.
+        {' '}<strong>Explication</strong>, <strong>Code</strong> et <strong>Secondes</strong> (facultatifs, 30 s par défaut). Le type peut rester vide : il est deviné.
       </p>
       <div className="import-boutons">
         <span>Le modèle à remplir :</span>

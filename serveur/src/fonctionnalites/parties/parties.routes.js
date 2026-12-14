@@ -92,6 +92,9 @@ routesParties.get('/sessions/participant', async (req, res) => {
   res.json(await service.etatParticipant(lireParticipant(req)));
 });
 // Signe de vie pendant le test : « je suis là », et le temps restant (le professeur a pu en ajouter)
+routesParties.get('/sessions/participant/direct', async (req, res) => {
+  res.json(await service.etatDirect(lireParticipant(req)));
+});
 routesParties.get('/sessions/participant/pouls', async (req, res) => {
   res.json(await service.pouls(lireParticipant(req)));
 });

@@ -176,6 +176,7 @@ export function EditeurQuiz() {
                   actions={modifiable && edition === null} occupe={action.envoi}
                   monter={() => deplacer(i, -1)} descendre={() => deplacer(i, 1)}
                   modifier={() => setEdition(q.id)}
+                  changerTemps={(temps) => agir(() => api.put(`/createur/questions/${q.id}/temps`, { temps }))}
                   supprimer={() => agir(() => api.supprimer(`/createur/questions/${q.id}`), { confirmation: `Supprimer la question ${i + 1} ?` })} />
               )
             ))}
@@ -242,7 +243,7 @@ function trier(questions, ordre) {
 }
 
 // Une question de la liste. Le haut de la carte sert de poignée : souris, doigt (appui long) ou clavier.
-function CarteQuestion({ question: q, numero, total, actions, occupe, monter, descendre, modifier, supprimer }) {
+function CarteQuestion({ question: q, numero, total, actions, occupe, monter, descendre, modifier, supprimer, changerTemps }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: q.id, disabled: !actions })
   const style = { transform: CSS.Translate.toString(transform), transition }
   return (
@@ -265,6 +266,7 @@ function CarteQuestion({ question: q, numero, total, actions, occupe, monter, de
           </li>
         ))}
       </ul>
+      <TempsQuestion temps={q.temps} modifiable={actions} occupe={occupe} changer={changerTemps} numero={numero} />
       {actions && (
         <div className="carte-actions">
           <button type="button" className="bouton-icone" disabled={numero === 1 || occupe} onClick={monter}
@@ -281,6 +283,32 @@ function CarteQuestion({ question: q, numero, total, actions, occupe, monter, de
         </div>
       )}
     </li>
+  )
+}
+
+// Les secondes pour répondre à une question : modifiables sur la carte (Entrée ou en quittant le champ)
+function TempsQuestion({ temps, modifiable, occupe, changer, numero }) {
+  const [valeur, setValeur] = useState(String(temps))
+  const [connu, setConnu] = useState(temps)
+  if (temps !== connu) { setConnu(temps); setValeur(String(temps)) }   // rechargé depuis le serveur
+
+  if (!modifiable) {
+    return <p className="temps-question"><Icone nom="chrono" taille={16} /> {temps} s pour répondre</p>
+  }
+  function valider() {
+    const n = Number(valeur)
+    if (!Number.isInteger(n) || n < 5 || n > 300) { setValeur(String(temps)); return }
+    if (n !== temps) changer(n)
+  }
+  return (
+    <label className="temps-question">
+      <Icone nom="chrono" taille={16} />
+      <input type="number" min={5} max={300} step={1} value={valeur} disabled={occupe}
+        aria-label={`Secondes pour répondre à la question ${numero}`}
+        onChange={(e) => setValeur(e.target.value)} onBlur={valider}
+        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } }} />
+      s pour répondre
+    </label>
   )
 }
 

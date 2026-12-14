@@ -33,6 +33,16 @@ enum Appareil {
   TABLETTE
   TELEPHONE
 }
+enum PhaseDirect {
+  QUESTION
+  CORRECTION
+  CLASSEMENT
+}
+enum StatutDemande {
+  EN_ATTENTE
+  ACCEPTEE
+  REFUSEE
+}
 enum TypeIncident {
   ONGLET_CACHE
   FENETRE_QUITTEE
@@ -56,8 +66,28 @@ class Utilisateur {
 
 class Categorie {
   id : uuid
-  nom : texte {unique}
+  nom : texte {unique par propriétaire}
+  commune : booléen (sans propriétaire)
   + renommer(nom)
+  + supprimer()
+}
+
+class DemandeProfesseur {
+  id : uuid
+  pseudo : texte
+  email : texte
+  etablissement : texte
+  matiere : texte
+  message : texte
+  lien : texte
+  statut : StatutDemande
+  compteCree : booléen
+  motifRefus : texte
+  creeLe : date
+  traiteeLe : date
+  + accepter() : lien d'activation (7 jours)
+  + renvoyerLien()
+  + refuser(motif)
 }
 
 class Quiz {
@@ -65,12 +95,14 @@ class Quiz {
   titre : texte
   description : texte
   niveau : Niveau
-  tempsParQuestion : entier (s)
   statut : StatutQuiz
   mode : ModeQuiz
   motifRefus : texte
+  codeInvitation : texte (8 caractères, examen)
+  codeExpireLe : date
   creeLe : date
   publieLe : date
+  + dureeTotale() : somme des temps
   + soumettre()
   + valider()
   + refuser(motif)
@@ -86,6 +118,8 @@ class Question {
   image : texte
   extraitCode : texte
   explication : texte
+  temps : entier (5 à 300 s, 30 par défaut)
+  + changerTemps(secondes)
 }
 
 class Reponse {
@@ -105,13 +139,27 @@ class Session {
   code : texte (6 chiffres)
   surveillee : booléen
   appareils : Appareil [1..3]
+  avertissements : entier (0 à 2)
+  ordreAleatoire : booléen (faux = en direct)
   ouverte : booléen
   creeeLe : date
   lanceeLe : date
   fermeeLe : date
+  enPauseLe : date
+  tempsAjoute : entier (s)
+  hoteVuLe : date
+  directRang : entier
+  directPhase : PhaseDirect
+  directDebut : date
+  directFin : date
   + etape() : ATTENTE | EN_COURS | TERMINEE
   + retirer(p : Participant)
   + lancer()
+  + mettreEnPause()
+  + reprendre()
+  + ajouterTemps(secondes)
+  + suivante()
+  + avancer()
   + fermer()
 }
 
@@ -121,9 +169,14 @@ class Participant {
   appareil : Appareil
   avatar : entier (0..9999)
   rejointLe : date
+  vuLe : date
+  retourDemandeLe : date
+  retourDecision : ACCEPTE | REFUSE
   + changerPersonnage(avatar)
   + reagir(reaction)
   + commencer() : Partie
+  + repondreEnDirect(reponses)
+  + demanderRetour()
   + suivreLaSalle()
 }
 
@@ -175,9 +228,19 @@ Quiz "1" -- "0..*" Partie : est joué dans >
 Partie "1" *-- "0..*" ReponseJouee : enregistre >
 ReponseJouee "0..*" -- "0..*" Reponse : choisit >
 Partie "1" *-- "0..*" Incident : signale >
+DemandeProfesseur "0..*" -- "0..1" Utilisateur : crée le compte >
+Utilisateur "0..1" -- "0..*" DemandeProfesseur : traite >
 
 note right of InscriptionExamen
   Un élève inscrit à un examen
-  (quiz de mode EXAMEN)
+  (quiz de mode EXAMEN), par le professeur
+  ou avec le code d'invitation
+end note
+
+note bottom of Session
+  ordreAleatoire = faux : déroulé en direct.
+  Toute la salle est sur la question directRang ;
+  QUESTION, puis CORRECTION (5 s), puis CLASSEMENT (5 s),
+  puis la question suivante ou la fin.
 end note
 @enduml

@@ -59,7 +59,22 @@ export async function lireFichier(fichier) {
     const { readSheet } = await import('read-excel-file/universal-single-thread')
     return readSheet(fichier)
   }
-  throw new Error('Choisissez un fichier .xlsx (Excel), .csv ou .json')
+  if (/\.html?$/i.test(fichier.name)) return lireHtml(await fichier.text())
+  throw new Error('Choisissez un fichier .xlsx (Excel), .csv, .html ou .json')
+}
+
+// Une page HTML (enregistrée depuis Word, Google Docs, un site, ou exportée ici) : le premier tableau
+// qui a une colonne « Question ». Le navigateur lit la page sans exécuter ses scripts (DOMParser).
+export function lireHtml(texte) {
+  const doc = new DOMParser().parseFromString(texte, 'text/html')
+  const tableaux = [...doc.querySelectorAll('table')]
+  const lignesDe = (t) => [...t.querySelectorAll('tr')].map((tr) => [...tr.querySelectorAll('th, td')].map((c) => {
+    c.querySelectorAll('br').forEach((br) => br.replaceWith('\n'))
+    return c.textContent.replace(/\u00a0/g, ' ').trim()
+  }))
+  const bon = tableaux.map(lignesDe).find((lignes) => lignes.some((l) => l.some((c) => normaliser(c) === 'question')))
+  if (!bon) throw new Error('Aucun tableau avec une colonne « Question » dans cette page HTML (utilisez le modèle)')
+  return bon
 }
 
 // Lit le fichier choisi (Excel, CSV ou JSON) et renvoie les questions prêtes et les erreurs
@@ -310,8 +325,22 @@ function telechargerJson(donnees, nom) {
   telecharger(new Blob([JSON.stringify(donnees, null, 2)], { type: 'application/json' }), `${nom}.json`)
 }
 
+// Un tableau HTML simple : il s'ouvre dans un navigateur ou Word, s'imprime, et se réimporte ici
+function telechargerHtml(lignes, nom, titre) {
+  const echapper = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+  const corps = lignes.map((l, i) => `<tr>${l.map((c) => (i === 0 ? `<th>${echapper(c)}</th>` : `<td>${echapper(c).replace(/\n/g, '<br>')}</td>`)).join('')}</tr>`).join('\n')
+  const page = `<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>${echapper(titre)}</title>
+<style>body{font-family:system-ui,sans-serif;margin:2rem}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:.4rem .5rem;vertical-align:top;text-align:left}th{background:#eef6c4}</style>
+</head><body><h1>${echapper(titre)}</h1><table>
+${corps}
+</table></body></html>`
+  telecharger(new Blob([page], { type: 'text/html;charset=utf-8' }), `${nom}.html`)
+}
+
 export async function telechargerModele(format) {
   if (format === 'json') return telechargerJson(EXEMPLE_JSON, 'modele-questions')
+  if (format === 'html') return telechargerHtml(MODELE, 'modele-questions', 'Modèle de questions')
   return ecrireTableau(MODELE, format, 'modele-questions')
 }
 
@@ -335,5 +364,7 @@ export async function exporterQuestions(titre, questions, format) {
       })),
     }, nom)
   }
-  return ecrireTableau([ENTETE, ...questions.map((q) => versLigne(q, { libelles: true }))], format, nom)
+  const lignes = [ENTETE, ...questions.map((q) => versLigne(q, { libelles: true }))]
+  if (format === 'html') return telechargerHtml(lignes, nom, titre)
+  return ecrireTableau(lignes, format, nom)
 }

@@ -218,3 +218,10 @@ En direct, la correction montre combien d'élèves ont choisi chaque réponse.
 
 POST /createur/sessions accepte pilote (booléen, false par défaut), utile seulement avec ordreAleatoire = false : la correction et le classement ne passent plus tout seuls, le professeur avance avec POST /createur/sessions/:id/suivante (correction, puis classement, puis question suivante).
 GET /createur/sessions/:id : chaque participant a derniereReponse { correcte (true, false ou null pour un sondage), le, recente (moins de 3 s) }. La session a pilote, et direct.pilote en direct.
+
+## Salle, reprise et images
+
+PATCH /createur/sessions/:id : appareils, ordreAleatoire et pilote jusqu'au lancement (409 après) ; retardataires (booléen) tant que la session est ouverte.
+Une fois le test lancé, POST /sessions/:code/participants répond 409 DEJA_LANCE, sauf si la session accepte les retardataires.
+POST /createur/sessions/:id/participants/:participantId/reprise : le professeur autorise un élève à reprendre (connexion perdue ou exclusion). Rouvrir le test ne compte pas comme un écart ; un exclu revient où il en était.
+POST /createur/images (créateur) : le corps est l'image elle-même (Content-Type image/png, image/jpeg ou image/webp, 1 Mo au plus, format vérifié sur les premiers octets). Réponse 201 { url }. GET /images/:id la sert à tous. Le champ image d'une question accepte https:// ou cette adresse.

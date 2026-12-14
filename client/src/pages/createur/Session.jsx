@@ -12,6 +12,7 @@ import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { Personnage } from '../../composants/Personnage.jsx'
 import { PodiumJoueurs } from '../../composants/PodiumJoueurs.jsx'
 import { QuestionDirect } from './QuestionDirect.jsx'
+import { ORDRES, derouleDe } from '../../outils/deroule.js'
 import { ChoixAppareils } from '../../composants/ChoixAppareils.jsx'
 import { LIBELLES_APPAREILS, listeAppareils } from '../../outils/appareil.js'
 import { exporterCsv, exporterExcel, exporterPdf } from '../../outils/export.js'
@@ -75,6 +76,7 @@ function Direct({ session, direct, participants, connectes, agir, envoi, voir })
   const [copie, setCopie] = useState(false)
   const [ajout, setAjout] = useState(null)          // « +10 s pour tout le monde » : confirmation brève
   const [appareilsOuverts, setAppareilsOuverts] = useState(false)
+  const [derouleOuvert, setDerouleOuvert] = useState(false)
   const pause = Boolean(session.enPauseLe)
   const demandes = participants.filter((p) => p.retour === 'EN_ATTENTE')
   const lien = `${window.location.origin}/rejoindre/${session.code}`
@@ -204,7 +206,9 @@ function Direct({ session, direct, participants, connectes, agir, envoi, voir })
           )}
 
           {!attente && participants.length > 0 && (
-            <CartesEleves participants={participants} nombre={session.nombreQuestions} voir={voir} rythme={session.ordreAleatoire !== false} />
+            <CartesEleves participants={participants} nombre={session.nombreQuestions} voir={voir} rythme={session.ordreAleatoire !== false}
+              envoi={envoi} autoriser={(p) => agir(() => api.post(`/createur/sessions/${session.id}/participants/${p.id}/reprise`),
+                `Autoriser ${p.nom} à reprendre son test ? ${p.exclu ? 'Il revient où il en était.' : 'Rouvrir le test ne comptera pas comme un écart.'}`)} />
           )}
         </div>
       </div>
@@ -229,9 +233,37 @@ function Direct({ session, direct, participants, connectes, agir, envoi, voir })
             <Icone nom="participants" taille={16} /> Changer les appareils
           </button>
         )}
+        {attente && (
+          <button type="button" className="bouton bouton-secondaire bouton-petit" aria-expanded={derouleOuvert} onClick={() => setDerouleOuvert((o) => !o)}>
+            <Icone nom="direct" taille={16} /> Changer le déroulé
+          </button>
+        )}
+        {!attente && (
+          <button type="button" className="bouton bouton-secondaire bouton-petit" disabled={envoi}
+            title={session.retardataires ? 'Plus personne de nouveau ne pourra entrer' : 'Un élève en retard pourra encore entrer avec le code'}
+            onClick={() => agir(() => api.patch(`/createur/sessions/${session.id}`, { retardataires: !session.retardataires }))}>
+            <Icone nom={session.retardataires ? 'cadenas' : 'participants'} taille={16} /> {session.retardataires ? 'Fermer les entrées' : 'Accepter les retardataires'}
+          </button>
+        )}
         <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={copier}><Icone nom="copier" taille={16} /> {copie ? 'Lien copié' : 'Copier le lien'}</button>
         <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={projeter}><Icone nom="projeter" taille={16} /> Projeter en plein écran</button>
         {attente && <span className="aide">Retirez un participant (doublon, intrus) avec sa croix tant que le test n’est pas lancé.</span>}
+        {attente && derouleOuvert && (
+          <fieldset className="choix-mode choix-ordre choix-deroule-salle">
+            <legend>Déroulé (modifiable jusqu’au lancement)</legend>
+            {ORDRES.map((x) => (
+              <label key={x.valeur} className={`choix-mode-option${derouleDe(session) === x.valeur ? ' actif' : ''}`}>
+                <input type="radio" name="deroule-salle" disabled={envoi} checked={derouleDe(session) === x.valeur}
+                  onChange={() => agir(() => api.patch(`/createur/sessions/${session.id}`, { ordreAleatoire: x.valeur === 'RYTHME', pilote: x.valeur === 'PILOTE' }))} />
+                <span className="icone-tuile"><Icone nom={x.icone} /></span>
+                <span><strong>{x.libelle}</strong><small>{x.aide}</small></span>
+              </label>
+            ))}
+          </fieldset>
+        )}
+        {!attente && (
+          <span className="aide">{session.retardataires ? 'Entrées ouvertes : un élève en retard peut encore rejoindre.' : 'Entrées fermées : plus personne de nouveau ne rejoint pendant le test.'}</span>
+        )}
         {attente && appareilsOuverts && (
           <ChoixAppareils appareils={session.appareils} desactive={envoi} titre="Appareils autorisés (modifiable jusqu’au lancement)"
             changer={(appareils) => agir(() => api.patch(`/createur/sessions/${session.id}`, { appareils }))} />
@@ -257,7 +289,7 @@ function trierCartes(participants) {
     || (b.score ?? 0) - (a.score ?? 0))
 }
 
-function CartesEleves({ participants, nombre, voir, rythme }) {
+function CartesEleves({ participants, nombre, voir, rythme, envoi, autoriser }) {
   const cartes = trierCartes(participants)
   return (
     <ol className="cartes-eleves" aria-label="Progression des élèves">
@@ -284,6 +316,12 @@ function CartesEleves({ participants, nombre, voir, rythme }) {
                 {p.statut === 'TERMINE' ? 'Fini' : rythme && p.statut === 'EN_COURS' ? `Question ${Math.min(repondues + 1, nombre)} / ${nombre}` : `${repondues} / ${nombre}`}
               </span>
             </div>
+            {/* Connexion perdue (hors ligne pendant son test) ou exclu sans demande en cours : le professeur l'autorise à reprendre */}
+            {((p.statut === 'EN_COURS' && !p.enLigne) || (p.statut === 'EXCLU' && p.retour !== 'EN_ATTENTE' && p.retour !== 'REFUSE')) && (
+              <button type="button" className="bouton bouton-secondaire bouton-petit carte-eleve-reprise" disabled={envoi} onClick={() => autoriser(p)}>
+                <Icone nom="jouer" taille={14} /> Autoriser à reprendre
+              </button>
+            )}
             {flash && (
               <span key={derniere.le} className="carte-eleve-flash" role="status">
                 <Icone nom={flash === 'juste' ? 'juste' : flash === 'faux' ? 'faux' : 'graphique'} taille={14} />

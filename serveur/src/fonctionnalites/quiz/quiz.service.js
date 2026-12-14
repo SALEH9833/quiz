@@ -1,5 +1,6 @@
 import { LONGUEUR_MAX, normaliser } from '../../reponseCourte.js';
 import { lireNombre } from '../../nombre.js';
+import { URL_IMAGE } from '../images/images.js';
 import { ErreurApi } from '../../middlewares/erreurs.js';
 import * as depot from './quiz.depot.js';
 import { listerPartiesFiltrees } from '../admin/admin.depot.js';
@@ -74,9 +75,9 @@ function validerQuestion(d) {
     temps: tempsQuestion(d.temps, true),
     marge: null,
   };
-  // Seulement https:// : bloque les adresses piégées comme javascript:…
-  if (question.image && !question.image.startsWith('https://')) {
-    throw new ErreurApi(400, "L'image doit être une adresse https://");
+  // Seulement https://, ou une image envoyée sur l'application : bloque les adresses piégées comme javascript:…
+  if (question.image && !question.image.startsWith('https://') && !URL_IMAGE.test(question.image)) {
+    throw new ErreurApi(400, "L'image doit être une adresse https:// ou une image envoyée");
   }
   if (!Array.isArray(d.reponses) && d.type !== 'TROUS') throw new ErreurApi(400, 'Les réponses sont obligatoires');
 

@@ -14,11 +14,11 @@ export async function quizDeLHote(quizId, hoteId) {
 }
 
 // Le code est tiré au hasard par le service ; l'index unique refuse un code déjà pris par une session ouverte
-export async function creerSession({ quizId, hoteId, code, surveillee, appareils, avertissements, ordreAleatoire, pilote = false }) {
+export async function creerSession({ quizId, hoteId, code, surveillee, appareils, avertissements, ordreAleatoire, pilote = false, retardataires = false }) {
   const { rows } = await requete(
-    `INSERT INTO session (quiz_id, hote_id, code, surveillee, appareils, avertissements, ordre_aleatoire, direct_pilote)
-     VALUES ($1, $2, $3, $4, $5::varchar(10)[], $6, $7, $8) RETURNING id, code`,
-    [quizId, hoteId, code, surveillee, appareils, avertissements, ordreAleatoire, pilote]
+    `INSERT INTO session (quiz_id, hote_id, code, surveillee, appareils, avertissements, ordre_aleatoire, direct_pilote, retardataires)
+     VALUES ($1, $2, $3, $4, $5::varchar(10)[], $6, $7, $8, $9) RETURNING id, code`,
+    [quizId, hoteId, code, surveillee, appareils, avertissements, ordreAleatoire, pilote, retardataires]
   );
   return rows[0];
 }
@@ -39,7 +39,7 @@ export async function listerSessions(hoteId) {
 export async function trouverSession(id, hoteId) {
   const { rows } = await requete(
     `SELECT s.id, s.code, s.ouverte, s.surveillee, s.appareils, s.creee_le, s.fermee_le, s.lancee_le,
-            s.temps_ajoute, s.temps_ajoute_le, s.avertissements, s.en_pause_le, s.ordre_aleatoire, s.direct_pilote AS pilote,
+            s.temps_ajoute, s.temps_ajoute_le, s.avertissements, s.en_pause_le, s.ordre_aleatoire, s.direct_pilote AS pilote, s.retardataires,
             z.id AS quiz_id, z.titre, z.mode = 'EXAMEN' AS examen,
             (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions,
             (SELECT count(*)::int FROM question WHERE quiz_id = z.id AND type <> 'SONDAGE') AS nombre_notees
@@ -158,6 +158,44 @@ export async function deciderRetour(sessionId, participantId, decision) {
       await c.query(
         `UPDATE partie SET exclue_le = NULL, terminee_le = NULL, duree_secondes = NULL, question_envoyee_le = now()
          WHERE id = $1`,
+        [rows[0].partie_id]
+      );
+    }
+    return true;
+  });
+}
+
+export async function changerRetardataires(id, retardataires) {
+  const { rowCount } = await requete('UPDATE session SET retardataires = $2 WHERE id = $1 AND ouverte', [id, retardataires]);
+  return rowCount > 0;
+}
+
+export async function changerDeroule(id, ordreAleatoire, pilote) {
+  const { rowCount } = await requete(
+    'UPDATE session SET ordre_aleatoire = $2, direct_pilote = $3 WHERE id = $1 AND lancee_le IS NULL AND ouverte',
+    [id, ordreAleatoire, pilote]
+  );
+  return rowCount > 0;
+}
+
+// Reprise autorisée par le professeur : la prochaine ouverture du test ne compte pas comme un écart ;
+// une partie exclue reprend (comme un retour accepté), avec un chrono neuf pour sa question
+export async function autoriserReprise(sessionId, participantId) {
+  return transaction(async (c) => {
+    const { rows } = await c.query(
+      `UPDATE participant pa SET reprise_autorisee = true,
+              retour_demande_le = CASE WHEN p.exclue_le IS NOT NULL THEN COALESCE(pa.retour_demande_le, now()) ELSE pa.retour_demande_le END,
+              retour_decision = CASE WHEN p.exclue_le IS NOT NULL THEN 'ACCEPTE' ELSE pa.retour_decision END
+       FROM partie p, session s
+       WHERE pa.id = $2 AND pa.session_id = $1 AND p.id = pa.partie_id AND s.id = pa.session_id AND s.ouverte
+         AND (p.terminee_le IS NULL OR p.exclue_le IS NOT NULL)
+       RETURNING p.id AS partie_id, p.exclue_le IS NOT NULL AS exclue`,
+      [sessionId, participantId]
+    );
+    if (rows.length === 0) return false;
+    if (rows[0].exclue) {
+      await c.query(
+        `UPDATE partie SET exclue_le = NULL, terminee_le = NULL, duree_secondes = NULL, question_envoyee_le = now() WHERE id = $1`,
         [rows[0].partie_id]
       );
     }

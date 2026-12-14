@@ -28,7 +28,7 @@ export function ImportQuestions({ quizId, fermer, importe }) {
       else if (r.lignes.length === 0) setErreur(new Error('Aucune question trouvée dans le fichier'))
       else setResultat(r)
     } catch (err) {
-      setErreur(new Error(err.message || 'Fichier illisible : enregistrez-le en .xlsx, .csv ou .json'))
+      setErreur(new Error(err.message || 'Fichier illisible : enregistrez-le en .xlsx, .csv, .html ou .json'))
     }
   }
 
@@ -59,7 +59,7 @@ export function ImportQuestions({ quizId, fermer, importe }) {
         Une ligne par question : <strong>Type</strong> (QCM, QCM multiple, Vrai/Faux), <strong>Question</strong>,
         {' '}<strong>Réponse A</strong> à <strong>F</strong>, <strong>Bonne(s) réponse(s)</strong> (« B », « A,C » ou « Vrai »),
         {' '}<strong>Explication</strong>, <strong>Code</strong> et <strong>Secondes</strong> (facultatifs, 30 s par défaut). Le type peut rester vide : il est deviné. Pour une <strong>Réponse courte</strong>, mettez les mots acceptés dans Réponse A, B… Pour un <strong>Numérique</strong>, la valeur dans Réponse A et l'écart accepté dans <strong>Marge</strong>. Pour un <strong>Ordre</strong>, les éléments dans le bon ordre dans Réponse A, B, C… Pour un <strong>Texte à trous</strong>, les mots entre crochets dans la question. Pour un <strong>Sondage</strong>, les choix dans Réponse A, B…
-        {' '}Un fichier <strong>JSON</strong> exporté depuis un autre quiz s'importe aussi.
+        {' '}Un fichier <strong>JSON</strong> exporté depuis un autre quiz s'importe aussi, ainsi qu'une page <strong>HTML</strong> contenant ce tableau (enregistrée depuis Word, Google Docs ou un site).
       </p>
       <div className="import-boutons">
         <span>Le modèle à remplir :</span>
@@ -69,6 +69,9 @@ export function ImportQuestions({ quizId, fermer, importe }) {
         <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={() => telechargerModele('csv')}>
           <Icone nom="telecharger" taille={16} /> CSV
         </button>
+        <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={() => telechargerModele('html')}>
+          <Icone nom="telecharger" taille={16} /> HTML
+        </button>
         <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={() => telechargerModele('json')}>
           <Icone nom="telecharger" taille={16} /> JSON
         </button>
@@ -76,8 +79,8 @@ export function ImportQuestions({ quizId, fermer, importe }) {
 
       <label className="zone-fichier">
         <Icone nom="telecharger" taille={22} />
-        <span>{fichier ? fichier.name : 'Choisir un fichier .xlsx, .csv ou .json'}</span>
-        <input type="file" accept=".xlsx,.csv,.json,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" onChange={choisir} />
+        <span>{fichier ? fichier.name : 'Choisir un fichier .xlsx, .csv, .html ou .json'}</span>
+        <input type="file" accept=".xlsx,.csv,.html,.htm,text/html,.json,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" onChange={choisir} />
       </label>
 
       <MessageErreur erreur={erreur} />

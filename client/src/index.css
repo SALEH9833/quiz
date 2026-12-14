@@ -1446,3 +1446,35 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 @keyframes flash-carte { 0% { transform: scale(0.6); opacity: 0; } 12% { transform: scale(1.1); opacity: 1; } 20% { transform: scale(1); } 85% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .carte-eleve-flash { animation: none; } }
 .session-direct:fullscreen .cartes-eleves { grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); }
+
+/* ---------- Le code se lit sans défiler de gauche à droite : les longues lignes passent à la ligne ---------- */
+.code, .plateau pre.code { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; overflow-x: visible; tab-size: 2; }
+.code code { white-space: inherit; }
+
+/* ---------- Téléphones (Android et iPhone) : des cartes de réponse plus compactes ---------- */
+@media (max-width: 560px) {
+  .plateau-partie .plateau-question { font-size: clamp(1.15rem, 5.2vw, 1.45rem); margin-bottom: 0.9rem; letter-spacing: -0.02em; }
+  .case-reponse { padding: 0.6rem 0.7rem; gap: 0.55rem; border-radius: 12px; font-size: 0.95rem; }
+  .case-reponse .lettre { width: 1.55rem; height: 1.55rem; font-size: 0.78rem; border-radius: 7px; flex: none; }
+  .plateau-reponses { gap: 0.45rem; }
+  .plateau-progression { margin: 0.7rem 0 0.8rem; }
+  .chrono { margin-bottom: 0.8rem; }
+  .code, .plateau pre.code { padding: 0.7rem; font-size: 0.8rem; }
+  .illustration { max-height: 220px; }
+  .ranger-poignee { min-height: 2.8rem; font-size: 0.95rem; }
+  .trous-texte { font-size: 1.05rem; }
+  .cartes-eleves { grid-template-columns: 1fr; }
+}
+
+/* ---------- Image d'une question : envoyée depuis l'appareil ---------- */
+.choix-image { display: grid; gap: 0.5rem; }
+.choix-image .etiquette-champ { font-weight: 700; }
+.apercu-image { display: flex; align-items: flex-end; gap: 0.8rem; flex-wrap: wrap; }
+.apercu-image img { max-width: 220px; max-height: 160px; border-radius: 12px; border: 1px solid var(--bordure); object-fit: contain; background: var(--fond); }
+.bouton-fichier { justify-self: start; cursor: pointer; }
+.bouton-fichier[aria-disabled='true'] { opacity: 0.6; cursor: wait; }
+.choix-image input[type='url'] { font: inherit; padding: 0.6rem 0.8rem; border: 1px solid var(--bordure); border-radius: 12px; background: var(--fond); }
+
+/* ---------- Salle : changer le déroulé ; carte d'élève : autoriser à reprendre ---------- */
+.choix-deroule-salle { flex-basis: 100%; margin-top: 0.4rem; }
+.carte-eleve-reprise { justify-self: start; }

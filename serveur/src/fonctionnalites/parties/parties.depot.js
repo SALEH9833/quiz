@@ -256,7 +256,7 @@ export async function examenDeLEleve(quizId, eleveId, c = base) {
 
 export async function trouverSessionOuverte(code) {
   const { rows } = await requete(
-    `SELECT s.id, s.code, s.surveillee, s.appareils, s.lancee_le, s.ordre_aleatoire, z.id AS quiz_id, z.titre,
+    `SELECT s.id, s.code, s.surveillee, s.appareils, s.lancee_le, s.retardataires, s.ordre_aleatoire, z.id AS quiz_id, z.titre,
             (SELECT COALESCE(sum(temps), 0)::int FROM question WHERE quiz_id = z.id) AS duree_totale,
             z.mode = 'EXAMEN' AS examen, u.pseudo AS hote,
             (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions

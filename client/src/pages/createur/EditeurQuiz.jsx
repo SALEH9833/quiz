@@ -149,7 +149,7 @@ export function EditeurQuiz() {
               <details className="menu-export">
                 <summary className="bouton bouton-secondaire bouton-pilule"><Icone nom="telecharger" taille={16} /> Exporter</summary>
                 <div className="menu-export-choix">
-                  {[['xlsx', 'Excel (.xlsx)'], ['csv', 'CSV'], ['json', 'JSON']].map(([format, libelle]) => (
+                  {[['xlsx', 'Excel (.xlsx)'], ['csv', 'CSV'], ['html', 'HTML (à imprimer)'], ['json', 'JSON']].map(([format, libelle]) => (
                     <button key={format} type="button" className="bouton bouton-secondaire bouton-petit"
                       onClick={(e) => { e.currentTarget.closest('details').open = false; exporterQuestions(quiz.titre, questions, format) }}>
                       {libelle}
@@ -160,7 +160,7 @@ export function EditeurQuiz() {
             )}
             {modifiable && (<>
             <button type="button" className="bouton bouton-secondaire bouton-pilule" onClick={() => { setImportees(0); setEdition('import') }}>
-              <Icone nom="excel" taille={16} /> Importer (Excel, CSV, JSON)
+              <Icone nom="excel" taille={16} /> Importer (Excel, CSV, HTML, JSON)
             </button>
             <button type="button" className="bouton bouton-pilule" onClick={() => setEdition('nouvelle')}>
               <Icone nom="plus" taille={16} /> Ajouter une question

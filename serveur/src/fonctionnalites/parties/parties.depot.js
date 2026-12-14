@@ -39,7 +39,7 @@ export async function questionSuivante(quizId, partieId, c = base) {
             (SELECT count(*)::int + 1 FROM reponse_jouee WHERE partie_id = $2) AS position,
             -- Réponse courte et numérique : les réponses acceptées ne partent JAMAIS vers le joueur
             CASE WHEN q.type IN ('REPONSE_COURTE', 'NUMERIQUE') THEN '[]'::json ELSE
-            (SELECT json_agg(json_build_object('id', r.id, 'texte', r.texte)
+            (SELECT json_agg(json_build_object('id', r.id, 'texte', r.texte, 'rang', r.rang)
                              ORDER BY CASE WHEN (SELECT melange FROM reglage) THEN random() END, r.rang NULLS LAST, r.id)
                FROM reponse r WHERE r.question_id = q.id) END AS reponses
      FROM question q
@@ -50,8 +50,14 @@ export async function questionSuivante(quizId, partieId, c = base) {
     [quizId, partieId]
   );
   const question = rows[0] ?? null;
-  // Remettre dans l'ordre : TOUJOURS mélangé (même « le même ordre pour tous »), jamais dans le bon ordre
-  if (question?.type === 'ORDRE') question.reponses = melanger(question.reponses, partieId);
+  if (!question) return null;
+  // Remettre dans l'ordre : TOUJOURS mélangé (même « le même ordre pour tous »), jamais dans le bon ordre.
+  // melanger() compare avec le BON ordre : on trie d'abord par rang (la requête a pu mélanger au hasard).
+  if (question.type === 'ORDRE') {
+    question.reponses = melanger([...question.reponses].sort((a, b) => a.rang - b.rang), partieId);
+  }
+  // Le rang (le bon ordre) ne part jamais vers le joueur
+  question.reponses = question.reponses.map(({ id, texte }) => ({ id, texte }));
   return question;
 }
 

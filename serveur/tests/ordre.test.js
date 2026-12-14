@@ -74,6 +74,7 @@ describe('Remettre dans l’ordre : jouer', () => {
       const bon = bonOrdre(question.id);
       assert.notDeepEqual(question.reponses.map((r) => r.id), bon);           // jamais déjà rangé
       assert.equal(question.reponses[0].estCorrecte, undefined);
+      assert.equal(question.reponses[0].rang, undefined);
       // une question sur deux : le bon ordre ; sinon, les deux premiers inversés
       const envoye = k % 2 === 0 ? bon : [bon[1], bon[0], ...bon.slice(2)];
       const { body: r } = await agent.post(`${API}/parties/${body.partieId}/reponses`)
@@ -90,6 +91,14 @@ describe('Remettre dans l’ordre : jouer', () => {
     // les réponses arrivent dans le bon ordre, avec la position donnée par l'élève
     assert.deepEqual(faux.reponses.map((r) => r.id), bonOrdre(id));
     assert.deepEqual(faux.reponses.map((r) => r.position), [2, 1, ...faux.reponses.slice(2).map((_, i) => i + 3)]);
+  });
+
+  it('jamais reçu dans le bon ordre, sur 30 parties (le hasard de la base ne compte pas)', async () => {
+    for (let n = 0; n < 30; n++) {
+      const agent = invite();
+      const { body } = await agent.post(`${API}/parties`).send({ quizId: quiz.id }).expect(201);
+      assert.notDeepEqual(body.question.reponses.map((r) => r.id), bonOrdre(body.question.id));
+    }
   });
 
   it('400 : un élément manquant, en double ou d’une autre question', async () => {

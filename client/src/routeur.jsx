@@ -100,6 +100,7 @@ export const routeur = createBrowserRouter([
           { path: 'compte', element: protegee(createur, 'MonCompte') },
           { path: 'createur/nouveau', element: protegee(createur, 'NouveauQuiz') },
           { path: 'createur/rapports', element: protegee(createur, 'Rapports') },
+          { path: 'createur/guide', element: protegee(createur, 'Guide') },
           { path: 'createur/categories', element: protegee(createur, 'Categories') },
           { path: 'createur/examens', element: protegee(createur, 'Examens') },
           { path: 'createur/examens/:id', element: protegee(createur, 'Examen') },

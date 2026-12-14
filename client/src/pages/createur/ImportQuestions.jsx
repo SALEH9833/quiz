@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { api } from '../../api.js'
 import { Icone } from '../../composants/Icone.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
@@ -61,6 +62,7 @@ export function ImportQuestions({ quizId, fermer, importe }) {
         {' '}<strong>Explication</strong>, <strong>Code</strong> et <strong>Secondes</strong> (facultatifs, 30 s par défaut). Le type peut rester vide : il est deviné. Pour une <strong>Réponse courte</strong>, mettez les mots acceptés dans Réponse A, B… Pour un <strong>Numérique</strong>, la valeur dans Réponse A et l'écart accepté dans <strong>Marge</strong>. Pour un <strong>Ordre</strong>, les éléments dans le bon ordre dans Réponse A, B, C… Pour un <strong>Texte à trous</strong>, les mots entre crochets dans la question. Pour un <strong>Sondage</strong>, les choix dans Réponse A, B…
         {' '}Un fichier <strong>JSON</strong> exporté depuis un autre quiz s'importe aussi, ainsi qu'une page <strong>HTML</strong> contenant ce tableau (enregistrée depuis Word, Google Docs ou un site).
       </p>
+      <p className="aide">Un exemple pour chaque type de question : <Link to="/createur/guide">Guide du professeur</Link>.</p>
       <div className="import-boutons">
         <span>Le modèle à remplir :</span>
         <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={() => telechargerModele('xlsx')}>

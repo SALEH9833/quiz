@@ -377,3 +377,11 @@ Ceux qui ont fini passent en haut, les exclus en bas. Quand un élève répond, 
 Étape 4 : Numérique : ٣٢ (chiffres arabes) et ٣٫١٤ (virgule arabe) sont lus comme 32 et 3,14.
 
 Étape 5 : Texte à trous : القاهره est accepté pour القاهرة (ta marbuta).
+
+## Guide du professeur et catégories homonymes
+
+Étape 1 : Espace professeur → « Guide du professeur » : une partie par type de question (ce que fait l'élève, les étapes dans le compte, bon à savoir).
+
+Étape 2 : Chaque partie a « Exemple à télécharger » en Excel, CSV, HTML et JSON ; « tous les types » en haut. Chaque fichier s'importe tel quel dans un quiz (2 questions par type, 16 pour tous les types).
+
+Étape 3 : Une catégorie commune « Cybersécurité » et une catégorie « cybersécurité » d'un professeur : sur l'accueil, le filtre Catégorie ne montre qu'une seule « Cybersécurité », et elle affiche les quiz des deux.

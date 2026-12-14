@@ -8,13 +8,15 @@ const COLONNES_QUIZ = `id, createur_id, categorie_id, titre, description, niveau
 // ---------- Catégories ----------
 // Communes : cree_par NULL (gérées par l'admin). Personnelles : celles d'un créateur, visibles par lui seul.
 
-// Le filtre du catalogue : les communes, et les catégories qui ont au moins un quiz publié
+// Le filtre du catalogue : les communes, et les catégories qui ont au moins un quiz publié.
+// Un seul nom par catégorie : si une commune et celle d'un professeur s'appellent pareil
+// (« Cybersécurité »), elles n'apparaissent qu'une fois (la commune d'abord), et le filtre les prend toutes.
 export async function listerCategories() {
   const { rows } = await requete(
-    `SELECT c.id, c.nom FROM categorie c
+    `SELECT DISTINCT ON (lower(c.nom)) c.id, c.nom FROM categorie c
      WHERE c.cree_par IS NULL
         OR EXISTS (SELECT 1 FROM quiz q WHERE q.categorie_id = c.id AND q.statut = 'PUBLIE' AND q.mode = 'PUBLIC')
-     ORDER BY lower(c.nom)`
+     ORDER BY lower(c.nom), c.cree_par IS NOT NULL, c.id`
   );
   return rows;
 }
@@ -244,7 +246,9 @@ const FILTRES_PUBLICS = `
   LEFT JOIN categorie c ON c.id = q.categorie_id
   JOIN utilisateur u ON u.id = q.createur_id
   WHERE q.statut = 'PUBLIE' AND q.mode = 'PUBLIC'     -- un examen n'est jamais public
-    AND ($1::uuid    IS NULL OR q.categorie_id = $1)
+    -- Une catégorie choisie compte avec ses homonymes (« Cybersécurité » commune et celle d'un professeur)
+    AND ($1::uuid    IS NULL OR c.id IS NOT NULL
+         AND lower(c.nom) = (SELECT lower(nom) FROM categorie WHERE id = $1))
     AND ($2::varchar IS NULL OR q.niveau = $2)
     AND ($3::text    IS NULL OR q.titre ILIKE '%' || $3 || '%' ESCAPE '\\')`;
 

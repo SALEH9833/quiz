@@ -64,14 +64,65 @@ export async function lireFichier(fichier) {
 }
 
 // Une page HTML (enregistrée depuis Word, Google Docs, un site, ou exportée ici) : le premier tableau
-// qui a une colonne « Question ». Le navigateur lit la page sans exécuter ses scripts (DOMParser).
+// qui a une colonne « Question ». On lit le texte nous-mêmes, sans jamais le donner au moteur HTML
+// du navigateur : rien de la page n'est interprété (ni script, ni image, ni lien).
+const ENTITES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' }
+function decoderEntites(texte) {
+  return texte.replace(/&(#x[0-9a-f]{1,6}|#[0-9]{1,7}|[a-z]{2,8});/gi, (tout, nom) => {
+    if (nom[0] === '#') {
+      const code = nom[1] === 'x' || nom[1] === 'X' ? parseInt(nom.slice(2), 16) : parseInt(nom.slice(1), 10)
+      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : ''
+    }
+    return ENTITES[nom.toLowerCase()] ?? tout
+  })
+}
+
+// Le texte d'une cellule : <br> et </p> deviennent des retours à la ligne, les autres balises disparaissent
+function texteCellule(html) {
+  let sortie = ''
+  let i = 0
+  while (i < html.length) {
+    const debut = html.indexOf('<', i)
+    if (debut === -1) { sortie += html.slice(i); break }
+    sortie += html.slice(i, debut)
+    const fin = html.indexOf('>', debut)
+    if (fin === -1) break
+    const balise = html.slice(debut + 1, fin).trim().toLowerCase()
+    if (balise.startsWith('br') || balise === '/p' || balise === '/div') sortie += '\n'
+    i = fin + 1
+  }
+  return decoderEntites(sortie).replace(/\u00a0/g, ' ').replace(/[ \t\r]+\n/g, '\n').replace(/\n{2,}/g, '\n').trim()
+}
+
+// Le contenu de chaque <balise …>…</balise> dans un morceau (sans expression régulière coûteuse)
+function blocs(html, nom, alternative) {
+  const bas = html.toLowerCase()
+  const noms = alternative ? [nom, alternative] : [nom]
+  const resultat = []
+  let i = 0
+  for (;;) {
+    let debut = -1
+    let quel = nom
+    for (const n of noms) {
+      let k = bas.indexOf(`<${n}`, i)
+      while (k !== -1 && /[a-z0-9]/.test(bas[k + n.length + 1] ?? '')) k = bas.indexOf(`<${n}`, k + 1)
+      if (k !== -1 && (debut === -1 || k < debut)) { debut = k; quel = n }
+    }
+    if (debut === -1) break
+    const ouverture = bas.indexOf('>', debut)
+    if (ouverture === -1) break
+    let fin = bas.indexOf(`</${quel}`, ouverture)
+    if (fin === -1) fin = bas.length
+    resultat.push(html.slice(ouverture + 1, fin))
+    i = fin + 1
+  }
+  return resultat
+}
+
 export function lireHtml(texte) {
-  const doc = new DOMParser().parseFromString(texte, 'text/html')
-  const tableaux = [...doc.querySelectorAll('table')]
-  const lignesDe = (t) => [...t.querySelectorAll('tr')].map((tr) => [...tr.querySelectorAll('th, td')].map((c) => {
-    c.querySelectorAll('br').forEach((br) => br.replaceWith('\n'))
-    return c.textContent.replace(/\u00a0/g, ' ').trim()
-  }))
+  const page = String(texte)
+  const tableaux = blocs(page, 'table')
+  const lignesDe = (t) => blocs(t, 'tr').map((tr) => blocs(tr, 'td', 'th').map(texteCellule))
   const bon = tableaux.map(lignesDe).find((lignes) => lignes.some((l) => l.some((c) => normaliser(c) === 'question')))
   if (!bon) throw new Error('Aucun tableau avec une colonne « Question » dans cette page HTML (utilisez le modèle)')
   return bon

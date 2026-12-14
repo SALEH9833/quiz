@@ -2,12 +2,12 @@ import { useState } from 'react'
 import { api } from '../../api.js'
 import { Icone } from '../../composants/Icone.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
-import { convertir, lireFichier, MAX_QUESTIONS, telechargerModele } from '../../outils/importQuestions.js'
+import { analyser, MAX_QUESTIONS, telechargerModele } from '../../outils/importQuestions.js'
 import { pluriel } from '../../outils/format.js'
 
-const TYPES = { QCM_UNIQUE: 'QCM', QCM_MULTIPLE: 'QCM multiple', VRAI_FAUX: 'Vrai/Faux' }
+const TYPES = { QCM_UNIQUE: 'QCM', QCM_MULTIPLE: 'QCM multiple', VRAI_FAUX: 'Vrai/Faux', REPONSE_COURTE: 'Réponse courte' }
 
-// importer des questions depuis Excel ou CSV. On voit tout AVANT d'importer : les questions prêtes
+// importer des questions depuis Excel, CSV ou JSON. On voit tout AVANT d'importer : les questions prêtes
 // et les lignes à corriger (ignorées). Les questions s'ajoutent à la suite de celles du quiz.
 export function ImportQuestions({ quizId, fermer, importe }) {
   const [fichier, setFichier] = useState(null)
@@ -22,12 +22,12 @@ export function ImportQuestions({ quizId, fermer, importe }) {
     setFichier(f ?? null)
     if (!f) return
     try {
-      const r = convertir(await lireFichier(f))
+      const r = await analyser(f)
       if (r.erreurEntete) setErreur(new Error(r.erreurEntete))
       else if (r.lignes.length === 0) setErreur(new Error('Aucune question trouvée dans le fichier'))
       else setResultat(r)
     } catch (err) {
-      setErreur(new Error(err.message || 'Fichier illisible : enregistrez-le en .xlsx ou en .csv'))
+      setErreur(new Error(err.message || 'Fichier illisible : enregistrez-le en .xlsx, .csv ou .json'))
     }
   }
 
@@ -57,7 +57,8 @@ export function ImportQuestions({ quizId, fermer, importe }) {
       <p className="aide">
         Une ligne par question : <strong>Type</strong> (QCM, QCM multiple, Vrai/Faux), <strong>Question</strong>,
         {' '}<strong>Réponse A</strong> à <strong>F</strong>, <strong>Bonne(s) réponse(s)</strong> (« B », « A,C » ou « Vrai »),
-        {' '}<strong>Explication</strong>, <strong>Code</strong> et <strong>Secondes</strong> (facultatifs, 30 s par défaut). Le type peut rester vide : il est deviné.
+        {' '}<strong>Explication</strong>, <strong>Code</strong> et <strong>Secondes</strong> (facultatifs, 30 s par défaut). Le type peut rester vide : il est deviné. Pour une <strong>Réponse courte</strong>, mettez les mots acceptés dans Réponse A, B…
+        {' '}Un fichier <strong>JSON</strong> exporté depuis un autre quiz s'importe aussi.
       </p>
       <div className="import-boutons">
         <span>Le modèle à remplir :</span>
@@ -67,12 +68,15 @@ export function ImportQuestions({ quizId, fermer, importe }) {
         <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={() => telechargerModele('csv')}>
           <Icone nom="telecharger" taille={16} /> CSV
         </button>
+        <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={() => telechargerModele('json')}>
+          <Icone nom="telecharger" taille={16} /> JSON
+        </button>
       </div>
 
       <label className="zone-fichier">
         <Icone nom="telecharger" taille={22} />
-        <span>{fichier ? fichier.name : 'Choisir un fichier .xlsx ou .csv'}</span>
-        <input type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" onChange={choisir} />
+        <span>{fichier ? fichier.name : 'Choisir un fichier .xlsx, .csv ou .json'}</span>
+        <input type="file" accept=".xlsx,.csv,.json,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" onChange={choisir} />
       </label>
 
       <MessageErreur erreur={erreur} />
@@ -85,7 +89,7 @@ export function ImportQuestions({ quizId, fermer, importe }) {
           </p>
           <div className="tableau-defilant">
             <table className="tableau-import">
-              <thead><tr><th>Ligne</th><th>Question</th><th>Type</th><th>Réponses</th></tr></thead>
+              <thead><tr><th>{fichier && /\.json$/i.test(fichier.name) ? 'N°' : 'Ligne'}</th><th>Question</th><th>Type</th><th>Réponses</th></tr></thead>
               <tbody>
                 {resultat.lignes.map((l) => (
                   <tr key={l.numero} className={l.erreur ? 'ligne-erreur' : undefined}>

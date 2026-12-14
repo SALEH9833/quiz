@@ -29,15 +29,18 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
   const [reseau, setReseau] = useState(false)          // connexion perdue : on réessaie tout seul
   const [score, setScore] = useState(depart.score ?? 0)
   const [choix, setChoix] = useState([])               // réponses cochées (QCM multiple)
+  const [saisie, setSaisie] = useState('')             // le mot tapé (réponse courte)
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState(null)
 
-  async function repondre(reponseIds) {
+  // Réponse courte : on envoie le mot tapé ; sinon, les réponses choisies
+  async function repondre(reponseIds, texte) {
     if (envoi) return
     setEnvoi(true)
     setErreur(null)
     try {
-      const r = await envoyerAvecReprise({ questionId: question.id, reponseIds })
+      const corps = question.type === 'REPONSE_COURTE' ? { questionId: question.id, texte: texte ?? '' } : { questionId: question.id, reponseIds }
+      const r = await envoyerAvecReprise(corps)
       if (r.terminee) {
         surFin(r)
         return
@@ -47,6 +50,7 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
       setQuestion(r.questionSuivante)
       setChrono(nouveauChrono(r.tempsRestant, r.questionSuivante?.temps))
       setChoix([])
+      setSaisie('')
     } catch (err) {
       if (surErreur?.(err)) return
       // 409 « pas la question en cours » : un autre onglet a avancé, ou la réponse est arrivée
@@ -82,13 +86,14 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
       setQuestion(e.question)
       setChrono(nouveauChrono(e.tempsRestant, e.question?.temps))
       setChoix([])
+      setSaisie('')
     } catch (err) {
       if (!surErreur?.(err)) setErreur(err)
     }
   }
 
   // Temps écoulé : on envoie ce qui est coché (le serveur appliquera RG-12)
-  const tempsEcoule = useEffectEvent(() => repondre(choix))
+  const tempsEcoule = useEffectEvent(() => repondre(choix, saisie))
   useEffect(() => {
     if (pause) return undefined
     const minuteur = setTimeout(tempsEcoule, Math.max(0, fin - Date.now()))
@@ -96,6 +101,7 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
   }, [fin, pause])
 
   const multiple = question.type === 'QCM_MULTIPLE'
+  const courte = question.type === 'REPONSE_COURTE'
   function basculer(id) {
     setChoix((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]))
   }
@@ -124,6 +130,10 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
         {question.image && <img className="illustration" src={question.image} alt="" />}
         {multiple && <p className="consigne">Plusieurs bonnes réponses : sélectionnez-les toutes, puis validez.</p>}
 
+        {courte && (
+          <SaisieCourte key={question.id} valeur={saisie} changer={setSaisie} bloque={envoi || pause} valider={() => repondre([], saisie)} />
+        )}
+
         <div className="plateau-reponses">
           {question.reponses.map((r, i) => {
             const cochee = choix.includes(r.id)
@@ -150,5 +160,18 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
         )}
       </article>
     </section>
+  )
+}
+
+// Réponse courte : un champ, Entrée ou « Valider » pour envoyer
+export function SaisieCourte({ valeur, changer, bloque, valider }) {
+  return (
+    <form className="saisie-courte" onSubmit={(e) => { e.preventDefault(); if (valeur.trim()) valider() }}>
+      <label className="visuellement-cache" htmlFor="reponse-courte">Votre réponse</label>
+      <input id="reponse-courte" type="text" value={valeur} maxLength={100} autoFocus autoComplete="off"
+        autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="Tapez votre réponse…"
+        disabled={bloque} onChange={(e) => changer(e.target.value)} />
+      <button type="submit" className="bouton bouton-pilule bouton-citron" disabled={bloque || !valeur.trim()}>Valider</button>
+    </form>
   )
 }

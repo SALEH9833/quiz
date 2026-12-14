@@ -139,7 +139,8 @@ export async function etat(sessionId, { pourHote = false, partieId = null } = {}
   );
   const { rows: [compte] } = await requete(
     `SELECT count(*) FILTER (WHERE p.terminee_le IS NULL AND p.exclue_le IS NULL)::int AS actifs,
-            count(*) FILTER (WHERE EXISTS (SELECT 1 FROM reponse_choisie rc WHERE rc.reponse_jouee_id = rj.id))::int AS repondus
+            count(*) FILTER (WHERE rj.texte_saisi IS NOT NULL
+                               OR EXISTS (SELECT 1 FROM reponse_choisie rc WHERE rc.reponse_jouee_id = rj.id))::int AS repondus
      FROM partie p
      LEFT JOIN reponse_jouee rj ON rj.partie_id = p.id AND rj.question_id = $2
      WHERE p.session_id = $1`,
@@ -162,7 +163,8 @@ export async function etat(sessionId, { pourHote = false, partieId = null } = {}
     question: {
       id: s.question_id, enonce: s.enonce, type: s.type, image: s.image, extraitCode: s.extrait_code,
       explication: devoile ? s.explication : null,
-      reponses: reponses.map((r) => ({
+      // Réponse courte : les réponses acceptées restent cachées tant que la question tourne
+      reponses: (s.type === 'REPONSE_COURTE' && !devoile ? [] : reponses).map((r) => ({
         id: r.id,
         texte: r.texte,
         ...(devoile ? { estCorrecte: r.est_correcte, choisiePar: r.choisie_par } : {}),
@@ -186,7 +188,7 @@ export async function etat(sessionId, { pourHote = false, partieId = null } = {}
 
   if (partieId) {
     const { rows: [m] } = await requete(
-      `SELECT p.score, rj.correcte, rj.points,
+      `SELECT p.score, rj.correcte, rj.points, rj.texte_saisi,
               COALESCE((SELECT json_agg(rc.reponse_id) FROM reponse_choisie rc WHERE rc.reponse_jouee_id = rj.id), '[]') AS choix,
               rj.id IS NOT NULL AS a_repondu
        FROM partie p LEFT JOIN reponse_jouee rj ON rj.partie_id = p.id AND rj.question_id = $2
@@ -195,8 +197,9 @@ export async function etat(sessionId, { pourHote = false, partieId = null } = {}
     );
     vue.moi = {
       score: m?.score ?? 0,
-      aRepondu: Boolean(m?.a_repondu) && m.choix.length > 0,
+      aRepondu: Boolean(m?.a_repondu) && (m.choix.length > 0 || m.texte_saisi !== null),
       choix: m?.choix ?? [],
+      texte: m?.texte_saisi ?? null,
       ...(devoile ? { correcte: Boolean(m?.correcte), points: m?.points ?? 0 } : {}),
     };
   }
@@ -206,7 +209,7 @@ export async function etat(sessionId, { pourHote = false, partieId = null } = {}
 // La question en cours, pour vérifier une réponse d'élève (dans la transaction de la réponse)
 export async function questionEnCours(c, sessionId) {
   const { rows } = await c.query(
-    `SELECT s.direct_phase, s.en_pause_le, q.id AS question_id, q.temps,
+    `SELECT s.direct_phase, s.en_pause_le, q.id AS question_id, q.temps, q.type,
             EXTRACT(EPOCH FROM (s.direct_fin - COALESCE(s.en_pause_le, now()))) AS restant
      FROM session s LEFT JOIN question q ON q.quiz_id = s.quiz_id AND q.ordre = s.direct_rang
      WHERE s.id = $1`,

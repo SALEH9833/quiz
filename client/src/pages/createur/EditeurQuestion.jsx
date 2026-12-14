@@ -13,6 +13,7 @@ const VRAI_FAUX = () => [nouvelleReponse('Vrai', true), nouvelleReponse('Faux')]
 function verifier({ type, reponses }) {
   const bonnes = reponses.filter((r) => r.estCorrecte).length
   if (reponses.some((r) => !r.texte.trim())) return 'Chaque réponse doit avoir un texte.'
+  if (type === 'REPONSE_COURTE') return reponses.length >= 1 && reponses.length <= 6 ? null : 'Il faut de 1 à 6 réponses acceptées.'
   if (type === 'VRAI_FAUX') return bonnes === 1 ? null : 'Indiquez si la bonne réponse est Vrai ou Faux.'
   if (reponses.length < 2 || reponses.length > 6) return 'Il faut de 2 à 6 réponses.'
   if (type === 'QCM_UNIQUE' && bonnes !== 1) return 'Cochez exactement une bonne réponse.'
@@ -35,8 +36,10 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
   const { envoyer, envoi, erreur } = useEnvoi()
 
   function changerType(nouveau) {
-    if (nouveau === 'VRAI_FAUX') setReponses(VRAI_FAUX())
-    else if (type === 'VRAI_FAUX') setReponses([nouvelleReponse(), nouvelleReponse(), nouvelleReponse()])
+    // Réponse courte : les réponses sont les mots acceptés, tous corrects
+    if (nouveau === 'REPONSE_COURTE') setReponses([nouvelleReponse('', true)])
+    else if (nouveau === 'VRAI_FAUX') setReponses(VRAI_FAUX())
+    else if (type === 'VRAI_FAUX' || type === 'REPONSE_COURTE') setReponses([nouvelleReponse(), nouvelleReponse(), nouvelleReponse()])
     else if (nouveau === 'QCM_UNIQUE') {
       // On ne garde que la première bonne réponse cochée
       let vue = false
@@ -77,6 +80,8 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
 
   const multiple = type === 'QCM_MULTIPLE'
   const vraiFaux = type === 'VRAI_FAUX'
+  const courte = type === 'REPONSE_COURTE'
+  const minimum = courte ? 1 : 2
 
   return (
     <form className="carte formulaire editeur-question" onSubmit={soumettre}>
@@ -97,35 +102,41 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
 
       <fieldset className="liste-reponses">
         <legend>
-          Réponses — {multiple ? 'cochez toutes les bonnes' : 'cochez la bonne'}
+          {courte ? 'Réponses acceptées' : <>Réponses — {multiple ? 'cochez toutes les bonnes' : 'cochez la bonne'}</>}
         </legend>
+        {courte && (
+          <p className="aide">L’élève tape sa réponse. Elle est juste si elle correspond à l’une de celles-ci ;
+            les majuscules, les accents et la ponctuation autour ne comptent pas. Ajoutez les variantes (ex. : Context, Contexte).</p>
+        )}
         {reponses.map((r, i) => (
           <div key={r.cle} className="ligne-reponse">
-            <input
-              type={multiple ? 'checkbox' : 'radio'}
-              name="bonne"
-              checked={r.estCorrecte}
-              onChange={(e) => modifierReponse(r.cle, { estCorrecte: e.target.checked })}
-              aria-label={`Réponse ${i + 1} correcte`}
-            />
+            {courte ? <Icone nom="juste" taille={18} className="icone-juste" /> : (
+              <input
+                type={multiple ? 'checkbox' : 'radio'}
+                name="bonne"
+                checked={r.estCorrecte}
+                onChange={(e) => modifierReponse(r.cle, { estCorrecte: e.target.checked })}
+                aria-label={`Réponse ${i + 1} correcte`}
+              />
+            )}
             <input
               type="text"
               value={r.texte}
-              maxLength={300}
+              maxLength={courte ? 100 : 300}
               readOnly={vraiFaux}
-              placeholder={`Réponse ${i + 1}`}
+              placeholder={courte ? `Réponse acceptée ${i + 1}` : `Réponse ${i + 1}`}
               aria-label={`Texte de la réponse ${i + 1}`}
               onChange={(e) => modifierReponse(r.cle, { texte: e.target.value })}
             />
-            {!vraiFaux && reponses.length > 2 && (
+            {!vraiFaux && reponses.length > minimum && (
               <button type="button" className="bouton-icone" aria-label={`Retirer la réponse ${i + 1}`}
                 onClick={() => setReponses(reponses.filter((x) => x.cle !== r.cle))}><Icone nom="supprimer" taille={16} /></button>
             )}
           </div>
         ))}
         {!vraiFaux && reponses.length < 6 && (
-          <button type="button" className="bouton bouton-secondaire" onClick={() => setReponses([...reponses, nouvelleReponse()])}>
-            <Icone nom="plus" taille={16} /> Ajouter une réponse
+          <button type="button" className="bouton bouton-secondaire" onClick={() => setReponses([...reponses, nouvelleReponse('', courte)])}>
+            <Icone nom="plus" taille={16} /> {courte ? 'Ajouter une variante acceptée' : 'Ajouter une réponse'}
           </button>
         )}
       </fieldset>

@@ -4,6 +4,7 @@ import { Chrono } from './Chrono.jsx'
 import { Icone } from './Icone.jsx'
 import { MessageErreur } from './MessageErreur.jsx'
 import { Personnage } from './Personnage.jsx'
+import { SaisieCourte } from './JeuQuestions.jsx'
 
 const RAFRAICHISSEMENT = 1000      // en direct, l'écran suit la salle chaque seconde
 const LETTRES = 'ABCDEF'
@@ -15,6 +16,7 @@ export function JeuDirect({ partieId, pause, surFin, surErreur }) {
   const [vue, setVue] = useState(null)
   const [recu, setRecu] = useState(0)               // le moment de la dernière réponse du serveur (pour le chrono)
   const [choix, setChoix] = useState([])
+  const [saisie, setSaisie] = useState('')          // réponse courte : le mot tapé
   const [envoye, setEnvoye] = useState(null)        // la question à laquelle on vient de répondre (avant confirmation)
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState(null)
@@ -40,14 +42,16 @@ export function JeuDirect({ partieId, pause, surFin, surErreur }) {
   // Une nouvelle question : on efface les choix de la précédente
   const questionId = vue?.question.id
   const [questionConnue, setQuestionConnue] = useState(null)
-  if (questionId !== questionConnue) { setQuestionConnue(questionId); setChoix([]); setErreur(null) }
+  if (questionId !== questionConnue) { setQuestionConnue(questionId); setChoix([]); setSaisie(''); setErreur(null) }
 
-  async function repondre(reponseIds) {
+  async function repondre(reponseIds, texte) {
     if (envoi || !vue) return
     setEnvoi(true)
     setErreur(null)
     try {
-      await api.post(`/parties/${partieId}/reponses`, { questionId: vue.question.id, reponseIds })
+      const corps = vue.question.type === 'REPONSE_COURTE'
+        ? { questionId: vue.question.id, texte } : { questionId: vue.question.id, reponseIds }
+      await api.post(`/parties/${partieId}/reponses`, corps)
       setEnvoye(vue.question.id)
     } catch (err) {
       if (!surErreur(err) && err.code !== 'QUESTION_FINIE' && err.code !== 'DEJA_REPONDU') setErreur(err)
@@ -67,6 +71,7 @@ export function JeuDirect({ partieId, pause, surFin, surErreur }) {
 
   const { phase, question } = vue
   const multiple = question.type === 'QCM_MULTIPLE'
+  const courte = question.type === 'REPONSE_COURTE'
   const repondu = vue.moi?.aRepondu || envoye === question.id
   const mesChoix = vue.moi?.choix?.length ? vue.moi.choix : choix
   const fin = recu + vue.tempsRestant * 1000
@@ -96,6 +101,13 @@ export function JeuDirect({ partieId, pause, surFin, surErreur }) {
             {question.extraitCode && <pre className="code code-sombre"><code>{question.extraitCode}</code></pre>}
             {question.image && <img className="illustration" src={question.image} alt="" />}
             {phase === 'QUESTION' && multiple && !repondu && <p className="consigne">Plusieurs bonnes réponses : sélectionnez-les toutes, puis validez.</p>}
+
+            {courte && phase === 'QUESTION' && !repondu && (
+              <SaisieCourte valeur={saisie} changer={setSaisie} bloque={envoi || pause} valider={() => repondre([], saisie)} />
+            )}
+            {courte && phase === 'CORRECTION' && (
+              <p className="direct-ma-saisie">Votre réponse : <strong>{vue.moi?.texte ?? '(aucune)'}</strong></p>
+            )}
 
             <div className="plateau-reponses">
               {question.reponses.map((r, i) => {

@@ -4,6 +4,7 @@ import { ErreurApi } from '../../middlewares/erreurs.js';
 import * as depot from './parties.depot.js';
 import { ABANDON_MINUTES, fermerSessionsAbandonnees } from '../sessions/sessions.depot.js';
 import * as direct from '../sessions/direct.js';
+import { LONGUEUR_MAX, trouver } from '../../reponseCourte.js';
 
 const POINTS_BONNE_REPONSE = 100;   // RG-10
 const BONUS_RAPIDITE_MAX = 50;      // RG-10
@@ -113,9 +114,13 @@ export async function etat(utilisateur, clePartie, id) {
   };
 }
 
-export async function repondre(utilisateur, clePartie, id, { questionId, reponseIds } = {}) {   // BF-P05
+// reponseIds : les réponses choisies (QCM, vrai ou faux) ; texte : le mot tapé (réponse courte)
+export async function repondre(utilisateur, clePartie, id, { questionId, reponseIds = [], texte } = {}) {   // BF-P05
   identifiant(id, 'Partie');
   identifiant(questionId, 'Question');
+  if (texte !== undefined && (typeof texte !== 'string' || texte.length > LONGUEUR_MAX)) {
+    throw new ErreurApi(400, `texte : ${LONGUEUR_MAX} caractères au plus`);
+  }
   if (!Array.isArray(reponseIds) || reponseIds.length > 6) {
     throw new ErreurApi(400, 'reponseIds : un tableau de 0 à 6 identifiants');
   }
@@ -132,7 +137,7 @@ export async function repondre(utilisateur, clePartie, id, { questionId, reponse
     verifierAcces(avant, utilisateur, clePartie);
     if (!avant.terminee_le) await surveillerExamen(avant, clePartie);
     if (avant.en_pause && !avant.terminee_le) throw new ErreurApi(409, 'Pause : le professeur a arrêté le chrono', 'EN_PAUSE');
-    if (avant.direct) return repondreDirect(utilisateur, clePartie, id, questionId, reponseIds);
+    if (avant.direct) return repondreDirect(utilisateur, clePartie, id, questionId, reponseIds, texte);
   }
 
   return transaction(async (c) => {
@@ -159,10 +164,12 @@ export async function repondre(utilisateur, clePartie, id, { questionId, reponse
     const ecoule = Number(partie.ecoule);
     const horsTemps = ecoule > temps + TOLERANCE_RESEAU;                       // RG-12
     const tempsRestant = horsTemps ? 0 : restant(temps, ecoule);
-    const { bonnes, correcte, points } = noter(reponses, choisies, temps, tempsRestant, horsTemps);
+    const { bonnes, correcte, points, enregistrees, texteSaisi } = courante.type === 'REPONSE_COURTE'
+      ? noterCourte(reponses, reponseIds, texte, temps, tempsRestant, horsTemps)
+      : { ...noter(reponses, choisies, temps, tempsRestant, horsTemps), enregistrees: reponseIds, texteSaisi: null };
 
     const score = await depot.enregistrerReponse(
-      { partieId: partie.id, questionId, tempsRestant, correcte, points, reponseIds }, c);
+      { partieId: partie.id, questionId, tempsRestant, correcte, points, reponseIds: enregistrees, texteSaisi }, c);
 
     const suivante = await depot.questionSuivante(partie.quiz_id, partie.id, c);
     if (suivante) await depot.marquerQuestionEnvoyee(partie.id, c);
@@ -180,6 +187,7 @@ export async function repondre(utilisateur, clePartie, id, { questionId, reponse
       points,
       score,
       bonnesReponses: bonnes,              // révélées APRÈS la réponse seulement
+      ...(courante.type === 'REPONSE_COURTE' ? { reponsesAcceptees: reponses.map((r) => r.texte) } : {}),
       explication,
       questionSuivante: suivante,
       tempsRestant: suivante ? suivante.temps : 0,
@@ -193,16 +201,35 @@ export async function repondre(utilisateur, clePartie, id, { questionId, reponse
 function noter(reponses, choisies, temps, tempsRestant, horsTemps) {
   const bonnes = reponses.filter((r) => r.est_correcte).map((r) => r.id);
   const correcte = !horsTemps && choisies.size === bonnes.length && bonnes.every((b) => choisies.has(b));
-  const points = correcte
+  return { bonnes, correcte, points: pointsPour(correcte, temps, tempsRestant) };
+}
+
+function pointsPour(correcte, temps, tempsRestant) {
+  return correcte
     ? POINTS_BONNE_REPONSE + Math.round((BONUS_RAPIDITE_MAX * Math.min(tempsRestant, temps)) / temps)
     : 0;
-  return { bonnes, correcte, points };
+}
+
+// Réponse courte : juste si le mot tapé correspond à l'une des réponses acceptées.
+// On garde le mot tapé, et la réponse acceptée reconnue (pour la répartition des réponses).
+function noterCourte(reponses, reponseIds, texte, temps, tempsRestant, horsTemps) {
+  if (reponseIds.length > 0) throw new ErreurApi(400, 'Réponse courte : envoyez le texte tapé, pas des réponses');
+  const tape = (texte ?? '').trim();
+  const reconnue = trouver(reponses, tape);
+  const correcte = !horsTemps && Boolean(reconnue);
+  return {
+    bonnes: reponses.map((r) => r.id),
+    correcte,
+    points: pointsPour(correcte, temps, tempsRestant),
+    enregistrees: reconnue ? [reconnue.id] : [],
+    texteSaisi: tape || null,
+  };
 }
 
 // Session en direct : on répond à la question de la salle, tant que son chrono tourne.
 // La correction n'est pas renvoyée : toute la salle la découvre en même temps, à la fin de la question.
-async function repondreDirect(utilisateur, clePartie, id, questionId, reponseIds) {
-  if (reponseIds.length === 0) throw new ErreurApi(400, 'Choisissez au moins une réponse');
+async function repondreDirect(utilisateur, clePartie, id, questionId, reponseIds, texte) {
+  if (reponseIds.length === 0 && !(texte ?? '').trim()) throw new ErreurApi(400, 'Choisissez au moins une réponse');
   const sessionId = await transaction(async (c) => {
     const partie = await depot.chargerPartie(id, c, { verrouiller: true });
     if (!partie) throw new ErreurApi(404, 'Partie introuvable');
@@ -223,9 +250,11 @@ async function repondreDirect(utilisateur, clePartie, id, questionId, reponseIds
     const reste = Number(q.restant);
     const horsTemps = reste < -TOLERANCE_RESEAU;
     const tempsRestant = horsTemps ? 0 : Math.max(0, Math.floor(reste));
-    const { correcte, points } = noter(reponses, new Set(reponseIds), q.temps, tempsRestant, horsTemps);
+    const { correcte, points, enregistrees, texteSaisi } = q.type === 'REPONSE_COURTE'
+      ? noterCourte(reponses, reponseIds, texte, q.temps, tempsRestant, horsTemps)
+      : { ...noter(reponses, new Set(reponseIds), q.temps, tempsRestant, horsTemps), enregistrees: reponseIds, texteSaisi: null };
     try {
-      await depot.enregistrerReponse({ partieId: partie.id, questionId, tempsRestant, correcte, points, reponseIds }, c);
+      await depot.enregistrerReponse({ partieId: partie.id, questionId, tempsRestant, correcte, points, reponseIds: enregistrees, texteSaisi }, c);
     } catch (err) {
       if (err.code === '23505') throw new ErreurApi(409, 'Vous avez déjà répondu à cette question', 'DEJA_REPONDU');
       throw err;

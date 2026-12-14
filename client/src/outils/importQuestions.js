@@ -1,6 +1,6 @@
 // importer des questions depuis un fichier Excel (.xlsx) ou CSV.
 // Une ligne par question. Les colonnes (dans n'importe quel ordre, majuscules et accents sans importance) :
-// Type | Question | Réponse A … Réponse F | Bonne(s) réponse(s) | Explication | Code | Secondes
+// Type (QCM, QCM multiple, Vrai/Faux, Réponse courte) | Question | Réponse A … Réponse F | Bonne(s) réponse(s) | Explication | Code | Secondes
 // La bibliothèque qui lit l'Excel n'est téléchargée qu'au moment de l'import (import()).
 
 export const MAX_QUESTIONS = 200
@@ -56,7 +56,53 @@ export async function lireFichier(fichier) {
     const { readSheet } = await import('read-excel-file/universal-single-thread')
     return readSheet(fichier)
   }
-  throw new Error('Choisissez un fichier .xlsx (Excel) ou .csv')
+  throw new Error('Choisissez un fichier .xlsx (Excel), .csv ou .json')
+}
+
+// Lit le fichier choisi (Excel, CSV ou JSON) et renvoie les questions prêtes et les erreurs
+export async function analyser(fichier) {
+  if (/\.json$/i.test(fichier.name)) {
+    if (fichier.size > 5 * 1024 * 1024) throw new Error('Fichier trop lourd (5 Mo au plus)')
+    return convertirJson(await fichier.text())
+  }
+  return convertir(await lireFichier(fichier))
+}
+
+// Le nom des types tel qu'il est écrit dans les fichiers (Excel, CSV)
+const LIBELLES = { QCM_UNIQUE: 'QCM', QCM_MULTIPLE: 'QCM multiple', VRAI_FAUX: 'Vrai/Faux', REPONSE_COURTE: 'Réponse courte' }
+const ENTETE = ['Type', 'Question', 'Réponse A', 'Réponse B', 'Réponse C', 'Réponse D', 'Réponse E', 'Réponse F', 'Bonne(s) réponse(s)', 'Explication', 'Code', 'Secondes']
+
+// Une question (format de l'application) en ligne de tableau, comme dans le modèle
+function versLigne(q, { libelles = false } = {}) {
+  const reponses = Array.isArray(q?.reponses) ? q.reponses : []
+  const texteDe = (r) => (r && typeof r === 'object' ? String(r.texte ?? '') : String(r ?? ''))
+  const bonnes = q?.type === 'REPONSE_COURTE' ? '' : reponses.map((r, i) => (r?.estCorrecte ? LETTRES[i] : null)).filter(Boolean).join(',')
+  const type = libelles ? (LIBELLES[q?.type] ?? '') : String(q?.type ?? '')
+  return [type, String(q?.enonce ?? ''), ...Array.from({ length: 6 }, (_, i) => (reponses[i] === undefined ? '' : texteDe(reponses[i]))),
+    bonnes, String(q?.explication ?? ''), String(q?.extraitCode ?? ''), q?.temps == null ? '' : String(q.temps)]
+}
+
+// Import JSON : { questions: [{ type, enonce, reponses: [{ texte, estCorrecte }], explication?, extraitCode?, image?, temps? }] }
+// (ou directement la liste). Les questions passent par les mêmes vérifications qu'Excel.
+export function convertirJson(texte) {
+  let donnees
+  try {
+    donnees = JSON.parse(String(texte).replace(/^\uFEFF/, ''))
+  } catch {
+    throw new Error('Fichier JSON illisible : vérifiez les virgules, les accolades et les guillemets')
+  }
+  const liste = Array.isArray(donnees) ? donnees : donnees?.questions
+  if (!Array.isArray(liste)) throw new Error('Le fichier JSON doit contenir une liste « questions »')
+  if (liste.length === 0) return { lignes: [] }
+  const r = convertir([ENTETE, ...liste.map((q) => versLigne(q))])
+  r.lignes.forEach((l) => {
+    const q = liste[l.numero - 2]
+    l.numero -= 1                                     // numéro de la question dans le fichier
+    if (!l.question) return
+    if (Array.isArray(q.reponses) && q.reponses.length > 6) { delete l.question; l.erreur = '6 réponses au plus'; return }
+    if (typeof q.image === 'string' && q.image.trim()) l.question.image = q.image.trim()
+  })
+  return r
 }
 
 function typeDepuis(texte) {
@@ -65,6 +111,7 @@ function typeDepuis(texte) {
   if (['vraifaux', 'vf', 'vraioufaux', 'truefalse'].includes(t)) return 'VRAI_FAUX'
   if (['qcmmultiple', 'multiple', 'plusieurs', 'qcmmultiples', 'choixmultiple'].includes(t)) return 'QCM_MULTIPLE'
   if (['qcm', 'qcmunique', 'unique', 'simple', 'choixunique'].includes(t)) return 'QCM_UNIQUE'
+  if (['reponsecourte', 'courte', 'texte', 'reponselibre', 'motcle', 'saisie'].includes(t)) return 'REPONSE_COURTE'
   return 'INCONNU'
 }
 
@@ -98,32 +145,39 @@ export function convertir(lignesFichier) {
       // Les réponses remplies, en gardant leur lettre (A, B, C…)
       const choix = []
       textes.forEach((t, i) => { if (t) choix.push({ lettre: LETTRES[i], texte: t }) })
-      const bonnesBrut = lire(col.bonnes)
-      let bonnes
-      const v = normaliser(bonnesBrut)
-      if (v === 'vrai' || v === 'faux') {
-        bonnes = choix.filter((c) => normaliser(c.texte) === v).map((c) => c.lettre)
-        if (choix.length === 0) {
-          choix.push({ lettre: 'A', texte: 'Vrai' }, { lettre: 'B', texte: 'Faux' })
-          bonnes = [v === 'vrai' ? 'A' : 'B']
-        }
-      } else {
-        bonnes = [...new Set(bonnesBrut.toUpperCase().split(/[\s,;/+&]+|(?<=[A-F])(?=[A-F])/).filter(Boolean))]
-      }
-      if (bonnes.length === 0) throw new Error('indiquez la bonne réponse (A, B…, « A,C » pour plusieurs, ou Vrai / Faux)')
-      const inconnue = bonnes.find((b) => !choix.some((c) => c.lettre === b))
-      if (inconnue) throw new Error(`la bonne réponse « ${inconnue} » ne correspond à aucune réponse remplie`)
-      if (choix.length < 2) throw new Error('il faut au moins 2 réponses')
-
       let type = typeDepuis(lire(col.type))
-      if (type === 'INCONNU') throw new Error('type inconnu : QCM, QCM multiple ou Vrai/Faux')
-      if (!type) {
-        const vraiFaux = choix.length === 2 && choix.map((c) => normaliser(c.texte)).sort().join() === 'faux,vrai'
-        type = vraiFaux ? 'VRAI_FAUX' : bonnes.length > 1 ? 'QCM_MULTIPLE' : 'QCM_UNIQUE'
+      let bonnes
+      if (type === 'REPONSE_COURTE') {
+        // Réponse courte : les réponses remplies sont les mots acceptés (la colonne des bonnes réponses est ignorée)
+        if (choix.length < 1) throw new Error('réponse courte : au moins une réponse acceptée (colonne Réponse A)')
+        if (choix.some((c) => c.texte.length > 100)) throw new Error('réponse courte : 100 caractères au plus par réponse acceptée')
+        bonnes = choix.map((c) => c.lettre)
+      } else {
+        const bonnesBrut = lire(col.bonnes)
+        const v = normaliser(bonnesBrut)
+        if (v === 'vrai' || v === 'faux') {
+          bonnes = choix.filter((c) => normaliser(c.texte) === v).map((c) => c.lettre)
+          if (choix.length === 0) {
+            choix.push({ lettre: 'A', texte: 'Vrai' }, { lettre: 'B', texte: 'Faux' })
+            bonnes = [v === 'vrai' ? 'A' : 'B']
+          }
+        } else {
+          bonnes = [...new Set(bonnesBrut.toUpperCase().split(/[\s,;/+&]+|(?<=[A-F])(?=[A-F])/).filter(Boolean))]
+        }
+        if (bonnes.length === 0) throw new Error('indiquez la bonne réponse (A, B…, « A,C » pour plusieurs, ou Vrai / Faux)')
+        const inconnue = bonnes.find((b) => !choix.some((c) => c.lettre === b))
+        if (inconnue) throw new Error(`la bonne réponse « ${inconnue} » ne correspond à aucune réponse remplie`)
+        if (choix.length < 2) throw new Error('il faut au moins 2 réponses')
+
+        if (type === 'INCONNU') throw new Error('type inconnu : QCM, QCM multiple, Vrai/Faux ou Réponse courte')
+        if (!type) {
+          const vraiFaux = choix.length === 2 && choix.map((c) => normaliser(c.texte)).sort().join() === 'faux,vrai'
+          type = vraiFaux ? 'VRAI_FAUX' : bonnes.length > 1 ? 'QCM_MULTIPLE' : 'QCM_UNIQUE'
+        }
+        if (type === 'VRAI_FAUX' && (choix.length !== 2 || bonnes.length !== 1)) throw new Error('Vrai/Faux : 2 réponses, 1 seule bonne')
+        if (type === 'QCM_UNIQUE' && bonnes.length !== 1) throw new Error('QCM : une seule bonne réponse (ou mettez le type « QCM multiple »)')
+        if (type === 'QCM_MULTIPLE' && bonnes.length < 2) throw new Error('QCM multiple : au moins 2 bonnes réponses')
       }
-      if (type === 'VRAI_FAUX' && (choix.length !== 2 || bonnes.length !== 1)) throw new Error('Vrai/Faux : 2 réponses, 1 seule bonne')
-      if (type === 'QCM_UNIQUE' && bonnes.length !== 1) throw new Error('QCM : une seule bonne réponse (ou mettez le type « QCM multiple »)')
-      if (type === 'QCM_MULTIPLE' && bonnes.length < 2) throw new Error('QCM multiple : au moins 2 bonnes réponses')
       if (enonce.length > 1000) throw new Error('question trop longue (1000 caractères au plus)')
       if (choix.some((c) => c.texte.length > 300)) throw new Error('une réponse dépasse 300 caractères')
       // Le temps (facultatif) : 30 s si la case est vide
@@ -149,12 +203,13 @@ export function convertir(lignesFichier) {
   return { lignes: resultat }
 }
 
-// Le modèle à remplir, avec trois exemples (un par type)
+// Le modèle à remplir, avec un exemple par type
 const MODELE = [
-  ['Type', 'Question', 'Réponse A', 'Réponse B', 'Réponse C', 'Réponse D', 'Réponse E', 'Réponse F', 'Bonne(s) réponse(s)', 'Explication', 'Code', 'Secondes'],
+  ENTETE,
   ['QCM', 'Quel diagramme UML montre les acteurs et leurs actions ?', 'Diagramme de cas d’utilisation', 'Diagramme de classes', 'Diagramme de séquence', '', '', '', 'A', 'Il représente les fonctionnalités vues par les acteurs.', '', '30'],
   ['QCM multiple', 'Lesquels sont des diagrammes de comportement ?', 'Séquence', 'Activité', 'Classes', 'Composants', '', '', 'A,B', '', '', '45'],
   ['Vrai/Faux', 'Une classe abstraite peut être instanciée.', 'Vrai', 'Faux', '', '', '', '', 'Faux', 'On instancie seulement ses sous-classes.', '', '20'],
+  ['Réponse courte', 'Dans Strategy, quelle classe garde une référence vers la stratégie ?', 'Context', 'Contexte', '', '', '', '', '', 'Le Context délègue le travail à la stratégie choisie.', '', '30'],
 ]
 
 function telecharger(blob, nom) {
@@ -166,19 +221,66 @@ function telecharger(blob, nom) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export async function telechargerModele(format) {
+// Écrit un tableau (en-tête compris) en CSV ou en Excel et le télécharge
+async function ecrireTableau(lignes, format, nom) {
   if (format === 'csv') {
-    const echapper = (c) => (/[;"\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)
-    const texte = MODELE.map((l) => l.map(echapper).join(';')).join('\r\n')
-    telecharger(new Blob(['\uFEFF' + texte], { type: 'text/csv;charset=utf-8' }), 'modele-questions.csv')
+    const echapper = (c) => (/[;"\n\r]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)
+    const texte = lignes.map((l) => l.map(echapper).join(';')).join('\r\n')
+    telecharger(new Blob(['\uFEFF' + texte], { type: 'text/csv;charset=utf-8' }), `${nom}.csv`)
     return
   }
   const { default: ecrireExcel } = await import('write-excel-file/browser')
-  const lignes = MODELE.map((l, i) => l.map((v) => (i === 0 ? { value: v, fontWeight: 'bold', backgroundColor: '#EEF6C4' } : { value: v })))
-  const blob = await ecrireExcel(lignes, {
-    columns: [12, 50, 26, 26, 26, 26, 18, 18, 18, 40, 30].map((width) => ({ width })),
+  const cellules = lignes.map((l, i) => l.map((v) => (i === 0 ? { value: v, fontWeight: 'bold', backgroundColor: '#EEF6C4' } : { value: v, wrap: true })))
+  const blob = await ecrireExcel(cellules, {
+    columns: [14, 50, 26, 26, 26, 26, 18, 18, 18, 40, 30, 10].map((width) => ({ width })),
     sheet: 'Questions',
     stickyRowsCount: 1,
   }).toBlob()
-  telecharger(blob, 'modele-questions.xlsx')
+  telecharger(blob, `${nom}.xlsx`)
+}
+
+const EXEMPLE_JSON = {
+  format: 'quiz-questions',
+  version: 1,
+  questions: [
+    { type: 'QCM_UNIQUE', enonce: 'Quel diagramme UML montre les acteurs et leurs actions ?', temps: 30, explication: 'Il représente les fonctionnalités vues par les acteurs.',
+      reponses: [{ texte: 'Diagramme de cas d’utilisation', estCorrecte: true }, { texte: 'Diagramme de classes', estCorrecte: false }, { texte: 'Diagramme de séquence', estCorrecte: false }] },
+    { type: 'QCM_MULTIPLE', enonce: 'Lesquels sont des diagrammes de comportement ?', temps: 45,
+      reponses: [{ texte: 'Séquence', estCorrecte: true }, { texte: 'Activité', estCorrecte: true }, { texte: 'Classes', estCorrecte: false }] },
+    { type: 'VRAI_FAUX', enonce: 'Une classe abstraite peut être instanciée.', temps: 20,
+      reponses: [{ texte: 'Vrai', estCorrecte: false }, { texte: 'Faux', estCorrecte: true }] },
+    { type: 'REPONSE_COURTE', enonce: 'Dans Strategy, quelle classe garde une référence vers la stratégie ?', temps: 30,
+      reponses: [{ texte: 'Context', estCorrecte: true }, { texte: 'Contexte', estCorrecte: true }] },
+  ],
+}
+
+function telechargerJson(donnees, nom) {
+  telecharger(new Blob([JSON.stringify(donnees, null, 2)], { type: 'application/json' }), `${nom}.json`)
+}
+
+export async function telechargerModele(format) {
+  if (format === 'json') return telechargerJson(EXEMPLE_JSON, 'modele-questions')
+  return ecrireTableau(MODELE, format, 'modele-questions')
+}
+
+// Exporte les questions d'un quiz (dans l'ordre affiché) : le fichier se réimporte tel quel
+export async function exporterQuestions(titre, questions, format) {
+  const nom = 'questions-' + (String(titre).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'quiz')
+  if (format === 'json') {
+    return telechargerJson({
+      format: 'quiz-questions',
+      version: 1,
+      titre,
+      questions: questions.map((q) => ({
+        type: q.type,
+        enonce: q.enonce,
+        temps: q.temps,
+        explication: q.explication || undefined,
+        extraitCode: q.extraitCode || undefined,
+        image: q.image || undefined,
+        reponses: q.reponses.map((r) => ({ texte: r.texte, estCorrecte: r.estCorrecte })),
+      })),
+    }, nom)
+  }
+  return ecrireTableau([ENTETE, ...questions.map((q) => versLigne(q, { libelles: true }))], format, nom)
 }

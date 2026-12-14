@@ -14,4 +14,5 @@ export const TYPES_QUESTION = [
   { valeur: 'QCM_UNIQUE', libelle: 'QCM, une seule bonne réponse' },
   { valeur: 'QCM_MULTIPLE', libelle: 'QCM, plusieurs bonnes réponses' },
   { valeur: 'VRAI_FAUX', libelle: 'Vrai ou faux' },
+  { valeur: 'REPONSE_COURTE', libelle: 'Réponse courte (l’élève tape un mot)' },
 ]

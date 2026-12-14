@@ -73,12 +73,18 @@ export function Resultat() {
               <span className="correction-points">{q.correcte ? `+${q.points}` : '0'} pts</span>
             </p>
             <p className="correction-enonce">{q.enonce}</p>
+            {q.type === 'REPONSE_COURTE' && (
+              <p className={`correction-saisie ${q.correcte ? 'est-correcte' : 'choisie-fausse'}`}>
+                Votre réponse : <strong>{q.texteSaisi ?? '(aucune)'}</strong>
+              </p>
+            )}
+            {q.type === 'REPONSE_COURTE' && <p className="correction-acceptees">Réponses acceptées :</p>}
             <ul className="correction-reponses">
               {q.reponses.map((rep, i) => (
                 <li key={rep.id} className={rep.estCorrecte ? 'est-correcte' : rep.choisie ? 'choisie-fausse' : ''}>
-                  <span className="lettre-mini">{'ABCDEF'[i]}</span>
+                  <span className="lettre-mini">{q.type === 'REPONSE_COURTE' ? <Icone nom="juste" taille={12} /> : 'ABCDEF'[i]}</span>
                   {rep.texte}
-                  {rep.choisie && <em>votre choix</em>}
+                  {rep.choisie && q.type !== 'REPONSE_COURTE' && <em>votre choix</em>}
                 </li>
               ))}
             </ul>

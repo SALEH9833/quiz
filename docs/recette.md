@@ -266,3 +266,28 @@ Le lien ne marche qu'une fois. « Renvoyer le lien » en envoie un nouveau et l'
 
 Étape 5 : admin@ → Utilisateurs → « Supprimer » un compte de test : il faut retaper son pseudo.
 Impossible de supprimer son propre compte, ni celui d'un auteur de quiz.
+
+## Réponse courte
+
+Étape 1 : createur@ → un brouillon → « Ajouter une question » → type « Réponse courte ».
+Mettre « Context » et une variante « Contexte », enregistrer. Une réponse vide ou en double est refusée.
+
+Étape 2 : Publier le quiz, le jouer sur téléphone : un champ de saisie remplace les choix.
+Taper « context », « CONTEXTE » ou « « Context » » : juste. Taper « le context » : faux.
+
+Étape 3 : Le résultat montre « Votre réponse » et la liste des réponses acceptées.
+
+Étape 4 : Session en direct avec ce quiz : chaque élève tape sa réponse, le professeur ne voit les réponses acceptées qu'à la correction.
+
+Étape 5 : Importer un fichier avec le type « Réponse courte » : les colonnes Réponse A à F deviennent les réponses acceptées, la colonne des bonnes réponses est ignorée.
+
+## Exporter et importer les questions (Excel, CSV, JSON)
+
+Étape 1 : createur@ → un quiz, même publié → « Exporter » → Excel, puis CSV, puis JSON : trois fichiers questions-titre-du-quiz se téléchargent.
+
+Étape 2 : Un nouveau brouillon → « Importer (Excel, CSV, JSON) » → choisir le fichier JSON : toutes les questions sont prêtes, avec les bonnes réponses, le code et les secondes.
+Refaire avec le fichier Excel et le fichier CSV : même résultat.
+
+Étape 3 : « Le modèle à remplir » → JSON : un exemple avec un QCM, un QCM multiple, un Vrai/Faux et une réponse courte.
+
+Étape 4 : Un JSON abîmé (une virgule en trop) : message « Fichier JSON illisible ». Une question avec 7 réponses : « 6 réponses au plus », les autres questions restent importables.

@@ -1,3 +1,4 @@
+import { LONGUEUR_MAX, normaliser } from '../../reponseCourte.js';
 import { ErreurApi } from '../../middlewares/erreurs.js';
 import * as depot from './quiz.depot.js';
 import { listerPartiesFiltrees } from '../admin/admin.depot.js';
@@ -5,7 +6,7 @@ import { lireFiltres } from '../parties/filtres.js';
 
 const NIVEAUX = ['FACILE', 'MOYEN', 'DIFFICILE'];
 const MODES = ['PUBLIC', 'EXAMEN'];
-const TYPES = ['QCM_UNIQUE', 'VRAI_FAUX', 'QCM_MULTIPLE'];
+const TYPES = ['QCM_UNIQUE', 'VRAI_FAUX', 'QCM_MULTIPLE', 'REPONSE_COURTE'];
 const MODIFIABLES = ['BROUILLON', 'REFUSE'];   // RG-04
 const MINIMUM_QUESTIONS = 5;                     // RG-03
 
@@ -76,13 +77,24 @@ function validerQuestion(d) {
   }
   if (!Array.isArray(d.reponses)) throw new ErreurApi(400, 'Les réponses sont obligatoires');
 
+  // Réponse courte : les réponses sont les mots ACCEPTÉS (toutes correctes), de 1 à 6
+  const courte = question.type === 'REPONSE_COURTE';
   const reponses = d.reponses.map((r, i) => ({
-    texte: texte(r?.texte, `La réponse ${i + 1}`, { max: 300 }),
-    estCorrecte: r?.estCorrecte === true,
+    texte: texte(r?.texte, `La réponse ${i + 1}`, { max: courte ? LONGUEUR_MAX : 300 }),
+    estCorrecte: courte ? true : r?.estCorrecte === true,
   }));
   const bonnes = reponses.filter((r) => r.estCorrecte).length;
 
-  if (question.type === 'VRAI_FAUX') {
+  if (courte) {
+    if (reponses.length < 1 || reponses.length > 6) {
+      throw new ErreurApi(400, 'Réponse courte : de 1 à 6 réponses acceptées');
+    }
+    const formes = reponses.map((r) => normaliser(r.texte));
+    if (formes.some((f) => !f)) throw new ErreurApi(400, 'Réponse courte : une réponse acceptée est vide');
+    if (new Set(formes).size !== formes.length) {
+      throw new ErreurApi(400, 'Réponse courte : deux réponses acceptées sont identiques (majuscules et accents ne comptent pas)');
+    }
+  } else if (question.type === 'VRAI_FAUX') {
     if (reponses.length !== 2 || bonnes !== 1) {
       throw new ErreurApi(400, 'Vrai/Faux : exactement 2 réponses, dont 1 correcte (RG-08)');
     }

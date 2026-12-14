@@ -13,6 +13,7 @@ import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { MINIMUM_QUESTIONS, MODIFIABLES, TYPES_QUESTION } from '../../outils/statuts.js'
 import { EditeurQuestion } from './EditeurQuestion.jsx'
 import { ImportQuestions } from './ImportQuestions.jsx'
+import { exporterQuestions } from '../../outils/importQuestions.js'
 import { FormulaireQuiz } from './FormulaireQuiz.jsx'
 import { LienRetour } from '../../composants/LienRetour.jsx'
 import { EnTetePage } from '../../composants/EnTetePage.jsx'
@@ -140,14 +141,29 @@ export function EditeurQuiz() {
 
       <div className="titre-actions titre-section">
         <h2>Questions <span className="segments-nombre">{questions.length}</span></h2>
-        {modifiable && edition === null && (
+        {edition === null && (
           <span className="titre-boutons">
+            {questions.length > 0 && (
+              <details className="menu-export">
+                <summary className="bouton bouton-secondaire bouton-pilule"><Icone nom="telecharger" taille={16} /> Exporter</summary>
+                <div className="menu-export-choix">
+                  {[['xlsx', 'Excel (.xlsx)'], ['csv', 'CSV'], ['json', 'JSON']].map(([format, libelle]) => (
+                    <button key={format} type="button" className="bouton bouton-secondaire bouton-petit"
+                      onClick={(e) => { e.currentTarget.closest('details').open = false; exporterQuestions(quiz.titre, questions, format) }}>
+                      {libelle}
+                    </button>
+                  ))}
+                </div>
+              </details>
+            )}
+            {modifiable && (<>
             <button type="button" className="bouton bouton-secondaire bouton-pilule" onClick={() => { setImportees(0); setEdition('import') }}>
-              <Icone nom="excel" taille={16} /> Importer (Excel, CSV)
+              <Icone nom="excel" taille={16} /> Importer (Excel, CSV, JSON)
             </button>
             <button type="button" className="bouton bouton-pilule" onClick={() => setEdition('nouvelle')}>
               <Icone nom="plus" taille={16} /> Ajouter une question
             </button>
+            </>)}
           </span>
         )}
       </div>

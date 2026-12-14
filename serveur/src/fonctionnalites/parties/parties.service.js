@@ -6,6 +6,7 @@ import { ABANDON_MINUTES, fermerSessionsAbandonnees } from '../sessions/sessions
 import * as direct from '../sessions/direct.js';
 import { LONGUEUR_MAX, trouver } from '../../reponseCourte.js';
 import { dansLaMarge, lireNombre } from '../../nombre.js';
+import { trouJuste, TROUS_MAX } from '../../trous.js';
 
 const POINTS_BONNE_REPONSE = 100;   // RG-10
 const BONUS_RAPIDITE_MAX = 50;      // RG-10
@@ -115,12 +116,18 @@ export async function etat(utilisateur, clePartie, id) {
   };
 }
 
-// reponseIds : les réponses choisies (QCM, vrai ou faux) ; texte : le mot tapé (réponse courte)
-export async function repondre(utilisateur, clePartie, id, { questionId, reponseIds = [], texte } = {}) {   // BF-P05
+// reponseIds : les réponses choisies (QCM, vrai ou faux, ordre, sondage) ; texte : le mot tapé (réponse courte,
+// numérique) ; textes : un mot par trou (texte à trous)
+export async function repondre(utilisateur, clePartie, id, { questionId, reponseIds = [], texte, textes } = {}) {   // BF-P05
   identifiant(id, 'Partie');
   identifiant(questionId, 'Question');
   if (texte !== undefined && (typeof texte !== 'string' || texte.length > LONGUEUR_MAX)) {
     throw new ErreurApi(400, `texte : ${LONGUEUR_MAX} caractères au plus`);
+  }
+  // Texte à trous : un mot par trou
+  if (textes !== undefined && (!Array.isArray(textes) || textes.length > TROUS_MAX
+      || textes.some((t) => typeof t !== 'string' || t.length > LONGUEUR_MAX))) {
+    throw new ErreurApi(400, `textes : ${TROUS_MAX} mots au plus, ${LONGUEUR_MAX} caractères chacun`);
   }
   if (!Array.isArray(reponseIds) || reponseIds.length > 6) {
     throw new ErreurApi(400, 'reponseIds : un tableau de 0 à 6 identifiants');
@@ -138,7 +145,7 @@ export async function repondre(utilisateur, clePartie, id, { questionId, reponse
     verifierAcces(avant, utilisateur, clePartie);
     if (!avant.terminee_le) await surveillerExamen(avant, clePartie);
     if (avant.en_pause && !avant.terminee_le) throw new ErreurApi(409, 'Pause : le professeur a arrêté le chrono', 'EN_PAUSE');
-    if (avant.direct) return repondreDirect(utilisateur, clePartie, id, questionId, reponseIds, texte);
+    if (avant.direct) return repondreDirect(utilisateur, clePartie, id, questionId, reponseIds, texte, textes);
   }
 
   return transaction(async (c) => {
@@ -166,7 +173,7 @@ export async function repondre(utilisateur, clePartie, id, { questionId, reponse
     const horsTemps = ecoule > temps + TOLERANCE_RESEAU;                       // RG-12
     const tempsRestant = horsTemps ? 0 : restant(temps, ecoule);
     const { bonnes, correcte, points, enregistrees, texteSaisi } =
-      noterSelonType(courante.type, { reponses, marge, reponseIds, choisies, texte, temps, tempsRestant, horsTemps });
+      noterSelonType(courante.type, { reponses, marge, reponseIds, choisies, texte, textes, temps, tempsRestant, horsTemps });
 
     const score = await depot.enregistrerReponse(
       { partieId: partie.id, questionId, tempsRestant, correcte, points, reponseIds: enregistrees, texteSaisi }, c);
@@ -187,7 +194,7 @@ export async function repondre(utilisateur, clePartie, id, { questionId, reponse
       points,
       score,
       bonnesReponses: bonnes,              // révélées APRÈS la réponse seulement
-      ...(['REPONSE_COURTE', 'NUMERIQUE'].includes(courante.type) ? { reponsesAcceptees: reponses.map((r) => r.texte) } : {}),
+      ...(['REPONSE_COURTE', 'NUMERIQUE', 'TROUS'].includes(courante.type) ? { reponsesAcceptees: reponses.map((r) => r.texte) } : {}),
       ...(courante.type === 'NUMERIQUE' ? { marge } : {}),
       explication,
       questionSuivante: suivante,
@@ -253,7 +260,32 @@ function noterOrdre(reponses, reponseIds, temps, tempsRestant, horsTemps) {
   return { bonnes: bon, correcte, points: pointsPour(correcte, temps, tempsRestant), enregistrees: reponseIds, texteSaisi: null };
 }
 
-function noterSelonType(type, { reponses, marge, reponseIds, choisies, texte, temps, tempsRestant, horsTemps }) {
+// Texte à trous : un mot par trou, dans l'ordre des trous. Juste si TOUS les trous sont justes.
+// On garde les mots tapés (en JSON) et les trous trouvés (pour la répartition en direct).
+function noterTrous(reponses, reponseIds, textes, temps, tempsRestant, horsTemps) {
+  if (reponseIds.length > 0) throw new ErreurApi(400, 'Texte à trous : envoyez les mots tapés, pas des réponses');
+  const tapes = textes ?? [];
+  if (tapes.length > 0 && tapes.length !== reponses.length) throw new ErreurApi(400, `Texte à trous : ${reponses.length} mot(s) attendu(s), un par trou`);
+  const justes = reponses.filter((r, i) => trouJuste(r.texte, tapes[i]));
+  const correcte = !horsTemps && tapes.length > 0 && justes.length === reponses.length;
+  return {
+    bonnes: reponses.map((r) => r.id),
+    correcte,
+    points: pointsPour(correcte, temps, tempsRestant),
+    enregistrees: justes.map((r) => r.id),
+    texteSaisi: tapes.some((t) => t.trim()) ? JSON.stringify(tapes.map((t) => t.trim())) : null,
+  };
+}
+
+// Sondage : un seul choix, aucun n'est bon ; hors score (correcte = null, 0 point)
+function noterSondage(reponseIds) {
+  if (reponseIds.length > 1) throw new ErreurApi(400, 'Sondage : un seul choix');
+  return { bonnes: [], correcte: null, points: 0, enregistrees: reponseIds, texteSaisi: null };
+}
+
+function noterSelonType(type, { reponses, marge, reponseIds, choisies, texte, textes, temps, tempsRestant, horsTemps }) {
+  if (type === 'TROUS') return noterTrous(reponses, reponseIds, textes, temps, tempsRestant, horsTemps);
+  if (type === 'SONDAGE') return noterSondage(reponseIds);
   if (type === 'ORDRE') return noterOrdre(reponses, reponseIds, temps, tempsRestant, horsTemps);
   if (type === 'REPONSE_COURTE') return noterCourte(reponses, reponseIds, texte, temps, tempsRestant, horsTemps);
   if (type === 'NUMERIQUE') return noterNumerique(reponses, marge, reponseIds, texte, temps, tempsRestant, horsTemps);
@@ -262,8 +294,8 @@ function noterSelonType(type, { reponses, marge, reponseIds, choisies, texte, te
 
 // Session en direct : on répond à la question de la salle, tant que son chrono tourne.
 // La correction n'est pas renvoyée : toute la salle la découvre en même temps, à la fin de la question.
-async function repondreDirect(utilisateur, clePartie, id, questionId, reponseIds, texte) {
-  if (reponseIds.length === 0 && !(texte ?? '').trim()) throw new ErreurApi(400, 'Choisissez au moins une réponse');
+async function repondreDirect(utilisateur, clePartie, id, questionId, reponseIds, texte, textes) {
+  if (reponseIds.length === 0 && !(texte ?? '').trim() && !(textes ?? []).some((t) => t.trim())) throw new ErreurApi(400, 'Choisissez au moins une réponse');
   const sessionId = await transaction(async (c) => {
     const partie = await depot.chargerPartie(id, c, { verrouiller: true });
     if (!partie) throw new ErreurApi(404, 'Partie introuvable');
@@ -285,7 +317,7 @@ async function repondreDirect(utilisateur, clePartie, id, questionId, reponseIds
     const horsTemps = reste < -TOLERANCE_RESEAU;
     const tempsRestant = horsTemps ? 0 : Math.max(0, Math.floor(reste));
     const { correcte, points, enregistrees, texteSaisi } = noterSelonType(q.type,
-      { reponses, marge, reponseIds, choisies: new Set(reponseIds), texte, temps: q.temps, tempsRestant, horsTemps });
+      { reponses, marge, reponseIds, choisies: new Set(reponseIds), texte, textes, temps: q.temps, tempsRestant, horsTemps });
     try {
       await depot.enregistrerReponse({ partieId: partie.id, questionId, tempsRestant, correcte, points, reponseIds: enregistrees, texteSaisi }, c);
     } catch (err) {
@@ -315,7 +347,7 @@ export async function resultat(utilisateur, clePartie, id) {                   /
       score: partie.score,
       dureeSecondes: partie.duree_secondes,
       bonnesReponses: questions.filter((q) => q.correcte).length,
-      nombreQuestions: questions.length,
+      nombreQuestions: questions.filter((q) => q.correcte !== null).length,     // un sondage ne compte pas
       jetonPartage: null,
       questions: [],
     };
@@ -327,7 +359,7 @@ export async function resultat(utilisateur, clePartie, id) {                   /
     score: partie.score,
     dureeSecondes: partie.duree_secondes,
     bonnesReponses: questions.filter((q) => q.correcte).length,
-    nombreQuestions: questions.length,
+    nombreQuestions: questions.filter((q) => q.correcte !== null).length,       // un sondage ne compte pas
     jetonPartage: partie.jeton_partage,
     questions,
   };

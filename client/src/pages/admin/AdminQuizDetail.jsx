@@ -15,6 +15,7 @@ import { LienRetour } from '../../composants/LienRetour.jsx'
 import { EnTetePage } from '../../composants/EnTetePage.jsx'
 import { Icone } from '../../composants/Icone.jsx'
 import { formaterNombre } from '../../outils/nombre.js'
+import { variantes } from '../../outils/trous.js'
 
 const MESSAGES = {
   valider: 'Quiz validé : il est publié.',
@@ -102,7 +103,7 @@ export function AdminQuizDetail() {
             {q.image && <img className="illustration" src={q.image} alt="" referrerPolicy="no-referrer" />}
             <ul className="correction-reponses">
               {q.reponses.map((r, i) => (
-                <li key={r.id} className={r.estCorrecte ? 'est-correcte' : ''}><span className="lettre-mini">{q.type === 'ORDRE' ? i + 1 : 'ABCDEF'[i]}</span>{q.type === 'NUMERIQUE' ? formaterNombre(r.texte, q.marge) : r.texte}{r.estCorrecte && <Icone nom="juste" taille={16} className="icone-juste" />}</li>
+                <li key={r.id} className={r.estCorrecte ? 'est-correcte' : ''}><span className="lettre-mini">{q.type === 'ORDRE' || q.type === 'TROUS' ? i + 1 : 'ABCDEF'[i]}</span>{q.type === 'NUMERIQUE' ? formaterNombre(r.texte, q.marge) : q.type === 'TROUS' ? variantes(r.texte) : r.texte}{r.estCorrecte && <Icone nom="juste" taille={16} className="icone-juste" />}</li>
               ))}
             </ul>
             {q.explication ? <p className="retour-explication">{q.explication}</p> : <p className="aide">Pas d’explication.</p>}

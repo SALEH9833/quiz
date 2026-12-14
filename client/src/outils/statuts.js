@@ -17,6 +17,8 @@ export const TYPES_QUESTION = [
   { valeur: 'REPONSE_COURTE', libelle: 'Réponse courte (l’élève tape un mot)' },
   { valeur: 'NUMERIQUE', libelle: 'Numérique (l’élève tape un nombre)' },
   { valeur: 'ORDRE', libelle: 'Remettre dans l’ordre' },
+  { valeur: 'TROUS', libelle: 'Texte à trous' },
+  { valeur: 'SONDAGE', libelle: 'Sondage (pas de bonne réponse, hors score)' },
 ]
 
 // Les types où l'élève TAPE sa réponse (pas de choix affichés)

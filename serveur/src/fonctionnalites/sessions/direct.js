@@ -168,7 +168,7 @@ export async function etat(sessionId, { pourHote = false, partieId = null } = {}
       explication: devoile ? s.explication : null,
       ...(s.type === 'NUMERIQUE' && devoile ? { marge: s.marge } : {}),
       // Réponse courte et numérique : la bonne réponse reste cachée tant que la question tourne
-      reponses: (['REPONSE_COURTE', 'NUMERIQUE'].includes(s.type) && !devoile ? []
+      reponses: (['REPONSE_COURTE', 'NUMERIQUE', 'TROUS'].includes(s.type) && !devoile ? []
         // Remettre dans l'ordre : mélangé pendant la question (le même mélange à chaque rafraîchissement)
         : s.type === 'ORDRE' && !devoile ? melanger(reponses, `${sessionId}:${s.question_id}`) : reponses).map((r) => ({
         id: r.id,
@@ -206,7 +206,7 @@ export async function etat(sessionId, { pourHote = false, partieId = null } = {}
       aRepondu: Boolean(m?.a_repondu) && (m.choix.length > 0 || m.texte_saisi !== null),
       choix: m?.choix ?? [],
       texte: m?.texte_saisi ?? null,
-      ...(devoile ? { correcte: Boolean(m?.correcte), points: m?.points ?? 0 } : {}),
+      ...(devoile ? { correcte: s.type === 'SONDAGE' ? null : Boolean(m?.correcte), points: m?.points ?? 0 } : {}),
     };
   }
   return vue;

@@ -4,10 +4,11 @@ import { ErreurApi } from '../../middlewares/erreurs.js';
 import * as depot from './quiz.depot.js';
 import { listerPartiesFiltrees } from '../admin/admin.depot.js';
 import { lireFiltres } from '../parties/filtres.js';
+import { decouper } from '../../trous.js';
 
 const NIVEAUX = ['FACILE', 'MOYEN', 'DIFFICILE'];
 const MODES = ['PUBLIC', 'EXAMEN'];
-const TYPES = ['QCM_UNIQUE', 'VRAI_FAUX', 'QCM_MULTIPLE', 'REPONSE_COURTE', 'NUMERIQUE', 'ORDRE'];
+const TYPES = ['QCM_UNIQUE', 'VRAI_FAUX', 'QCM_MULTIPLE', 'REPONSE_COURTE', 'NUMERIQUE', 'ORDRE', 'TROUS', 'SONDAGE'];
 const MODIFIABLES = ['BROUILLON', 'REFUSE'];   // RG-04
 const MINIMUM_QUESTIONS = 5;                     // RG-03
 
@@ -77,7 +78,7 @@ function validerQuestion(d) {
   if (question.image && !question.image.startsWith('https://')) {
     throw new ErreurApi(400, "L'image doit être une adresse https://");
   }
-  if (!Array.isArray(d.reponses)) throw new ErreurApi(400, 'Les réponses sont obligatoires');
+  if (!Array.isArray(d.reponses) && d.type !== 'TROUS') throw new ErreurApi(400, 'Les réponses sont obligatoires');
 
   // Numérique : une seule réponse, la valeur attendue (gardée telle qu'écrite, avec un point), et une marge
   if (question.type === 'NUMERIQUE') {
@@ -88,6 +89,22 @@ function validerQuestion(d) {
     if (marge === null || marge < 0) throw new ErreurApi(400, 'Numérique : la marge doit être un nombre positif ou nul');
     question.marge = marge;
     question.reponses = [{ texte: String(valeur), estCorrecte: true }];
+    return question;
+  }
+
+  // Texte à trous : les mots à trouver sont entre crochets dans l'énoncé ; on ignore d.reponses
+  if (question.type === 'TROUS') {
+    const { enonce, trous, erreur } = decouper(d.enonce);
+    if (erreur) throw new ErreurApi(400, erreur);
+    question.enonce = enonce;
+    question.reponses = trous.map((variantes, i) => ({ texte: variantes.join('|'), estCorrecte: true, rang: i + 1 }));
+    return question;
+  }
+
+  // Sondage : des choix, aucun n'est « bon » (hors score)
+  if (question.type === 'SONDAGE') {
+    if (d.reponses.length < 2 || d.reponses.length > 6) throw new ErreurApi(400, 'Sondage : de 2 à 6 choix');
+    question.reponses = d.reponses.map((r, i) => ({ texte: texte(r?.texte, `Le choix ${i + 1}`, { max: 300 }), estCorrecte: false }));
     return question;
   }
 

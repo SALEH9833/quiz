@@ -37,7 +37,7 @@ Changer l'e-mail ou le mot de passe exige motDePasseActuel (403 s'il est faux). 
 | --- | --- | --- | --- | --- |
 | POST | /parties | Public | { quizId } | BF-P04 |
 | GET | /parties/:id | Auteur de la partie | (question en cours, chrono non relancé) | BF-P04 |
-| POST | /parties/:id/reponses | Auteur de la partie | { questionId, reponseIds } ou { questionId, texte } pour une réponse courte ou numérique (100 caractères au plus) | BF-P05, RG-10 à RG-13 |
+| POST | /parties/:id/reponses | Auteur de la partie | { questionId, reponseIds } ou { questionId, texte } pour une réponse courte ou numérique (100 caractères au plus) ou { questionId, textes } pour un texte à trous (un mot par trou) | BF-P05, RG-10 à RG-13 |
 | GET | /parties/:id/resultat | Auteur de la partie | (409 avant la fin) | BF-P06 |
 | GET | /partages/:jeton | Public |  | BF-P07, RG-15 |
 
@@ -52,7 +52,7 @@ Toutes ces routes exigent le rôle CREATEUR ou ADMIN (sinon 403). Un quiz qui n'
 | GET | /createur/quiz/:id | Auteur |  | BF-C01, BF-C02 |
 | PATCH | /createur/quiz/:id | Auteur | mêmes champs, tous facultatifs | BF-C01, RG-04 |
 | DELETE | /createur/quiz/:id | Auteur | (brouillon uniquement) | RG-01 |
-| POST | /createur/quiz/:id/questions | Auteur | { type, enonce, explication?, extraitCode?, image?, temps? (5 à 300 s, 30 par défaut), reponses: [{ texte, estCorrecte }] } ; type QCM_UNIQUE, QCM_MULTIPLE, VRAI_FAUX ou REPONSE_COURTE (1 à 6 réponses acceptées, toutes justes, 100 caractères au plus) ou NUMERIQUE (une réponse : la valeur attendue, et marge? positive, 0 par défaut) ou ORDRE (2 à 6 éléments, donnés dans le bon ordre) | BF-C02, BF-C03, RG-06 à RG-08 |
+| POST | /createur/quiz/:id/questions | Auteur | { type, enonce, explication?, extraitCode?, image?, temps? (5 à 300 s, 30 par défaut), reponses: [{ texte, estCorrecte }] } ; type QCM_UNIQUE, QCM_MULTIPLE, VRAI_FAUX ou REPONSE_COURTE (1 à 6 réponses acceptées, toutes justes, 100 caractères au plus) ou NUMERIQUE (une réponse : la valeur attendue, et marge? positive, 0 par défaut) ou ORDRE (2 à 6 éléments, donnés dans le bon ordre) ou TROUS (énoncé avec les mots entre crochets, sans reponses) ou SONDAGE (2 à 6 choix, aucun correct) | BF-C02, BF-C03, RG-06 à RG-08 |
 | POST | /createur/quiz/:id/questions/import | Auteur | { questions: [...] } (1 à 200, même format qu'une question) : tout ou rien ; 400 « Question N : … » ; renvoie { importees } | BF-C02 |
 | PATCH | /createur/questions/:id | Auteur | même corps : remplace l'énoncé et toutes les réponses ; sans temps, la question garde le sien | BF-C02 |
 | PUT | /createur/questions/:id/temps | Auteur | { temps } (5 à 300 s) : change seulement le temps de la question (depuis sa carte) ; quiz modifiable | BF-C02 |
@@ -201,3 +201,15 @@ Le professeur donne les éléments dans le bon ordre. L'élève les reçoit touj
 L'élève renvoie reponseIds avec TOUS les éléments, dans son ordre. C'est juste seulement si tout l'ordre est bon (pas de points partiels).
 Le résultat de la partie donne, pour chaque élément, sa position chez l'élève (position). En direct, la correction donne le nombre d'élèves qui ont trouvé (justes).
 Dans l'import Excel ou CSV : type Ordre, les éléments dans Réponse A, B, C… dans le bon ordre.
+
+## Texte à trous
+
+Le professeur écrit l'énoncé avec les mots à trouver entre crochets : HTTPS utilise le port [443]. Plusieurs mots acceptés : [Context|Contexte]. De 1 à 6 trous.
+L'énoncé est gardé avec ___ à la place de chaque mot, et une réponse par trou. Les mots ne sont jamais envoyés pendant la question.
+L'élève envoie textes, un mot par trou dans l'ordre. C'est juste si tous les trous sont justes (majuscules, accents et ponctuation autour ne comptent pas).
+Le résultat donne texteSaisi (les mots tapés, en JSON) et, pour chaque trou, choisie = trouvé. En direct, choisiePar = le nombre d'élèves qui ont trouvé ce trou.
+
+## Sondage
+
+De 2 à 6 choix, aucun n'est bon. L'élève en choisit un seul. La réponse vaut 0 point et correcte = null : le sondage ne compte ni dans les bonnes réponses ni dans le nombre de questions notées.
+En direct, la correction montre combien d'élèves ont choisi chaque réponse.

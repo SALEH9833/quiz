@@ -317,3 +317,24 @@ Recharger la page pendant la question : le mélange ne change pas.
 Étape 4 : En direct, l'écran projeté montre les éléments mélangés, puis le bon ordre et le nombre d'élèves qui l'ont trouvé.
 
 Étape 5 : Importer une ligne Ordre (éléments dans Réponse A, B, C…), exporter puis réimporter : l'ordre est gardé.
+
+## Texte à trous
+
+Étape 1 : createur@ → un brouillon → « Ajouter une question » → type « Texte à trous ». Écrire : Le patron [Strategy] délègue au [Context|Contexte].
+Le compteur indique 2 trous. Sans crochets, l'enregistrement est refusé. « Modifier » remet les crochets.
+
+Étape 2 : Jouer sur téléphone : le texte s'affiche avec un champ par trou. Entrée passe au trou suivant. strategy et contexte : juste.
+
+Étape 3 : Le résultat montre chaque mot tapé, vert s'il est bon, sinon « attendu : … ».
+
+Étape 4 : En direct, l'écran projeté montre le texte avec ___, puis les mots attendus et combien d'élèves ont trouvé chacun.
+
+## Sondage
+
+Étape 1 : Ajouter une question « Sondage » avec 3 choix (aucun à cocher).
+
+Étape 2 : Jouer : le message « Sondage : pas de bonne réponse » s'affiche. Le résultat compte les bonnes réponses sur 4 et non 5, avec une pastille « Sondage ».
+
+Étape 3 : En direct, la correction montre la répartition des réponses, sans juste ni faux, et l'élève voit « Merci pour votre avis ».
+
+Étape 4 : Exporter en Excel puis réimporter : les trous gardent leurs crochets, le sondage ses choix.

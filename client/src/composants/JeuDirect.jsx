@@ -8,6 +8,8 @@ import { SaisieCourte } from './JeuQuestions.jsx'
 import { estTapee } from '../outils/statuts.js'
 import { formaterNombre } from '../outils/nombre.js'
 import { RangerOrdre } from './RangerOrdre.jsx'
+import { SaisieTrous } from './SaisieTrous.jsx'
+import { motsTapes, variantes } from '../outils/trous.js'
 
 const RAFRAICHISSEMENT = 1000      // en direct, l'écran suit la salle chaque seconde
 const LETTRES = 'ABCDEF'
@@ -20,6 +22,7 @@ export function JeuDirect({ partieId, pause, surFin, surErreur }) {
   const [recu, setRecu] = useState(0)               // le moment de la dernière réponse du serveur (pour le chrono)
   const [choix, setChoix] = useState([])
   const [saisie, setSaisie] = useState('')          // réponse courte : le mot tapé
+  const [mots, setMots] = useState([])              // texte à trous : un mot par trou
   const [envoye, setEnvoye] = useState(null)        // la question à laquelle on vient de répondre (avant confirmation)
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState(null)
@@ -45,14 +48,15 @@ export function JeuDirect({ partieId, pause, surFin, surErreur }) {
   // Une nouvelle question : on efface les choix de la précédente
   const questionId = vue?.question.id
   const [questionConnue, setQuestionConnue] = useState(null)
-  if (questionId !== questionConnue) { setQuestionConnue(questionId); setChoix([]); setSaisie(''); setErreur(null) }
+  if (questionId !== questionConnue) { setQuestionConnue(questionId); setChoix([]); setSaisie(''); setMots([]); setErreur(null) }
 
   async function repondre(reponseIds, texte) {
     if (envoi || !vue) return
     setEnvoi(true)
     setErreur(null)
     try {
-      const corps = estTapee(vue.question.type)
+      const corps = vue.question.type === 'TROUS' ? { questionId: vue.question.id, textes: mots }
+        : estTapee(vue.question.type)
         ? { questionId: vue.question.id, texte } : { questionId: vue.question.id, reponseIds }
       await api.post(`/parties/${partieId}/reponses`, corps)
       setEnvoye(vue.question.id)
@@ -77,6 +81,9 @@ export function JeuDirect({ partieId, pause, surFin, surErreur }) {
   const courte = estTapee(question.type)
   const numerique = question.type === 'NUMERIQUE'
   const ordre = question.type === 'ORDRE'
+  const trous = question.type === 'TROUS'
+  const sondage = question.type === 'SONDAGE'
+  const mesMots = motsTapes(vue.moi?.texte)
   const ordreActuel = choix.length ? choix : question.reponses.map((r) => r.id)
   const repondu = vue.moi?.aRepondu || envoye === question.id
   const mesChoix = vue.moi?.choix?.length ? vue.moi.choix : choix
@@ -97,13 +104,17 @@ export function JeuDirect({ partieId, pause, surFin, surErreur }) {
         </div>
 
         {phase === 'QUESTION' && <Chrono fin={fin} total={Math.max(vue.temps, vue.tempsRestant)} />}
-        {phase === 'CORRECTION' && <Verdict moi={vue.moi} />}
+        {phase === 'CORRECTION' && <Verdict moi={vue.moi} sondage={sondage} />}
 
         {phase === 'CLASSEMENT' ? (
           <Classement lignes={vue.classement ?? []} monRang={vue.monRang} score={vue.moi?.score ?? 0} derniere={vue.derniere} />
         ) : (
           <>
-            <h1 className="plateau-question">{question.enonce}</h1>
+            <h1 className="plateau-question">{trous && phase === 'QUESTION' && !repondu ? 'Complétez le texte' : question.enonce}</h1>
+            {trous && phase === 'QUESTION' && !repondu && (
+              <SaisieTrous key={question.id} enonce={question.enonce} mots={mots} changer={setMots} bloque={envoi || pause} valider={() => repondre([])} />
+            )}
+            {sondage && phase === 'QUESTION' && !repondu && <p className="consigne">Sondage : pas de bonne réponse, donnez votre avis.</p>}
             {question.extraitCode && <pre className="code code-sombre"><code>{question.extraitCode}</code></pre>}
             {question.image && <img className="illustration" src={question.image} alt="" />}
             {phase === 'QUESTION' && multiple && !repondu && <p className="consigne">Plusieurs bonnes réponses : sélectionnez-les toutes, puis validez.</p>}
@@ -126,7 +137,9 @@ export function JeuDirect({ partieId, pause, surFin, surErreur }) {
             <div className="plateau-reponses">
               {(!ordre || phase === 'CORRECTION') && question.reponses.map((r, i) => {
                 const choisie = mesChoix.includes(r.id)
-                const etat = ordre ? (mesChoix[i] === r.id ? ' est-juste' : ' est-fausse')
+                const etat = trous ? (mesChoix.includes(r.id) ? ' est-juste' : ' est-fausse')
+                  : sondage ? (phase === 'CORRECTION' ? (choisie ? ' allumee' : '') : choisie ? ' allumee' : '')
+                  : ordre ? (mesChoix[i] === r.id ? ' est-juste' : ' est-fausse')
                   : phase === 'CORRECTION'
                   ? (r.estCorrecte ? ' est-juste' : choisie ? ' est-fausse' : ' est-eteinte')
                   : choisie ? ' allumee' : ''
@@ -137,8 +150,9 @@ export function JeuDirect({ partieId, pause, surFin, surErreur }) {
                     onClick={() => (multiple
                       ? setChoix((c) => (c.includes(r.id) ? c.filter((x) => x !== r.id) : [...c, r.id]))
                       : repondre([r.id]))}>
-                    <span className="lettre">{ordre ? i + 1 : phase === 'CORRECTION' && r.estCorrecte ? <Icone nom="juste" taille={16} /> : LETTRES[i]}</span>
-                    {numerique ? formaterNombre(r.texte, question.marge) : r.texte}
+                    <span className="lettre">{ordre || trous ? i + 1 : sondage ? LETTRES[i] : phase === 'CORRECTION' && r.estCorrecte ? <Icone nom="juste" taille={16} /> : LETTRES[i]}</span>
+                    {numerique ? formaterNombre(r.texte, question.marge) : trous ? variantes(r.texte) : r.texte}
+                    {trous && <em className="direct-mon-mot">vous : {mesMots[i] || '…'}</em>}
                     {phase === 'CORRECTION' && !ordre && <span className="choisie-par" title="Élèves qui ont choisi cette réponse">{r.choisiePar}</span>}
                   </button>
                 )
@@ -161,8 +175,9 @@ export function JeuDirect({ partieId, pause, surFin, surErreur }) {
   )
 }
 
-function Verdict({ moi }) {
+function Verdict({ moi, sondage }) {
   if (!moi) return null
+  if (sondage) return <p className="direct-verdict" role="status"><Icone nom="graphique" taille={20} /> {moi.aRepondu ? 'Merci pour votre avis : voici les réponses de la classe' : 'Voici les réponses de la classe'}</p>
   if (moi.correcte) return <p className="direct-verdict verdict-juste" role="status"><Icone nom="juste" taille={20} /> Bonne réponse ! <strong>+{moi.points}</strong></p>
   if (!moi.aRepondu) return <p className="direct-verdict verdict-faux" role="status"><Icone nom="chrono" taille={20} /> Pas de réponse à temps</p>
   return <p className="direct-verdict verdict-faux" role="status"><Icone nom="faux" taille={20} /> Raté, ce sera pour la prochaine</p>

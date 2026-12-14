@@ -279,7 +279,7 @@ function Resultats({ session, participants, voir, envoi, effacer }) {
 
   function exporter(format) {
     const lignes = participants.map((p) => ({
-      joueur: p.nom, invite: true, score: p.score, bonnesReponses: p.bonnesReponses ?? 0, nombreQuestions: session.nombreQuestions,
+      joueur: p.nom, invite: true, score: p.score, bonnesReponses: p.bonnesReponses ?? 0, nombreQuestions: session.nombreNotees ?? session.nombreQuestions,
       dureeSecondes: p.dureeSecondes ?? 0, termineeLe: p.termineeLe ?? p.rejointLe,
       statut: p.partieId ? STATUTS[p.statut] : 'N’a pas commencé',
       incidents: [LIBELLES_APPAREILS[p.appareil], ...p.incidents.map((i) => LIBELLES_INCIDENT[i.type])].join(' ; '),
@@ -335,7 +335,7 @@ function Resultats({ session, participants, voir, envoi, effacer }) {
                     {p.dureeSecondes != null && ` · ${formaterDuree(p.dureeSecondes)}`}</small>
                 </span>
               </span>
-              <span className="ligne-reussite">{p.bonnesReponses ?? 0} / {session.nombreQuestions}</span>
+              <span className="ligne-reussite">{p.bonnesReponses ?? 0} / {session.nombreNotees ?? session.nombreQuestions}</span>
               <span className="ligne-score">{p.score}</span>
             </li>
           ))}

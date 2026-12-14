@@ -133,7 +133,7 @@ export async function listerPartiesFiltrees({
             q.id AS quiz_id, q.titre AS quiz, c.id AS categorie_id, COALESCE(c.nom, 'Sans catégorie') AS categorie,
             CASE WHEN p.session_id IS NOT NULL THEN 'SESSION' WHEN q.mode = 'EXAMEN' THEN 'EXAMEN' ELSE 'QUIZ' END AS type,
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id AND correcte) AS bonnes_reponses,
-            (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id) AS nombre_questions
+            (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id AND correcte IS NOT NULL) AS nombre_questions
      FROM partie p
      JOIN quiz q ON q.id = p.quiz_id
      LEFT JOIN categorie c ON c.id = q.categorie_id

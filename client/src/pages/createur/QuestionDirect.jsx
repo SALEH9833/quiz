@@ -5,6 +5,7 @@ import { Icone } from '../../composants/Icone.jsx'
 import { Personnage } from '../../composants/Personnage.jsx'
 import { estTapee } from '../../outils/statuts.js'
 import { formaterNombre } from '../../outils/nombre.js'
+import { variantes } from '../../outils/trous.js'
 
 const LETTRES = 'ABCDEF'
 
@@ -56,6 +57,15 @@ export function QuestionDirect({ direct, session, agir, envoi }) {
           <h2 className="direct-enonce">{question.enonce}</h2>
           {question.extraitCode && <pre className="code"><code>{question.extraitCode}</code></pre>}
           {question.image && <img className="illustration" src={question.image} alt="" />}
+          {question.type === 'TROUS' && !devoile && (
+            <p className="direct-consigne-courte">Les élèves complètent les trous sur leur téléphone.</p>
+          )}
+          {question.type === 'TROUS' && devoile && (
+            <p className="direct-consigne-courte">Les mots attendus, et combien d’élèves ont trouvé chacun :</p>
+          )}
+          {question.type === 'SONDAGE' && devoile && (
+            <p className="direct-consigne-courte">Résultats du sondage (pas de bonne réponse) :</p>
+          )}
           {estTapee(question.type) && !devoile && (
             <p className="direct-consigne-courte">Les élèves tapent leur réponse sur leur téléphone.</p>
           )}
@@ -73,9 +83,9 @@ export function QuestionDirect({ direct, session, agir, envoi }) {
           )}
           <ul className="direct-reponses">
             {question.reponses.map((r, i) => (
-              <li key={r.id} className={devoile ? (r.estCorrecte ? 'est-juste' : 'est-eteinte') : ''}>
-                <span className="lettre-mini">{question.type === 'ORDRE' ? (devoile ? i + 1 : '•') : devoile && r.estCorrecte ? <Icone nom="juste" taille={14} /> : LETTRES[i]}</span>
-                <span className="direct-texte">{question.type === 'NUMERIQUE' ? formaterNombre(r.texte, question.marge) : r.texte}</span>
+              <li key={r.id} className={devoile && question.type !== 'SONDAGE' ? (r.estCorrecte ? 'est-juste' : 'est-eteinte') : ''}>
+                <span className="lettre-mini">{question.type === 'TROUS' ? i + 1 : question.type === 'SONDAGE' ? LETTRES[i] : question.type === 'ORDRE' ? (devoile ? i + 1 : '•') : devoile && r.estCorrecte ? <Icone nom="juste" taille={14} /> : LETTRES[i]}</span>
+                <span className="direct-texte">{question.type === 'NUMERIQUE' ? formaterNombre(r.texte, question.marge) : question.type === 'TROUS' ? variantes(r.texte) : r.texte}</span>
                 {devoile && question.type !== 'ORDRE' && (
                   <span className="direct-barre" aria-label={`${r.choisiePar} élève(s)`}>
                     <span style={{ width: `${(r.choisiePar / maxChoix) * 100}%` }} />

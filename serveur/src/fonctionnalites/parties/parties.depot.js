@@ -38,7 +38,7 @@ export async function questionSuivante(quizId, partieId, c = base) {
             (SELECT count(*)::int FROM question WHERE quiz_id = $1) AS nombre_questions,
             (SELECT count(*)::int + 1 FROM reponse_jouee WHERE partie_id = $2) AS position,
             -- Réponse courte et numérique : les réponses acceptées ne partent JAMAIS vers le joueur
-            CASE WHEN q.type IN ('REPONSE_COURTE', 'NUMERIQUE') THEN '[]'::json ELSE
+            CASE WHEN q.type IN ('REPONSE_COURTE', 'NUMERIQUE', 'TROUS') THEN '[]'::json ELSE
             (SELECT json_agg(json_build_object('id', r.id, 'texte', r.texte, 'rang', r.rang)
                              ORDER BY CASE WHEN (SELECT melange FROM reglage) THEN random() END, r.rang NULLS LAST, r.id)
                FROM reponse r WHERE r.question_id = q.id) END AS reponses
@@ -156,7 +156,7 @@ export async function trouverPartage(jeton) {
   const { rows } = await requete(
     `SELECT COALESCE(u.pseudo, 'Invité') AS joueur, z.id AS quiz_id, z.titre AS quiz, p.score, p.duree_secondes,
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id AND correcte) AS bonnes_reponses,
-            (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id) AS nombre_questions,
+            (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id AND correcte IS NOT NULL) AS nombre_questions,
             p.terminee_le
      FROM partie p
      JOIN quiz z ON z.id = p.quiz_id
@@ -172,7 +172,7 @@ export async function classementQuiz(quizId) {
   const { rows } = await requete(
     `SELECT u.pseudo, m.score, m.duree_secondes, m.terminee_le,
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = m.id AND correcte) AS bonnes_reponses,
-            (SELECT count(*)::int FROM question WHERE quiz_id = $1) AS nombre_questions
+            (SELECT count(*)::int FROM question WHERE quiz_id = $1 AND type <> 'SONDAGE') AS nombre_questions
      FROM (
        SELECT DISTINCT ON (p.joueur_id) p.id, p.joueur_id, p.score, p.duree_secondes, p.terminee_le
        FROM partie p

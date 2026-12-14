@@ -103,6 +103,8 @@ function Direct({ session, direct, participants, connectes, agir, envoi, voir })
 
   return (
     <>
+      {/* En direct : la question en cours tout en haut, au-dessus des élèves */}
+      {direct && <QuestionDirect direct={direct} session={session} agir={agir} envoi={envoi} />}
       <div className="session-direct">
         <div className="session-rejoindre">
           <div className="session-code-bloc">
@@ -119,7 +121,7 @@ function Direct({ session, direct, participants, connectes, agir, envoi, voir })
                   ? `Exclusion après ${pluriel(session.avertissements, 'avertissement')}`
                   : 'Exclusion immédiate'}</span>
               )}
-              {session.ordreAleatoire === false && <span><Icone nom="direct" taille={16} /> En direct, même question pour tous</span>}
+              {session.ordreAleatoire === false && <span><Icone nom="direct" taille={16} /> En direct, même question pour tous{session.pilote ? ', vous pilotez' : ''}</span>}
             </span>
           </div>
           <img className="session-qr" src={qr} alt={`QR code pour rejoindre : ${lien}`} />
@@ -202,29 +204,11 @@ function Direct({ session, direct, participants, connectes, agir, envoi, voir })
           )}
 
           {!attente && participants.length > 0 && (
-            <ol className="tableau-direct">
-              {participants.map((p, i) => (
-                <li key={p.id} className={`ligne-direct statut-${p.statut.toLowerCase()}${voir && signale(p) ? ' statut-signale' : ''}`}>
-                  <span className="ligne-rang">{p.exclu || !p.partieId ? '–' : i + 1}</span>
-                  <span className="ligne-nom ligne-avec-perso">
-                    <Personnage graine={p.avatar} taille={36} nom={p.nom} />
-                    <span>
-                      <strong><EnLigne p={p} /> {p.nom} {voir && <BadgeTriche p={p} />}</strong>
-                      <small><Icone nom={p.appareil} taille={13} /> {STATUTS[p.statut]}</small>
-                    </span>
-                  </span>
-                  <span className="ligne-progression" aria-label={`${p.repondues} sur ${session.nombreQuestions} questions`}>
-                    <span style={{ width: `${((p.repondues ?? 0) / session.nombreQuestions) * 100}%` }} />
-                  </span>
-                  <span className="ligne-score">{p.score}</span>
-                </li>
-              ))}
-            </ol>
+            <CartesEleves participants={participants} nombre={session.nombreQuestions} voir={voir} rythme={session.ordreAleatoire !== false} />
           )}
         </div>
       </div>
 
-      {direct && <QuestionDirect direct={direct} session={session} agir={agir} envoi={envoi} />}
 
       {!attente && voir && <FilAlertes participants={participants} surveillee={session.surveillee} avertissements={session.avertissements} />}
 
@@ -261,6 +245,55 @@ function Direct({ session, direct, participants, connectes, agir, envoi, voir })
         </p>
       )}
     </>
+  )
+}
+
+// Pendant le test : une petite carte par élève, avec sa progression. Ceux qui ont fini passent en haut,
+// les exclus en bas. Quand un élève vient de répondre, sa carte montre un instant si c'est juste ou faux.
+const ORDRE_STATUT = { TERMINE: 0, EN_COURS: 1, ATTENTE: 2, EXCLU: 3 }
+function trierCartes(participants) {
+  return [...participants].sort((a, b) => (ORDRE_STATUT[a.statut] ?? 2) - (ORDRE_STATUT[b.statut] ?? 2)
+    || (a.statut === 'EN_COURS' ? (b.repondues ?? 0) - (a.repondues ?? 0) : 0)
+    || (b.score ?? 0) - (a.score ?? 0))
+}
+
+function CartesEleves({ participants, nombre, voir, rythme }) {
+  const cartes = trierCartes(participants)
+  return (
+    <ol className="cartes-eleves" aria-label="Progression des élèves">
+      {cartes.map((p) => {
+        const repondues = p.repondues ?? 0
+        const derniere = p.derniereReponse
+        const flash = derniere?.recente
+          ? (derniere.correcte === null ? 'sondage' : derniere.correcte ? 'juste' : 'faux') : null
+        return (
+          <li key={p.id} className={`carte-eleve statut-${p.statut.toLowerCase()}${voir && signale(p) ? ' statut-signale' : ''}${flash ? ` flash-${flash}` : ''}`}>
+            <div className="carte-eleve-haut">
+              <Personnage graine={p.avatar} taille={40} nom={p.nom} />
+              <div className="carte-eleve-nom">
+                <strong><EnLigne p={p} /> {p.nom}</strong>
+                <small><Icone nom={p.appareil} taille={12} /> {STATUTS[p.statut]}{voir && <> <BadgeTriche p={p} /></>}</small>
+              </div>
+              <span className="carte-eleve-score">{p.score}<small> pts</small></span>
+            </div>
+            <div className="carte-eleve-progression">
+              <span className="ligne-progression" aria-hidden="true">
+                <span style={{ width: `${(repondues / Math.max(1, nombre)) * 100}%` }} />
+              </span>
+              <span className="carte-eleve-etape">
+                {p.statut === 'TERMINE' ? 'Fini' : rythme && p.statut === 'EN_COURS' ? `Question ${Math.min(repondues + 1, nombre)} / ${nombre}` : `${repondues} / ${nombre}`}
+              </span>
+            </div>
+            {flash && (
+              <span key={derniere.le} className="carte-eleve-flash" role="status">
+                <Icone nom={flash === 'juste' ? 'juste' : flash === 'faux' ? 'faux' : 'graphique'} taille={14} />
+                {flash === 'juste' ? 'Juste' : flash === 'faux' ? 'Faux' : 'A voté'}
+              </span>
+            )}
+          </li>
+        )
+      })}
+    </ol>
   )
 }
 

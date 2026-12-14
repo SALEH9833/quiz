@@ -4,6 +4,7 @@
 //   CORRECTION : la bonne réponse et la répartition des choix, pendant CORRECTION_SECONDES
 //   CLASSEMENT : le top 5, pendant CLASSEMENT_SECONDES, puis la question suivante (ou le podium final)
 // Le professeur peut passer à l'étape suivante plus tôt, mettre en pause, ajouter du temps.
+// Session « pilotée » (direct_pilote) : la correction et le classement restent jusqu'à ce que le professeur avance.
 import { requete, transaction } from '../../db.js';
 import { melanger } from '../../ordre.js';
 
@@ -11,7 +12,7 @@ export const CORRECTION_SECONDES = 5;
 export const CLASSEMENT_SECONDES = 5;
 const TOP = 5;
 
-const ETAT = `SELECT s.id, s.ouverte, s.lancee_le, s.ordre_aleatoire, s.quiz_id, s.en_pause_le,
+const ETAT = `SELECT s.id, s.ouverte, s.lancee_le, s.ordre_aleatoire, s.direct_pilote, s.quiz_id, s.en_pause_le,
                      s.direct_rang, s.direct_phase, s.direct_debut, s.direct_fin, now() AS maintenant,
                      (SELECT count(*)::int FROM question WHERE quiz_id = s.quiz_id) AS nombre
               FROM session s WHERE s.id = $1`;
@@ -90,6 +91,8 @@ export async function avancer(sessionId) {
       else if (s.direct_phase === 'QUESTION') {
         if (new Date(s.maintenant) < new Date(s.direct_fin) && !(await tousOntRepondu(c, s))) return;
         await cloreQuestion(c, s);
+      } else if (s.direct_pilote) {
+        return;                                        // piloté : la suite attend le professeur
       } else if (s.direct_phase === 'CORRECTION') {
         if (secondesDepuis(s, s.direct_debut) < CORRECTION_SECONDES) return;
         await passerAuClassement(c, s);
@@ -108,6 +111,7 @@ export async function forcer(sessionId) {
     if (!s || !s.ouverte || s.ordre_aleatoire !== false || !s.direct_phase) return 'PAS_EN_COURS';
     if (s.en_pause_le) return 'EN_PAUSE';
     if (s.direct_phase === 'QUESTION') await cloreQuestion(c, s);
+    else if (s.direct_phase === 'CORRECTION' && s.direct_pilote) await passerAuClassement(c, s);   // piloté : étape par étape
     else await suivanteOuFin(c, s);
     return 'OK';
   });
@@ -116,7 +120,7 @@ export async function forcer(sessionId) {
 // Ce que voit la salle. pourHote : le professeur ; partieId : un élève (ses choix, ses points, son rang)
 export async function etat(sessionId, { pourHote = false, partieId = null } = {}) {
   const { rows: [s] } = await requete(
-    `SELECT s.direct_rang, s.direct_phase, s.en_pause_le IS NOT NULL AS pause, s.ouverte,
+    `SELECT s.direct_rang, s.direct_phase, s.en_pause_le IS NOT NULL AS pause, s.ouverte, s.direct_pilote,
             GREATEST(0, EXTRACT(EPOCH FROM (s.direct_fin - COALESCE(s.en_pause_le, now())))) AS restant,
             GREATEST(0, EXTRACT(EPOCH FROM (COALESCE(s.en_pause_le, now()) - s.direct_debut))) AS depuis,
             (SELECT count(*)::int FROM question WHERE quiz_id = s.quiz_id) AS nombre,
@@ -158,7 +162,8 @@ export async function etat(sessionId, { pourHote = false, partieId = null } = {}
     temps: s.temps,
     tempsRestant: phase === 'QUESTION' ? Math.ceil(Number(s.restant)) : 0,
     // le temps qui reste avant l'étape suivante (correction puis classement)
-    prochaineEtape: phase === 'CORRECTION' ? Math.max(0, Math.ceil(CORRECTION_SECONDES - Number(s.depuis)))
+    pilote: s.direct_pilote,
+    prochaineEtape: s.direct_pilote ? null : phase === 'CORRECTION' ? Math.max(0, Math.ceil(CORRECTION_SECONDES - Number(s.depuis)))
       : phase === 'CLASSEMENT' ? Math.max(0, Math.ceil(CLASSEMENT_SECONDES - Number(s.depuis))) : null,
     repondus: compte.repondus,
     ...(devoile ? { justes: compte.justes } : {}),

@@ -213,3 +213,8 @@ Le résultat donne texteSaisi (les mots tapés, en JSON) et, pour chaque trou, c
 
 De 2 à 6 choix, aucun n'est bon. L'élève en choisit un seul. La réponse vaut 0 point et correcte = null : le sondage ne compte ni dans les bonnes réponses ni dans le nombre de questions notées.
 En direct, la correction montre combien d'élèves ont choisi chaque réponse.
+
+## Sessions : déroulé piloté et dernière réponse
+
+POST /createur/sessions accepte pilote (booléen, false par défaut), utile seulement avec ordreAleatoire = false : la correction et le classement ne passent plus tout seuls, le professeur avance avec POST /createur/sessions/:id/suivante (correction, puis classement, puis question suivante).
+GET /createur/sessions/:id : chaque participant a derniereReponse { correcte (true, false ou null pour un sondage), le, recente (moins de 3 s) }. La session a pilote, et direct.pilote en direct.

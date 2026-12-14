@@ -29,11 +29,13 @@ function appareilsChoisis(appareils) {
 }
 
 // surveillee : plein écran obligatoire et exclusion ; avertissements : 0 (exclu au premier écart), 1 ou 2
-// ordreAleatoire : true, chaque élève a son ordre ; false, l'ordre du quiz pour tous
-export async function lancer(utilisateur, { quizId, surveillee = false, appareils = APPAREILS, avertissements = 0, ordreAleatoire = true } = {}) {
+// ordreAleatoire : true, chaque élève a son ordre ; false, l'ordre du quiz pour tous (en direct)
+// pilote : en direct, le professeur passe lui-même de la correction au classement puis à la question suivante
+export async function lancer(utilisateur, { quizId, surveillee = false, appareils = APPAREILS, avertissements = 0, ordreAleatoire = true, pilote = false } = {}) {
   identifiant(quizId, 'Quiz');
   if (typeof surveillee !== 'boolean') throw new ErreurApi(400, 'surveillee : true ou false');
   if (typeof ordreAleatoire !== 'boolean') throw new ErreurApi(400, 'ordreAleatoire : true ou false');
+  if (typeof pilote !== 'boolean') throw new ErreurApi(400, 'pilote : true ou false');
   if (!Number.isInteger(avertissements) || avertissements < 0 || avertissements > 2) {
     throw new ErreurApi(400, 'avertissements : 0, 1 ou 2');
   }
@@ -48,6 +50,7 @@ export async function lancer(utilisateur, { quizId, surveillee = false, appareil
     try {
       return await depot.creerSession({
         quizId, hoteId: utilisateur.id, code, surveillee, appareils: choisis, avertissements: surveillee ? avertissements : 0, ordreAleatoire,
+        pilote: !ordreAleatoire && pilote,
       });
     } catch (err) {
       if (err.code !== '23505') throw err;

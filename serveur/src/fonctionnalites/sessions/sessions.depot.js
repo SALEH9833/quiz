@@ -14,18 +14,18 @@ export async function quizDeLHote(quizId, hoteId) {
 }
 
 // Le code est tiré au hasard par le service ; l'index unique refuse un code déjà pris par une session ouverte
-export async function creerSession({ quizId, hoteId, code, surveillee, appareils, avertissements, ordreAleatoire }) {
+export async function creerSession({ quizId, hoteId, code, surveillee, appareils, avertissements, ordreAleatoire, pilote = false }) {
   const { rows } = await requete(
-    `INSERT INTO session (quiz_id, hote_id, code, surveillee, appareils, avertissements, ordre_aleatoire)
-     VALUES ($1, $2, $3, $4, $5::varchar(10)[], $6, $7) RETURNING id, code`,
-    [quizId, hoteId, code, surveillee, appareils, avertissements, ordreAleatoire]
+    `INSERT INTO session (quiz_id, hote_id, code, surveillee, appareils, avertissements, ordre_aleatoire, direct_pilote)
+     VALUES ($1, $2, $3, $4, $5::varchar(10)[], $6, $7, $8) RETURNING id, code`,
+    [quizId, hoteId, code, surveillee, appareils, avertissements, ordreAleatoire, pilote]
   );
   return rows[0];
 }
 
 export async function listerSessions(hoteId) {
   const { rows } = await requete(
-    `SELECT s.id, s.code, s.ouverte, s.surveillee, s.avertissements, s.appareils, s.ordre_aleatoire, s.creee_le, s.fermee_le, z.titre,
+    `SELECT s.id, s.code, s.ouverte, s.surveillee, s.avertissements, s.appareils, s.ordre_aleatoire, s.direct_pilote AS pilote, s.creee_le, s.fermee_le, z.titre,
             (SELECT count(*)::int FROM participant WHERE session_id = s.id) AS participants, s.lancee_le
      FROM session s JOIN quiz z ON z.id = s.quiz_id
      WHERE s.hote_id = $1
@@ -39,7 +39,7 @@ export async function listerSessions(hoteId) {
 export async function trouverSession(id, hoteId) {
   const { rows } = await requete(
     `SELECT s.id, s.code, s.ouverte, s.surveillee, s.appareils, s.creee_le, s.fermee_le, s.lancee_le,
-            s.temps_ajoute, s.temps_ajoute_le, s.avertissements, s.en_pause_le, s.ordre_aleatoire,
+            s.temps_ajoute, s.temps_ajoute_le, s.avertissements, s.en_pause_le, s.ordre_aleatoire, s.direct_pilote AS pilote,
             z.id AS quiz_id, z.titre, z.mode = 'EXAMEN' AS examen,
             (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions,
             (SELECT count(*)::int FROM question WHERE quiz_id = z.id AND type <> 'SONDAGE') AS nombre_notees
@@ -62,6 +62,10 @@ export async function participants(sessionId) {
             COALESCE(p.exclue_le IS NOT NULL, false) AS exclu,
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id) AS repondues,
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id AND correcte) AS bonnes_reponses,
+            -- Sa dernière réponse (juste, fausse, ou sondage) : le professeur la voit un instant sur sa carte
+            (SELECT json_build_object('correcte', rj.correcte, 'le', rj.repondue_le,
+                                      'recente', rj.repondue_le > now() - interval '3 seconds') FROM reponse_jouee rj
+             WHERE rj.partie_id = p.id ORDER BY rj.repondue_le DESC, rj.id DESC LIMIT 1) AS derniere_reponse,
             COALESCE((SELECT json_agg(json_build_object('type', i.type, 'survenuLe', i.survenu_le, 'exclusion', i.exclusion) ORDER BY i.survenu_le)
                       FROM incident i WHERE i.partie_id = p.id), '[]') AS incidents
      FROM participant pa

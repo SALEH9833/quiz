@@ -26,6 +26,7 @@ export function QuestionDirect({ direct, session, agir, envoi }) {
 
   let bouton = 'Afficher la réponse'
   if (phase !== 'QUESTION') bouton = direct.derniere ? 'Terminer : podium final' : 'Question suivante'
+  if (phase === 'CORRECTION' && direct.pilote) bouton = 'Afficher le classement'
 
   return (
     <section className={`carte direct-question direct-${phase.toLowerCase()}`} aria-label="Question en direct">
@@ -107,6 +108,9 @@ export function QuestionDirect({ direct, session, agir, envoi }) {
           <span className="aide">
             {phase === 'CORRECTION' ? 'Classement' : direct.derniere ? 'Podium final' : 'Question suivante'} dans {direct.prochaineEtape} s
           </span>
+        )}
+        {direct.pilote && phase !== 'QUESTION' && !direct.pause && (
+          <span className="aide">Vous pilotez : la salle attend que vous passiez à la suite.</span>
         )}
         {phase === 'QUESTION' && !direct.pause && (
           <span className="aide">La réponse s’affiche quand le temps est écoulé ou que tout le monde a répondu.</span>

@@ -2,7 +2,8 @@
 // La même lecture que le serveur (serveur, src/nombre.js), qui revérifie tout.
 export function lireNombre(texte) {
   const t = String(texte ?? '').replace(/[\s\u00a0\u202f]/g, '').replace(',', '.')
-  if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(t)) return null
+  // Une seule façon de lire chaque texte (pas de retour en arrière coûteux : protège du ReDoS)
+  if (t.length > 30 || !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(t)) return null
   const n = Number(t)
   return Number.isFinite(n) && Math.abs(n) <= 1e12 ? n : null
 }

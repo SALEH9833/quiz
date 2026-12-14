@@ -5,7 +5,8 @@ export const NOMBRE_MAX = 1e12;
 // « 3,14 », « 3.14 », « 1 000 », « -2 », « +0,5 », « ,5 » → nombre ; autre chose → null
 export function lireNombre(texte) {
   const t = String(texte ?? '').replace(/[\s\u00a0\u202f]/g, '').replace(',', '.');
-  if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(t)) return null;
+  // Une seule façon de lire chaque texte (pas de retour en arrière coûteux : protège du ReDoS)
+  if (t.length > 30 || !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(t)) return null;
   const n = Number(t);
   return Number.isFinite(n) && Math.abs(n) <= NOMBRE_MAX ? n : null;
 }

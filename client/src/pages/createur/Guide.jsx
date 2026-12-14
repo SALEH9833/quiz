@@ -1,0 +1,117 @@
+import { Link } from 'react-router'
+import { EnTetePage } from '../../composants/EnTetePage.jsx'
+import { Icone } from '../../composants/Icone.jsx'
+import { exporterQuestions } from '../../outils/importQuestions.js'
+import { EXEMPLES, TOUS_LES_EXEMPLES } from '../../outils/exemplesGuide.js'
+
+const FORMATS = [['xlsx', 'Excel'], ['csv', 'CSV'], ['html', 'HTML'], ['json', 'JSON']]
+
+// Le guide du professeur : comment créer chaque type de question, et des exemples à télécharger
+// (Excel, CSV, HTML, JSON) qui s'importent tels quels dans un quiz.
+const TYPES = [
+  {
+    type: 'QCM_UNIQUE', titre: 'QCM, une seule bonne réponse', eleve: 'L’élève touche une réponse : c’est envoyé tout de suite.',
+    etapes: ['Écrivez l’énoncé.', 'Écrivez de 2 à 6 réponses.', 'Cochez le rond de la bonne réponse (une seule).'],
+    conseils: ['Pour une question sur du code, ouvrez « Code ou image » et collez le code : il garde sa mise en forme.', 'Dans un fichier : type « QCM », la lettre de la bonne réponse dans « Bonne(s) réponse(s) » (ex. B).'],
+  },
+  {
+    type: 'QCM_MULTIPLE', titre: 'QCM, plusieurs bonnes réponses', eleve: 'L’élève coche toutes les réponses qu’il pense justes, puis valide.',
+    etapes: ['Écrivez l’énoncé.', 'Écrivez de 2 à 6 réponses.', 'Cochez toutes les bonnes réponses (au moins 2).'],
+    conseils: ['Les points ne sont donnés que si toutes les bonnes sont cochées et aucune mauvaise.', 'Dans un fichier : type « QCM multiple », les lettres séparées par une virgule (ex. A,C).'],
+  },
+  {
+    type: 'VRAI_FAUX', titre: 'Vrai ou faux', eleve: 'L’élève touche Vrai ou Faux.',
+    etapes: ['Écrivez l’affirmation.', 'Choisissez la bonne réponse : Vrai ou Faux.'],
+    conseils: ['Écrivez une affirmation claire, pas une question.', 'Dans un fichier : type « Vrai/Faux », « Vrai » ou « Faux » dans « Bonne(s) réponse(s) ». Pour un quiz en arabe : صحيح et خطأ en réponses A et B, et la lettre de la bonne.'],
+  },
+  {
+    type: 'REPONSE_COURTE', titre: 'Réponse courte', eleve: 'L’élève tape un mot ou une courte expression.',
+    etapes: ['Écrivez la question.', 'Écrivez la réponse attendue.', 'Ajoutez les variantes acceptées (6 au plus) : orthographes, synonymes.'],
+    conseils: ['Majuscules, accents, espaces en trop, guillemets et ponctuation autour ne comptent pas. En arabe, les voyelles courtes non plus.', 'Dans un fichier : type « Réponse courte », les variantes dans Réponse A, B, C…'],
+  },
+  {
+    type: 'NUMERIQUE', titre: 'Numérique', eleve: 'L’élève tape un nombre (virgule ou point, chiffres arabes acceptés).',
+    etapes: ['Écrivez la question.', 'Écrivez la valeur attendue.', 'Indiquez la marge d’erreur (laissez 0 pour la valeur exacte).'],
+    conseils: ['Avec 3,14 et une marge de 0,01, toute réponse de 3,13 à 3,15 est juste.', 'Dans un fichier : type « Numérique », la valeur dans Réponse A, l’écart dans la colonne « Marge ».'],
+  },
+  {
+    type: 'ORDRE', titre: 'Remettre dans l’ordre', eleve: 'L’élève reçoit les éléments mélangés et les glisse (ou utilise les flèches) pour les remettre dans l’ordre.',
+    etapes: ['Écrivez la consigne.', 'Écrivez les éléments dans le BON ordre, du premier au dernier (2 à 6).', 'Changez l’ordre avec les flèches si besoin.'],
+    conseils: ['L’élève ne reçoit jamais les éléments déjà rangés.', 'Juste seulement si tout l’ordre est bon.', 'Dans un fichier : type « Ordre », les éléments dans Réponse A, B, C… dans le bon ordre.'],
+  },
+  {
+    type: 'TROUS', titre: 'Texte à trous', eleve: 'L’élève voit le texte avec une case à la place de chaque mot, et les remplit.',
+    etapes: ['Écrivez le texte entier.', 'Mettez chaque mot à trouver entre crochets : HTTPS utilise le port [443].', 'Plusieurs mots acceptés pour un trou : séparez-les par une barre, [Context|Contexte].'],
+    conseils: ['De 1 à 6 trous. Juste si tous les trous sont bons.', 'Dans un fichier : type « Texte à trous », le texte avec ses crochets dans la colonne Question, rien dans les réponses.'],
+  },
+  {
+    type: 'SONDAGE', titre: 'Sondage (hors score)', eleve: 'L’élève donne son avis en choisissant une réponse.',
+    etapes: ['Écrivez la question.', 'Écrivez de 2 à 6 choix (aucun à cocher).'],
+    conseils: ['0 point, et la question ne compte pas dans le total : un quiz de 10 questions avec 2 sondages est noté sur 8.', 'En session, la classe voit la répartition des votes.', 'Dans un fichier : type « Sondage », les choix dans Réponse A, B…'],
+  },
+]
+
+function Telechargements({ titre, questions }) {
+  return (
+    <div className="guide-telechargements" role="group" aria-label={`Exemples à télécharger : ${titre}`}>
+      <span><Icone nom="telecharger" taille={16} /> Exemple à télécharger :</span>
+      {FORMATS.map(([format, libelle]) => (
+        <button key={format} type="button" className="bouton bouton-secondaire bouton-petit"
+          onClick={() => exporterQuestions(`Exemple ${titre}`, questions, format)}>
+          {libelle}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export function Guide() {
+  return (
+    <section className="page-guide">
+      <EnTetePage surTitre="Aide" titre="Guide du professeur"
+        resume="Comment créer chaque type de question, et des exemples prêts à importer pour voir comment ça se passe." />
+
+      <article className="carte guide-intro">
+        <h2>Créer une question, en 4 étapes</h2>
+        <ol>
+          <li>Menu <Link to="/createur/nouveau">Nouveau quiz</Link> : titre, catégorie, niveau, puis « Créer et ajouter des questions ».</li>
+          <li>« Ajouter une question », puis choisissez le <strong>type</strong> en haut du formulaire.</li>
+          <li>Remplissez l’énoncé et les réponses selon le type (voir plus bas), le temps (30 s par défaut) et, si vous voulez, une explication, du code ou une image.</li>
+          <li>« Enregistrer la question ». Il faut au moins 5 questions pour soumettre un quiz public ; une session en direct marche même avec un brouillon.</li>
+        </ol>
+        <p>Plus rapide : préparez vos questions dans Excel (ou CSV, HTML, JSON) puis, dans le quiz, « Importer ». Chaque exemple ci-dessous se télécharge dans les 4 formats et s’importe tel quel.</p>
+        <Telechargements titre="tous les types" questions={TOUS_LES_EXEMPLES} />
+        <nav className="guide-sommaire" aria-label="Types de question">
+          {TYPES.map((t) => <a key={t.type} href={`#guide-${t.type}`}>{t.titre}</a>)}
+        </nav>
+      </article>
+
+      {TYPES.map((t) => (
+        <article key={t.type} id={`guide-${t.type}`} className="carte guide-type">
+          <h2>{t.titre}</h2>
+          <p className="guide-eleve"><Icone nom="utilisateur" taille={16} /> {t.eleve}</p>
+          <div className="guide-colonnes">
+            <div>
+              <h3>Dans votre compte</h3>
+              <ol>{t.etapes.map((e) => <li key={e}>{e}</li>)}</ol>
+            </div>
+            <div>
+              <h3>Bon à savoir</h3>
+              <ul>{t.conseils.map((c) => <li key={c}>{c}</li>)}</ul>
+            </div>
+          </div>
+          <Telechargements titre={t.titre} questions={EXEMPLES[t.type]} />
+        </article>
+      ))}
+
+      <article className="carte guide-intro">
+        <h2>Tester un exemple</h2>
+        <ol>
+          <li>Téléchargez un exemple (le format que vous préférez).</li>
+          <li>Ouvrez un quiz en brouillon, « Importer », choisissez le fichier : le tableau montre les questions prêtes et les lignes à corriger.</li>
+          <li>« Importer », puis lancez une session en direct avec ce quiz pour le voir côté élève (rejoignez avec votre téléphone).</li>
+        </ol>
+      </article>
+    </section>
+  )
+}

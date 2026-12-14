@@ -304,3 +304,16 @@ La carte affiche « 3,14 (± 0,01) ». Une valeur qui n'est pas un nombre, ou un
 Étape 4 : En direct, la valeur n'apparaît sur l'écran projeté qu'à la correction, avec le nombre d'élèves qui l'ont trouvée.
 
 Étape 5 : Importer une ligne Numérique (valeur dans Réponse A, colonne Marge), puis exporter le quiz et le réimporter : la marge est gardée.
+
+## Remettre dans l'ordre
+
+Étape 1 : createur@ → un brouillon → « Ajouter une question » → type « Remettre dans l'ordre ». Écrire git add, git commit, git push. Les flèches changent l'ordre.
+
+Étape 2 : Publier, jouer sur téléphone : les éléments arrivent mélangés. Les glisser au doigt (ou avec les flèches), puis « Valider cet ordre ».
+Recharger la page pendant la question : le mélange ne change pas.
+
+Étape 3 : Le résultat montre « Votre ordre », chaque élément vert s'il est à sa place, sinon sa bonne place, puis le bon ordre.
+
+Étape 4 : En direct, l'écran projeté montre les éléments mélangés, puis le bon ordre et le nombre d'élèves qui l'ont trouvé.
+
+Étape 5 : Importer une ligne Ordre (éléments dans Réponse A, B, C…), exporter puis réimporter : l'ordre est gardé.

@@ -119,7 +119,7 @@ export async function listerQuestionsAvecReponses(quizId) {
   const { rows } = await requete(
     `SELECT q.id, q.ordre, q.enonce, q.type, q.image, q.extrait_code, q.explication, q.temps, q.marge::float8 AS marge,
             json_agg(json_build_object('id', r.id, 'texte', r.texte, 'estCorrecte', r.est_correcte)
-                     ORDER BY r.id) AS reponses
+                     ORDER BY r.rang NULLS LAST, r.id) AS reponses
      FROM question q
      JOIN reponse r ON r.question_id = q.id
      WHERE q.quiz_id = $1
@@ -180,9 +180,9 @@ async function insererQuestion(client, quizId, { enonce, type, image, extraitCod
   question.reponses = [];
   for (const r of reponses) {
     const { rows: [reponse] } = await client.query(
-      `INSERT INTO reponse (question_id, texte, est_correcte) VALUES ($1, $2, $3)
+      `INSERT INTO reponse (question_id, texte, est_correcte, rang) VALUES ($1, $2, $3, $4)
        RETURNING id, texte, est_correcte AS "estCorrecte"`,
-      [question.id, r.texte, r.estCorrecte]
+      [question.id, r.texte, r.estCorrecte, r.rang ?? null]
     );
     question.reponses.push(reponse);
   }
@@ -298,9 +298,9 @@ export function remplacerQuestion(questionId, { enonce, type, image, extraitCode
     question.reponses = [];
     for (const r of reponses) {
       const { rows: [reponse] } = await client.query(
-        `INSERT INTO reponse (question_id, texte, est_correcte) VALUES ($1, $2, $3)
+        `INSERT INTO reponse (question_id, texte, est_correcte, rang) VALUES ($1, $2, $3, $4)
          RETURNING id, texte, est_correcte AS "estCorrecte"`,
-        [questionId, r.texte, r.estCorrecte]
+        [questionId, r.texte, r.estCorrecte, r.rang ?? null]
       );
       question.reponses.push(reponse);
     }

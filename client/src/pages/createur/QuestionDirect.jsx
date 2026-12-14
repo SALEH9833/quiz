@@ -62,15 +62,21 @@ export function QuestionDirect({ direct, session, agir, envoi }) {
           {question.type === 'REPONSE_COURTE' && devoile && (
             <p className="direct-consigne-courte">Réponses acceptées, et combien d’élèves les ont trouvées :</p>
           )}
+          {question.type === 'ORDRE' && !devoile && (
+            <p className="direct-consigne-courte">Les élèves remettent ces éléments dans l’ordre sur leur téléphone.</p>
+          )}
+          {question.type === 'ORDRE' && devoile && (
+            <p className="direct-consigne-courte">Le bon ordre : {direct.justes ?? 0} élève{(direct.justes ?? 0) > 1 ? 's l’ont' : ' l’a'} trouvé.</p>
+          )}
           {question.type === 'NUMERIQUE' && devoile && (
             <p className="direct-consigne-courte">Réponse attendue, et combien d’élèves l’ont trouvée :</p>
           )}
           <ul className="direct-reponses">
             {question.reponses.map((r, i) => (
               <li key={r.id} className={devoile ? (r.estCorrecte ? 'est-juste' : 'est-eteinte') : ''}>
-                <span className="lettre-mini">{devoile && r.estCorrecte ? <Icone nom="juste" taille={14} /> : LETTRES[i]}</span>
+                <span className="lettre-mini">{question.type === 'ORDRE' ? (devoile ? i + 1 : '•') : devoile && r.estCorrecte ? <Icone nom="juste" taille={14} /> : LETTRES[i]}</span>
                 <span className="direct-texte">{question.type === 'NUMERIQUE' ? formaterNombre(r.texte, question.marge) : r.texte}</span>
-                {devoile && (
+                {devoile && question.type !== 'ORDRE' && (
                   <span className="direct-barre" aria-label={`${r.choisiePar} élève(s)`}>
                     <span style={{ width: `${(r.choisiePar / maxChoix) * 100}%` }} />
                     <b>{r.choisiePar}</b>

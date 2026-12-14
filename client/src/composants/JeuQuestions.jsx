@@ -4,6 +4,7 @@ import { Chrono } from './Chrono.jsx'
 import { Icone } from './Icone.jsx'
 import { MessageErreur } from './MessageErreur.jsx'
 import { estTapee } from '../outils/statuts.js'
+import { RangerOrdre } from './RangerOrdre.jsx'
 
 // Le plateau de jeu : une question, son chrono, ses réponses. Sert au quiz ET à l'examen.
 // Jamais de correction pendant la partie (un voisin pourrait lire l'écran) : elle est sur la page de résultat.
@@ -94,7 +95,8 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
   }
 
   // Temps écoulé : on envoie ce qui est coché (le serveur appliquera RG-12)
-  const tempsEcoule = useEffectEvent(() => repondre(choix, saisie))
+  // Remettre dans l'ordre : l'ordre affiché compte, même si l'élève n'a rien déplacé
+  const tempsEcoule = useEffectEvent(() => repondre(question.type === 'ORDRE' ? ordreActuel : choix, saisie))
   useEffect(() => {
     if (pause) return undefined
     const minuteur = setTimeout(tempsEcoule, Math.max(0, fin - Date.now()))
@@ -103,6 +105,8 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
 
   const multiple = question.type === 'QCM_MULTIPLE'
   const courte = estTapee(question.type)
+  const ordre = question.type === 'ORDRE'
+  const ordreActuel = choix.length ? choix : question.reponses.map((r) => r.id)
   function basculer(id) {
     setChoix((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]))
   }
@@ -135,8 +139,13 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
           <SaisieCourte key={question.id} numerique={question.type === 'NUMERIQUE'} valeur={saisie} changer={setSaisie} bloque={envoi || pause} valider={() => repondre([], saisie)} />
         )}
 
+        {ordre && (
+          <RangerOrdre key={question.id} elements={question.reponses} ordre={ordreActuel} changer={setChoix}
+            bloque={envoi || pause} valider={() => repondre(ordreActuel)} />
+        )}
+
         <div className="plateau-reponses">
-          {question.reponses.map((r, i) => {
+          {!ordre && question.reponses.map((r, i) => {
             const cochee = choix.includes(r.id)
             return (
               <button

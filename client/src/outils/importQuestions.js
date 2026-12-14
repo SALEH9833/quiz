@@ -1,6 +1,6 @@
 // importer des questions depuis un fichier Excel (.xlsx) ou CSV.
 // Une ligne par question. Les colonnes (dans n'importe quel ordre, majuscules et accents sans importance) :
-// Type (QCM, QCM multiple, Vrai/Faux, Réponse courte, Numérique) | Question | Réponse A … Réponse F | Bonne(s) réponse(s) | Explication | Code | Secondes | Marge
+// Type (QCM, QCM multiple, Vrai/Faux, Réponse courte, Numérique, Ordre) | Question | Réponse A … Réponse F | Bonne(s) réponse(s) | Explication | Code | Secondes | Marge
 // La bibliothèque qui lit l'Excel n'est téléchargée qu'au moment de l'import (import()).
 import { lireNombre } from './nombre.js'
 
@@ -71,14 +71,14 @@ export async function analyser(fichier) {
 }
 
 // Le nom des types tel qu'il est écrit dans les fichiers (Excel, CSV)
-const LIBELLES = { QCM_UNIQUE: 'QCM', QCM_MULTIPLE: 'QCM multiple', VRAI_FAUX: 'Vrai/Faux', REPONSE_COURTE: 'Réponse courte', NUMERIQUE: 'Numérique' }
+const LIBELLES = { QCM_UNIQUE: 'QCM', QCM_MULTIPLE: 'QCM multiple', VRAI_FAUX: 'Vrai/Faux', REPONSE_COURTE: 'Réponse courte', NUMERIQUE: 'Numérique', ORDRE: 'Ordre' }
 const ENTETE = ['Type', 'Question', 'Réponse A', 'Réponse B', 'Réponse C', 'Réponse D', 'Réponse E', 'Réponse F', 'Bonne(s) réponse(s)', 'Explication', 'Code', 'Secondes', 'Marge']
 
 // Une question (format de l'application) en ligne de tableau, comme dans le modèle
 function versLigne(q, { libelles = false } = {}) {
   const reponses = Array.isArray(q?.reponses) ? q.reponses : []
   const texteDe = (r) => (r && typeof r === 'object' ? String(r.texte ?? '') : String(r ?? ''))
-  const bonnes = q?.type === 'REPONSE_COURTE' || q?.type === 'NUMERIQUE' ? '' : reponses.map((r, i) => (r?.estCorrecte ? LETTRES[i] : null)).filter(Boolean).join(',')
+  const bonnes = ['REPONSE_COURTE', 'NUMERIQUE', 'ORDRE'].includes(q?.type) ? '' : reponses.map((r, i) => (r?.estCorrecte ? LETTRES[i] : null)).filter(Boolean).join(',')
   const type = libelles ? (LIBELLES[q?.type] ?? '') : String(q?.type ?? '')
   return [type, String(q?.enonce ?? ''), ...Array.from({ length: 6 }, (_, i) => (reponses[i] === undefined ? '' : texteDe(reponses[i]))),
     bonnes, String(q?.explication ?? ''), String(q?.extraitCode ?? ''), q?.temps == null ? '' : String(q.temps),
@@ -114,6 +114,7 @@ function typeDepuis(texte) {
   if (['vraifaux', 'vf', 'vraioufaux', 'truefalse'].includes(t)) return 'VRAI_FAUX'
   if (['qcmmultiple', 'multiple', 'plusieurs', 'qcmmultiples', 'choixmultiple'].includes(t)) return 'QCM_MULTIPLE'
   if (['qcm', 'qcmunique', 'unique', 'simple', 'choixunique'].includes(t)) return 'QCM_UNIQUE'
+  if (['ordre', 'remettredanslordre', 'remettreenordre', 'ranger', 'classer', 'miseenordre'].includes(t)) return 'ORDRE'
   if (['numerique', 'nombre', 'numeric', 'valeur'].includes(t)) return 'NUMERIQUE'
   if (['reponsecourte', 'courte', 'texte', 'reponselibre', 'motcle', 'saisie'].includes(t)) return 'REPONSE_COURTE'
   return 'INCONNU'
@@ -162,6 +163,13 @@ export function convertir(lignesFichier) {
         if (marge === null || marge < 0) throw new Error('numérique : la marge doit être un nombre positif ou nul')
         choix[0].texte = String(valeur)
         bonnes = ['A']
+      } else if (type === 'ORDRE') {
+        // Remettre dans l'ordre : Réponse A, B, C… sont les éléments, dans le bon ordre, sans trou
+        if (choix.length < 2) throw new Error("remettre dans l'ordre : au moins 2 éléments (Réponse A, B…)")
+        if (choix.some((c, i) => c.lettre !== LETTRES[i])) throw new Error("remettre dans l'ordre : les éléments se suivent, sans case vide (A, B, C…)")
+        const formes = choix.map((c) => c.texte.toLowerCase())
+        if (new Set(formes).size !== formes.length) throw new Error("remettre dans l'ordre : deux éléments sont identiques")
+        bonnes = choix.map((c) => c.lettre)
       } else if (type === 'REPONSE_COURTE') {
         // Réponse courte : les réponses remplies sont les mots acceptés (la colonne des bonnes réponses est ignorée)
         if (choix.length < 1) throw new Error('réponse courte : au moins une réponse acceptée (colonne Réponse A)')
@@ -184,7 +192,7 @@ export function convertir(lignesFichier) {
         if (inconnue) throw new Error(`la bonne réponse « ${inconnue} » ne correspond à aucune réponse remplie`)
         if (choix.length < 2) throw new Error('il faut au moins 2 réponses')
 
-        if (type === 'INCONNU') throw new Error('type inconnu : QCM, QCM multiple, Vrai/Faux, Réponse courte ou Numérique')
+        if (type === 'INCONNU') throw new Error('type inconnu : QCM, QCM multiple, Vrai/Faux, Réponse courte, Numérique ou Ordre')
         if (!type) {
           const vraiFaux = choix.length === 2 && choix.map((c) => normaliser(c.texte)).sort().join() === 'faux,vrai'
           type = vraiFaux ? 'VRAI_FAUX' : bonnes.length > 1 ? 'QCM_MULTIPLE' : 'QCM_UNIQUE'
@@ -227,6 +235,7 @@ const MODELE = [
   ['Vrai/Faux', 'Une classe abstraite peut être instanciée.', 'Vrai', 'Faux', '', '', '', '', 'Faux', 'On instancie seulement ses sous-classes.', '', '20', ''],
   ['Réponse courte', 'Dans Strategy, quelle classe garde une référence vers la stratégie ?', 'Context', 'Contexte', '', '', '', '', '', 'Le Context délègue le travail à la stratégie choisie.', '', '30', ''],
   ['Numérique', 'Combien vaut pi, à 0,01 près ?', '3,14', '', '', '', '', '', '', '', '', '30', '0,01'],
+  ['Ordre', 'Les étapes d’un pentest, dans l’ordre', 'Reconnaissance', 'Scan', 'Exploitation', 'Rapport', '', '', '', '', '', '45', ''],
 ]
 
 function telecharger(blob, nom) {
@@ -270,6 +279,8 @@ const EXEMPLE_JSON = {
       reponses: [{ texte: 'Context', estCorrecte: true }, { texte: 'Contexte', estCorrecte: true }] },
     { type: 'NUMERIQUE', enonce: 'Combien vaut pi, à 0,01 près ?', temps: 30, marge: 0.01,
       reponses: [{ texte: '3.14', estCorrecte: true }] },
+    { type: 'ORDRE', enonce: 'Les étapes d’un pentest, dans l’ordre', temps: 45,
+      reponses: ['Reconnaissance', 'Scan', 'Exploitation', 'Rapport'].map((texte) => ({ texte, estCorrecte: true })) },
   ],
 }
 

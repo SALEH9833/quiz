@@ -7,7 +7,7 @@ import { lireFiltres } from '../parties/filtres.js';
 
 const NIVEAUX = ['FACILE', 'MOYEN', 'DIFFICILE'];
 const MODES = ['PUBLIC', 'EXAMEN'];
-const TYPES = ['QCM_UNIQUE', 'VRAI_FAUX', 'QCM_MULTIPLE', 'REPONSE_COURTE', 'NUMERIQUE'];
+const TYPES = ['QCM_UNIQUE', 'VRAI_FAUX', 'QCM_MULTIPLE', 'REPONSE_COURTE', 'NUMERIQUE', 'ORDRE'];
 const MODIFIABLES = ['BROUILLON', 'REFUSE'];   // RG-04
 const MINIMUM_QUESTIONS = 5;                     // RG-03
 
@@ -88,6 +88,19 @@ function validerQuestion(d) {
     if (marge === null || marge < 0) throw new ErreurApi(400, 'Numérique : la marge doit être un nombre positif ou nul');
     question.marge = marge;
     question.reponses = [{ texte: String(valeur), estCorrecte: true }];
+    return question;
+  }
+
+  // Remettre dans l'ordre : les éléments sont donnés dans le BON ordre (rang 1, 2, 3…), de 2 à 6
+  if (question.type === 'ORDRE') {
+    if (d.reponses.length < 2 || d.reponses.length > 6) throw new ErreurApi(400, 'Remettre dans l’ordre : de 2 à 6 éléments');
+    question.reponses = d.reponses.map((r, i) => ({
+      texte: texte(r?.texte, `L'élément ${i + 1}`, { max: 300 }),
+      estCorrecte: true,
+      rang: i + 1,
+    }));
+    const formes = question.reponses.map((r) => r.texte.trim().toLowerCase());
+    if (new Set(formes).size !== formes.length) throw new ErreurApi(400, 'Remettre dans l’ordre : deux éléments sont identiques');
     return question;
   }
 

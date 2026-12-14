@@ -5,6 +5,7 @@
 //   CLASSEMENT : le top 5, pendant CLASSEMENT_SECONDES, puis la question suivante (ou le podium final)
 // Le professeur peut passer à l'étape suivante plus tôt, mettre en pause, ajouter du temps.
 import { requete, transaction } from '../../db.js';
+import { melanger } from '../../ordre.js';
 
 export const CORRECTION_SECONDES = 5;
 export const CLASSEMENT_SECONDES = 5;
@@ -134,13 +135,14 @@ export async function etat(sessionId, { pourHote = false, partieId = null } = {}
                JOIN reponse_jouee rj ON rj.id = rc.reponse_jouee_id
                JOIN partie p ON p.id = rj.partie_id
              WHERE rc.reponse_id = r.id AND p.session_id = $2) AS choisie_par
-     FROM reponse r WHERE r.question_id = $1 ORDER BY r.id`,
+     FROM reponse r WHERE r.question_id = $1 ORDER BY r.rang NULLS LAST, r.id`,
     [s.question_id, sessionId]
   );
   const { rows: [compte] } = await requete(
     `SELECT count(*) FILTER (WHERE p.terminee_le IS NULL AND p.exclue_le IS NULL)::int AS actifs,
             count(*) FILTER (WHERE rj.texte_saisi IS NOT NULL
-                               OR EXISTS (SELECT 1 FROM reponse_choisie rc WHERE rc.reponse_jouee_id = rj.id))::int AS repondus
+                               OR EXISTS (SELECT 1 FROM reponse_choisie rc WHERE rc.reponse_jouee_id = rj.id))::int AS repondus,
+            count(*) FILTER (WHERE rj.correcte)::int AS justes
      FROM partie p
      LEFT JOIN reponse_jouee rj ON rj.partie_id = p.id AND rj.question_id = $2
      WHERE p.session_id = $1`,
@@ -159,13 +161,16 @@ export async function etat(sessionId, { pourHote = false, partieId = null } = {}
     prochaineEtape: phase === 'CORRECTION' ? Math.max(0, Math.ceil(CORRECTION_SECONDES - Number(s.depuis)))
       : phase === 'CLASSEMENT' ? Math.max(0, Math.ceil(CLASSEMENT_SECONDES - Number(s.depuis))) : null,
     repondus: compte.repondus,
+    ...(devoile ? { justes: compte.justes } : {}),
     actifs: compte.actifs,
     question: {
       id: s.question_id, enonce: s.enonce, type: s.type, image: s.image, extraitCode: s.extrait_code,
       explication: devoile ? s.explication : null,
       ...(s.type === 'NUMERIQUE' && devoile ? { marge: s.marge } : {}),
       // Réponse courte et numérique : la bonne réponse reste cachée tant que la question tourne
-      reponses: (['REPONSE_COURTE', 'NUMERIQUE'].includes(s.type) && !devoile ? [] : reponses).map((r) => ({
+      reponses: (['REPONSE_COURTE', 'NUMERIQUE'].includes(s.type) && !devoile ? []
+        // Remettre dans l'ordre : mélangé pendant la question (le même mélange à chaque rafraîchissement)
+        : s.type === 'ORDRE' && !devoile ? melanger(reponses, `${sessionId}:${s.question_id}`) : reponses).map((r) => ({
         id: r.id,
         texte: r.texte,
         ...(devoile ? { estCorrecte: r.est_correcte, choisiePar: r.choisie_par } : {}),
@@ -190,7 +195,7 @@ export async function etat(sessionId, { pourHote = false, partieId = null } = {}
   if (partieId) {
     const { rows: [m] } = await requete(
       `SELECT p.score, rj.correcte, rj.points, rj.texte_saisi,
-              COALESCE((SELECT json_agg(rc.reponse_id) FROM reponse_choisie rc WHERE rc.reponse_jouee_id = rj.id), '[]') AS choix,
+              COALESCE((SELECT json_agg(rc.reponse_id ORDER BY rc.position) FROM reponse_choisie rc WHERE rc.reponse_jouee_id = rj.id), '[]') AS choix,
               rj.id IS NOT NULL AS a_repondu
        FROM partie p LEFT JOIN reponse_jouee rj ON rj.partie_id = p.id AND rj.question_id = $2
        WHERE p.id = $1`,

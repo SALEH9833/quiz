@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import qrcode from 'qrcode-generator'
 import { api } from '../../api.js'
@@ -102,14 +102,17 @@ function Direct({ session, direct, participants, connectes, agir, envoi, voir })
       ajouterTemps.minuteur = setTimeout(() => setAjout(null), 2500)
     })
   }
-  const projeter = () => document.querySelector('.session-direct')?.requestFullscreen?.().catch(() => {})
+  // Plein écran : la question en cours, les boutons pour piloter et les élèves (projeté au tableau)
+  const projeter = () => document.querySelector('.session-projection')?.requestFullscreen?.().catch(() => {})
 
   return (
     <>
-      {/* En direct : la question en cours tout en haut, au-dessus des élèves */}
+      <div className="session-projection">
+      {/* En direct : la question en cours tout en haut, pour toute la classe, au-dessus des élèves */}
       {direct && <QuestionDirect direct={direct} session={session} agir={agir} envoi={envoi} />}
-      <div className="session-direct">
-        <div className="session-rejoindre">
+      <div className={`session-direct${attente ? '' : ' session-lancee'}`}>
+        {/* Le code et le QR code ne servent qu'avant le lancement */}
+        {attente && <div className="session-rejoindre">
           <div className="session-code-bloc">
             <span className="sur-titre">Rejoignez sur</span>
             <strong className="session-url">{window.location.host}/rejoindre</strong>
@@ -128,7 +131,7 @@ function Direct({ session, direct, participants, connectes, agir, envoi, voir })
             </span>
           </div>
           <img className="session-qr" src={qr} alt={`QR code pour rejoindre : ${lien}`} />
-        </div>
+        </div>}
 
         <div className="session-classement">
           <div className="session-classement-entete">
@@ -140,14 +143,17 @@ function Direct({ session, direct, participants, connectes, agir, envoi, voir })
                 </span>
               )}
             </h2>
+            {!attente && session.retardataires && (
+              <span className="code-discret" title="Entrées ouvertes : un retardataire peut encore rejoindre">Code {session.code.slice(0, 3)} {session.code.slice(3)}</span>
+            )}
             {attente
               ? <span className="pastille-attente">Salle d’attente</span>
               : (
                 <span className="entete-direct">
-                  <button type="button" className="bouton bouton-pilule bouton-citron bouton-petit bouton-temps" disabled={envoi} onClick={ajouterTemps}
+                  {!session.pilote && <button type="button" className="bouton bouton-pilule bouton-citron bouton-petit bouton-temps" disabled={envoi} onClick={ajouterTemps}
                     title={session.ordreAleatoire === false ? 'Ajoute 10 secondes à la question en cours (cliquez encore si ça ne suffit pas)' : 'Ajoute 10 secondes à la question en cours de chaque élève (cliquez encore si ça ne suffit pas)'}>
                     <Icone nom="chrono" taille={16} /> +10 s
-                  </button>
+                  </button>}
                   <button type="button" className="bouton bouton-pilule bouton-secondaire bouton-petit" disabled={envoi}
                     title={pause ? 'Relancer les chronos de tous' : 'Geler les chronos de tous (pour expliquer, ou un souci)'}
                     onClick={() => agir(() => api.post(`/createur/sessions/${session.id}/${pause ? 'reprendre' : 'pause'}`))}>
@@ -215,6 +221,8 @@ function Direct({ session, direct, participants, connectes, agir, envoi, voir })
       </div>
 
 
+      </div>
+
       {!attente && voir && <FilAlertes participants={participants} surveillee={session.surveillee} avertissements={session.avertissements} />}
 
       <div className="carte session-outils">
@@ -281,27 +289,60 @@ function Direct({ session, direct, participants, connectes, agir, envoi, voir })
   )
 }
 
-// Pendant le test : une petite carte par élève, avec sa progression. Ceux qui ont fini passent en haut,
-// les exclus en bas. Quand un élève vient de répondre, sa carte montre un instant si c'est juste ou faux.
+// Pendant le test : une petite carte par élève, avec son rang, son score et sa progression.
+// Le plus grand score est toujours en haut ; à score égal, celui qui a fini passe devant. Les exclus en bas.
+// Quand un élève en dépasse un autre, les cartes glissent à leur nouvelle place.
 const ORDRE_STATUT = { TERMINE: 0, EN_COURS: 1, ATTENTE: 2, EXCLU: 3 }
 function trierCartes(participants) {
-  return [...participants].sort((a, b) => (ORDRE_STATUT[a.statut] ?? 2) - (ORDRE_STATUT[b.statut] ?? 2)
-    || (a.statut === 'EN_COURS' ? (b.repondues ?? 0) - (a.repondues ?? 0) : 0)
-    || (b.score ?? 0) - (a.score ?? 0))
+  return [...participants].sort((a, b) => (a.statut === 'EXCLU') - (b.statut === 'EXCLU')
+    || (b.score ?? 0) - (a.score ?? 0)
+    || (ORDRE_STATUT[a.statut] ?? 2) - (ORDRE_STATUT[b.statut] ?? 2)
+    || (b.repondues ?? 0) - (a.repondues ?? 0)
+    || a.nom.localeCompare(b.nom))
+}
+
+// Animation « FLIP » : chaque carte part de son ancienne place et glisse jusqu'à la nouvelle
+function useGlissement(cles) {
+  const refs = useRef(new Map())
+  const avant = useRef(new Map())
+  const signature = cles.join('|')
+  useLayoutEffect(() => {
+    const positions = new Map()
+    for (const [cle, el] of refs.current) if (el) positions.set(cle, el.getBoundingClientRect())
+    const reduit = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    for (const [cle, pos] of positions) {
+      const ancienne = avant.current.get(cle)
+      const el = refs.current.get(cle)
+      if (!ancienne || !el || reduit) continue
+      const dx = ancienne.left - pos.left
+      const dy = ancienne.top - pos.top
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue
+      el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }],
+        { duration: 600, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' })
+      if (dy > 0) el.animate([{ boxShadow: '0 0 0 3px var(--citron)' }, { boxShadow: '0 0 0 0 transparent' }], { duration: 1400 })
+    }
+    avant.current = positions
+  }, [signature])
+  return (cle) => (el) => { if (el) refs.current.set(cle, el); else refs.current.delete(cle) }
 }
 
 function CartesEleves({ participants, nombre, voir, rythme, envoi, autoriser }) {
   const cartes = trierCartes(participants)
+  const lier = useGlissement(cartes.map((p) => p.id))
   return (
-    <ol className="cartes-eleves" aria-label="Progression des élèves">
-      {cartes.map((p) => {
+    <ol className="cartes-eleves" aria-label="Classement et progression des élèves">
+      {cartes.map((p, i) => {
         const repondues = p.repondues ?? 0
+        const bonnes = p.bonnesReponses ?? 0
+        const fausses = p.faussesReponses ?? 0
+        const n = Math.max(1, nombre)
         const derniere = p.derniereReponse
         const flash = derniere?.recente
           ? (derniere.correcte === null ? 'sondage' : derniere.correcte ? 'juste' : 'faux') : null
         return (
-          <li key={p.id} className={`carte-eleve statut-${p.statut.toLowerCase()}${voir && signale(p) ? ' statut-signale' : ''}${flash ? ` flash-${flash}` : ''}`}>
+          <li key={p.id} ref={lier(p.id)} className={`carte-eleve statut-${p.statut.toLowerCase()}${voir && signale(p) ? ' statut-signale' : ''}${flash ? ` flash-${flash}` : ''}${i < 3 && p.statut !== 'EXCLU' && (p.score ?? 0) > 0 ? ` podium-${i + 1}` : ''}`}>
             <div className="carte-eleve-haut">
+              <span className="carte-eleve-rang" aria-label={`Rang ${i + 1}`}>{p.statut === 'EXCLU' ? '–' : i + 1}</span>
               <Personnage graine={p.avatar} taille={40} nom={p.nom} />
               <div className="carte-eleve-nom">
                 <strong><EnLigne p={p} /> {p.nom}</strong>
@@ -310,12 +351,18 @@ function CartesEleves({ participants, nombre, voir, rythme, envoi, autoriser }) 
               <span className="carte-eleve-score">{p.score}<small> pts</small></span>
             </div>
             <div className="carte-eleve-progression">
-              <span className="ligne-progression" aria-hidden="true">
-                <span style={{ width: `${(repondues / Math.max(1, nombre)) * 100}%` }} />
+              {/* Vert à gauche : les bonnes réponses ; rouge à droite : les fausses ; le reste : à venir */}
+              <span className="barre-resultats" role="img" aria-label={`${bonnes} juste${bonnes > 1 ? 's' : ''}, ${fausses} fausse${fausses > 1 ? 's' : ''}, sur ${nombre}`}>
+                <span className="barre-justes" style={{ width: `${(bonnes / n) * 100}%` }} />
+                <span className="barre-fausses" style={{ width: `${(fausses / n) * 100}%` }} />
               </span>
               <span className="carte-eleve-etape">
                 {p.statut === 'TERMINE' ? 'Fini' : rythme && p.statut === 'EN_COURS' ? `Question ${Math.min(repondues + 1, nombre)} / ${nombre}` : `${repondues} / ${nombre}`}
               </span>
+            </div>
+            <div className="carte-eleve-bilan" aria-hidden="true">
+              <span className="bilan-juste"><Icone nom="juste" taille={12} /> {bonnes}</span>
+              <span className="bilan-faux"><Icone nom="faux" taille={12} /> {fausses}</span>
             </div>
             {/* Connexion perdue (hors ligne pendant son test) ou exclu sans demande en cours : le professeur l'autorise à reprendre */}
             {((p.statut === 'EN_COURS' && !p.enLigne) || (p.statut === 'EXCLU' && p.retour !== 'EN_ATTENTE' && p.retour !== 'REFUSE')) && (

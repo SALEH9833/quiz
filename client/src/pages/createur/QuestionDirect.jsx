@@ -35,9 +35,10 @@ export function QuestionDirect({ direct, session, agir, envoi }) {
         <span className="direct-repondus"><Icone nom="participants" taille={16} /> {direct.repondus} / {direct.actifs} ont répondu</span>
       </div>
 
+      {/* Piloté : pas de chrono, la question attend la classe (ou le professeur) */}
       {phase === 'QUESTION' && (direct.pause
-        ? <p className="direct-pause"><Icone nom="pause" taille={18} /> En pause · {direct.tempsRestant} s restantes</p>
-        : <ChronoRecale key={`${direct.rang}-${direct.tempsRestant}`} restant={direct.tempsRestant} total={Math.max(direct.temps, direct.tempsRestant)} />)}
+        ? <p className="direct-pause"><Icone nom="pause" taille={18} /> En pause{direct.pilote ? '' : ` · ${direct.tempsRestant} s restantes`}</p>
+        : direct.pilote ? null : <ChronoRecale key={`${direct.rang}-${direct.tempsRestant}`} restant={direct.tempsRestant} total={Math.max(direct.temps, direct.tempsRestant)} />)}
 
       {phase === 'CLASSEMENT' ? (
         <div className="direct-classement">
@@ -113,7 +114,9 @@ export function QuestionDirect({ direct, session, agir, envoi }) {
           <span className="aide">Vous pilotez : la salle attend que vous passiez à la suite.</span>
         )}
         {phase === 'QUESTION' && !direct.pause && (
-          <span className="aide">La réponse s’affiche quand le temps est écoulé ou que tout le monde a répondu.</span>
+          <span className="aide">{direct.pilote
+            ? 'Pas de chrono : la réponse s’affiche quand toute la classe a répondu, ou quand vous cliquez sur « Afficher la réponse ».'
+            : 'La réponse s’affiche quand le temps est écoulé ou que tout le monde a répondu.'}</span>
         )}
       </div>
     </section>

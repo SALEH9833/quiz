@@ -62,6 +62,7 @@ export async function participants(sessionId) {
             COALESCE(p.exclue_le IS NOT NULL, false) AS exclu,
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id) AS repondues,
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id AND correcte) AS bonnes_reponses,
+            (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id AND correcte = false) AS fausses_reponses,
             -- Sa dernière réponse (juste, fausse, ou sondage) : le professeur la voit un instant sur sa carte
             (SELECT json_build_object('correcte', rj.correcte, 'le', rj.repondue_le,
                                       'recente', rj.repondue_le > now() - interval '3 seconds') FROM reponse_jouee rj

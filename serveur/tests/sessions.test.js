@@ -93,6 +93,30 @@ describe('Ordre des questions', () => {
     return vues;
   }
 
+  it('piloté : pas de chrono, la question attend que toute la classe ait répondu', async () => {
+    const { body: s } = await lancer({ quizId: publie.id, ordreAleatoire: false, pilote: true }).expect(201);
+    const [amina, yanis] = [invite(), invite()];
+    await rejoindre(amina, s.code, 'Amina C.').expect(201);
+    await rejoindre(yanis, s.code, 'Yanis C.').expect(201);
+    await lancerTest(s);
+    const { body: da } = await commencer(amina).expect(201);
+    const { body: dy } = await commencer(yanis).expect(201);
+    const lire = () => prof.get(`${API}/createur/sessions/${s.id}`).expect(200).then((r) => r.body.direct);
+    const q = (await lire()).question;
+    // Une heure plus tard : sans pilote, le chrono serait fini depuis longtemps ; ici la question reste
+    await requete(`UPDATE session SET direct_debut = now() - interval '1 hour' WHERE id = $1`, [s.id]);
+    assert.equal((await lire()).phase, 'QUESTION');
+    await amina.post(`${API}/parties/${da.partieId}/reponses`).send({ questionId: q.id, reponseIds: bonnesReponses(publie, q.id) }).expect(200);
+    assert.equal((await lire()).phase, 'QUESTION');                       // Yanis n'a pas encore répondu
+    await yanis.post(`${API}/parties/${dy.partieId}/reponses`).send({ questionId: q.id, reponseIds: bonnesReponses(publie, q.id) }).expect(200);
+    const d = await lire();
+    assert.equal(d.phase, 'CORRECTION');                                   // tout le monde a répondu
+    const { body: hote } = await prof.get(`${API}/createur/sessions/${s.id}`).expect(200);
+    const p = hote.participants.find((x) => x.nom === 'Amina C.');
+    assert.equal(p.score, 100);                                            // juste, mais pas de bonus après une heure
+    assert.deepEqual([p.bonnesReponses, p.faussesReponses], [1, 0]);
+  });
+
   it('piloté par le professeur : la correction et le classement attendent qu’il avance', async () => {
     const { body: s } = await lancer({ quizId: publie.id, ordreAleatoire: false, pilote: true }).expect(201);
     await lancer({ quizId: publie.id, ordreAleatoire: false, pilote: 'oui' }).expect(400);

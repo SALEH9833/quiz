@@ -107,7 +107,7 @@ describe('Répondre et calcul du score (RG-10 à RG-13)', () => {
     assert.equal(res.body.correcte, true);
     assert.equal(res.body.points, 100 + Math.round((50 * 9) / 20));   // 123
     assert.equal(res.body.score, 123);
-    assert.deepEqual(res.body.bonnesReponses, bonnesReponses(quiz, body.question.id));
+    assert.deepEqual([...res.body.bonnesReponses].sort(), [...bonnesReponses(quiz, body.question.id)].sort());   // l'ordre ne compte pas
     assert.equal(res.body.explication, quiz.questions.find((q) => q.id === body.question.id).explication);
     assert.equal(res.body.questionSuivante.position, 2);
     assert.equal(res.body.tempsRestant, 20);

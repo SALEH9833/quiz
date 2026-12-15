@@ -52,7 +52,7 @@ hote.delete('/:id/participants/:participantId', async (req, res) => {
   res.status(204).end();
 });
 hote.post('/:id/suivante', async (req, res) => {
-  await service.suivante(req.utilisateur, req.params.id);
+  await service.suivante(req.utilisateur, req.params.id, { sauterClassement: req.body?.sauterClassement });
   res.status(204).end();
 });
 hote.post('/:id/temps', async (req, res) => {

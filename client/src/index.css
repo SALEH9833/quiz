@@ -1515,3 +1515,7 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 .carte-eleve-bilan span { display: inline-flex; align-items: center; gap: 0.2rem; }
 .bilan-juste { color: #3d7f22; }
 .bilan-faux { color: var(--brique); }
+
+/* Piloté : toute la classe a répondu */
+.direct-tous { display: flex; align-items: center; gap: 0.5rem; margin: 0; padding: 0.7rem 1rem; border-radius: 14px; background: #e3f3d8; color: #2f6a17; font-weight: 800; animation: apparaitre 0.4s ease; }
+@keyframes apparaitre { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }

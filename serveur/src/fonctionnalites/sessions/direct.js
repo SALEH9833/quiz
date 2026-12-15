@@ -109,13 +109,14 @@ export async function avancer(sessionId) {
 }
 
 // Le professeur passe à l'étape suivante sans attendre : la réponse tout de suite, ou la question suivante
-export async function forcer(sessionId) {
+// sauter : en piloté, depuis la correction, aller directement à la question suivante (sans classement)
+export async function forcer(sessionId, { sauter = false } = {}) {
   return transaction(async (c) => {
     const s = await lire(c, sessionId, true);
     if (!s || !s.ouverte || s.ordre_aleatoire !== false || !s.direct_phase) return 'PAS_EN_COURS';
     if (s.en_pause_le) return 'EN_PAUSE';
     if (s.direct_phase === 'QUESTION') await cloreQuestion(c, s);
-    else if (s.direct_phase === 'CORRECTION' && s.direct_pilote) await passerAuClassement(c, s);   // piloté : étape par étape
+    else if (s.direct_phase === 'CORRECTION' && s.direct_pilote && !sauter) await passerAuClassement(c, s);   // piloté : étape par étape
     else await suivanteOuFin(c, s);
     return 'OK';
   });

@@ -188,9 +188,9 @@ export async function lancerTest(utilisateur, id) {
 }
 
 // Session en direct : passer tout de suite à l'étape suivante (la réponse, ou la question suivante)
-export async function suivante(utilisateur, id) {
+export async function suivante(utilisateur, id, { sauterClassement = false } = {}) {
   await maSession(utilisateur, id);
-  const resultat = await direct.forcer(id);
+  const resultat = await direct.forcer(id, { sauter: sauterClassement === true });
   if (resultat === 'EN_PAUSE') throw new ErreurApi(409, 'Reprenez d’abord le test', 'EN_PAUSE');
   if (resultat !== 'OK') throw new ErreurApi(409, 'Aucune question en direct en cours', 'PAS_EN_COURS');
 }

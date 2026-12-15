@@ -117,6 +117,22 @@ describe('Ordre des questions', () => {
     assert.deepEqual([p.bonnesReponses, p.faussesReponses], [1, 0]);
   });
 
+  it('piloté : depuis la correction, le professeur peut passer directement à la question suivante', async () => {
+    const { body: s } = await lancer({ quizId: publie.id, ordreAleatoire: false, pilote: true }).expect(201);
+    const amina = invite();
+    await rejoindre(amina, s.code, 'Amina S.').expect(201);
+    await lancerTest(s);
+    const { body: d } = await commencer(amina).expect(201);
+    const lire = () => prof.get(`${API}/createur/sessions/${s.id}`).expect(200).then((r) => r.body.direct);
+    const q = (await lire()).question;
+    await amina.post(`${API}/parties/${d.partieId}/reponses`).send({ questionId: q.id, reponseIds: bonnesReponses(publie, q.id) }).expect(200);
+    const c = await lire();
+    assert.equal(c.phase, 'CORRECTION');
+    assert.equal(c.repondus, c.actifs);                                   // l'écran affiche « Tout le monde a répondu »
+    await prof.post(`${API}/createur/sessions/${s.id}/suivante`).send({ sauterClassement: true }).expect(204);
+    assert.deepEqual(await lire().then((x) => [x.phase, x.rang]), ['QUESTION', 2]);
+  });
+
   it('piloté par le professeur : la correction et le classement attendent qu’il avance', async () => {
     const { body: s } = await lancer({ quizId: publie.id, ordreAleatoire: false, pilote: true }).expect(201);
     await lancer({ quizId: publie.id, ordreAleatoire: false, pilote: 'oui' }).expect(400);

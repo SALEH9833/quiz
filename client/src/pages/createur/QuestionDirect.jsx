@@ -23,10 +23,13 @@ export function QuestionDirect({ direct, session, agir, envoi }) {
   const devoile = phase !== 'QUESTION'
   const maxChoix = Math.max(1, ...question.reponses.map((r) => r.choisiePar ?? 0))
   const suivante = () => agir(() => api.post(`/createur/sessions/${session.id}/suivante`))
+  // Piloté, correction affichée : passer directement à la question suivante, sans le classement
+  const sauterClassement = () => agir(() => api.post(`/createur/sessions/${session.id}/suivante`, { sauterClassement: true }))
+  const toutLeMonde = direct.actifs > 0 && direct.repondus >= direct.actifs
+  const pilotageCorrection = phase === 'CORRECTION' && direct.pilote
 
   let bouton = 'Afficher la réponse'
   if (phase !== 'QUESTION') bouton = direct.derniere ? 'Terminer : podium final' : 'Question suivante'
-  if (phase === 'CORRECTION' && direct.pilote) bouton = 'Afficher le classement'
 
   return (
     <section className={`carte direct-question direct-${phase.toLowerCase()}`} aria-label="Question en direct">
@@ -101,16 +104,32 @@ export function QuestionDirect({ direct, session, agir, envoi }) {
         </>
       )}
 
+      {/* Le système a vu que toute la classe a répondu : inutile de demander aux élèves */}
+      {pilotageCorrection && toutLeMonde && (
+        <p className="direct-tous" role="status"><Icone nom="juste" taille={18} /> Tout le monde a répondu : vous pouvez passer à la suite.</p>
+      )}
+
       <div className="direct-actions">
-        <button type="button" className="bouton bouton-pilule bouton-citron" disabled={envoi || direct.pause} onClick={suivante}>
-          <Icone nom={phase === 'QUESTION' ? 'juste' : 'fleche'} taille={16} /> {bouton}
-        </button>
+        {pilotageCorrection ? (
+          <>
+            <button type="button" className="bouton bouton-pilule bouton-citron" disabled={envoi || direct.pause} onClick={sauterClassement}>
+              <Icone nom="fleche" taille={16} /> {direct.derniere ? 'Terminer : podium final' : 'Question suivante'}
+            </button>
+            <button type="button" className="bouton bouton-pilule bouton-secondaire" disabled={envoi || direct.pause} onClick={suivante}>
+              <Icone nom="trophee" taille={16} /> Afficher le classement
+            </button>
+          </>
+        ) : (
+          <button type="button" className="bouton bouton-pilule bouton-citron" disabled={envoi || direct.pause} onClick={suivante}>
+            <Icone nom={phase === 'QUESTION' ? 'juste' : 'fleche'} taille={16} /> {bouton}
+          </button>
+        )}
         {direct.prochaineEtape !== null && !direct.pause && (
           <span className="aide">
             {phase === 'CORRECTION' ? 'Classement' : direct.derniere ? 'Podium final' : 'Question suivante'} dans {direct.prochaineEtape} s
           </span>
         )}
-        {direct.pilote && phase !== 'QUESTION' && !direct.pause && (
+        {direct.pilote && phase === 'CLASSEMENT' && !direct.pause && (
           <span className="aide">Vous pilotez : la salle attend que vous passiez à la suite.</span>
         )}
         {phase === 'QUESTION' && !direct.pause && (

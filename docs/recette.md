@@ -366,6 +366,8 @@ Ceux qui ont fini passent en haut, les exclus en bas. Quand un élève répond, 
 
 Étape 6 : « Projeter en plein écran » : la question, les boutons pour piloter et les cartes passent en plein écran ; le professeur pilote depuis cet écran.
 
+Étape 7 : Quand toute la classe a répondu, la correction s'affiche avec « Tout le monde a répondu : vous pouvez passer à la suite. » Le bouton « Question suivante » passe directement à la question d'après ; « Afficher le classement » reste possible.
+
 ## Salle, reprise, images, import HTML
 
 Étape 1 : Salle d'attente → « Changer le déroulé » : les trois choix, modifiables jusqu'au lancement, sans revenir en arrière.

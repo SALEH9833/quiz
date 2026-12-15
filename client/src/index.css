@@ -1492,3 +1492,26 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 .guide-sommaire a { padding: 0.3rem 0.75rem; border-radius: 999px; background: var(--fond); border: 1px solid var(--bordure); font-weight: 700; font-size: 0.88rem; text-decoration: none; color: inherit; }
 .guide-sommaire a:hover { border-color: var(--citron-fonce); }
 .guide-type { scroll-margin-top: 1rem; }
+
+/* ---------- Test lancé : la question en grand, les élèves dessous, sans le code ---------- */
+.session-direct.session-lancee { grid-template-columns: 1fr; }
+.session-projection { display: grid; gap: 1.2rem; }
+.session-projection:fullscreen { padding: 2rem 2.5rem; background: var(--fond); overflow: auto; align-content: start; }
+.session-projection:fullscreen .direct-question { font-size: 1.15rem; }
+.session-projection:fullscreen .direct-enonce { font-size: clamp(1.8rem, 3.2vw, 2.8rem); }
+.session-projection:fullscreen .cartes-eleves { grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
+.code-discret { padding: 0.2rem 0.7rem; border-radius: 999px; background: var(--fond); border: 1px solid var(--bordure); font-weight: 800; font-size: 0.85rem; letter-spacing: 0.05em; }
+
+/* ---------- Cartes : rang, podium, barre juste (vert, à gauche) / faux (rouge, à droite) ---------- */
+.carte-eleve { will-change: transform; }
+.carte-eleve-rang { flex: none; display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--surface); border: 1px solid var(--bordure); font-weight: 900; font-size: 0.85rem; }
+.carte-eleve.podium-1 .carte-eleve-rang { background: var(--citron); border-color: var(--citron-fonce); }
+.carte-eleve.podium-2 .carte-eleve-rang { background: #e6e2da; }
+.carte-eleve.podium-3 .carte-eleve-rang { background: #ecd2bd; }
+.barre-resultats { position: relative; flex: 1; height: 10px; border-radius: 999px; background: rgb(0 0 0 / 0.08); overflow: hidden; }
+.barre-resultats .barre-justes { position: absolute; left: 0; top: 0; bottom: 0; background: #5fae3a; border-radius: 999px 0 0 999px; transition: width 0.5s ease; }
+.barre-resultats .barre-fausses { position: absolute; right: 0; top: 0; bottom: 0; background: var(--brique); border-radius: 0 999px 999px 0; transition: width 0.5s ease; }
+.carte-eleve-bilan { display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 800; margin-top: -0.2rem; }
+.carte-eleve-bilan span { display: inline-flex; align-items: center; gap: 0.2rem; }
+.bilan-juste { color: #3d7f22; }
+.bilan-faux { color: var(--brique); }

@@ -352,6 +352,20 @@ Ceux qui ont fini passent en haut, les exclus en bas. Quand un élève répond, 
 
 Étape 5 : « En direct, vous pilotez » : après la question, la correction reste affichée. « Afficher le classement », puis « Question suivante » : rien n'avance tout seul.
 
+## Mode piloté : sans chrono, la classe entière d'abord
+
+Étape 1 : Lancer une session « En direct, vous pilotez » avec trois élèves. Le QR code et le code disparaissent : la question prend toute la largeur, les élèves sont classés dessous.
+
+Étape 2 : Aucun chrono, ni chez le professeur ni sur les téléphones, pas de bouton « +10 s ». Deux élèves répondent : la question reste affichée (« 2 / 3 ont répondu »), même après une longue attente.
+
+Étape 3 : Le troisième répond : la correction s'affiche partout. « Afficher la réponse » la montre aussi sans attendre.
+
+Étape 4 : Cartes : le plus grand score est toujours en haut, avec son rang (1, 2, 3). Quand un élève en dépasse un autre, les cartes glissent à leur nouvelle place. A score égal, celui qui a fini passe devant.
+
+Étape 5 : Barre de chaque élève : vert à gauche pour les bonnes réponses, rouge à droite pour les fausses. Plus de fautes que de bonnes réponses : le rouge est plus long.
+
+Étape 6 : « Projeter en plein écran » : la question, les boutons pour piloter et les cartes passent en plein écran ; le professeur pilote depuis cet écran.
+
 ## Salle, reprise, images, import HTML
 
 Étape 1 : Salle d'attente → « Changer le déroulé » : les trois choix, modifiables jusqu'au lancement, sans revenir en arrière.

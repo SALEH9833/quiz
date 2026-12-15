@@ -24,10 +24,13 @@ async function lire(c, id, verrou = false) {
 
 const secondesDepuis = (s, t) => (new Date(s.maintenant) - new Date(t)) / 1000;
 
+// Piloté par le professeur : pas de chrono (direct_fin vide), la question reste jusqu'à ce que toute
+// la classe ait répondu ou que le professeur affiche la réponse
 async function commencerQuestion(c, s, rang) {
   await c.query(
     `UPDATE session SET direct_rang = $2::smallint, direct_phase = 'QUESTION', direct_debut = now(),
-            direct_fin = now() + make_interval(secs => (SELECT temps FROM question WHERE quiz_id = session.quiz_id AND ordre = $2::int))
+            direct_fin = CASE WHEN direct_pilote THEN NULL
+              ELSE now() + make_interval(secs => (SELECT temps FROM question WHERE quiz_id = session.quiz_id AND ordre = $2::int)) END
      WHERE id = $1`,
     [s.id, rang]
   );
@@ -89,7 +92,8 @@ export async function avancer(sessionId) {
       if (!enDirect(s)) return;
       if (!s.direct_phase) await commencerQuestion(c, s, 1);
       else if (s.direct_phase === 'QUESTION') {
-        if (new Date(s.maintenant) < new Date(s.direct_fin) && !(await tousOntRepondu(c, s))) return;
+        const chronoFini = s.direct_fin !== null && new Date(s.maintenant) >= new Date(s.direct_fin);
+        if (!chronoFini && !(await tousOntRepondu(c, s))) return;
         await cloreQuestion(c, s);
       } else if (s.direct_pilote) {
         return;                                        // piloté : la suite attend le professeur
@@ -121,7 +125,7 @@ export async function forcer(sessionId) {
 export async function etat(sessionId, { pourHote = false, partieId = null } = {}) {
   const { rows: [s] } = await requete(
     `SELECT s.direct_rang, s.direct_phase, s.en_pause_le IS NOT NULL AS pause, s.ouverte, s.direct_pilote,
-            GREATEST(0, EXTRACT(EPOCH FROM (s.direct_fin - COALESCE(s.en_pause_le, now())))) AS restant,
+            COALESCE(GREATEST(0, EXTRACT(EPOCH FROM (s.direct_fin - COALESCE(s.en_pause_le, now())))), 0) AS restant,
             GREATEST(0, EXTRACT(EPOCH FROM (COALESCE(s.en_pause_le, now()) - s.direct_debut))) AS depuis,
             (SELECT count(*)::int FROM question WHERE quiz_id = s.quiz_id) AS nombre,
             q.id AS question_id, q.enonce, q.type, q.image, q.extrait_code, q.explication, q.temps, q.marge::float8 AS marge
@@ -220,8 +224,12 @@ export async function etat(sessionId, { pourHote = false, partieId = null } = {}
 // La question en cours, pour vérifier une réponse d'élève (dans la transaction de la réponse)
 export async function questionEnCours(c, sessionId) {
   const { rows } = await c.query(
-    `SELECT s.direct_phase, s.en_pause_le, q.id AS question_id, q.temps, q.type,
-            EXTRACT(EPOCH FROM (s.direct_fin - COALESCE(s.en_pause_le, now()))) AS restant
+    `SELECT s.direct_phase, s.en_pause_le, q.id AS question_id, q.temps, q.type, s.direct_pilote AS pilote,
+            -- Piloté (pas de chrono) : le temps qui reste se compte depuis le début de la question, pour le bonus
+            -- de rapidité ; il ne descend pas sous 0 et la réponse n'est jamais hors temps
+            CASE WHEN s.direct_fin IS NULL
+              THEN GREATEST(0, q.temps - EXTRACT(EPOCH FROM (COALESCE(s.en_pause_le, now()) - s.direct_debut)))
+              ELSE EXTRACT(EPOCH FROM (s.direct_fin - COALESCE(s.en_pause_le, now()))) END AS restant
      FROM session s LEFT JOIN question q ON q.quiz_id = s.quiz_id AND q.ordre = s.direct_rang
      WHERE s.id = $1`,
     [sessionId]

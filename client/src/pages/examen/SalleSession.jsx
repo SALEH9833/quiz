@@ -15,6 +15,7 @@ import { formaterDuree, pluriel } from '../../outils/format.js'
 import { AVERTISSEMENTS, RAISONS, pleinEcranPossible, quitterPleinEcran } from '../../outils/incidents.js'
 import { autreGraine, REACTIONS } from '../../outils/personnages.js'
 import { Fin } from './Fin.jsx'
+import { idUnique } from '../../outils/id.js'
 
 // Le navigateur est-il en plein écran ? (se met à jour tout seul)
 const ecouterPleinEcran = (rappel) => { document.addEventListener('fullscreenchange', rappel); return () => document.removeEventListener('fullscreenchange', rappel) }
@@ -25,7 +26,7 @@ const passerEnPleinEcran = () => { if (pleinEcranPossible() && !document.fullscr
 function AutreSession({ className = 'bouton bouton-pilule' }) {
   const naviguer = useNavigate()
   return (
-    <button type="button" className={className} onClick={() => naviguer('/rejoindre', { state: { nouvelle: crypto.randomUUID() } })}>
+    <button type="button" className={className} onClick={() => naviguer('/rejoindre', { state: { nouvelle: idUnique() } })}>
       Rejoindre une autre session
     </button>
   )

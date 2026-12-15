@@ -10,6 +10,7 @@ import { formaterDuree } from '../outils/format.js'
 import { estTapee } from '../outils/statuts.js'
 import { formaterNombre } from '../outils/nombre.js'
 import { motsTapes, variantes } from '../outils/trous.js'
+import { copierTexte } from '../outils/pressePapiers.js'
 
 // BF-P06 : la correction complète, seulement une fois la partie terminée
 export function Resultat() {
@@ -114,7 +115,7 @@ function Partager({ jeton, titre, score }) {
   const [copie, setCopie] = useState(false)
 
   async function copier() {
-    await navigator.clipboard.writeText(lien)
+    await copierTexte(lien)
     setCopie(true)
     setTimeout(() => setCopie(false), 2000)
   }

@@ -12,6 +12,7 @@ import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { Pagination } from '../../composants/Pagination.jsx'
 import { formaterDateCourte, pluriel } from '../../outils/format.js'
 import { EtatVide } from '../../composants/EtatVide.jsx'
+import { copierTexte } from '../../outils/pressePapiers.js'
 
 const ROLES = [
   { valeur: 'JOUEUR', libelle: 'Joueur' },
@@ -38,7 +39,7 @@ export function Utilisateurs() {
       .then((r) => setLien({ pour: u.pseudo, ...r, copie: false })).catch(() => {})
   }
   function copierLien() {
-    navigator.clipboard.writeText(lien.lien).then(() => setLien({ ...lien, copie: true })).catch(() => {})
+    copierTexte(lien.lien).then(() => setLien({ ...lien, copie: true })).catch(() => {})
   }
 
   // Définitif : le compte et ses parties disparaissent. Un auteur de quiz se désactive plutôt (le serveur refuse).

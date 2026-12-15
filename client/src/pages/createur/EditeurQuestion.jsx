@@ -9,8 +9,9 @@ import { lireNombre } from '../../outils/nombre.js'
 import { compterTrous, reconstruire } from '../../outils/trous.js'
 import { preparerImage } from '../../outils/images.js'
 import { api } from '../../api.js'
+import { idUnique } from '../../outils/id.js'
 
-const nouvelleReponse = (texte = '', estCorrecte = false) => ({ cle: crypto.randomUUID(), texte, estCorrecte })
+const nouvelleReponse = (texte = '', estCorrecte = false) => ({ cle: idUnique(), texte, estCorrecte })
 const VRAI_FAUX = () => [nouvelleReponse('Vrai', true), nouvelleReponse('Faux')]
 
 // Les règles RG-06 à RG-08, vérifiées AVANT l'envoi pour un message immédiat (le serveur revérifie)

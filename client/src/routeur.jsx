@@ -123,6 +123,7 @@ export const routeur = createBrowserRouter([
               { path: 'admin/categories', element: <Navigate to="/createur/categories" replace /> },
               { path: 'admin/parties', element: protegee(admin, 'Parties') },
               { path: 'admin/demandes', element: protegee(admin, 'DemandesProfesseur') },
+              { path: 'admin/annonces', element: protegee(admin, 'Annonces') },
             ],
           },
         ],

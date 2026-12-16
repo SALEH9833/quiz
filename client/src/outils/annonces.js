@@ -18,3 +18,14 @@ export function chargerAnnonces() {
   s.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ANNONCES.client}`
   document.head.appendChild(s)
 }
+
+// Les annonces écrites par l'administration (actives) : une seule requête par minute pour tout le site
+let cache = null
+export function lireAnnoncesSite() {
+  if (!cache || Date.now() - cache.le > 60_000) {
+    cache = { le: Date.now(), promesse: fetch('/api/v1/annonces').then((r) => (r.ok ? r.json() : [])).catch(() => []) }
+  }
+  return cache.promesse
+}
+// Après une modification dans l'administration
+export function oublierAnnoncesSite() { cache = null }

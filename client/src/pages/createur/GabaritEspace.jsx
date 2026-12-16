@@ -43,6 +43,7 @@ function Administration() {
       <Lien to="/admin/demandes" icone="verifie" compteur={demandes.donnees?.length}>Demandes prof</Lien>
       <Lien to="/admin/utilisateurs" icone="utilisateurs">Utilisateurs</Lien>
       <Lien to="/admin/parties" icone="liste">Scores</Lien>
+      <Lien to="/admin/annonces" icone="annonce">Annonces</Lien>
     </Groupe>
   )
 }

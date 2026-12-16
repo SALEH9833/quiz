@@ -1,7 +1,10 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ANNONCES } from '../outils/annonces.js'
+import { CarteAnnonce } from './AnnonceSite.jsx'
+import { useAnnoncesSite } from '../hooks/useAnnoncesSite.js'
 
-// Un bloc d'annonce, entre deux contenus des pages publiques. Sans configuration : rien
+// Un bloc d'annonce, entre deux contenus des pages publiques.
+// Sans régie configurée : une des annonces du site (écrites dans l'administration), sinon rien
 // (en développement, un cadre pointillé montre l'emplacement).
 export function Annonce() {
   const ref = useRef(null)
@@ -11,14 +14,26 @@ export function Annonce() {
     try { (window.adsbygoogle = window.adsbygoogle || []).push({}) } catch { /* bloqueur de publicité : on ignore */ }
   }, [actif])
 
-  if (!actif) {
-    return import.meta.env.DEV ? <div className="annonce annonce-demo" aria-hidden="true">Emplacement d’annonce</div> : null
-  }
+  if (!actif) return <AnnonceMaison />
   return (
     <aside className="annonce" aria-label="Annonce">
       <span className="annonce-etiquette">Annonce</span>
       <ins ref={ref} className="adsbygoogle" style={{ display: 'block' }} data-ad-client={ANNONCES.client}
         data-ad-slot={ANNONCES.emplacement} data-ad-format="auto" data-full-width-responsive="true" />
+    </aside>
+  )
+}
+
+// Une annonce du site, tirée au hasard (une fois par affichage)
+function AnnonceMaison() {
+  const annonces = useAnnoncesSite()
+  const [hasard] = useState(() => Math.random())
+  if (annonces.length === 0) {
+    return import.meta.env.DEV ? <div className="annonce annonce-demo" aria-hidden="true">Emplacement d’annonce</div> : null
+  }
+  return (
+    <aside className="annonce annonce-maison" aria-label="Annonce">
+      <CarteAnnonce annonce={annonces[Math.floor(hasard * annonces.length)]} compacte />
     </aside>
   )
 }

@@ -36,6 +36,7 @@ export function MiseEnPage() {
     <div className="application">
       {enCours && <div className="barre-chargement" role="progressbar" aria-label="Chargement de la page" />}
       <EnTete />
+      <BarreSections />
       <main className="contenu">
         <Outlet />
       </main>
@@ -45,18 +46,61 @@ export function MiseEnPage() {
   )
 }
 
+// Le menu : l'accueil et ses parties (ancres), puis les autres pages
 const LIENS = [
   { vers: '/', libelle: 'Accueil', icone: 'accueil', fin: true },
   { vers: '/#les-quiz', libelle: 'Les quiz', icone: 'quiz' },
+  { vers: '/#fonctionnalites', libelle: 'Fonctionnalités', icone: 'etoile' },
+  { vers: '/#comment-ca-marche', libelle: 'Comment ça marche', icone: 'aide' },
   { vers: '/classement', libelle: 'Classements', icone: 'trophee' },
   { vers: '/a-propos', libelle: 'À propos', icone: 'utilisateur' },
 ]
 
-// Un lien vers une ancre (/#les-quiz) n'est jamais « la page en cours » : Link simple
-function LienNav({ lien, children }) {
-  return lien.vers.includes('#')
-    ? <Link to={lien.vers}>{children}</Link>
-    : <NavLink to={lien.vers} end={lien.fin}>{children}</NavLink>
+// Un lien vers une ancre (/#les-quiz) : « en cours » quand sa partie de l'accueil est à l'écran
+function LienNav({ lien, section, children }) {
+  if (!lien.vers.includes('#')) {
+    // Accueil : en cours seulement en haut de l'accueil (pas quand une de ses parties est à l'écran)
+    return <NavLink to={lien.vers} end={lien.fin} className={({ isActive }) => (isActive && !(lien.fin && section) ? 'active' : '')}>{children}</NavLink>
+  }
+  const cible = lien.vers.split('#')[1]
+  return <Link to={lien.vers} className={section === cible ? 'active' : ''} aria-current={section === cible ? 'location' : undefined}>{children}</Link>
+}
+
+const SECTIONS = LIENS.filter((l) => l.vers.startsWith('/#')).map((l) => l.vers.slice(2))
+
+// Sur l'accueil : la partie actuellement à l'écran (pour l'allumer dans le menu)
+function useSectionVisible() {
+  const { pathname } = useLocation()
+  const [section, setSection] = useState(null)
+  useEffect(() => {
+    if (pathname !== '/' || !('IntersectionObserver' in window)) return
+    const visibles = new Map()
+    const obs = new IntersectionObserver((entrees) => {
+      for (const e of entrees) visibles.set(e.target.id, e.isIntersecting)
+      setSection(SECTIONS.find((id) => visibles.get(id)) ?? null)
+    }, { rootMargin: '-35% 0px -55% 0px' })
+    // Les parties arrivent avec les données : on les cherche un peu plus tard aussi
+    const brancher = () => SECTIONS.forEach((id) => { const el = document.getElementById(id); if (el) obs.observe(el) })
+    brancher()
+    const t = setTimeout(brancher, 800)
+    return () => { clearTimeout(t); obs.disconnect() }
+  }, [pathname])
+  return pathname === '/' ? section : null
+}
+
+// La barre du menu, sous l'en-tête : elle reste en haut de l'écran quand on descend
+function BarreSections() {
+  const section = useSectionVisible()
+  return (
+    <div className="barre-sections">
+      <nav className="navigation" aria-label="Navigation principale">
+        {LIENS.map((l) => (
+          <LienNav key={l.vers} lien={l} section={section}><Icone nom={l.icone} taille={16} /> {l.libelle}</LienNav>
+        ))}
+        <NavLink to="/rejoindre" className="lien-rejoindre"><Icone nom="direct" taille={16} /> Rejoindre une session</NavLink>
+      </nav>
+    </div>
+  )
 }
 
 function EnTete() {
@@ -79,12 +123,6 @@ function EnTete() {
       </button>
       <Logo />
       <RechercheRapide />
-      <nav className="navigation" aria-label="Navigation principale">
-        {LIENS.slice(0, 3).map((l) => (
-          <LienNav key={l.vers} lien={l}>{l.libelle}</LienNav>
-        ))}
-        <NavLink to="/rejoindre" className="lien-rejoindre"><Icone nom="direct" taille={16} /> Rejoindre</NavLink>
-      </nav>
       <MenuLateral ouvert={menu} fermer={() => setMenu(false)} utilisateur={utilisateur} />
       <div className="compte">
         {utilisateur === undefined ? null : estEquipe(utilisateur) ? (

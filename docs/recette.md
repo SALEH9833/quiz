@@ -437,3 +437,19 @@ Ceux qui ont fini passent en haut, les exclus en bas. Quand un élève répond, 
 Étape 5 : Logos des réseaux : TikTok, Instagram, LinkedIn, Facebook, WhatsApp.
 
 Étape 6 : En développement, un cadre pointillé « Emplacement d'annonce » marque où iront les annonces ; en production sans ADSENSE_CLIENT, rien ne s'affiche.
+
+## Menu des parties de l'accueil, annonces du site, pagination
+
+Étape 1 : Ordinateur : sous l'en-tête, la barre du menu (Accueil, Les quiz, Fonctionnalités, Comment ça marche, Classements, À propos, Rejoindre une session) reste en haut de l'écran quand on descend. Un clic sur Les quiz, Fonctionnalités ou Comment ça marche descend jusqu'à la partie ; la partie à l'écran est allumée dans la barre.
+
+Étape 2 : Téléphone : les mêmes liens sont dans le menu latéral.
+
+Étape 3 : Administration, Annonces : créer une annonce (titre, texte, lien, bouton, image), l'aperçu suit la saisie. Elle apparaît sur l'accueil dans la bande « À la une » ; plusieurs annonces défilent toutes seules. Masquer : elle disparaît du site.
+
+Étape 4 : Sans régie configurée, les emplacements d'annonce des pages publiques montrent une des annonces actives.
+
+Étape 5 : Un lien javascript:, http:// ou //autre-site est refusé.
+
+Étape 6 : Catalogue avec plus de 12 quiz : « Suivante » charge la page 2 sans remonter en haut ; les boutons restent sous le doigt.
+
+Étape 7 : Lien GitHub dans les réseaux (pied de page, À propos, menu latéral).

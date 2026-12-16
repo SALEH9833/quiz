@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { parametres } from '../api.js'
 import { useApi } from '../hooks/useApi.js'
@@ -10,6 +10,7 @@ import { Pagination } from '../composants/Pagination.jsx'
 import { PresentationAccueil } from '../composants/PresentationAccueil.jsx'
 import { Compteur, MotTournant, PlateauDemo } from '../composants/PlateauDemo.jsx'
 import { Annonce } from '../composants/Annonce.jsx'
+import { ALaUne } from '../composants/AnnonceSite.jsx'
 import { suivreSouris } from '../outils/souris.js'
 import { NIVEAUX, pluriel } from '../outils/format.js'
 
@@ -27,6 +28,20 @@ export function Catalogue() {
   const categories = useApi('/categories')
   const catalogue = useApi(`/quiz${parametres({ ...filtres, page: filtres.page > 1 ? filtres.page : '' })}`)
 
+  // Pendant le chargement d'une autre page, on garde la liste affichée : la page ne rétrécit pas d'un coup
+  const [affiche, setAffiche] = useState(null)
+  if (catalogue.donnees && catalogue.donnees !== affiche) setAffiche(catalogue.donnees)
+  const donnees = catalogue.donnees ?? (catalogue.chargement ? affiche : null)
+
+  // Page suivante / précédente : les boutons restent sous le doigt (on ne remonte pas en haut de la page)
+  const pagination = useRef(null)
+  const position = useRef(null)
+  useLayoutEffect(() => {
+    if (position.current === null || !catalogue.donnees || !pagination.current) return
+    window.scrollBy({ top: pagination.current.getBoundingClientRect().top - position.current, behavior: 'instant' })
+    position.current = null
+  }, [catalogue.donnees])
+
   // Change un filtre ; tout changement de filtre ramène à la page 1
   function changer(modifs) {
     const suivant = { ...filtres, page: '', ...modifs }
@@ -36,6 +51,7 @@ export function Catalogue() {
   return (
     <>
       <Accroche total={catalogue.donnees?.total} />
+      <ALaUne />
     <section className="feuille" id="les-quiz">
       <div className="feuille-entete">
         <h2 className="feuille-titre">Les quiz</h2>
@@ -62,13 +78,13 @@ export function Catalogue() {
         </label>
       </form>
 
-      {catalogue.chargement && <Chargement />}
+      {catalogue.chargement && !donnees && <Chargement />}
       <MessageErreur erreur={catalogue.erreur} reessayer={catalogue.recharger} />
 
-      {catalogue.donnees && (
+      {donnees && (
         <>
-          <p className="resultats" aria-live="polite">{pluriel(catalogue.donnees.total, 'quiz trouvé', 'quiz trouvés')}</p>
-          {catalogue.donnees.quiz.length === 0 ? (
+          <p className="resultats" aria-live="polite">{pluriel(donnees.total, 'quiz trouvé', 'quiz trouvés')}</p>
+          {donnees.quiz.length === 0 ? (
             <div className="vide">
               <p>Aucun quiz ne correspond à ces critères.</p>
               <button type="button" className="bouton bouton-secondaire" onClick={() => setUrl({})}>
@@ -76,18 +92,20 @@ export function Catalogue() {
               </button>
             </div>
           ) : (
-            <div className="grille" onPointerMove={suivreSouris}>
-              {catalogue.donnees.quiz.map((q, i) => <CarteQuiz key={q.id} quiz={q} rang={i} />)}
+            <div className={`grille${catalogue.chargement ? ' grille-attente' : ''}`} onPointerMove={suivreSouris} aria-busy={catalogue.chargement}>
+              {donnees.quiz.map((q, i) => <CarteQuiz key={q.id} quiz={q} rang={i} />)}
             </div>
           )}
-          <Pagination
-            page={catalogue.donnees.page}
-            pages={catalogue.donnees.pages}
-            changer={(page) => {
-              changer({ page })
-              window.scrollTo({ top: 0 })
-            }}
-          />
+          <div ref={pagination}>
+            <Pagination
+              page={donnees.page}
+              pages={donnees.pages}
+              changer={(page) => {
+                position.current = pagination.current?.getBoundingClientRect().top ?? null
+                changer({ page })
+              }}
+            />
+          </div>
         </>
       )}
     </section>

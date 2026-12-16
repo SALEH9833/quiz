@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { api } from '../../api.js'
 import { Chrono } from '../../composants/Chrono.jsx'
 import { Icone } from '../../composants/Icone.jsx'
 import { Personnage } from '../../composants/Personnage.jsx'
 import { estTapee } from '../../outils/statuts.js'
 import { formaterNombre } from '../../outils/nombre.js'
 import { variantes } from '../../outils/trous.js'
+import { etapesDirect } from '../../outils/etapesDirect.js'
 
 const LETTRES = 'ABCDEF'
 
@@ -18,19 +18,14 @@ function ChronoRecale({ restant, total }) {
 // Session en direct, côté professeur : la question de toute la classe, à projeter.
 // Pendant la question, les bonnes réponses restent cachées (l'écran est vu par les élèves) ;
 // ensuite : la bonne réponse et combien d'élèves ont choisi chaque réponse, puis le top 5.
-export function QuestionDirect({ direct, session, agir, envoi }) {
+export function QuestionDirect({ direct, session, agir, envoi, actions = true }) {
   const { phase, question } = direct
   const devoile = phase !== 'QUESTION'
   const maxChoix = Math.max(1, ...question.reponses.map((r) => r.choisiePar ?? 0))
-  const suivante = () => agir(() => api.post(`/createur/sessions/${session.id}/suivante`))
-  // Piloté, correction affichée : passer directement à la question suivante, sans le classement
-  const sauterClassement = () => agir(() => api.post(`/createur/sessions/${session.id}/suivante`, { sauterClassement: true }))
   const toutLeMonde = direct.actifs > 0 && direct.repondus >= direct.actifs
   const pilotageCorrection = phase === 'CORRECTION' && direct.pilote
   const sansChrono = direct.pilote && direct.chrono === null   // piloté sans chrono : la question attend la classe
-
-  let bouton = 'Afficher la réponse'
-  if (phase !== 'QUESTION') bouton = direct.derniere ? 'Terminer : podium final' : 'Question suivante'
+  const { principal, classement } = etapesDirect(direct, session, agir)
 
   return (
     <section className={`carte direct-question direct-${phase.toLowerCase()}`} aria-label="Question en direct">
@@ -110,19 +105,13 @@ export function QuestionDirect({ direct, session, agir, envoi }) {
         <p className="direct-tous" role="status"><Icone nom="juste" taille={18} /> Tout le monde a répondu : vous pouvez passer à la suite.</p>
       )}
 
-      <div className="direct-actions">
-        {pilotageCorrection ? (
-          <>
-            <button type="button" className="bouton bouton-pilule bouton-citron" disabled={envoi || direct.pause} onClick={sauterClassement}>
-              <Icone nom="fleche" taille={16} /> {direct.derniere ? 'Terminer : podium final' : 'Question suivante'}
-            </button>
-            <button type="button" className="bouton bouton-pilule bouton-secondaire" disabled={envoi || direct.pause} onClick={suivante}>
-              <Icone nom="trophee" taille={16} /> Afficher le classement
-            </button>
-          </>
-        ) : (
-          <button type="button" className="bouton bouton-pilule bouton-citron" disabled={envoi || direct.pause} onClick={suivante}>
-            <Icone nom={phase === 'QUESTION' ? 'juste' : 'fleche'} taille={16} /> {bouton}
+      {actions && <div className="direct-actions">
+        <button type="button" className="bouton bouton-pilule bouton-citron" disabled={envoi || direct.pause} onClick={principal.agir}>
+          <Icone nom={principal.icone} taille={16} /> {principal.libelle}
+        </button>
+        {classement && (
+          <button type="button" className="bouton bouton-pilule bouton-secondaire" disabled={envoi || direct.pause} onClick={classement.agir}>
+            <Icone nom={classement.icone} taille={16} /> {classement.libelle}
           </button>
         )}
         {direct.prochaineEtape !== null && !direct.pause && (
@@ -140,7 +129,7 @@ export function QuestionDirect({ direct, session, agir, envoi }) {
             ? 'La réponse s’affiche à la fin du chrono, quand toute la classe a répondu, ou quand vous cliquez sur « Afficher la réponse ». « +10 s » si la classe a besoin de plus de temps.'
             : 'La réponse s’affiche quand le temps est écoulé ou que tout le monde a répondu.'}</span>
         )}
-      </div>
+      </div>}
     </section>
   )
 }

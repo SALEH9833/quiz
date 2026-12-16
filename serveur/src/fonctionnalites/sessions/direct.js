@@ -39,13 +39,17 @@ async function commencerQuestion(c, s, rang) {
   );
 }
 
-// Fin de la question : ceux qui n'ont pas répondu ont 0 point pour elle
+// Fin de la question : ceux qui n'ont pas répondu ont 0 point pour elle.
+// Sauf un élève arrivé en retard qui rattrape encore des questions plus anciennes : il jouera celle-ci ensuite.
 async function cloreQuestion(c, s) {
   await c.query(
     `INSERT INTO reponse_jouee (partie_id, question_id, temps_restant, correcte, points)
      SELECT p.id, q.id, 0, false, 0
      FROM partie p JOIN question q ON q.quiz_id = p.quiz_id AND q.ordre = $2
      WHERE p.session_id = $1 AND p.terminee_le IS NULL AND p.exclue_le IS NULL
+       AND NOT EXISTS (SELECT 1 FROM question q2
+                       WHERE q2.quiz_id = p.quiz_id AND q2.ordre < $2
+                         AND NOT EXISTS (SELECT 1 FROM reponse_jouee r2 WHERE r2.partie_id = p.id AND r2.question_id = q2.id))
      ON CONFLICT (partie_id, question_id) DO NOTHING`,
     [s.id, s.direct_rang]
   );
@@ -242,15 +246,75 @@ export async function questionEnCours(c, sessionId) {
   return rows[0] ?? null;
 }
 
-// Un élève qui arrive en cours de route : 0 point aux questions déjà passées
-export async function rattraper(c, sessionId, partieId) {
-  await c.query(
-    `INSERT INTO reponse_jouee (partie_id, question_id, temps_restant, correcte, points)
-     SELECT $2, q.id, 0, false, 0
-     FROM session s JOIN question q ON q.quiz_id = s.quiz_id
-     WHERE s.id = $1 AND s.direct_rang IS NOT NULL
+// ---------- Rattrapage : un élève arrivé en retard ----------
+// Il joue d'abord, à son rythme, les questions que la classe a déjà passées, chacune avec le chrono du
+// professeur (piloté : le chrono choisi, ou pas de chrono ; sinon le temps de la question). Arrivé à la
+// question de la classe, il la rejoint : il attend la suite comme les autres, le professeur pilote.
+// Le rattrapage ne s'arrête pas pendant une pause : la classe peut l'attendre.
+const TOLERANCE_RATTRAPAGE = 2;
+
+// La question manquée en cours (la plus ancienne), avec son chrono ; null s'il n'y a rien à rattraper
+async function manquee(c, partieId) {
+  const { rows } = await c.query(
+    `SELECT q.id, q.ordre, q.temps, p.rattrapage_question, s.id AS session_id,
+            CASE WHEN s.direct_pilote THEN s.direct_chrono ELSE q.temps END AS limite,
+            s.direct_pilote AND s.direct_chrono IS NULL AS sans_chrono,
+            EXTRACT(EPOCH FROM (now() - p.question_envoyee_le)) AS ecoule,
+            (SELECT count(*)::int FROM question q3
+             WHERE q3.quiz_id = s.quiz_id
+               AND (q3.ordre < s.direct_rang OR (q3.ordre = s.direct_rang AND s.direct_phase <> 'QUESTION'))
+               AND NOT EXISTS (SELECT 1 FROM reponse_jouee r3 WHERE r3.partie_id = p.id AND r3.question_id = q3.id)) AS reste
+     FROM partie p
+     JOIN session s ON s.id = p.session_id
+     JOIN question q ON q.quiz_id = s.quiz_id
+     WHERE p.id = $1 AND s.ouverte AND s.ordre_aleatoire = false AND s.direct_rang IS NOT NULL
+       AND p.terminee_le IS NULL AND p.exclue_le IS NULL
        AND (q.ordre < s.direct_rang OR (q.ordre = s.direct_rang AND s.direct_phase <> 'QUESTION'))
-     ON CONFLICT (partie_id, question_id) DO NOTHING`,
-    [sessionId, partieId]
+       AND NOT EXISTS (SELECT 1 FROM reponse_jouee rj WHERE rj.partie_id = p.id AND rj.question_id = q.id)
+     ORDER BY q.ordre
+     LIMIT 1`,
+    [partieId]
   );
+  return rows[0] ?? null;
+}
+
+// La question à rattraper maintenant : son chrono démarre la première fois qu'elle est demandée.
+// Chrono écoulé sans réponse : 0 point, et on passe à la suivante.
+export async function rattrapage(c, partieId) {
+  for (let i = 0; i < 100; i += 1) {
+    const m = await manquee(c, partieId);
+    if (!m) return null;
+    if (m.rattrapage_question !== m.id) {
+      await c.query('UPDATE partie SET rattrapage_question = $2, question_envoyee_le = now() WHERE id = $1', [partieId, m.id]);
+      return { ...m, ecoule: 0, restant: m.sans_chrono ? null : m.limite };
+    }
+    const ecoule = Number(m.ecoule);
+    if (m.sans_chrono || ecoule <= m.limite + TOLERANCE_RATTRAPAGE) {
+      return { ...m, ecoule, restant: m.sans_chrono ? null : Math.max(0, m.limite - ecoule) };
+    }
+    await c.query(
+      `INSERT INTO reponse_jouee (partie_id, question_id, temps_restant, correcte, points)
+       VALUES ($1, $2, 0, false, 0) ON CONFLICT (partie_id, question_id) DO NOTHING`,
+      [partieId, m.id]
+    );
+  }
+  return null;
+}
+
+// En direct : l'élève a-t-il une question ouverte, à laquelle il doit répondre maintenant ?
+// (rattrapage, ou question de la classe sans pause et sans sa réponse). Sinon, quitter l'écran
+// (téléphone éteint en attendant la suite) n'est pas un écart.
+export async function questionOuverte(partieId) {
+  return transaction(async (c) => {
+    if (await manquee(c, partieId)) return true;
+    const { rows: [r] } = await c.query(
+      `SELECT s.direct_phase = 'QUESTION' AND s.en_pause_le IS NULL
+              AND NOT EXISTS (SELECT 1 FROM reponse_jouee rj WHERE rj.partie_id = p.id AND rj.question_id = q.id) AS ouverte
+       FROM partie p JOIN session s ON s.id = p.session_id
+       LEFT JOIN question q ON q.quiz_id = s.quiz_id AND q.ordre = s.direct_rang
+       WHERE p.id = $1`,
+      [partieId]
+    );
+    return Boolean(r?.ouverte);
+  });
 }

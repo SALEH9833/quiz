@@ -231,3 +231,11 @@ POST /createur/images (créateur) : le corps est l'image elle-même (Content-Typ
 GET /annonces : les annonces actives (10 au plus), pour tout le monde.
 
 GET /admin/annonces, POST /admin/annonces, PATCH /admin/annonces/:id, DELETE /admin/annonces/:id : administration seulement. Champs : titre (3 à 80), texte (280 au plus), lien (https://... ou une page du site commençant par /), bouton (30 au plus), image (une image envoyée sur le site), active (vrai ou faux). 30 annonces au plus.
+
+## Arriver après le lancement
+
+POST /sessions/:code/participants après le lancement : le participant est créé avec acces EN_ATTENTE (sauf si le professeur a choisi retardataires: true). GET /sessions/participant renvoie acces (EN_ATTENTE, REFUSE ou null). POST /sessions/participant/commencer : 409 ACCES_EN_ATTENTE ou 403 ACCES_REFUSE tant qu'il n'est pas accepté.
+
+POST /createur/sessions/:id/participants/:participantId/acces avec { "decision": "ACCEPTE" } ou { "decision": "REFUSE" }. Dans la liste des participants, statut vaut DEMANDE ou REFUSE pour ces élèves, et aRattraper donne le nombre de questions déjà passées qu'un élève arrivé en retard doit encore jouer.
+
+GET /sessions/participant/direct renvoie rattrapage (question, rang, tempsRestant, temps, reste) tant que l'élève rattrape ; null ensuite. Sa réponse à une question rattrapée renvoie { rattrapage: true, correcte, points, score }.

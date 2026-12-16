@@ -42,18 +42,37 @@ describe('Salle d’attente', () => {
     await prof.patch(`${API}/createur/sessions/${s.id}`).send({ ordreAleatoire: false }).expect(409);
   });
 
-  it('une fois le test lancé, personne de nouveau n’entre ; celui qui y était revient', async () => {
+  it('une fois le test lancé, un nouveau demande l’accès ; le professeur accepte ou refuse ; celui qui y était revient', async () => {
     const s = await ouvrir({});
     const amina = invite();
     await entrer(amina, s.code, 'Amina').expect(201);
     await prof.post(`${API}/createur/sessions/${s.id}/lancer`).expect(204);
-    const { body } = await entrer(invite(), s.code, 'Retardataire').expect(409);
-    assert.equal(body.code, 'DEJA_LANCE');
-    // Le professeur accepte les retardataires, même après le lancement
+    const karim = invite();
+    const { body } = await entrer(karim, s.code, 'Karim').expect(201);
+    assert.equal(body.acces, 'EN_ATTENTE');
+    assert.equal((await karim.get(`${API}/sessions/participant`).expect(200)).body.acces, 'EN_ATTENTE');
+    assert.equal((await karim.post(`${API}/sessions/participant/commencer`).expect(409)).body.code, 'ACCES_EN_ATTENTE');
+    // Le professeur voit la demande ; les autres élèves ne voient pas encore Karim
+    let { body: lu } = await prof.get(`${API}/createur/sessions/${s.id}`).expect(200);
+    assert.equal(lu.participants.find((p) => p.nom === 'Karim').statut, 'DEMANDE');
+    assert.ok(!(await amina.get(`${API}/sessions/participant`)).body.participants.some((p) => p.nom === 'Karim'));
+    await autreProf.post(`${API}/createur/sessions/${s.id}/participants/${body.participantId}/acces`).send({ decision: 'ACCEPTE' }).expect(404);
+    await prof.post(`${API}/createur/sessions/${s.id}/participants/${body.participantId}/acces`).send({ decision: 'PEUT-ETRE' }).expect(400);
+    await prof.post(`${API}/createur/sessions/${s.id}/participants/${body.participantId}/acces`).send({ decision: 'ACCEPTE' }).expect(204);
+    await prof.post(`${API}/createur/sessions/${s.id}/participants/${body.participantId}/acces`).send({ decision: 'ACCEPTE' }).expect(409);
+    assert.equal((await karim.get(`${API}/sessions/participant`)).body.acces, null);
+    await karim.post(`${API}/sessions/participant/commencer`).expect(201);
+    // Refusé : il ne commence pas
+    const yanis = invite();
+    const { body: y } = await entrer(yanis, s.code, 'Yanis').expect(201);
+    await prof.post(`${API}/createur/sessions/${s.id}/participants/${y.participantId}/acces`).send({ decision: 'REFUSE' }).expect(204);
+    assert.equal((await yanis.get(`${API}/sessions/participant`)).body.acces, 'REFUSE');
+    assert.equal((await yanis.post(`${API}/sessions/participant/commencer`).expect(403)).body.code, 'ACCES_REFUSE');
+    ({ body: lu } = await prof.get(`${API}/createur/sessions/${s.id}`));
+    assert.equal(lu.participants.find((p) => p.nom === 'Yanis').statut, 'REFUSE');
+    // Retardataires acceptés d'office : on entre sans demander
     await prof.patch(`${API}/createur/sessions/${s.id}`).send({ retardataires: true }).expect(200);
-    await entrer(invite(), s.code, 'Retardataire').expect(201);
-    await prof.patch(`${API}/createur/sessions/${s.id}`).send({ retardataires: false }).expect(200);
-    await entrer(invite(), s.code, 'Encore un').expect(409);
+    assert.equal((await entrer(invite(), s.code, 'Retardataire').expect(201)).body.acces, null);
     assert.equal((await entrer(amina, s.code, 'Amina 2').expect(409)).body.code, 'DEJA_DANS_LA_SESSION');
     await amina.post(`${API}/sessions/participant/commencer`).expect(201);
   });

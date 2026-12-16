@@ -78,11 +78,9 @@ function lancer(quiz, joueurId, session = {}) {
       ...session,                                                              // sessionId, participant, appareil
       jetonPartage: randomBytes(16).toString('base64url'),                     // RG-15 : impossible à deviner
     }, c);
-    // Session en direct : pas de chrono personnel, la question en cours est celle de toute la salle
-    if (quiz.direct) {
-      await direct.rattraper(c, session.sessionId, partieId);
-      return { partieId, quiz: { id: quiz.id, titre: quiz.titre }, direct: true };
-    }
+    // Session en direct : la question en cours est celle de toute la salle. Arrivé en retard :
+    // il rattrape d'abord les questions déjà passées (voir direct.rattrapage)
+    if (quiz.direct) return { partieId, quiz: { id: quiz.id, titre: quiz.titre }, direct: true };
     const question = await depot.questionSuivante(quizId, partieId, c);
     await depot.marquerQuestionEnvoyee(partieId, c);                           // le chrono démarre ICI
     return {
@@ -144,8 +142,9 @@ export async function repondre(utilisateur, clePartie, id, { questionId, reponse
   if (avant) {
     verifierAcces(avant, utilisateur, clePartie);
     if (!avant.terminee_le) await surveillerExamen(avant, clePartie);
-    if (avant.en_pause && !avant.terminee_le) throw new ErreurApi(409, 'Pause : le professeur a arrêté le chrono', 'EN_PAUSE');
+    // En direct, la pause est vérifiée plus loin (un élève qui rattrape continue pendant la pause)
     if (avant.direct) return repondreDirect(utilisateur, clePartie, id, questionId, reponseIds, texte, textes);
+    if (avant.en_pause && !avant.terminee_le) throw new ErreurApi(409, 'Pause : le professeur a arrêté le chrono', 'EN_PAUSE');
   }
 
   return transaction(async (c) => {
@@ -296,12 +295,33 @@ function noterSelonType(type, { reponses, marge, reponseIds, choisies, texte, te
 // La correction n'est pas renvoyée : toute la salle la découvre en même temps, à la fin de la question.
 async function repondreDirect(utilisateur, clePartie, id, questionId, reponseIds, texte, textes) {
   if (reponseIds.length === 0 && !(texte ?? '').trim() && !(textes ?? []).some((t) => t.trim())) throw new ErreurApi(400, 'Choisissez au moins une réponse');
+  let rattrape = null;
   const sessionId = await transaction(async (c) => {
     const partie = await depot.chargerPartie(id, c, { verrouiller: true });
     if (!partie) throw new ErreurApi(404, 'Partie introuvable');
     verifierAcces(partie, utilisateur, clePartie);
     if (partie.exclue_le) throw exclu();
     if (partie.terminee_le) throw new ErreurApi(409, 'Cette partie est terminée');
+
+    // Arrivé en retard : d'abord les questions déjà passées, chacune avec son propre chrono
+    const m = await direct.rattrapage(c, partie.id);
+    if (m) {
+      if (m.id !== questionId) throw new ErreurApi(409, 'Ce n’est pas la question à rattraper', 'QUESTION_FINIE');
+      const { reponses, marge } = await depot.correction(questionId, c);
+      const ids = new Set(reponses.map((r) => r.id));
+      if (reponseIds.some((r) => !ids.has(r))) throw new ErreurApi(400, "Une réponse n'appartient pas à cette question");
+      const { rows: [q] } = await c.query('SELECT type, temps FROM question WHERE id = $1', [questionId]);
+      // Sans chrono : le bonus de rapidité se compte sur le temps prévu de la question
+      const temps = m.sans_chrono ? q.temps : m.limite;
+      const horsTemps = !m.sans_chrono && m.ecoule > m.limite + TOLERANCE_RESEAU;
+      const tempsRestant = horsTemps ? 0 : Math.max(0, Math.floor(temps - m.ecoule));
+      const { correcte, points, enregistrees, texteSaisi } = noterSelonType(q.type,
+        { reponses, marge, reponseIds, choisies: new Set(reponseIds), texte, textes, temps, tempsRestant, horsTemps });
+      const score = await depot.enregistrerReponse({ partieId: partie.id, questionId, tempsRestant, correcte, points, reponseIds: enregistrees, texteSaisi }, c);
+      rattrape = { enregistree: true, rattrapage: true, correcte, points, score };
+      return partie.session_id;
+    }
+    if (partie.en_pause) throw new ErreurApi(409, 'Pause : le professeur a arrêté le chrono', 'EN_PAUSE');
 
     const q = await direct.questionEnCours(c, partie.session_id);
     if (q?.en_pause_le) throw new ErreurApi(409, 'Pause : le professeur a arrêté le chrono', 'EN_PAUSE');
@@ -327,7 +347,7 @@ async function repondreDirect(utilisateur, clePartie, id, questionId, reponseIds
     return partie.session_id;
   });
   await direct.avancer(sessionId);                     // tout le monde a répondu : la correction s'affiche
-  return { enregistree: true };
+  return rattrape ?? { enregistree: true };
 }
 
 export async function resultat(utilisateur, clePartie, id) {                   // BF-P06
@@ -417,6 +437,11 @@ export async function signalerIncident(utilisateur, clePartie, id, { type } = {}
   // Examen ou session surveillée : un écart exclut. Session libre : le professeur est seulement alerté.
   // Une tentative de copie n'exclut jamais, elle est notée. Une partie hors session et hors examen n'est pas surveillée.
   if (!partie || !proprietaire || (!partie.surveillee && !partie.session_id)) throw new ErreurApi(404, 'Partie introuvable');
+  // En direct, sans question à laquelle répondre (en attendant la suite, en pause, déjà répondu) : éteindre
+  // son téléphone ou changer d'application n'est pas de la triche. On ignore.
+  if (partie.direct && type !== 'COPIE' && !partie.terminee_le && !(await direct.questionOuverte(partie.id))) {
+    return { exclue: Boolean(partie.exclue_le), ignore: true };
+  }
   if (partie.surveillee && type !== 'COPIE') {
     if (partie.session_id) return ecartEnSession(partie, type);
     const exclue = await depot.exclurePartie(id, type);
@@ -468,6 +493,8 @@ function infos(s) {
     code: s.code, titre: s.titre, hote: s.hote, examen: s.examen,
     nombreQuestions: s.nombre_questions, dureeTotale: s.duree_totale, direct: s.ordre_aleatoire === false,
     surveillee: s.surveillee, appareils: s.appareils, lancee: Boolean(s.lancee_le),
+    // Après le lancement : on entre en demandant l'accès au professeur (sauf retardataires acceptés d'office)
+    demandeAcces: Boolean(s.lancee_le) && !s.retardataires,
   };
 }
 
@@ -487,10 +514,8 @@ export async function rejoindreSession({ code, participant, appareil } = {}, use
   if (deja && deja.session_id === session.id) {
     throw new ErreurApi(409, `Vous êtes déjà dans cette session sous le nom « ${deja.nom} »`, 'DEJA_DANS_LA_SESSION');
   }
-  // Le test a commencé : plus personne n'entre (ceux qui sont déjà dans la salle reviennent, eux, avec leur navigateur)
-  if (session.lancee_le && !session.retardataires) {
-    throw new ErreurApi(409, 'Le test a déjà commencé : on ne peut plus entrer dans cette session. Demandez au professeur.', 'DEJA_LANCE');
-  }
+  // Le test a commencé : on entre en demandant l'accès au professeur (sauf s'il accepte tous les retardataires)
+  const demande = Boolean(session.lancee_le) && !session.retardataires;
   const nom = typeof participant === 'string' ? participant.trim().replace(/\s+/g, ' ') : '';
   if (!NOM.test(nom)) {
     throw new ErreurApi(400, 'Votre nom : 2 à 30 caractères, en commençant par une lettre ou un chiffre');
@@ -500,9 +525,9 @@ export async function rejoindreSession({ code, participant, appareil } = {}, use
     const permis = session.appareils.map((a) => LIBELLES_APPAREILS[a]).join(' ou ');
     throw new ErreurApi(403, `Cette session se passe sur ${permis}. Vous êtes sur ${LIBELLES_APPAREILS[type]}.`, 'APPAREIL_INTERDIT');
   }
-  const participantId = await depot.creerParticipant(session.id, nom, type);
+  const participantId = await depot.creerParticipant(session.id, nom, type, demande);
   if (!participantId) throw new ErreurApi(409, 'Ce nom est déjà utilisé dans la session : ajoutez une initiale', 'NOM_PRIS');
-  return { participantId, nom, session: infos(session) };
+  return { participantId, nom, session: infos(session), acces: demande ? 'EN_ATTENTE' : null };
 }
 
 const abandonnee = (s) => s.ouverte && s.hote_vu_le && Date.now() - new Date(s.hote_vu_le).getTime() > ABANDON_MINUTES * 60_000;
@@ -536,6 +561,7 @@ export async function etatParticipant(participantId) {
     appareilAutorise: p.appareils.includes(p.appareil),
     appareil: p.appareil,
     retour: p.retour_demande_le ? (p.retour_decision ?? 'EN_ATTENTE') : null,
+    acces: p.acces ?? null,                 // EN_ATTENTE : demande envoyée au professeur ; REFUSE : refusé
     nom: p.nom,
     avatar: p.avatar,
     session: infos(p),
@@ -597,6 +623,8 @@ export async function commencerSession(utilisateur, participantId, clePartie) {
   const p = await participantConnu(participantId);
   if (!p.ouverte) throw new ErreurApi(409, 'Cette session est terminée', 'FERMEE');
   if (!p.lancee_le) throw new ErreurApi(409, 'Le professeur n’a pas encore lancé le test', 'ATTENTE');
+  if (p.acces === 'EN_ATTENTE') throw new ErreurApi(409, 'Le professeur n’a pas encore accepté votre demande', 'ACCES_EN_ATTENTE');
+  if (p.acces === 'REFUSE') throw new ErreurApi(403, 'Le professeur n’a pas accepté votre demande', 'ACCES_REFUSE');
   if (!p.appareils.includes(p.appareil)) {
     const permis = p.appareils.map((a) => LIBELLES_APPAREILS[a]).join(' ou ');
     throw new ErreurApi(403, `Le professeur a changé les appareils : cette session se passe maintenant sur ${permis}. Vous êtes sur ${LIBELLES_APPAREILS[p.appareil]}.`, 'APPAREIL_INTERDIT');
@@ -614,7 +642,9 @@ export async function commencerSession(utilisateur, participantId, clePartie) {
       }
       throw new ErreurApi(409, 'Ce test a été commencé dans un autre navigateur', 'AUTRE_NAVIGATEUR');
     }
-    if (p.surveillee && !(await depot.consommerReprise(p.id))) {
+    // En direct, recharger la page sans question ouverte (téléphone éteint en attendant la suite) n'est pas un écart
+    const ouverte = p.ordre_aleatoire !== false || await direct.questionOuverte(p.partie_id);
+    if (p.surveillee && ouverte && !(await depot.consommerReprise(p.id))) {
       const r = await ecartEnSession(await depot.chargerPartie(p.partie_id), 'PAGE_QUITTEE');
       if (r.exclue) throw exclu();
     }
@@ -640,5 +670,22 @@ export async function etatDirect(participantId) {
   const s = await depot.chargerParticipant(p.id);
   const statut = !s.ouverte ? 'FERMEE' : s.lancee_le ? 'LANCEE' : 'ATTENTE';
   const vue = statut === 'LANCEE' ? await direct.etat(p.session_id, { partieId: s.partie_id }) : null;
-  return { statut, exclu: Boolean(s.exclue_le), score: s.score ?? 0, direct: vue };
+  const rattrapage = statut === 'LANCEE' && s.partie_id ? await questionARattraper(s.partie_id, s.quiz_id) : null;
+  const score = rattrapage ? (await depot.chargerPartie(s.partie_id)).score : s.score;
+  return { statut, exclu: Boolean(s.exclue_le), score: score ?? 0, direct: vue, rattrapage };
+}
+
+// Arrivé en retard : la question déjà passée qu'il joue maintenant (sans les bonnes réponses), et son chrono
+async function questionARattraper(partieId, quizId) {
+  const m = await transaction((c) => direct.rattrapage(c, partieId));
+  if (!m) return null;
+  const question = await depot.questionSuivante(quizId, partieId);     // en direct : la plus ancienne sans réponse
+  if (!question || question.id !== m.id) return null;
+  return {
+    question: { ...question, position: undefined, nombreQuestions: undefined },
+    rang: m.ordre,
+    tempsRestant: m.restant === null ? null : Math.floor(m.restant),
+    temps: m.sans_chrono ? null : m.limite,
+    reste: m.reste,
+  };
 }

@@ -76,6 +76,8 @@ export async function lister(utilisateur) {
 }
 
 function statut(p) {
+  if (p.acces === 'EN_ATTENTE') return 'DEMANDE';
+  if (p.acces === 'REFUSE') return 'REFUSE';
   if (!p.partie_id) return 'ATTENTE';
   if (p.exclu) return 'EXCLU';
   return p.terminee_le ? 'TERMINE' : 'EN_COURS';
@@ -194,6 +196,15 @@ export async function deciderRetour(utilisateur, id, participantId, { decision }
   if (!['ACCEPTE', 'REFUSE'].includes(decision)) throw new ErreurApi(400, 'decision : ACCEPTE ou REFUSE');
   if (!(await depot.deciderRetour(id, participantId, decision))) {
     throw new ErreurApi(409, 'Aucune demande de retour en attente pour ce participant');
+  }
+}
+
+export async function deciderAcces(utilisateur, id, participantId, { decision } = {}) {
+  await maSession(utilisateur, id);
+  identifiant(participantId, 'Participant');
+  if (!['ACCEPTE', 'REFUSE'].includes(decision)) throw new ErreurApi(400, 'decision : ACCEPTE ou REFUSE');
+  if (!(await depot.deciderAcces(id, participantId, decision))) {
+    throw new ErreurApi(409, 'Aucune demande d’accès en attente pour ce participant');
   }
 }
 

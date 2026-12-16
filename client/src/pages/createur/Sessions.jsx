@@ -1,4 +1,5 @@
-import { ORDRES } from '../../outils/deroule.js'
+import { CHRONO_PAR_DEFAUT, ORDRES } from '../../outils/deroule.js'
+import { ChoixChrono } from '../../composants/ChoixChrono.jsx'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { api } from '../../api.js'
@@ -103,12 +104,13 @@ function Lancement({ quizInitial }) {
   const [antiTriche, setAntiTriche] = useState('ALERTES')
   const [appareils, setAppareils] = useState(ORDRE_APPAREILS)
   const [deroule, setDeroule] = useState('RYTHME')
+  const [chrono, setChrono] = useState(CHRONO_PAR_DEFAUT)
   const jouables = mesQuiz.donnees?.filter((q) => q.nombreQuestions > 0) ?? []
 
   function lancer(e) {
     e.preventDefault()
     const choix = ANTI_TRICHE.find((x) => x.valeur === antiTriche)
-    action.envoyer(() => api.post('/createur/sessions', { quizId, appareils, ordreAleatoire: deroule === 'RYTHME', pilote: deroule === 'PILOTE', surveillee: choix.surveillee, avertissements: choix.avertissements }))
+    action.envoyer(() => api.post('/createur/sessions', { quizId, appareils, ordreAleatoire: deroule === 'RYTHME', pilote: deroule === 'PILOTE', ...(deroule === 'PILOTE' ? { chrono } : {}), surveillee: choix.surveillee, avertissements: choix.avertissements }))
       .then((s) => naviguer(`/createur/sessions/${s.id}`)).catch(() => {})
   }
 
@@ -137,6 +139,7 @@ function Lancement({ quizInitial }) {
             <span><strong>{x.libelle}</strong><small>{x.aide}</small></span>
           </label>
         ))}
+        {deroule === 'PILOTE' && <ChoixChrono valeur={chrono} changer={setChrono} />}
       </fieldset>
 
       <fieldset className="choix-mode choix-antitriche">

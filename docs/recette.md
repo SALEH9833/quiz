@@ -413,3 +413,27 @@ Ceux qui ont fini passent en haut, les exclus en bas. Quand un élève répond, 
 Étape 4 : Pied de page : les 4 réseaux s'ouvrent dans un nouvel onglet ; sur téléphone, les colonnes passent sur deux lignes.
 
 Étape 5 : /robots.txt et /sitemap.xml répondent en production.
+
+## Mode piloté : chrono réglable
+
+Étape 1 : Lancer une session « En direct, vous pilotez » : le choix « Chrono de chaque question » apparaît, 10 s par défaut (ou Sans chrono, 15 s ... 120 s).
+
+Étape 2 : Test lancé : le chrono de 10 s défile chez le professeur et sur les téléphones, quelle que soit la durée prévue dans le quiz. « +10 s » ajoute 10 secondes à la question en cours.
+
+Étape 3 : A la fin du chrono, la correction s'affiche et reste : le professeur passe à la suite.
+
+Étape 4 : Pendant le test, changer le chrono (par exemple 30 s) : la question en cours garde le sien, la suivante prend 30 s. « Sans chrono » : la question attend toute la classe, sans « +10 s ».
+
+## Accueil dynamique, menu téléphone, WhatsApp
+
+Étape 1 : Ordinateur : « Accueil » dans le menu du haut. Les cartes apparaissent en glissant ; au survol, une lueur suit la souris.
+
+Étape 2 : Téléphone : le bouton menu en haut à gauche ouvre le menu latéral (Accueil, Les quiz, Classements, À propos, Rejoindre, compte, Contact). Échap ou le voile le ferment.
+
+Étape 3 : Le bouton WhatsApp reste en bas à droite sur les pages publiques, caché pendant une partie.
+
+Étape 4 : En bas d'une page, toucher « Contact » ou « Confidentialité » : la nouvelle page s'ouvre en haut (Contact descend ensuite jusqu'au bloc contact).
+
+Étape 5 : Logos des réseaux : TikTok, Instagram, LinkedIn, Facebook, WhatsApp.
+
+Étape 6 : En développement, un cadre pointillé « Emplacement d'annonce » marque où iront les annonces ; en production sans ADSENSE_CLIENT, rien ne s'affiche.

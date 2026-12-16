@@ -216,7 +216,7 @@ En direct, la correction montre combien d'élèves ont choisi chaque réponse.
 
 ## Sessions : déroulé piloté et dernière réponse
 
-POST /createur/sessions accepte pilote (booléen, false par défaut), utile seulement avec ordreAleatoire = false : la correction et le classement ne passent plus tout seuls, le professeur avance avec POST /createur/sessions/:id/suivante (correction, puis classement, puis question suivante). Depuis la correction, le corps { "sauterClassement": true } passe directement à la question suivante (ou au podium final).
+POST /createur/sessions accepte pilote (booléen, false par défaut), utile seulement avec ordreAleatoire = false : la correction et le classement ne passent plus tout seuls, le professeur avance avec POST /createur/sessions/:id/suivante (correction, puis classement, puis question suivante). Avec pilote, chrono (secondes par question, 5 à 300, 10 par défaut ; null pour aucun chrono) : la même durée pour toutes les questions, modifiable à tout moment par PATCH /createur/sessions/:id { "chrono": 30 } (compte dès la question suivante), et +10 s avec POST /createur/sessions/:id/temps. Depuis la correction, le corps { "sauterClassement": true } passe directement à la question suivante (ou au podium final).
 GET /createur/sessions/:id : chaque participant a derniereReponse { correcte (true, false ou null pour un sondage), le, recente (moins de 3 s) }. La session a pilote, et direct.pilote en direct.
 
 ## Salle, reprise et images

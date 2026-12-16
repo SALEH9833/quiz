@@ -6,6 +6,7 @@ import { LienRetour } from '../composants/LienRetour.jsx'
 import { Icone } from '../composants/Icone.jsx'
 import { MessageErreur } from '../composants/MessageErreur.jsx'
 import { PodiumJoueurs } from '../composants/PodiumJoueurs.jsx'
+import { Annonce } from '../composants/Annonce.jsx'
 import { formaterDate, formaterDuree, pluriel } from '../outils/format.js'
 
 // BF-P03 : la fiche ne montre AUCUNE question (le serveur ne les envoie pas avant la partie)
@@ -57,6 +58,8 @@ export function FicheQuiz() {
           </Link>
         </div>
       </div>
+
+      <Annonce />
 
       <section className="fiche-classement">
         <div className="titre-actions">

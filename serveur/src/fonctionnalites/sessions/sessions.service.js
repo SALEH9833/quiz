@@ -31,7 +31,17 @@ function appareilsChoisis(appareils) {
 // surveillee : plein écran obligatoire et exclusion ; avertissements : 0 (exclu au premier écart), 1 ou 2
 // ordreAleatoire : true, chaque élève a son ordre ; false, l'ordre du quiz pour tous (en direct)
 // pilote : en direct, le professeur passe lui-même de la correction au classement puis à la question suivante
-export async function lancer(utilisateur, { quizId, surveillee = false, appareils = APPAREILS, avertissements = 0, ordreAleatoire = true, pilote = false, retardataires = false } = {}) {
+// chrono : en piloté, la durée de chaque question (5 à 300 s, 10 par défaut), ou null pour aucun chrono
+const CHRONO_PAR_DEFAUT = 10;
+function chronoValide(chrono) {
+  if (chrono !== null && (!Number.isInteger(chrono) || chrono < 5 || chrono > 300)) {
+    throw new ErreurApi(400, 'chrono : un entier de 5 à 300 secondes, ou null (sans chrono)');
+  }
+  return chrono;
+}
+
+export async function lancer(utilisateur, { quizId, surveillee = false, appareils = APPAREILS, avertissements = 0, ordreAleatoire = true, pilote = false, chrono = CHRONO_PAR_DEFAUT, retardataires = false } = {}) {
+  chronoValide(chrono);
   identifiant(quizId, 'Quiz');
   if (typeof surveillee !== 'boolean') throw new ErreurApi(400, 'surveillee : true ou false');
   if (typeof ordreAleatoire !== 'boolean') throw new ErreurApi(400, 'ordreAleatoire : true ou false');
@@ -51,7 +61,7 @@ export async function lancer(utilisateur, { quizId, surveillee = false, appareil
     try {
       return await depot.creerSession({
         quizId, hoteId: utilisateur.id, code, surveillee, appareils: choisis, avertissements: surveillee ? avertissements : 0, ordreAleatoire,
-        pilote: !ordreAleatoire && pilote, retardataires,
+        pilote: !ordreAleatoire && pilote, chrono, retardataires,
       });
     } catch (err) {
       if (err.code !== '23505') throw err;
@@ -126,9 +136,15 @@ export async function ajouterTemps(utilisateur, id, { secondes = 10 } = {}) {
 // appareil qui n'est plus permis restent dans la salle, avertis : ils ne pourront pas commencer.
 // Avant le lancement, le professeur peut encore changer les appareils et le déroulé, sans revenir en arrière
 // Les retardataires (entrer après le lancement) : modifiable à tout moment tant que la session est ouverte
-export async function modifier(utilisateur, id, { appareils, ordreAleatoire, pilote, retardataires } = {}) {
+// Le chrono des questions pilotées : modifiable pendant le test aussi (il compte dès la question suivante)
+export async function modifier(utilisateur, id, { appareils, ordreAleatoire, pilote, chrono, retardataires } = {}) {
   const session = await maSession(utilisateur, id);
   const reponse = {};
+  if (chrono !== undefined) {
+    chronoValide(chrono);
+    if (!(await depot.changerChrono(id, chrono))) throw new ErreurApi(409, 'La session est terminée');
+    reponse.chrono = chrono;
+  }
   if (retardataires !== undefined) {
     if (typeof retardataires !== 'boolean') throw new ErreurApi(400, 'retardataires : true ou false');
     if (!(await depot.changerRetardataires(id, retardataires))) throw new ErreurApi(409, 'La session est terminée');
@@ -152,7 +168,7 @@ export async function modifier(utilisateur, id, { appareils, ordreAleatoire, pil
     if (!(await depot.changerDeroule(id, aleatoire, !aleatoire && pil))) throw new ErreurApi(409, 'Le test est déjà lancé', 'DEJA_LANCE');
     Object.assign(reponse, { ordreAleatoire: aleatoire, pilote: !aleatoire && pil });
   }
-  if (Object.keys(reponse).length === 0) throw new ErreurApi(400, 'Rien à modifier : appareils, ordreAleatoire, pilote ou retardataires');
+  if (Object.keys(reponse).length === 0) throw new ErreurApi(400, 'Rien à modifier : appareils, ordreAleatoire, pilote, chrono ou retardataires');
   return reponse;
 }
 

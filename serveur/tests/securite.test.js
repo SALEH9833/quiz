@@ -16,6 +16,14 @@ describe('En-têtes de sécurité', () => {
   });
 });
 
+describe('Annonces désactivées (pas de ADSENSE_CLIENT)', () => {
+  it('pas d’ads.txt, et aucune régie dans la politique de sécurité', async () => {
+    await invite().get('/ads.txt').expect(404);
+    const res = await invite().get(`${API}/categories`).expect(200);
+    assert.ok(!res.headers['content-security-policy'].includes('googlesyndication'));
+  });
+});
+
 describe('Jetons : chaque sorte a son audience', () => {
   let id;
   before(async () => {

@@ -4,12 +4,13 @@ import { parametres } from '../api.js'
 import { useApi } from '../hooks/useApi.js'
 import { useDelai } from '../hooks/useDelai.js'
 import { CarteQuiz } from '../composants/CarteQuiz.jsx'
-import { Icone } from '../composants/Icone.jsx'
-import { Link } from 'react-router'
 import { Chargement } from '../composants/Chargement.jsx'
 import { MessageErreur } from '../composants/MessageErreur.jsx'
 import { Pagination } from '../composants/Pagination.jsx'
 import { PresentationAccueil } from '../composants/PresentationAccueil.jsx'
+import { Compteur, MotTournant, PlateauDemo } from '../composants/PlateauDemo.jsx'
+import { Annonce } from '../composants/Annonce.jsx'
+import { suivreSouris } from '../outils/souris.js'
 import { NIVEAUX, pluriel } from '../outils/format.js'
 
 // BF-P01, BF-P02 : les filtres vivent dans l'URL (?categorie=…&niveau=…&q=…&page=…)
@@ -75,8 +76,8 @@ export function Catalogue() {
               </button>
             </div>
           ) : (
-            <div className="grille">
-              {catalogue.donnees.quiz.map((q) => <CarteQuiz key={q.id} quiz={q} />)}
+            <div className="grille" onPointerMove={suivreSouris}>
+              {catalogue.donnees.quiz.map((q, i) => <CarteQuiz key={q.id} quiz={q} rang={i} />)}
             </div>
           )}
           <Pagination
@@ -90,61 +91,34 @@ export function Catalogue() {
         </>
       )}
     </section>
+      <Annonce />
       <PresentationAccueil />
     </>
   )
 }
 
-// Le haut de la page d'accueil : ce qu'est le site, les règles en chiffres, et un aperçu d'une question
+// Le haut de la page d'accueil : ce qu'est le site, les règles en chiffres, et un jeu qui se joue tout seul
 function Accroche({ total }) {
   return (
     <section className="accroche">
       <div className="accroche-grille">
         <div className="accroche-texte">
-          <h1 className="titre-geant">Quiz chronométrés</h1>
+          <p className="pastille-nouveau"><span>Nouveau</span> Le professeur pilote le quiz en direct</p>
+          <h1 className="titre-geant">Des quiz pour apprendre <MotTournant mots={['en jouant', 'en classe', 'en direct', 'entre amis']} /></h1>
           <p className="introduction">
             Programmation, web, mathématiques et cybersécurité. Répondez avant la fin du chrono :
             plus vous êtes rapide, plus vous gagnez de points. Professeurs : faites jouer toute votre classe en direct.
           </p>
           <dl className="faits">
-            <div><dt>Quiz publiés</dt><dd>{total ?? '…'}</dd></div>
+            <div><dt>Quiz publiés</dt><dd><Compteur valeur={total} /></dd></div>
             <div><dt>Bonne réponse</dt><dd>100 points</dd></div>
             <div><dt>Bonus de rapidité</dt><dd>jusqu’à 50 points</dd></div>
             <div><dt>Sans compte</dt><dd>possible, hors classement</dd></div>
           </dl>
         </div>
-        <PlateauJeu />
+        <PlateauDemo />
       </div>
     </section>
-  )
-}
-
-// Un écran de jeu « en direct » : question, cases A B C D, chrono et score
-function PlateauJeu() {
-  const reponses = [['A', '"null"'], ['B', '"object"'], ['C', '"undefined"'], ['D', '"number"']]
-  return (
-    <div className="plateau" aria-hidden="true">
-      <div className="plateau-haut">
-        <span className="plateau-etape">Question 2 / 5</span>
-        <span className="plateau-chrono"><Icone nom="chrono" taille={16} /> 12 s</span>
-        <span className="plateau-score">242 <small>pts</small></span>
-      </div>
-      <div className="plateau-progression"><i className="faite" /><i className="en-cours" /><i /><i /><i /></div>
-      <p className="plateau-categorie">JavaScript</p>
-      <p className="plateau-question">Que vaut <code>typeof null</code> ?</p>
-      <div className="plateau-reponses">
-        {reponses.map(([lettre, texte]) => (
-          <div key={lettre} className={`case-reponse${lettre === 'B' ? ' allumee' : ''}`}>
-            <span className="lettre">{lettre}</span>{texte}
-            {lettre === 'B' && <span className="gain">+142</span>}
-          </div>
-        ))}
-      </div>
-      <div className="plateau-actions">
-        <a href="#les-quiz" className="bouton bouton-pilule bouton-citron">Jouer maintenant <Icone nom="fleche" taille={16} /></a>
-        <Link to="/classement" className="bouton bouton-pilule bouton-transparent"><Icone nom="trophee" taille={16} /> Classements</Link>
-      </div>
-    </div>
   )
 }
 

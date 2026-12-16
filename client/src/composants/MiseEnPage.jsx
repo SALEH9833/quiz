@@ -1,16 +1,36 @@
-import { useState } from 'react'
-import { Link, NavLink, Outlet, useNavigate, useNavigation } from 'react-router'
+import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigation, useNavigationType } from 'react-router'
 import { accueilEspace, estEquipe } from '../outils/espace.js'
 import { useSession } from '../session/useSession.js'
 import { Avatar } from './Avatar.jsx'
 import { Icone } from './Icone.jsx'
 import { Logo } from './Logo.jsx'
 import { LiensReseaux } from './Reseaux.jsx'
+import { BoutonWhatsApp } from './BoutonWhatsApp.jsx'
+import { chargerAnnonces } from '../outils/annonces.js'
 
 // Le gabarit des pages publiques (joueurs et invités) : en-tête, contenu, pied de page
 export function MiseEnPage() {
   // Pendant qu'une page lazy se télécharge, une fine barre s'anime en haut de l'écran
   const enCours = useNavigation().state === 'loading'
+  // Annonces (si configurées) : le script n'est chargé que sur les pages publiques
+  useEffect(() => { chargerAnnonces() }, [])
+  // Nouvelle page : on repart du haut (sur téléphone, on ne reste pas en bas, là où on a cliqué).
+  // Avec une ancre (/#les-quiz, /a-propos#contact) : on part du haut, puis on descend jusqu'à elle.
+  // Retour arrière du navigateur : le navigateur remet lui-même la position.
+  const { pathname, hash, key } = useLocation()
+  const pageAvant = useRef(pathname)
+  const type = useNavigationType()
+  useEffect(() => {
+    const nouvellePage = pageAvant.current !== pathname
+    pageAvant.current = pathname
+    if (type === 'POP') return
+    if (nouvellePage) window.scrollTo({ top: 0, behavior: 'instant' })
+    if (!hash) return
+    const viser = () => document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    const t = setTimeout(viser, nouvellePage ? 120 : 0)
+    return () => clearTimeout(t)
+  }, [pathname, hash, key, type])
 
   return (
     <div className="application">
@@ -20,22 +40,52 @@ export function MiseEnPage() {
         <Outlet />
       </main>
       <PiedDePage />
+      <BoutonWhatsApp />
     </div>
   )
 }
 
+const LIENS = [
+  { vers: '/', libelle: 'Accueil', icone: 'accueil', fin: true },
+  { vers: '/#les-quiz', libelle: 'Les quiz', icone: 'quiz' },
+  { vers: '/classement', libelle: 'Classements', icone: 'trophee' },
+  { vers: '/a-propos', libelle: 'À propos', icone: 'utilisateur' },
+]
+
+// Un lien vers une ancre (/#les-quiz) n'est jamais « la page en cours » : Link simple
+function LienNav({ lien, children }) {
+  return lien.vers.includes('#')
+    ? <Link to={lien.vers}>{children}</Link>
+    : <NavLink to={lien.vers} end={lien.fin}>{children}</NavLink>
+}
+
 function EnTete() {
   const { utilisateur } = useSession()
+  const [menu, setMenu] = useState(false)
+
+  // Menu latéral ouvert (téléphone) : Échap le ferme, et la page derrière ne défile plus
+  useEffect(() => {
+    if (!menu) return
+    const fermer = (e) => { if (e.key === 'Escape') setMenu(false) }
+    document.addEventListener('keydown', fermer)
+    document.body.style.overflow = 'hidden'
+    return () => { document.removeEventListener('keydown', fermer); document.body.style.overflow = '' }
+  }, [menu])
 
   return (
     <header className="entete">
+      <button type="button" className="bouton-menu bouton-burger" aria-label="Ouvrir le menu" aria-expanded={menu} aria-controls="menu-lateral" onClick={() => setMenu(true)}>
+        <Icone nom="menu" />
+      </button>
       <Logo />
       <RechercheRapide />
       <nav className="navigation" aria-label="Navigation principale">
-        <NavLink to="/" end>Les quiz</NavLink>
-        <NavLink to="/classement">Classements</NavLink>
+        {LIENS.slice(0, 3).map((l) => (
+          <LienNav key={l.vers} lien={l}>{l.libelle}</LienNav>
+        ))}
         <NavLink to="/rejoindre" className="lien-rejoindre"><Icone nom="direct" taille={16} /> Rejoindre</NavLink>
       </nav>
+      <MenuLateral ouvert={menu} fermer={() => setMenu(false)} utilisateur={utilisateur} />
       <div className="compte">
         {utilisateur === undefined ? null : estEquipe(utilisateur) ? (
           // L'équipe visite le site depuis son espace : un bouton pour y revenir
@@ -59,6 +109,41 @@ function EnTete() {
         )}
       </div>
     </header>
+  )
+}
+
+// Téléphone : le menu glisse depuis la gauche
+function MenuLateral({ ouvert, fermer, utilisateur }) {
+  return (
+    <>
+      <div className={`voile-menu${ouvert ? ' ouvert' : ''}`} onClick={fermer} aria-hidden="true" />
+      <aside id="menu-lateral" className={`menu-lateral${ouvert ? ' ouvert' : ''}`} aria-label="Menu" aria-hidden={!ouvert} inert={!ouvert}>
+        <div className="menu-lateral-haut">
+          <Logo />
+          <button type="button" className="bouton-menu" aria-label="Fermer le menu" onClick={fermer}><Icone nom="faux" /></button>
+        </div>
+        <nav onClick={(e) => { if (e.target.closest('a')) fermer() }}>
+          {LIENS.map((l) => (
+            <LienNav key={l.vers} lien={l}><Icone nom={l.icone} taille={20} /> {l.libelle}</LienNav>
+          ))}
+          <NavLink to="/rejoindre" className="menu-rejoindre"><Icone nom="direct" taille={20} /> Rejoindre une session</NavLink>
+          <hr />
+          {utilisateur ? (
+            <Link to={estEquipe(utilisateur) ? accueilEspace(utilisateur) : '/profil'}><Icone nom="compte" taille={20} /> Mon espace</Link>
+          ) : (
+            <>
+              <Link to="/connexion"><Icone nom="utilisateur" taille={20} /> Se connecter</Link>
+              <Link to="/inscription"><Icone nom="plus" taille={20} /> Créer un compte</Link>
+              <Link to="/devenir-professeur"><Icone nom="examen" taille={20} /> Compte professeur</Link>
+            </>
+          )}
+          <Link to="/a-propos#contact"><Icone nom="courriel" taille={20} /> Contact</Link>
+        </nav>
+        <div className="menu-lateral-bas">
+          <LiensReseaux />
+        </div>
+      </aside>
+    </>
   )
 }
 

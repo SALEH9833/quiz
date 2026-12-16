@@ -35,6 +35,8 @@ export const config = Object.freeze({
   test: process.env.NODE_ENV === 'test',
   // Les e-mails (Brevo) : facultatif. COURRIEL_EXPEDITEUR = « Nom <adresse@domaine> » (adresse validée chez Brevo)
   brevoCle: process.env.BREVO_CLE_API || null,
+  // Annonces (facultatif) : l'identifiant éditeur « ca-pub-… ». Sans lui, aucune annonce et pas d'ads.txt
+  annonces: /^ca-pub-\d{10,20}$/.test(process.env.ADSENSE_CLIENT ?? '') ? process.env.ADSENSE_CLIENT : null,
   courrielExpediteur: expediteur(process.env.COURRIEL_EXPEDITEUR),
   // Limites de débit coupées pour les tests et le remplissage de démo, JAMAIS en production
   sansLimites: process.env.NODE_ENV !== 'production'

@@ -22,14 +22,21 @@ app.disable('x-powered-by');                  // ne pas annoncer « Express » a
 // En ligne (Render), un proxy est devant le serveur : la vraie adresse IP du visiteur est dans
 // X-Forwarded-For. Sans ça, les limites d'essais compteraient tout le monde comme une seule personne.
 if (config.production) app.set('trust proxy', 1);
+// Annonces (seulement si ADSENSE_CLIENT est configuré) : les adresses du script, des cadres et des mesures
+const ANNONCES = config.annonces ? {
+  script: ['https://pagead2.googlesyndication.com', 'https://*.googlesyndication.com', 'https://*.adtrafficquality.google', 'https://fundingchoicesmessages.google.com'],
+  cadres: ['https://googleads.g.doubleclick.net', 'https://tpc.googlesyndication.com', 'https://*.googlesyndication.com', 'https://www.google.com', 'https://*.adtrafficquality.google', 'https://fundingchoicesmessages.google.com'],
+  connexions: ['https://*.googlesyndication.com', 'https://*.adtrafficquality.google', 'https://*.doubleclick.net', 'https://fundingchoicesmessages.google.com'],
+} : { script: [], cadres: [], connexions: [] };
 app.use(helmet({                              // en-têtes de sécurité
   contentSecurityPolicy: {
     // Les images des questions et les avatars viennent d'autres sites (https) ; le QR code est une image data:
     // Cloudflare Web Analytics : le script de mesure d'audience et l'adresse où il envoie les visites
     directives: {
       'img-src': ["'self'", 'data:', 'https:'],
-      'script-src': ["'self'", 'https://static.cloudflareinsights.com'],
-      'connect-src': ["'self'", 'https://cloudflareinsights.com'],
+      'script-src': ["'self'", 'https://static.cloudflareinsights.com', ...ANNONCES.script],
+      'connect-src': ["'self'", 'https://cloudflareinsights.com', ...ANNONCES.connexions],
+      ...(config.annonces ? { 'frame-src': ["'self'", ...ANNONCES.cadres] } : {}),
     },
   },
 }));
@@ -68,6 +75,12 @@ api.use(routesImages);
 // 2. …puis on le branche sur /api/v1
 app.use('/api/v1', api);
 app.use('/api', routeIntrouvable);            // une route d'API inconnue : 404 en JSON
+
+// ads.txt : déclare l'éditeur autorisé à vendre les annonces du site (seulement si ADSENSE_CLIENT est configuré)
+app.get('/ads.txt', (req, res) => {
+  if (!config.annonces) return routeIntrouvable(req, res);
+  res.type('text/plain').send(`google.com, ${config.annonces.replace('ca-', '')}, DIRECT, f08c47fec0942fa0\n`);
+});
 
 // 3. Le site React construit (npm run build) : en ligne, Express sert le site ET l'API à la même adresse,
 // donc les cookies httpOnly et SameSite=Strict fonctionnent comme en développement.

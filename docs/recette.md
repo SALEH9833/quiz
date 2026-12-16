@@ -454,14 +454,12 @@ Ceux qui ont fini passent en haut, les exclus en bas. Quand un élève répond, 
 
 Étape 7 : Lien GitHub dans les réseaux (pied de page, À propos, menu latéral).
 
-## Arriver après le lancement, rattrapage, écran éteint, interface de pilotage
+## Sécurité, photo, menu
 
-Étape 1 : Test lancé : l'interface change. En haut, le code reste affiché (avec QR code et lien à copier). En bas, la barre de commandes : bouton principal (Afficher la réponse, Question suivante), +10 s, Pause, Chrono, Plein écran, Entrée sur demande ou libre, Terminer. Raccourcis : Espace (suite), P (pause), + (10 s), F (plein écran).
+Étape 1 : Administration, Sécurité : 4 chiffres des dernières 24 h (connexions échouées, limites atteintes, accès refusés, sondes), les adresses les plus actives sur 7 jours, la liste des événements avec un filtre.
 
-Étape 2 : Un élève entre le code après le lancement : « Demander à rejoindre ». Il attend ; le professeur voit un bandeau « 1 élève demande à rejoindre » avec Accepter et Refuser (et Tout accepter s'il y en a plusieurs). Refusé : l'élève voit le refus.
+Étape 2 : Ouvrir /.env ou /wp-login.php : 404, et une ligne Sonde apparaît. Un mauvais mot de passe : une ligne Connexion échouée avec l'adresse masquée (sa***@exemple.com), jamais le mot de passe.
 
-Étape 3 : En direct, l'élève accepté rattrape d'abord les questions déjà passées, chacune avec le chrono choisi par le professeur ; un bandeau lui dit combien il en reste ; « Juste +140 » s'affiche après chaque réponse. Sa carte chez le professeur indique « Rattrape : encore N questions ». Pendant une pause de la classe, il continue de rattraper. Arrivé à la question de la classe, il la suit comme les autres.
+Étape 3 : Page À propos : un clic sur la photo l'agrandit en plein écran ; Échap, la croix ou un clic à côté la referment.
 
-Étape 4 : En direct, un élève qui a répondu et attend la suite éteint son téléphone ou change d'application : aucune alerte, aucune exclusion. Pendant une question ouverte, l'anti-triche fonctionne comme avant.
-
-Étape 5 : Sur téléphone, pendant la session, l'écran ne se met plus en veille tout seul.
+Étape 4 : La barre du menu n'affiche plus À propos (il reste dans le pied de page et le menu du téléphone).

@@ -124,6 +124,7 @@ export const routeur = createBrowserRouter([
               { path: 'admin/parties', element: protegee(admin, 'Parties') },
               { path: 'admin/demandes', element: protegee(admin, 'DemandesProfesseur') },
               { path: 'admin/annonces', element: protegee(admin, 'Annonces') },
+              { path: 'admin/securite', element: protegee(admin, 'Securite') },
             ],
           },
         ],

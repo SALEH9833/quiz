@@ -23,7 +23,7 @@ export function APropos() {
       <section>
         <h2>Pourquoi ce site</h2>
         <p>
-          Ce site est né d’un travail de recherche sur Express et React mené en licence professionnelle ISIR à l’{AUTEUR.ecole}, avec M. Bayar.
+          Ce site est né d’un travail de recherche sur Express et React mené en Bachelor ISIR à l’{AUTEUR.ecole}, avec M. Bayar.
           Après l’exposé et le projet de groupe, j’ai voulu mettre ces connaissances en pratique sur une vraie application,
           utile en classe : un outil de quiz que les professeurs peuvent utiliser avec leurs élèves, et que chacun peut
           utiliser pour réviser.

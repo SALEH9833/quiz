@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { FaFacebookF, FaGithub, FaInstagram, FaLinkedinIn, FaTiktok, FaWhatsapp } from 'react-icons/fa6'
 import { AUTEUR, RESEAUX } from '../outils/auteur.js'
 
@@ -27,13 +28,39 @@ export function LiensReseaux({ avecCompte = false }) {
 }
 
 // La photo de l'auteur ; sans fichier, ses initiales
+// Un clic sur la photo l'agrandit (Échap, la croix ou un clic à côté la referment)
 export function PhotoAuteur({ taille = 160 }) {
   const [absente, setAbsente] = useState(false)
+  const [grande, setGrande] = useState(false)
   const initiales = AUTEUR.nom.split(' ').slice(0, 2).map((m) => m[0]).join('')
-  return absente ? (
-    <span className="photo-auteur photo-initiales" style={{ width: taille, height: taille, fontSize: taille / 2.8 }} aria-label={AUTEUR.nom}>{initiales}</span>
-  ) : (
-    <img className="photo-auteur" src={AUTEUR.photo} alt={`Photo de ${AUTEUR.nom}`} width={taille} height={taille}
-      loading="lazy" onError={() => setAbsente(true)} />
+  useEffect(() => {
+    if (!grande) return undefined
+    const fermer = (e) => { if (e.key === 'Escape') setGrande(false) }
+    document.addEventListener('keydown', fermer)
+    document.body.style.overflow = 'hidden'
+    return () => { document.removeEventListener('keydown', fermer); document.body.style.overflow = '' }
+  }, [grande])
+  if (absente) {
+    return <span className="photo-auteur photo-initiales" style={{ width: taille, height: taille, fontSize: taille / 2.8 }} aria-label={AUTEUR.nom}>{initiales}</span>
+  }
+  return (
+    <>
+      <button type="button" className="photo-bouton" onClick={() => setGrande(true)} aria-label={`Agrandir la photo de ${AUTEUR.nom}`} title="Agrandir">
+        <img className="photo-auteur" src={AUTEUR.photo} alt={`Photo de ${AUTEUR.nom}`} width={taille} height={taille}
+          loading="lazy" onError={() => setAbsente(true)} />
+        <span className="photo-loupe" aria-hidden="true">+</span>
+      </button>
+      {/* Portail : rendu dans <body>, pour couvrir tout l'écran même dans une carte animée */}
+      {grande && createPortal(
+        <div className="photo-agrandie" role="dialog" aria-modal="true" aria-label={`Photo de ${AUTEUR.nom}`} onClick={() => setGrande(false)}>
+          <figure onClick={(e) => e.stopPropagation()}>
+            <img src={AUTEUR.photo} alt={`Photo de ${AUTEUR.nom}`} />
+            <figcaption>{AUTEUR.nom} · {AUTEUR.marque}</figcaption>
+          </figure>
+          <button type="button" className="photo-fermer" aria-label="Fermer" onClick={() => setGrande(false)}>×</button>
+        </div>,
+        document.body,
+      )}
+    </>
   )
 }

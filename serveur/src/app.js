@@ -17,12 +17,15 @@ import { routesImages } from './fonctionnalites/images/images.js';
 import { routesAnnonces } from './fonctionnalites/annonces/annonces.js';
 import { reponsesEnCamelCase } from './middlewares/camelCase.js';
 import { config } from './config.js';
+import { confianceProxy } from './securite/ipClient.js';
+import { bloquerSondes, surveiller } from './securite/journal.js';
 export const app = express();
 
 app.disable('x-powered-by');                  // ne pas annoncer « Express » aux attaquants
 // En ligne (Render), un proxy est devant le serveur : la vraie adresse IP du visiteur est dans
 // X-Forwarded-For. Sans ça, les limites d'essais compteraient tout le monde comme une seule personne.
-if (config.production) app.set('trust proxy', 1);
+// Si Cloudflare est aussi devant (nuage orange), on remonte jusqu'au visiteur, en ne croyant que Cloudflare.
+if (config.production) app.set('trust proxy', confianceProxy);
 // Annonces (seulement si ADSENSE_CLIENT est configuré) : les adresses du script, des cadres et des mesures
 const ANNONCES = config.annonces ? {
   script: ['https://pagead2.googlesyndication.com', 'https://*.googlesyndication.com', 'https://*.adtrafficquality.google', 'https://fundingchoicesmessages.google.com'],
@@ -46,6 +49,8 @@ app.use(/^\/api\/v1\/createur\/quiz\/[^/]+\/questions\/import$/, express.json({ 
 app.use(express.json({ limit: '100kb' }));    // refuse les corps de requête trop gros
 app.use(cookieParser());                      // lit les cookies (dont la session)
 app.use(reponsesEnCamelCase);                // toutes les réponses JSON sont en camelCase
+app.use(surveiller);                          // journal de sécurité : connexions échouées, limites, accès refusés
+app.use(bloquerSondes);                       // /.env, /wp-login.php… : noté, et 404
 
 // Garde-fou contre l'inondation de requêtes, par adresse IP. Très large : une classe entière sur le même Wi-Fi
 // (45 élèves qui suivent la session toutes les 3 s) reste loin en dessous. Les routes sensibles ont en plus leur propre limite.

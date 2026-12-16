@@ -94,7 +94,8 @@ function BarreSections() {
   return (
     <div className="barre-sections">
       <nav className="navigation" aria-label="Navigation principale">
-        {LIENS.map((l) => (
+        {/* « À propos » reste dans le pied de page et le menu du téléphone */}
+        {LIENS.filter((l) => l.vers !== '/a-propos').map((l) => (
           <LienNav key={l.vers} lien={l} section={section}><Icone nom={l.icone} taille={16} /> {l.libelle}</LienNav>
         ))}
         <NavLink to="/rejoindre" className="lien-rejoindre"><Icone nom="direct" taille={16} /> Rejoindre une session</NavLink>

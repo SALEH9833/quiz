@@ -44,6 +44,7 @@ function Administration() {
       <Lien to="/admin/utilisateurs" icone="utilisateurs">Utilisateurs</Lien>
       <Lien to="/admin/parties" icone="liste">Scores</Lien>
       <Lien to="/admin/annonces" icone="annonce">Annonces</Lien>
+      <Lien to="/admin/securite" icone="bouclier">Sécurité</Lien>
     </Groupe>
   )
 }

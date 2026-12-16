@@ -121,3 +121,17 @@ Sans configuration, le site n'affiche aucune annonce et /ads.txt répond 404.
 Étape 2 : Redéployer : les deux valeurs sont lues pendant la construction du site. Le serveur répond alors à /ads.txt et autorise les adresses de la régie dans la politique de sécurité.
 
 Les annonces n'apparaissent que sur les pages publiques (accueil, fiche d'un quiz, classements, résultat). Jamais pendant une partie, une session en classe, un examen, ni dans l'espace des professeurs.
+
+## Cloudflare devant le site (nuage orange)
+
+Le serveur reconnaît la vraie adresse du visiteur derrière Cloudflare : il ne croit X-Forwarded-For que si la connexion vient d'une adresse de Cloudflare. Les limites d'essais restent donc par élève, et le journal de sécurité note la bonne adresse.
+
+Étape 1 : Déployer cette version sur Render (avant de passer au nuage orange).
+
+Étape 2 : Cloudflare, DNS, Records : la ligne quiz passe de DNS only (nuage gris) à Proxied (nuage orange).
+
+Étape 3 : Cloudflare, SSL/TLS : mode Full (strict). Jamais Flexible (boucle de redirections avec Render).
+
+Étape 4 : Vérifier : se connecter avec un mauvais mot de passe, puis Administration, Sécurité : l'adresse notée est la sienne, pas une adresse de Cloudflare.
+
+Les plages d'adresses de Cloudflare sont dans serveur/src/securite/ipClient.js (https://www.cloudflare.com/ips/). Elles changent rarement.

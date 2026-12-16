@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { exigerRole } from '../../middlewares/droits.js';
 import * as service from './admin.service.js';
 import * as comptes from '../comptes/comptes.service.js';
+import { rapport } from '../../securite/journal.js';
 
 export const routesAdmin = Router();
 
@@ -38,6 +39,10 @@ admin.patch('/utilisateurs/:id', async (req, res) => {
 admin.delete('/utilisateurs/:id', async (req, res) => {
   await service.supprimerUtilisateur(req.utilisateur, req.params.id);
   res.status(204).end();
+});
+
+admin.get('/securite', async (req, res) => {
+  res.json(await rapport({ type: req.query.type }));
 });
 
 admin.get('/tableau-de-bord', async (req, res) => {

@@ -13,6 +13,8 @@ import { FicheQuiz } from './pages/FicheQuiz.jsx'
 import { Inscription } from './pages/Inscription.jsx'
 import { DevenirProfesseur } from './pages/DevenirProfesseur.jsx'
 import { PageIntrouvable } from './pages/PageIntrouvable.jsx'
+import { APropos } from './pages/APropos.jsx'
+import { Conditions, Confidentialite } from './pages/Legal.jsx'
 
 // ---------- Chargement à la demande (lazy) ----------
 // Les pages publiques ci-dessus sont dans le fichier principal : c'est là qu'arrivent les visiteurs.
@@ -50,6 +52,9 @@ export const routeur = createBrowserRouter([
       { path: 'reinitialiser/:jeton', element: <Reinitialiser /> },
       { path: 'activer/:jeton', element: <Activer /> },
       { path: 'invitation/:code', element: <Invitation /> },
+      { path: 'a-propos', element: <APropos /> },
+      { path: 'confidentialite', element: <Confidentialite /> },
+      { path: 'conditions', element: <Conditions /> },
 
       // Jouer : groupe « jeu »
       { path: 'jouer/:id', lazy: page(jeu, 'Preparation') },

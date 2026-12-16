@@ -9,6 +9,7 @@ import { Link } from 'react-router'
 import { Chargement } from '../composants/Chargement.jsx'
 import { MessageErreur } from '../composants/MessageErreur.jsx'
 import { Pagination } from '../composants/Pagination.jsx'
+import { PresentationAccueil } from '../composants/PresentationAccueil.jsx'
 import { NIVEAUX, pluriel } from '../outils/format.js'
 
 // BF-P01, BF-P02 : les filtres vivent dans l'URL (?categorie=…&niveau=…&q=…&page=…)
@@ -89,6 +90,7 @@ export function Catalogue() {
         </>
       )}
     </section>
+      <PresentationAccueil />
     </>
   )
 }
@@ -102,7 +104,7 @@ function Accroche({ total }) {
           <h1 className="titre-geant">Quiz chronométrés</h1>
           <p className="introduction">
             Programmation, web, mathématiques et cybersécurité. Répondez avant la fin du chrono :
-            plus vous êtes rapide, plus vous gagnez de points.
+            plus vous êtes rapide, plus vous gagnez de points. Professeurs : faites jouer toute votre classe en direct.
           </p>
           <dl className="faits">
             <div><dt>Quiz publiés</dt><dd>{total ?? '…'}</dd></div>

@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /createur
+Disallow: /admin
+Disallow: /profil
+Disallow: /compte
+Disallow: /partie/
+Disallow: /examen/
+
+Sitemap: https://quiz.salehmahamatsaleh.com/sitemap.xml

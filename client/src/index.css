@@ -99,7 +99,7 @@ code, pre { font-family: ui-monospace, Consolas, monospace; }
 .pastille-citron { padding: 0.1rem 0.55rem; border-radius: 999px; background: var(--citron); color: var(--accent); font-size: 0.78rem; font-weight: 800; }
 
 .pied { width: 100%; max-width: 1240px; margin: 2rem auto 0; padding: 2.5rem 2rem 2rem; border-top: 1px solid var(--bordure); color: var(--texte-doux); }
-.pied-colonnes { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 2rem; }
+.pied-colonnes { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 2rem; }
 .pied-colonnes p { max-width: 380px; }
 .pied nav { display: flex; flex-direction: column; gap: 0.55rem; }
 .pied nav a, .bouton-lien-pied { color: var(--accent); text-decoration: none; font: inherit; background: none; border: none; padding: 0; text-align: left; cursor: pointer; }
@@ -107,7 +107,7 @@ code, pre { font-family: ui-monospace, Consolas, monospace; }
 .pied-titre { font-weight: 800; color: var(--accent); margin: 0 0 0.3rem; }
 .pied-bas { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 2.5rem; font-size: 0.88rem; }
 .pied-bas strong { color: var(--accent); }
-@media (min-width: 641px) and (max-width: 900px) { .pied-colonnes { grid-template-columns: 1.4fr 1fr 1fr; gap: 1.5rem; } }
+@media (min-width: 641px) and (max-width: 900px) { .pied-colonnes { grid-template-columns: 1fr 1fr 1fr; gap: 1.5rem; } .pied-colonnes > :first-child { grid-column: 1 / -1; } }
 
 .page { max-width: 820px; }
 .introduction { font-size: 1.15rem; color: var(--texte-doux); max-width: 46ch; }
@@ -1519,3 +1519,48 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 /* Piloté : toute la classe a répondu */
 .direct-tous { display: flex; align-items: center; gap: 0.5rem; margin: 0; padding: 0.7rem 1rem; border-radius: 14px; background: #e3f3d8; color: #2f6a17; font-weight: 800; animation: apparaitre 0.4s ease; }
 @keyframes apparaitre { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Accueil : présentation, étapes, auteur ---------- */
+.presentation { display: grid; gap: 2rem; margin-top: 2rem; }
+.atouts { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1.4rem; }
+.atout { padding: 1.3rem; border-radius: var(--rayon); background: var(--fond); border: 1px solid var(--bordure); }
+.atout h3 { margin: 0.7rem 0 0.4rem; font-size: 1.1rem; }
+.atout p { margin: 0; color: var(--texte-doux); line-height: 1.55; }
+.atout-icone { display: inline-grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 12px; background: var(--citron); color: var(--accent); }
+.presentation-actions { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-top: 1.6rem; }
+.etapes-accueil { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1.4rem; }
+.etapes-accueil h3 { margin: 0.6rem 0 0.3rem; }
+.etapes-accueil p { margin: 0; color: var(--texte-doux); }
+.etape-numero { display: inline-grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--accent); color: var(--surface); font-weight: 900; }
+.auteur-carte { display: grid; grid-template-columns: auto 1fr; gap: 2rem; align-items: center; }
+.auteur-carte p { line-height: 1.6; }
+.auteur-bas { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.lien-fort { display: inline-flex; align-items: center; gap: 0.3rem; font-weight: 800; color: var(--accent); }
+.surtitre { margin: 0 0 0.3rem; font-size: 0.85rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--texte-doux); }
+.photo-auteur { flex: none; border-radius: 50%; object-fit: cover; border: 4px solid var(--citron); background: var(--fond); }
+.photo-initiales { display: grid; place-items: center; font-weight: 900; color: var(--accent); }
+
+/* Réseaux */
+.reseaux { list-style: none; margin: 0.8rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.reseaux a { display: inline-grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; border: 1px solid var(--bordure); background: var(--surface); color: var(--accent); transition: background 0.15s, transform 0.15s; }
+.reseaux a:hover { background: var(--citron); transform: translateY(-2px); }
+.reseaux-detail { gap: 0.7rem; }
+.reseaux-detail a { display: inline-flex; width: auto; height: auto; gap: 0.6rem; padding: 0.55rem 1rem 0.55rem 0.8rem; border-radius: 999px; text-decoration: none; }
+.reseaux-detail span { display: flex; flex-direction: column; line-height: 1.15; }
+.reseaux-detail small { color: var(--texte-doux); }
+
+/* Pages de texte : À propos, confidentialité, conditions */
+.page-texte { max-width: 880px; margin: 1rem auto 0; }
+.page-texte section { margin-top: 2rem; }
+.page-texte h2 { font-size: 1.35rem; margin: 0 0 0.6rem; }
+.page-texte p, .page-texte li { line-height: 1.7; }
+.liste-puces { padding-left: 1.2rem; display: grid; gap: 0.5rem; }
+.auteur-entete { display: flex; gap: 2rem; align-items: center; flex-wrap: wrap; padding-bottom: 1.5rem; border-bottom: 1px solid var(--bordure); }
+.auteur-marque { margin: 0.2rem 0 0; font-weight: 800; color: var(--accent); }
+.bloc-contact { padding: 1.5rem; border-radius: var(--rayon); background: var(--fond); border: 1px solid var(--bordure); }
+.contact-actions { display: flex; flex-wrap: wrap; gap: 0.8rem; margin: 1rem 0 0.4rem; }
+.page-texte-bas { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--bordure); color: var(--texte-doux); }
+
+@media (max-width: 760px) {
+  .auteur-carte { grid-template-columns: 1fr; justify-items: start; }
+}

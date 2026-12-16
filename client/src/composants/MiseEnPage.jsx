@@ -5,6 +5,7 @@ import { useSession } from '../session/useSession.js'
 import { Avatar } from './Avatar.jsx'
 import { Icone } from './Icone.jsx'
 import { Logo } from './Logo.jsx'
+import { LiensReseaux } from './Reseaux.jsx'
 
 // Le gabarit des pages publiques (joueurs et invités) : en-tête, contenu, pied de page
 export function MiseEnPage() {
@@ -89,12 +90,21 @@ function PiedDePage() {
       <div className="pied-colonnes">
         <div>
           <Logo />
-          <p>Quiz de programmation, web, mathématiques et cybersécurité.</p>
+          <p>Quiz de programmation, web, mathématiques et cybersécurité, à jouer seul ou en classe.</p>
+          <LiensReseaux />
         </div>
         <nav aria-label="Pied de page">
           <p className="pied-titre">Jouer</p>
           <Link to="/">Tous les quiz</Link>
           <Link to="/classement">Classements</Link>
+          <Link to="/rejoindre">Rejoindre une session</Link>
+        </nav>
+        <nav aria-label="Le site">
+          <p className="pied-titre">Le site</p>
+          <Link to="/a-propos">À propos</Link>
+          <Link to="/a-propos#contact">Contact</Link>
+          <Link to="/confidentialite">Confidentialité</Link>
+          <Link to="/conditions">Conditions d’utilisation</Link>
         </nav>
         <nav aria-label="Compte">
           <p className="pied-titre">Mon compte</p>

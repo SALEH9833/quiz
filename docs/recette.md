@@ -401,3 +401,15 @@ Ceux qui ont fini passent en haut, les exclus en bas. Quand un élève répond, 
 Étape 2 : Chaque partie a « Exemple à télécharger » en Excel, CSV, HTML et JSON ; « tous les types » en haut. Chaque fichier s'importe tel quel dans un quiz (2 questions par type, 16 pour tous les types).
 
 Étape 3 : Une catégorie commune « Cybersécurité » et une catégorie « cybersécurité » d'un professeur : sur l'accueil, le filtre Catégorie ne montre qu'une seule « Cybersécurité », et elle affiche les quiz des deux.
+
+## Page d'accueil, à propos et pages légales
+
+Étape 1 : Accueil : sous les quiz, trois blocs : « Pour les professeurs » (6 atouts, boutons Créer un compte professeur et Rejoindre une session), « Comment ça marche » (3 étapes), « Qui est derrière le site » (photo, réseaux, En savoir plus).
+
+Étape 2 : /a-propos : photo (ou les initiales si client/public/images/saleh.jpg est absent), présentation, réseaux, bouton WhatsApp. Le titre de l'onglet est « À propos · Quiz ».
+
+Étape 3 : /confidentialite et /conditions s'ouvrent, aussi depuis le pied de page (colonne « Le site »).
+
+Étape 4 : Pied de page : les 4 réseaux s'ouvrent dans un nouvel onglet ; sur téléphone, les colonnes passent sur deux lignes.
+
+Étape 5 : /robots.txt et /sitemap.xml répondent en production.

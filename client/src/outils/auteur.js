@@ -1,0 +1,18 @@
+// Qui est derrière le site : un seul endroit à modifier (page d'accueil, À propos, pied de page)
+export const AUTEUR = {
+  nom: 'Saleh Mahamat Saleh',
+  marque: 'YümmaDev',
+  role: 'Étudiant en licence professionnelle ISIR à l’EST Safi, développeur web et créateur de contenu éducatif',
+  // Photo : déposer le fichier dans client/public/images/saleh.jpg (carrée, 600 x 600 environ).
+  // Sans fichier, les initiales s'affichent à la place.
+  photo: '/images/saleh.jpg',
+}
+
+export const RESEAUX = [
+  { nom: 'TikTok', compte: '@yummadev', lien: 'https://www.tiktok.com/@yummadev', icone: 'tiktok' },
+  { nom: 'Instagram', compte: '@yummadev', lien: 'https://www.instagram.com/yummadev', icone: 'instagram' },
+  { nom: 'LinkedIn', compte: 'Saleh Mahamat', lien: 'https://www.linkedin.com/in/saleh-mahamat-1bb8632b0', icone: 'linkedin' },
+  { nom: 'Facebook', compte: 'YümmaDev', lien: 'https://www.facebook.com/share/1Fh5NnieQb/', icone: 'facebook' },
+]
+
+export const WHATSAPP = { numero: '+235 60 93 57 74', lien: 'https://wa.me/23560935774' }

@@ -13,7 +13,8 @@ jobs:
     # Une base PostgreSQL jetable, créée pour l'occasion puis détruite
     services:
       postgres:
-        image: postgres:18          # uuidv7() est natif depuis PostgreSQL 18
+        # Copie officielle sur Amazon ECR Public : Docker Hub refuse parfois (429, trop de téléchargements)
+        image: public.ecr.aws/docker/library/postgres:18          # uuidv7() est natif depuis PostgreSQL 18
         env:
           POSTGRES_USER: quiz
           POSTGRES_PASSWORD: quiz_ci

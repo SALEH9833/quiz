@@ -1,0 +1,16 @@
+import { useLocation } from 'react-router'
+import { WHATSAPP } from '../outils/auteur.js'
+import { IconeReseau } from './Reseaux.jsx'
+
+// Bouton flottant en bas à droite : écrire sur WhatsApp. Caché pendant une partie (pour ne pas gêner le jeu).
+export function BoutonWhatsApp() {
+  const { pathname } = useLocation()
+  if (/^\/(partie|jouer)\//.test(pathname)) return null
+  return (
+    <a className="whatsapp-flottant" href={`${WHATSAPP.lien}?text=${encodeURIComponent('Bonjour, je vous écris depuis le site de quiz.')}`}
+      target="_blank" rel="noopener noreferrer" aria-label="Nous écrire sur WhatsApp">
+      <IconeReseau nom="whatsapp" taille={28} />
+      <span className="whatsapp-bulle">Une question ? Écrivez-moi</span>
+    </a>
+  )
+}

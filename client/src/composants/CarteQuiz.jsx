@@ -1,11 +1,13 @@
 import { Link } from 'react-router'
+import { Apparition } from './Apparition.jsx'
 import { BadgeNiveau } from './BadgeNiveau.jsx'
 import { Icone } from './Icone.jsx'
 import { formaterDuree, pluriel } from '../outils/format.js'
 
-export function CarteQuiz({ quiz }) {
+// rang : la place dans la grille, pour faire apparaître les cartes l'une après l'autre
+export function CarteQuiz({ quiz, rang = 0 }) {
   return (
-    <article className="carte carte-quiz">
+    <Apparition as="article" className="carte carte-quiz carte-dyn" delai={Math.min(rang, 8) * 60}>
       <div className="carte-quiz-haut">
         <span className="categorie">{quiz.categorie}</span>
         <BadgeNiveau niveau={quiz.niveau} />
@@ -22,6 +24,6 @@ export function CarteQuiz({ quiz }) {
         </p>
         <span className="rond-fleche" aria-hidden="true"><Icone nom="fleche" taille={18} /></span>
       </div>
-    </article>
+    </Apparition>
   )
 }

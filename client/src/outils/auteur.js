@@ -2,7 +2,8 @@
 export const AUTEUR = {
   nom: 'Saleh Mahamat Saleh',
   marque: 'YümmaDev',
-  role: 'Étudiant en licence professionnelle ISIR à l’EST Safi, développeur web et créateur de contenu éducatif',
+  role: 'Étudiant en licence professionnelle ISIR à l’École Supérieure de Technologie de Safi (EST Safi), Université Cadi Ayyad, développeur web et créateur de contenu éducatif',
+  ecole: 'École Supérieure de Technologie de Safi (EST Safi), Université Cadi Ayyad',
   // Photo : déposer le fichier dans client/public/images/saleh.jpg (carrée, 600 x 600 environ).
   // Sans fichier, les initiales s'affichent à la place.
   photo: '/images/saleh.jpg',

@@ -93,8 +93,8 @@ describe('Ordre des questions', () => {
     return vues;
   }
 
-  it('piloté : pas de chrono, la question attend que toute la classe ait répondu', async () => {
-    const { body: s } = await lancer({ quizId: publie.id, ordreAleatoire: false, pilote: true }).expect(201);
+  it('piloté sans chrono : la question attend que toute la classe ait répondu', async () => {
+    const { body: s } = await lancer({ quizId: publie.id, ordreAleatoire: false, pilote: true, chrono: null }).expect(201);
     const [amina, yanis] = [invite(), invite()];
     await rejoindre(amina, s.code, 'Amina C.').expect(201);
     await rejoindre(yanis, s.code, 'Yanis C.').expect(201);
@@ -115,6 +115,41 @@ describe('Ordre des questions', () => {
     const p = hote.participants.find((x) => x.nom === 'Amina C.');
     assert.equal(p.score, 100);                                            // juste, mais pas de bonus après une heure
     assert.deepEqual([p.bonnesReponses, p.faussesReponses], [1, 0]);
+  });
+
+  it('piloté : chrono de 10 s par défaut, modifiable pendant le test, et +10 s', async () => {
+    await lancer({ quizId: publie.id, ordreAleatoire: false, pilote: true, chrono: 3 }).expect(400);
+    await lancer({ quizId: publie.id, ordreAleatoire: false, pilote: true, chrono: '10' }).expect(400);
+    const { body: s } = await lancer({ quizId: publie.id, ordreAleatoire: false, pilote: true }).expect(201);
+    const [amina, yanis] = [invite(), invite()];
+    await rejoindre(amina, s.code, 'Amina T.').expect(201);
+    await rejoindre(yanis, s.code, 'Yanis T.').expect(201);
+    await lancerTest(s);
+    await commencer(amina).expect(201);
+    await commencer(yanis).expect(201);
+    const lire = () => prof.get(`${API}/createur/sessions/${s.id}`).expect(200).then((r) => r.body);
+    let hote = await lire();
+    assert.equal(hote.session.chrono, 10);
+    assert.deepEqual([hote.direct.chrono, hote.direct.temps], [10, 10]);   // 10 s, quelle que soit la durée de la question
+    assert.ok(hote.direct.tempsRestant > 8 && hote.direct.tempsRestant <= 10);
+    // +10 s pour tout le monde
+    await prof.post(`${API}/createur/sessions/${s.id}/temps`).send({ secondes: 10 }).expect(200);
+    assert.ok((await lire()).direct.tempsRestant > 18);
+    // Le professeur passe à 30 s pendant le test : compte dès la question suivante
+    await prof.patch(`${API}/createur/sessions/${s.id}`).send({ chrono: 30 }).expect(200);
+    await prof.patch(`${API}/createur/sessions/${s.id}`).send({ chrono: 400 }).expect(400);
+    // Le chrono est fini : la correction s'affiche, et reste (piloté) jusqu'à ce que le professeur avance
+    await requete(`UPDATE session SET direct_fin = now() - interval '1 second' WHERE id = $1`, [s.id]);
+    assert.equal((await lire()).direct.phase, 'CORRECTION');
+    await requete(`UPDATE session SET direct_debut = now() - interval '1 minute' WHERE id = $1`, [s.id]);
+    assert.equal((await lire()).direct.phase, 'CORRECTION');
+    await prof.post(`${API}/createur/sessions/${s.id}/suivante`).send({ sauterClassement: true }).expect(204);
+    hote = await lire();
+    assert.deepEqual([hote.direct.rang, hote.direct.temps], [2, 30]);
+    assert.ok(hote.direct.tempsRestant > 28);
+    // Sans chrono, à partir de la question suivante
+    await prof.patch(`${API}/createur/sessions/${s.id}`).send({ chrono: null }).expect(200);
+    assert.equal((await lire()).session.chrono, null);
   });
 
   it('piloté : depuis la correction, le professeur peut passer directement à la question suivante', async () => {

@@ -10,6 +10,7 @@ import { formaterDuree } from '../outils/format.js'
 import { estTapee } from '../outils/statuts.js'
 import { formaterNombre } from '../outils/nombre.js'
 import { motsTapes, variantes } from '../outils/trous.js'
+import { Annonce } from '../composants/Annonce.jsx'
 import { copierTexte } from '../outils/pressePapiers.js'
 
 // BF-P06 : la correction complète, seulement une fois la partie terminée
@@ -69,6 +70,8 @@ export function Resultat() {
       </div>
 
       <Partager jeton={r.jetonPartage} titre={r.quiz} score={r.score} />
+
+      <Annonce />
 
       <h2>Correction</h2>
       <ol className="correction">

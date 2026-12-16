@@ -7,6 +7,7 @@ import { Chargement } from '../composants/Chargement.jsx'
 import { PodiumJoueurs, Rang } from '../composants/PodiumJoueurs.jsx'
 import { MessageErreur } from '../composants/MessageErreur.jsx'
 import { TableTriable } from '../composants/TableTriable.jsx'
+import { Annonce } from '../composants/Annonce.jsx'
 import { formaterDateCourte, formaterDuree } from '../outils/format.js'
 
 // BF-P08 : le classement général, ou celui d'un quiz ; podium, puis tableau triable
@@ -69,6 +70,7 @@ export function Classement() {
           <PodiumJoueurs lignes={lignes} unite={quizId ? 'pts' : 'pts au total'} />
           <TableTriable key={quizId ?? 'general'} colonnes={colonnes} lignes={lignes} cleLigne={(l) => l.pseudo}
             triInitial={{ cle: 'rang', sens: 'asc' }} />
+          <Annonce />
         </>
       ))}
     </section>

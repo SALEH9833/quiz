@@ -11,6 +11,7 @@ import { LienRetour } from '../../composants/LienRetour.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { Personnage } from '../../composants/Personnage.jsx'
 import { PodiumJoueurs } from '../../composants/PodiumJoueurs.jsx'
+import { ChoixChrono } from '../../composants/ChoixChrono.jsx'
 import { QuestionDirect } from './QuestionDirect.jsx'
 import { ORDRES, derouleDe } from '../../outils/deroule.js'
 import { ChoixAppareils } from '../../composants/ChoixAppareils.jsx'
@@ -150,7 +151,11 @@ function Direct({ session, direct, participants, connectes, agir, envoi, voir })
               ? <span className="pastille-attente">Salle d’attente</span>
               : (
                 <span className="entete-direct">
-                  {!session.pilote && <button type="button" className="bouton bouton-pilule bouton-citron bouton-petit bouton-temps" disabled={envoi} onClick={ajouterTemps}
+                  {session.pilote && session.ordreAleatoire === false && (
+                    <ChoixChrono compact valeur={session.chrono ?? null} desactive={envoi}
+                      changer={(chrono) => agir(() => api.patch(`/createur/sessions/${session.id}`, { chrono }))} />
+                  )}
+                  {(!session.pilote || (direct?.phase === 'QUESTION' && direct?.chrono !== null)) && <button type="button" className="bouton bouton-pilule bouton-citron bouton-petit bouton-temps" disabled={envoi} onClick={ajouterTemps}
                     title={session.ordreAleatoire === false ? 'Ajoute 10 secondes à la question en cours (cliquez encore si ça ne suffit pas)' : 'Ajoute 10 secondes à la question en cours de chaque élève (cliquez encore si ça ne suffit pas)'}>
                     <Icone nom="chrono" taille={16} /> +10 s
                   </button>}
@@ -268,7 +273,14 @@ function Direct({ session, direct, participants, connectes, agir, envoi, voir })
                 <span><strong>{x.libelle}</strong><small>{x.aide}</small></span>
               </label>
             ))}
+            {derouleDe(session) === 'PILOTE' && (
+              <ChoixChrono valeur={session.chrono ?? null} desactive={envoi}
+                changer={(chrono) => agir(() => api.patch(`/createur/sessions/${session.id}`, { chrono }))} />
+            )}
           </fieldset>
+        )}
+        {!attente && session.pilote && (
+          <span className="aide">{session.chrono === null ? 'Sans chrono : chaque question attend toute la classe.' : `Chrono : ${session.chrono} s par question. Un changement compte dès la question suivante.`}</span>
         )}
         {!attente && (
           <span className="aide">{session.retardataires ? 'Entrées ouvertes : un élève en retard peut encore rejoindre.' : 'Entrées fermées : plus personne de nouveau ne rejoint pendant le test.'}</span>

@@ -104,7 +104,7 @@ export function JeuDirect({ partieId, pause, surFin, surErreur }) {
         </div>
 
         {/* Piloté par le professeur : pas de chrono, on attend toute la classe */}
-        {phase === 'QUESTION' && !vue.pilote && <Chrono fin={fin} total={Math.max(vue.temps, vue.tempsRestant)} />}
+        {phase === 'QUESTION' && !(vue.pilote && vue.chrono === null) && <Chrono fin={fin} total={Math.max(vue.temps, vue.tempsRestant)} />}
         {phase === 'CORRECTION' && <Verdict moi={vue.moi} sondage={sondage} />}
 
         {phase === 'CLASSEMENT' ? (
@@ -166,7 +166,7 @@ export function JeuDirect({ partieId, pause, surFin, surErreur }) {
               </button>
             )}
             {phase === 'QUESTION' && repondu && (
-              <p className="direct-envoye" role="status"><Icone nom="juste" taille={18} /> Réponse envoyée. {vue.pilote
+              <p className="direct-envoye" role="status"><Icone nom="juste" taille={18} /> Réponse envoyée. {vue.pilote && vue.chrono === null
                 ? 'La correction s’affiche quand toute la classe a répondu ou quand le professeur la montre'
                 : 'La correction s’affiche quand le temps est écoulé ou que toute la classe a répondu'} ({vue.repondus} / {vue.actifs}).</p>
             )}

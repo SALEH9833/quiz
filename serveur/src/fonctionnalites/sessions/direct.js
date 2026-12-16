@@ -24,12 +24,15 @@ async function lire(c, id, verrou = false) {
 
 const secondesDepuis = (s, t) => (new Date(s.maintenant) - new Date(t)) / 1000;
 
-// Piloté par le professeur : pas de chrono (direct_fin vide), la question reste jusqu'à ce que toute
+// Piloté par le professeur : le chrono choisi par le professeur (10 s par défaut, le même pour toutes les
+// questions), ou pas de chrono du tout (direct_fin vide) : la question reste alors jusqu'à ce que toute
 // la classe ait répondu ou que le professeur affiche la réponse
 async function commencerQuestion(c, s, rang) {
   await c.query(
     `UPDATE session SET direct_rang = $2::smallint, direct_phase = 'QUESTION', direct_debut = now(),
-            direct_fin = CASE WHEN direct_pilote THEN NULL
+            direct_fin = CASE
+              WHEN direct_pilote AND direct_chrono IS NULL THEN NULL
+              WHEN direct_pilote THEN now() + make_interval(secs => direct_chrono)
               ELSE now() + make_interval(secs => (SELECT temps FROM question WHERE quiz_id = session.quiz_id AND ordre = $2::int)) END
      WHERE id = $1`,
     [s.id, rang]
@@ -129,7 +132,7 @@ export async function etat(sessionId, { pourHote = false, partieId = null } = {}
             COALESCE(GREATEST(0, EXTRACT(EPOCH FROM (s.direct_fin - COALESCE(s.en_pause_le, now())))), 0) AS restant,
             GREATEST(0, EXTRACT(EPOCH FROM (COALESCE(s.en_pause_le, now()) - s.direct_debut))) AS depuis,
             (SELECT count(*)::int FROM question WHERE quiz_id = s.quiz_id) AS nombre,
-            q.id AS question_id, q.enonce, q.type, q.image, q.extrait_code, q.explication, q.temps, q.marge::float8 AS marge
+            q.id AS question_id, q.enonce, q.type, q.image, q.extrait_code, q.explication, CASE WHEN s.direct_pilote AND s.direct_chrono IS NOT NULL THEN s.direct_chrono ELSE q.temps END AS temps, q.marge::float8 AS marge, s.direct_chrono
      FROM session s LEFT JOIN question q ON q.quiz_id = s.quiz_id AND q.ordre = s.direct_rang
      WHERE s.id = $1`,
     [sessionId]
@@ -168,6 +171,7 @@ export async function etat(sessionId, { pourHote = false, partieId = null } = {}
     tempsRestant: phase === 'QUESTION' ? Math.ceil(Number(s.restant)) : 0,
     // le temps qui reste avant l'étape suivante (correction puis classement)
     pilote: s.direct_pilote,
+    chrono: s.direct_pilote ? s.direct_chrono : null,   // piloté : secondes par question, ou null (sans chrono)
     prochaineEtape: s.direct_pilote ? null : phase === 'CORRECTION' ? Math.max(0, Math.ceil(CORRECTION_SECONDES - Number(s.depuis)))
       : phase === 'CLASSEMENT' ? Math.max(0, Math.ceil(CLASSEMENT_SECONDES - Number(s.depuis))) : null,
     repondus: compte.repondus,
@@ -225,7 +229,7 @@ export async function etat(sessionId, { pourHote = false, partieId = null } = {}
 // La question en cours, pour vérifier une réponse d'élève (dans la transaction de la réponse)
 export async function questionEnCours(c, sessionId) {
   const { rows } = await c.query(
-    `SELECT s.direct_phase, s.en_pause_le, q.id AS question_id, q.temps, q.type, s.direct_pilote AS pilote,
+    `SELECT s.direct_phase, s.en_pause_le, q.id AS question_id, CASE WHEN s.direct_pilote AND s.direct_chrono IS NOT NULL THEN s.direct_chrono ELSE q.temps END AS temps, q.type, s.direct_pilote AS pilote,
             -- Piloté (pas de chrono) : le temps qui reste se compte depuis le début de la question, pour le bonus
             -- de rapidité ; il ne descend pas sous 0 et la réponse n'est jamais hors temps
             CASE WHEN s.direct_fin IS NULL

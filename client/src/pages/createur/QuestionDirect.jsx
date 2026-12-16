@@ -27,6 +27,7 @@ export function QuestionDirect({ direct, session, agir, envoi }) {
   const sauterClassement = () => agir(() => api.post(`/createur/sessions/${session.id}/suivante`, { sauterClassement: true }))
   const toutLeMonde = direct.actifs > 0 && direct.repondus >= direct.actifs
   const pilotageCorrection = phase === 'CORRECTION' && direct.pilote
+  const sansChrono = direct.pilote && direct.chrono === null   // piloté sans chrono : la question attend la classe
 
   let bouton = 'Afficher la réponse'
   if (phase !== 'QUESTION') bouton = direct.derniere ? 'Terminer : podium final' : 'Question suivante'
@@ -38,10 +39,10 @@ export function QuestionDirect({ direct, session, agir, envoi }) {
         <span className="direct-repondus"><Icone nom="participants" taille={16} /> {direct.repondus} / {direct.actifs} ont répondu</span>
       </div>
 
-      {/* Piloté : pas de chrono, la question attend la classe (ou le professeur) */}
+      {/* Piloté sans chrono : la question attend la classe (ou le professeur) */}
       {phase === 'QUESTION' && (direct.pause
-        ? <p className="direct-pause"><Icone nom="pause" taille={18} /> En pause{direct.pilote ? '' : ` · ${direct.tempsRestant} s restantes`}</p>
-        : direct.pilote ? null : <ChronoRecale key={`${direct.rang}-${direct.tempsRestant}`} restant={direct.tempsRestant} total={Math.max(direct.temps, direct.tempsRestant)} />)}
+        ? <p className="direct-pause"><Icone nom="pause" taille={18} /> En pause{sansChrono ? '' : ` · ${direct.tempsRestant} s restantes`}</p>
+        : sansChrono ? null : <ChronoRecale key={`${direct.rang}-${direct.tempsRestant}`} restant={direct.tempsRestant} total={Math.max(direct.temps, direct.tempsRestant)} />)}
 
       {phase === 'CLASSEMENT' ? (
         <div className="direct-classement">
@@ -133,8 +134,10 @@ export function QuestionDirect({ direct, session, agir, envoi }) {
           <span className="aide">Vous pilotez : la salle attend que vous passiez à la suite.</span>
         )}
         {phase === 'QUESTION' && !direct.pause && (
-          <span className="aide">{direct.pilote
+          <span className="aide">{sansChrono
             ? 'Pas de chrono : la réponse s’affiche quand toute la classe a répondu, ou quand vous cliquez sur « Afficher la réponse ».'
+            : direct.pilote
+            ? 'La réponse s’affiche à la fin du chrono, quand toute la classe a répondu, ou quand vous cliquez sur « Afficher la réponse ». « +10 s » si la classe a besoin de plus de temps.'
             : 'La réponse s’affiche quand le temps est écoulé ou que tout le monde a répondu.'}</span>
         )}
       </div>

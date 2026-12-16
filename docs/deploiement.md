@@ -111,3 +111,13 @@ Le service redémarre.
 la raison du refus de Brevo y est écrite.
 
 Un e-mail qui ne part pas ne bloque jamais l'action (l'élève est inscrit, le lien reste valable).
+
+## Annonces (facultatif)
+
+Sans configuration, le site n'affiche aucune annonce et /ads.txt répond 404.
+
+Étape 1 : Dans Render, Environment, ajouter ADSENSE_CLIENT (l'identifiant éditeur, de la forme ca-pub-1234567890123456) et ADSENSE_EMPLACEMENT (l'identifiant du bloc d'annonces, des chiffres).
+
+Étape 2 : Redéployer : les deux valeurs sont lues pendant la construction du site. Le serveur répond alors à /ads.txt et autorise les adresses de la régie dans la politique de sécurité.
+
+Les annonces n'apparaissent que sur les pages publiques (accueil, fiche d'un quiz, classements, résultat). Jamais pendant une partie, une session en classe, un examen, ni dans l'espace des professeurs.

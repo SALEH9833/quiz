@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } fro
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { api } from '../../api.js'
 import { useSurveillance } from '../../hooks/useSurveillance.js'
+import { useEcranAllume } from '../../hooks/useEcranAllume.js'
 import { Chargement } from '../../composants/Chargement.jsx'
 import { Icone } from '../../composants/Icone.jsx'
 import { JeuQuestions } from '../../composants/JeuQuestions.jsx'
@@ -52,6 +53,7 @@ function Salle() {
   const [erreur, setErreur] = useState(null)
   const [avertissement, setAvertissement] = useState(null)
   const [derniere, setDerniere] = useState(null)       // la dernière session de ce navigateur (terminée) : on peut la revoir
+  const [rattrape, setRattrape] = useState(false)      // arrivé en retard, il rattrape : la pause de la classe ne l'arrête pas
   const finie = useRef(false)
   const pouls = usePouls(etape === 'en-cours', (code) => {
     if (finie.current) return
@@ -102,6 +104,9 @@ function Salle() {
       else setErreur(err)
     }
   }
+
+  // Dans la salle et pendant le test : l'écran du téléphone reste allumé (pas de mise en veille en attendant la suite)
+  useEcranAllume(etape === 'attente' || etape === 'en-cours')
 
   // Toutes les sessions sont surveillées : surveillée = exclusion (après 0, 1 ou 2 avertissements) ; libre = le professeur est alerté
   const minuteurAvertissement = useRef(null)
@@ -177,7 +182,7 @@ function Salle() {
           </span>
         </p>
       )}
-      {pouls.pause && (
+      {pouls.pause && !rattrape && (
         <div className="voile-pause" role="status">
           <div className="carte">
             <Icone nom="pause" taille={34} />
@@ -199,7 +204,7 @@ function Salle() {
       {pouls.annonce && <p className="annonce-temps" role="status"><Icone nom="chrono" taille={18} /> +{pouls.annonce} s ajoutées par le professeur</p>}
       {pouls.horsLigne && <p className="alerte alerte-info" role="status">Connexion perdue : on se reconnecte… Restez sur cette page.</p>}
       {partie.direct ? (
-        <JeuDirect key={partie.partieId} partieId={partie.partieId} pause={pouls.pause}
+        <JeuDirect key={partie.partieId} partieId={partie.partieId} pause={pouls.pause} surRattrapage={setRattrape}
           surFin={() => { finie.current = true; setEtape('suivi'); quitterPleinEcran() }}
           surErreur={(err) => { if (err.code !== 'EXCLU') return false; exclure(); return true }} />
       ) : (
@@ -381,9 +386,15 @@ function SaisieNom({ session, entre }) {
             <input required minLength={2} maxLength={30} autoComplete="off" placeholder="Prénom et initiale du nom"
               value={nom} onChange={(e) => setNom(e.target.value)} />
           </label>
+          {session.demandeAcces && (
+            <p className="alerte alerte-info">
+              <strong>Le test a déjà commencé.</strong> Envoyez votre demande : vous entrerez dès que {session.hote} l’aura acceptée,
+              {session.direct ? ' et vous rattraperez les questions déjà passées avant de rejoindre la classe.' : ' et vous commencerez votre test.'}
+            </p>
+          )}
           <MessageErreur erreur={erreur} />
           <button type="submit" className="bouton bouton-pilule bouton-citron bouton-grand" disabled={nom.trim().length < 2 || envoi}>
-            {envoi ? 'Connexion…' : 'Entrer dans la salle'} <Icone nom="fleche" taille={18} />
+            {envoi ? 'Connexion…' : session.demandeAcces ? 'Demander à rejoindre' : 'Entrer dans la salle'} <Icone nom="fleche" taille={18} />
           </button>
         </>
       )}
@@ -433,7 +444,7 @@ function SalleAttente({ session, commencer, erreur, changer }) {
     connus.current = new Set(noms)
     if (e.statut === 'FERMEE') changer('fermee')
     // Dès que le professeur lance : le test commence tout seul, pour tout le monde
-    if (e.statut === 'LANCEE' && !demarre.current) {
+    if (e.statut === 'LANCEE' && !e.acces && !demarre.current) {
       demarre.current = true
       commencer()
     }
@@ -451,6 +462,29 @@ function SalleAttente({ session, commencer, erreur, changer }) {
   }
 
   if (!etat) return <Chargement />
+  // Entré après le lancement : il attend que le professeur l'accepte
+  if (etat.acces === 'EN_ATTENTE' || etat.acces === 'REFUSE') {
+    const refuse = etat.acces === 'REFUSE'
+    return (
+      <section className={`carte salle-attente demande-acces${refuse ? ' demande-refusee' : ''}`}>
+        <Personnage graine={monAvatarDe(graine, etat)} taille={110} nom={etat.nom} />
+        {refuse ? (
+          <>
+            <h1>Le professeur n’a pas accepté votre demande</h1>
+            <p>Demandez-lui directement si c’est une erreur.</p>
+            <AutreSession />
+          </>
+        ) : (
+          <>
+            <h1>Demande envoyée, {etat.nom} !</h1>
+            <p className="attente-texte"><span className="points-attente" aria-hidden="true"><i /><i /><i /></span> Le test a déjà commencé : vous entrerez dès que {session.hote} acceptera votre demande.</p>
+            {session.direct && <p className="aide">Vous rattraperez d’abord les questions déjà passées, avec le même chrono que la classe, puis vous suivrez la classe.</p>}
+            <p className="aide">Gardez cette page ouverte.</p>
+          </>
+        )}
+      </section>
+    )
+  }
   const lancee = etat.statut === 'LANCEE'
   const monAvatar = graine ?? etat.avatar
   // Toute la salle, soi-même en premier
@@ -520,6 +554,8 @@ function SalleAttente({ session, commencer, erreur, changer }) {
     </section>
   )
 }
+
+const monAvatarDe = (graine, etat) => graine ?? etat.avatar
 
 // Après le test (fini ou exclu) : son résultat, la progression de toute la salle, puis le podium
 function SuiviSession({ session, raisonLocale, revenir }) {

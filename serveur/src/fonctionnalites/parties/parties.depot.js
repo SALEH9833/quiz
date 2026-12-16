@@ -268,11 +268,13 @@ export async function trouverSessionOuverte(code) {
 }
 
 // Rejoindre la salle d'attente : null si le nom est déjà pris dans la session
-export async function creerParticipant(sessionId, nom, appareil) {
+// demande : entré après le lancement, il attend que le professeur l'accepte
+export async function creerParticipant(sessionId, nom, appareil, demande = false) {
   try {
     const { rows } = await requete(
-      'INSERT INTO participant (session_id, nom, appareil) VALUES ($1, $2, $3) RETURNING id',
-      [sessionId, nom, appareil]
+      `INSERT INTO participant (session_id, nom, appareil, acces, acces_demande_le)
+       VALUES ($1, $2, $3, CASE WHEN $4::boolean THEN 'EN_ATTENTE' END, CASE WHEN $4::boolean THEN now() END) RETURNING id`,
+      [sessionId, nom, appareil, demande]
     );
     return rows[0].id;
   } catch (err) {
@@ -286,7 +288,7 @@ export async function chargerParticipant(id) {
   const { rows } = await requete(
     `SELECT pa.id, pa.nom, pa.appareil, pa.avatar, pa.partie_id, pa.session_id,
             s.code, s.ouverte, s.lancee_le, s.surveillee, s.appareils, s.quiz_id, s.avertissements, s.en_pause_le,
-            pa.retour_demande_le, pa.retour_decision, pa.reprise_autorisee, s.hote_vu_le,
+            pa.retour_demande_le, pa.retour_decision, pa.reprise_autorisee, s.hote_vu_le, pa.acces, s.retardataires,
             s.ordre_aleatoire, z.titre, z.mode = 'EXAMEN' AS examen, u.pseudo AS hote,
             (SELECT COALESCE(sum(temps), 0)::int FROM question WHERE quiz_id = z.id) AS duree_totale,
             (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions,
@@ -314,7 +316,7 @@ export async function salle(sessionId) {
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id) AS repondues
      FROM participant pa
      LEFT JOIN partie p ON p.id = pa.partie_id
-     WHERE pa.session_id = $1
+     WHERE pa.session_id = $1 AND pa.acces IS NULL          -- ceux qui attendent l'accord du professeur ne sont pas encore là
      ORDER BY p.id IS NULL, p.exclue_le IS NOT NULL, p.score DESC NULLS LAST, p.duree_secondes NULLS LAST, pa.rejoint_le`,
     [sessionId]
   );

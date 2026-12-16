@@ -453,3 +453,15 @@ Ceux qui ont fini passent en haut, les exclus en bas. Quand un élève répond, 
 Étape 6 : Catalogue avec plus de 12 quiz : « Suivante » charge la page 2 sans remonter en haut ; les boutons restent sous le doigt.
 
 Étape 7 : Lien GitHub dans les réseaux (pied de page, À propos, menu latéral).
+
+## Arriver après le lancement, rattrapage, écran éteint, interface de pilotage
+
+Étape 1 : Test lancé : l'interface change. En haut, le code reste affiché (avec QR code et lien à copier). En bas, la barre de commandes : bouton principal (Afficher la réponse, Question suivante), +10 s, Pause, Chrono, Plein écran, Entrée sur demande ou libre, Terminer. Raccourcis : Espace (suite), P (pause), + (10 s), F (plein écran).
+
+Étape 2 : Un élève entre le code après le lancement : « Demander à rejoindre ». Il attend ; le professeur voit un bandeau « 1 élève demande à rejoindre » avec Accepter et Refuser (et Tout accepter s'il y en a plusieurs). Refusé : l'élève voit le refus.
+
+Étape 3 : En direct, l'élève accepté rattrape d'abord les questions déjà passées, chacune avec le chrono choisi par le professeur ; un bandeau lui dit combien il en reste ; « Juste +140 » s'affiche après chaque réponse. Sa carte chez le professeur indique « Rattrape : encore N questions ». Pendant une pause de la classe, il continue de rattraper. Arrivé à la question de la classe, il la suit comme les autres.
+
+Étape 4 : En direct, un élève qui a répondu et attend la suite éteint son téléphone ou change d'application : aucune alerte, aucune exclusion. Pendant une question ouverte, l'anti-triche fonctionne comme avant.
+
+Étape 5 : Sur téléphone, pendant la session, l'écran ne se met plus en veille tout seul.

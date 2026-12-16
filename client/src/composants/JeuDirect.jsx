@@ -17,8 +17,11 @@ const LETTRES = 'ABCDEF'
 // Session en direct (« même ordre pour tous ») : toute la classe est sur la même question.
 // QUESTION : on répond (une fois) ; CORRECTION : la bonne réponse et ses points ; CLASSEMENT : le top 5.
 // Le serveur décide de tout (chrono, fin de la question, passage à la suivante) : la page ne fait que suivre.
-export function JeuDirect({ partieId, pause, surFin, surErreur }) {
-  const [vue, setVue] = useState(null)
+export function JeuDirect({ partieId, pause: pauseClasse, surFin, surErreur, surRattrapage }) {
+  const [vueClasse, setVue] = useState(null)
+  const [rattrapage, setRattrapage] = useState(null)   // arrivé en retard : la question déjà passée qu'il joue
+  const [score, setScore] = useState(0)
+  const [flash, setFlash] = useState(null)             // rattrapage : « Juste +130 » un instant après chaque réponse
   const [recu, setRecu] = useState(0)               // le moment de la dernière réponse du serveur (pour le chrono)
   const [choix, setChoix] = useState([])
   const [saisie, setSaisie] = useState('')          // réponse courte : le mot tapé
@@ -28,6 +31,7 @@ export function JeuDirect({ partieId, pause, surFin, surErreur }) {
   const [erreur, setErreur] = useState(null)
   const finir = useEffectEvent(surFin)
   const echouer = useEffectEvent(surErreur)
+  const signalerRattrapage = useEffectEvent((r) => surRattrapage?.(r))
 
   useEffect(() => {
     let vivant = true
@@ -37,6 +41,9 @@ export function JeuDirect({ partieId, pause, surFin, surErreur }) {
         if (r.statut === 'FERMEE') { finir(); return }
         if (r.exclu) { echouer({ code: 'EXCLU' }); return }
         setVue(r.direct)
+        setRattrapage(r.rattrapage ?? null)
+        setScore(r.score ?? 0)
+        signalerRattrapage(Boolean(r.rattrapage))
         setRecu(Date.now())
       })
       .catch((err) => { if (vivant && !echouer(err)) setErreur(err) })
@@ -44,6 +51,15 @@ export function JeuDirect({ partieId, pause, surFin, surErreur }) {
     const minuteur = setInterval(lire, RAFRAICHISSEMENT)
     return () => { vivant = false; clearInterval(minuteur) }
   }, [])
+
+  // Rattrapage : sa propre question, avec son chrono (ou sans chrono), même pendant une pause de la classe.
+  // L'écran est le même que celui d'une question de la classe.
+  const vue = rattrapage && vueClasse ? {
+    ...vueClasse, phase: 'QUESTION', question: rattrapage.question, rang: rattrapage.rang,
+    tempsRestant: rattrapage.tempsRestant ?? 0, temps: rattrapage.temps ?? 0,
+    pilote: true, chrono: rattrapage.temps, moi: { score, aRepondu: false, choix: [] },
+  } : vueClasse
+  const pause = pauseClasse && !rattrapage
 
   // Une nouvelle question : on efface les choix de la précédente
   const questionId = vue?.question.id
@@ -58,8 +74,13 @@ export function JeuDirect({ partieId, pause, surFin, surErreur }) {
       const corps = vue.question.type === 'TROUS' ? { questionId: vue.question.id, textes: mots }
         : estTapee(vue.question.type)
         ? { questionId: vue.question.id, texte } : { questionId: vue.question.id, reponseIds }
-      await api.post(`/parties/${partieId}/reponses`, corps)
+      const r = await api.post(`/parties/${partieId}/reponses`, corps)
       setEnvoye(vue.question.id)
+      if (r?.rattrapage) {
+        setScore(r.score ?? score)
+        setFlash({ cle: Date.now(), correcte: r.correcte, points: r.points })
+        setTimeout(() => setFlash(null), 1800)
+      }
     } catch (err) {
       if (!surErreur(err) && err.code !== 'QUESTION_FINIE' && err.code !== 'DEJA_REPONDU') setErreur(err)
     } finally {
@@ -92,7 +113,20 @@ export function JeuDirect({ partieId, pause, surFin, surErreur }) {
   return (
     <section className="partie">
       <MessageErreur erreur={erreur} />
-      <article className={`plateau plateau-partie direct-plateau direct-${phase.toLowerCase()}`}>
+      {rattrapage && (
+        <p className="bandeau-rattrapage" role="status">
+          <Icone nom="eclair" taille={18} />
+          <span><strong>Rattrapage</strong> : encore {rattrapage.reste} question{rattrapage.reste > 1 ? 's' : ''} avant de rejoindre la classe
+            {vueClasse ? ` (elle est à la question ${vueClasse.rang})` : ''}.</span>
+        </p>
+      )}
+      {flash && (
+        <p key={flash.cle} className={`flash-rattrapage ${flash.correcte === null ? '' : flash.correcte ? 'verdict-juste' : 'verdict-faux'}`} role="status">
+          <Icone nom={flash.correcte ? 'juste' : flash.correcte === null ? 'graphique' : 'faux'} taille={18} />
+          {flash.correcte ? <>Juste ! <strong>+{flash.points}</strong></> : flash.correcte === null ? 'Avis enregistré' : 'Raté'}
+        </p>
+      )}
+      <article className={`plateau plateau-partie direct-plateau direct-${phase.toLowerCase()}${rattrapage ? ' plateau-rattrapage' : ''}`}>
         <div className="plateau-haut">
           <span className="plateau-etape">Question {vue.rang} / {vue.nombre}</span>
           <span className="plateau-score">{vue.moi?.score ?? 0} <small>pts</small></span>
@@ -165,7 +199,10 @@ export function JeuDirect({ partieId, pause, surFin, surErreur }) {
                 Valider ma réponse
               </button>
             )}
-            {phase === 'QUESTION' && repondu && (
+            {phase === 'QUESTION' && repondu && rattrapage && (
+              <p className="direct-envoye" role="status"><Icone nom="juste" taille={18} /> Réponse enregistrée : la question suivante arrive…</p>
+            )}
+            {phase === 'QUESTION' && repondu && !rattrapage && (
               <p className="direct-envoye" role="status"><Icone nom="juste" taille={18} /> Réponse envoyée. {vue.pilote && vue.chrono === null
                 ? 'La correction s’affiche quand toute la classe a répondu ou quand le professeur la montre'
                 : 'La correction s’affiche quand le temps est écoulé ou que toute la classe a répondu'} ({vue.repondus} / {vue.actifs}).</p>

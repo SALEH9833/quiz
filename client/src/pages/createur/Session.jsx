@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import qrcode from 'qrcode-generator'
 import { api } from '../../api.js'
@@ -13,6 +13,7 @@ import { Personnage } from '../../composants/Personnage.jsx'
 import { PodiumJoueurs } from '../../composants/PodiumJoueurs.jsx'
 import { ChoixChrono } from '../../composants/ChoixChrono.jsx'
 import { QuestionDirect } from './QuestionDirect.jsx'
+import { etapesDirect } from '../../outils/etapesDirect.js'
 import { ORDRES, derouleDe } from '../../outils/deroule.js'
 import { ChoixAppareils } from '../../composants/ChoixAppareils.jsx'
 import { LIBELLES_APPAREILS, listeAppareils } from '../../outils/appareil.js'
@@ -105,6 +106,14 @@ function Direct({ session, direct, participants, connectes, agir, envoi, voir })
   }
   // Plein écran : la question en cours, les boutons pour piloter et les élèves (projeté au tableau)
   const projeter = () => document.querySelector('.session-projection')?.requestFullscreen?.().catch(() => {})
+
+  // Test lancé : une autre interface, faite pour piloter la classe
+  if (!attente) {
+    return (
+      <Pilotage session={session} direct={direct} participants={participants} connectes={connectes} agir={agir} envoi={envoi}
+        voir={voir} ajouterTemps={ajouterTemps} ajout={ajout} lien={lien} qr={qr} copier={copier} copie={copie} />
+    )
+  }
 
   return (
     <>
@@ -301,6 +310,188 @@ function Direct({ session, direct, participants, connectes, agir, envoi, voir })
   )
 }
 
+// ---------- Test lancé : l'interface de pilotage ----------
+// En haut : le code pour les retardataires et les demandes d'accès. Au centre : la question (en direct).
+// Dessous : les élèves. En bas de l'écran, toujours visible : les grosses commandes (et des raccourcis clavier).
+function Pilotage({ session, direct, participants, connectes, agir, envoi, voir, ajouterTemps, ajout, lien, qr, copier, copie }) {
+  const [qrOuvert, setQrOuvert] = useState(false)
+  const enDirect = session.ordreAleatoire === false && Boolean(direct)
+  const pause = Boolean(session.enPauseLe)
+  const demandesAcces = participants.filter((p) => p.statut === 'DEMANDE')
+  const demandesRetour = participants.filter((p) => p.retour === 'EN_ATTENTE')
+  const eleves = participants.filter((p) => p.statut !== 'DEMANDE' && p.statut !== 'REFUSE')
+  const etapes = enDirect ? etapesDirect(direct, session, agir) : null
+  const plusDeTemps = !session.pilote || (direct?.phase === 'QUESTION' && direct?.chrono !== null)
+  const projeter = () => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+    else document.querySelector('.session-projection')?.requestFullscreen?.().catch(() => {})
+  }
+  const basculerPause = () => agir(() => api.post(`/createur/sessions/${session.id}/${pause ? 'reprendre' : 'pause'}`))
+  const deciderAcces = (p, decision) => agir(() => api.post(`/createur/sessions/${session.id}/participants/${p.id}/acces`, { decision }))
+  const toutAccepter = () => agir(async () => {
+    for (const p of demandesAcces) await api.post(`/createur/sessions/${session.id}/participants/${p.id}/acces`, { decision: 'ACCEPTE' })
+  })
+
+  // Raccourcis : Espace ou → = l'étape suivante, P = pause, + = 10 s de plus, F = plein écran
+  const touche = useEffectEvent((e) => {
+    if (e.target.closest?.('input, select, textarea, button, a') || e.ctrlKey || e.metaKey || e.altKey) return
+    if ((e.key === ' ' || e.key === 'ArrowRight') && etapes && !pause && !envoi) { e.preventDefault(); etapes.principal.agir() }
+    else if (e.key === 'p' || e.key === 'P') { e.preventDefault(); basculerPause() }
+    else if (e.key === '+' && plusDeTemps && !envoi) { e.preventDefault(); ajouterTemps() }
+    else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); projeter() }
+  })
+  useEffect(() => {
+    const ecouter = (e) => touche(e)
+    document.addEventListener('keydown', ecouter)
+    return () => document.removeEventListener('keydown', ecouter)
+  }, [])
+
+  return (
+    <div className="session-projection pilotage">
+      <header className="pilotage-haut">
+        <div className="pilotage-titre">
+          <span className={pause ? 'pastille-pause' : 'pastille-direct'}>{pause ? 'En pause' : <><i /> Test en cours</>}</span>
+          <h1>{session.titre}</h1>
+        </div>
+        {/* Le code reste affiché : un élève en retard peut encore demander à entrer */}
+        <div className="pilotage-code">
+          <span className="pilotage-code-texte">
+            <small>Rejoindre sur {window.location.host}/rejoindre</small>
+            <strong aria-label={`Code ${session.code}`}>{session.code.slice(0, 3)} {session.code.slice(3)}</strong>
+          </span>
+          <button type="button" className="bouton-rond" aria-expanded={qrOuvert} title="Afficher le QR code" aria-label="Afficher le QR code" onClick={() => setQrOuvert((o) => !o)}>
+            <Icone nom="qrcode" taille={20} />
+          </button>
+          <button type="button" className="bouton-rond" title={copie ? 'Lien copié' : 'Copier le lien'} aria-label="Copier le lien" onClick={copier}>
+            <Icone nom={copie ? 'juste' : 'copier'} taille={18} />
+          </button>
+          {qrOuvert && (
+            <div className="pilotage-qr" role="dialog" aria-label="QR code pour rejoindre">
+              <img src={qr} alt={`QR code pour rejoindre : ${lien}`} />
+              <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={() => setQrOuvert(false)}>Fermer</button>
+            </div>
+          )}
+        </div>
+        <div className="pilotage-compteurs">
+          <span><Icone nom="participants" taille={18} /> <strong>{eleves.length}</strong> élève{eleves.length > 1 ? 's' : ''}</span>
+          <span className="compteur-connectes" title="Connectés en ce moment"><i aria-hidden="true" /> {connectes} connecté{connectes > 1 ? 's' : ''}</span>
+        </div>
+      </header>
+
+      {/* Un élève en retard demande à entrer : accepter ou refuser, en un clic */}
+      {demandesAcces.length > 0 && (
+        <section className="pilotage-demandes" aria-live="polite" aria-label="Demandes pour rejoindre">
+          <h2><Icone nom="participants" taille={18} /> {demandesAcces.length === 1 ? '1 élève demande à rejoindre' : `${demandesAcces.length} élèves demandent à rejoindre`}</h2>
+          <ul>
+            {demandesAcces.map((p) => (
+              <li key={p.id}>
+                <Personnage graine={p.avatar} taille={34} nom={p.nom} />
+                <strong>{p.nom}</strong>
+                <small><Icone nom={p.appareil} taille={12} /> {enDirect ? 'rattrapera les questions déjà passées' : 'commencera son test'}</small>
+                <button type="button" className="bouton bouton-pilule bouton-citron bouton-petit" disabled={envoi} onClick={() => deciderAcces(p, 'ACCEPTE')}>
+                  <Icone nom="juste" taille={14} /> Accepter
+                </button>
+                <button type="button" className="bouton bouton-pilule bouton-secondaire bouton-petit" disabled={envoi} onClick={() => deciderAcces(p, 'REFUSE')}>
+                  Refuser
+                </button>
+              </li>
+            ))}
+          </ul>
+          {demandesAcces.length > 1 && (
+            <button type="button" className="bouton bouton-pilule bouton-citron" disabled={envoi} onClick={toutAccepter}>Tout accepter</button>
+          )}
+        </section>
+      )}
+      {demandesRetour.length > 0 && (
+        <ul className="demandes-retour" aria-label="Demandes de retour">
+          {demandesRetour.map((p) => (
+            <li key={p.id}>
+              <Personnage graine={p.avatar} taille={30} nom={p.nom} />
+              <span>{p.nom} demande à revenir au test</span>
+              <button type="button" className="bouton bouton-petit bouton-citron" disabled={envoi}
+                onClick={() => agir(() => api.post(`/createur/sessions/${session.id}/participants/${p.id}/retour`, { decision: 'ACCEPTE' }))}>Accepter</button>
+              <button type="button" className="bouton bouton-petit bouton-secondaire" disabled={envoi}
+                onClick={() => agir(() => api.post(`/createur/sessions/${session.id}/participants/${p.id}/retour`, { decision: 'REFUSE' }))}>Refuser</button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {enDirect && <QuestionDirect direct={direct} session={session} agir={agir} envoi={envoi} actions={false} />}
+
+      <section className="pilotage-eleves" aria-label="Les élèves">
+        <h2 className="pilotage-sous-titre"><Icone nom="trophee" taille={20} /> Classement en direct</h2>
+        {eleves.length === 0
+          ? <EtatVide icone="participants" titre="Aucun élève" texte="Les élèves acceptés apparaîtront ici." />
+          : <CartesEleves participants={eleves} nombre={session.nombreQuestions} voir={voir} rythme={!enDirect} envoi={envoi}
+              autoriser={(p) => agir(() => api.post(`/createur/sessions/${session.id}/participants/${p.id}/reprise`),
+                `Autoriser ${p.nom} à reprendre son test ? ${p.exclu ? 'Il revient où il en était.' : 'Rouvrir le test ne comptera pas comme un écart.'}`)} />}
+      </section>
+
+      {voir && <FilAlertes participants={eleves} surveillee={session.surveillee} avertissements={session.avertissements} />}
+
+      {(ajout || session.tempsAjoute > 0) && (
+        <p className={`temps-ajoute${ajout ? ' temps-ajoute-flash' : ''}`} role="status">
+          {ajout ? <>+{ajout.ajoute} s pour tout le monde · {ajout.total} s ajoutées en tout</> : <>{session.tempsAjoute} s ajoutées depuis le lancement</>}
+        </p>
+      )}
+
+      {/* Les commandes, toujours en bas de l'écran : grosses, faciles à toucher, dans l'ordre où on s'en sert */}
+      <nav className="pilotage-commandes" aria-label="Commandes du test">
+        <div className="pilotage-etat">
+          {enDirect ? (
+            <>
+              <strong>Question {direct.rang} / {direct.nombre}</strong>
+              <span>{direct.phase === 'QUESTION' ? `${direct.repondus} / ${direct.actifs} ont répondu` : direct.phase === 'CORRECTION' ? 'Correction affichée' : 'Classement affiché'}</span>
+            </>
+          ) : (
+            <><strong>À leur rythme</strong><span>{eleves.filter((p) => p.statut === 'TERMINE').length} / {eleves.length} ont fini</span></>
+          )}
+        </div>
+        {etapes && (
+          <div className="pilotage-principal">
+            <button type="button" className="bouton bouton-pilule bouton-citron bouton-grand" disabled={envoi || pause} onClick={etapes.principal.agir}>
+              <Icone nom={etapes.principal.icone} taille={20} /> {etapes.principal.libelle}
+            </button>
+            {etapes.classement && (
+              <button type="button" className="bouton bouton-pilule bouton-secondaire" disabled={envoi || pause} onClick={etapes.classement.agir}>
+                <Icone nom={etapes.classement.icone} taille={18} /> Classement
+              </button>
+            )}
+          </div>
+        )}
+        <div className="pilotage-outils">
+          {plusDeTemps && (
+            <button type="button" className="bouton-commande" disabled={envoi} onClick={ajouterTemps} title="Ajouter 10 secondes (touche +)">
+              <Icone nom="chrono" taille={20} /><span>+10 s</span>
+            </button>
+          )}
+          <button type="button" className={`bouton-commande${pause ? ' actif' : ''}`} disabled={envoi} onClick={basculerPause} title="Pause (touche P)">
+            <Icone nom={pause ? 'jouer' : 'pause'} taille={20} /><span>{pause ? 'Reprendre' : 'Pause'}</span>
+          </button>
+          {session.pilote && enDirect && (
+            <ChoixChrono compact valeur={session.chrono ?? null} desactive={envoi}
+              changer={(chrono) => agir(() => api.patch(`/createur/sessions/${session.id}`, { chrono }))} />
+          )}
+          <button type="button" className="bouton-commande" onClick={projeter} title="Plein écran (touche F)">
+            <Icone nom="projeter" taille={20} /><span>Plein écran</span>
+          </button>
+          <button type="button" className={`bouton-commande${session.retardataires ? ' actif' : ''}`} disabled={envoi}
+            title={session.retardataires ? 'Les retardataires entrent sans demander : cliquer pour leur faire demander l’accès' : 'Les retardataires demandent l’accès : cliquer pour les laisser entrer sans demander'}
+            onClick={() => agir(() => api.patch(`/createur/sessions/${session.id}`, { retardataires: !session.retardataires }))}>
+            <Icone nom={session.retardataires ? 'participants' : 'cadenas'} taille={20} /><span>{session.retardataires ? 'Entrée libre' : 'Sur demande'}</span>
+          </button>
+          <button type="button" className="bouton-commande bouton-commande-fin" disabled={envoi}
+            onClick={() => agir(() => api.post(`/createur/sessions/${session.id}/fermer`), 'Terminer la session et afficher le podium ? Les tests en cours s’arrêteront.')}>
+            <Icone nom="trophee" taille={20} /><span>Terminer</span>
+          </button>
+        </div>
+        <p className="pilotage-raccourcis" aria-hidden="true"><kbd>Espace</kbd> suite · <kbd>P</kbd> pause · <kbd>+</kbd> 10 s · <kbd>F</kbd> plein écran</p>
+      </nav>
+    </div>
+  )
+}
+
 // Pendant le test : une petite carte par élève, avec son rang, son score et sa progression.
 // Le plus grand score est toujours en haut ; à score égal, celui qui a fini passe devant. Les exclus en bas.
 // Quand un élève en dépasse un autre, les cartes glissent à leur nouvelle place.
@@ -372,6 +563,11 @@ function CartesEleves({ participants, nombre, voir, rythme, envoi, autoriser }) 
                 {p.statut === 'TERMINE' ? 'Fini' : rythme && p.statut === 'EN_COURS' ? `Question ${Math.min(repondues + 1, nombre)} / ${nombre}` : `${repondues} / ${nombre}`}
               </span>
             </div>
+            {p.aRattraper > 0 && p.statut === 'EN_COURS' && (
+              <span className="carte-eleve-rattrape" title="Arrivé en retard : il joue les questions déjà passées, puis rejoint la classe">
+                <Icone nom="eclair" taille={12} /> Rattrape : encore {p.aRattraper} question{p.aRattraper > 1 ? 's' : ''}
+              </span>
+            )}
             <div className="carte-eleve-bilan" aria-hidden="true">
               <span className="bilan-juste"><Icone nom="juste" taille={12} /> {bonnes}</span>
               <span className="bilan-faux"><Icone nom="faux" taille={12} /> {fausses}</span>

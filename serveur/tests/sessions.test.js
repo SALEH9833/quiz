@@ -275,12 +275,33 @@ describe('Ordre des questions', () => {
     await requete(`UPDATE session SET direct_debut = direct_debut - interval '6 seconds' WHERE id = $1`, [s.id]);
     assert.equal((await direct(amina)).rang, 3);
 
-    // Un élève qui arrive maintenant : 0 aux questions déjà passées, il joue la question en cours
+    // Une élève qui arrive maintenant rattrape d'abord les questions 1 et 2, chacune avec son chrono,
+    // puis rejoint la question de la classe
     const lina = invite();
     await rejoindre(lina, s.code, 'Lina M.').expect(201);
     const { body: dl } = await commencer(lina).expect(201);
-    const { rows: [n] } = await requete('SELECT count(*)::int AS n FROM reponse_jouee WHERE partie_id = $1', [dl.partieId]);
+    const etatLina = () => lina.get(`${API}/sessions/participant/direct`).expect(200).then((r) => r.body);
+    let rl = await etatLina();
+    assert.deepEqual([rl.rattrapage.rang, rl.rattrapage.reste], [1, 2]);
+    assert.equal(rl.rattrapage.question.id, q1.id);
+    assert.doesNotMatch(JSON.stringify(rl.rattrapage), /estCorrecte/);
+    assert.ok(rl.rattrapage.tempsRestant > 0);
+    let { body: hoteRetard } = await prof.get(`${API}/createur/sessions/${s.id}`).expect(200);
+    assert.equal(hoteRetard.participants.find((p) => p.nom === 'Lina M.').aRattraper, 2);
+    const juste = await repondre(lina, dl.partieId, q1.id, bonne).expect(200);
+    assert.deepEqual([juste.body.rattrapage, juste.body.correcte], [true, true]);
+    assert.ok(juste.body.points > 100);
+    await repondre(lina, dl.partieId, q1.id, bonne).expect(409);                         // déjà faite
+    rl = await etatLina();
+    assert.equal(rl.rattrapage.rang, 2);
+    // Son chrono de la question 2 s'écoule sans réponse : 0 point, et elle rejoint la classe (question 3)
+    await reculerChrono(dl.partieId, 999);
+    rl = await etatLina();
+    assert.equal(rl.rattrapage, null);
+    assert.equal(rl.direct.rang, 3);
+    const { rows: [n] } = await requete('SELECT count(*)::int AS n, sum(points)::int AS points FROM reponse_jouee WHERE partie_id = $1', [dl.partieId]);
     assert.equal(n.n, 2);
+    assert.ok(n.points > 100);
 
     // Jusqu'au bout : chaque question passe en correction, puis la suivante ; après la dernière, le podium
     for (let rang = 3; rang <= 5; rang++) {
@@ -292,6 +313,26 @@ describe('Ordre des questions', () => {
     const { body: suivi } = await prof.get(`${API}/createur/sessions/${s.id}`).expect(200);
     assert.equal(suivi.session.etape, 'TERMINEE');
     assert.ok(suivi.participants.every((p) => p.statut === 'TERMINE'));
+  });
+
+  it('en direct, sans question ouverte (déjà répondu, en attendant la suite), quitter l’écran n’est pas un écart', async () => {
+    const { body: s } = await lancer({ quizId: publie.id, ordreAleatoire: false, pilote: true, surveillee: true }).expect(201);
+    const amina = invite();
+    await rejoindre(amina, s.code, 'Amina E.').expect(201);
+    await lancerTest(s);
+    const { body: d } = await commencer(amina).expect(201);
+    const q = (await prof.get(`${API}/createur/sessions/${s.id}`).expect(200)).body.direct.question;
+    await amina.post(`${API}/parties/${d.partieId}/reponses`).send({ questionId: q.id, reponseIds: bonnesReponses(publie, q.id) }).expect(200);
+    // Elle a répondu et attend la suite : son téléphone s'éteint (page cachée), puis la page se recharge
+    const { body: r } = await amina.post(`${API}/parties/${d.partieId}/incidents`).send({ type: 'PAGE_QUITTEE' }).expect(200);
+    assert.deepEqual([r.exclue, r.ignore], [false, true]);
+    await amina.post(`${API}/sessions/participant/commencer`).expect(200);
+    const { body: hote } = await prof.get(`${API}/createur/sessions/${s.id}`).expect(200);
+    assert.deepEqual(hote.participants[0].incidents, []);
+    // Question suivante ouverte : quitter l'écran compte de nouveau (session surveillée : exclusion)
+    await prof.post(`${API}/createur/sessions/${s.id}/suivante`).send({ sauterClassement: true }).expect(204);
+    const { body: r2 } = await amina.post(`${API}/parties/${d.partieId}/incidents`).send({ type: 'PAGE_QUITTEE' }).expect(200);
+    assert.equal(r2.exclue, true);
   });
 
   it('par défaut, mélangé : chaque élève reçoit toutes les questions une fois ; 400 si ce n’est pas un booléen', async () => {

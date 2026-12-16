@@ -56,6 +56,15 @@ export async function participants(sessionId) {
     `SELECT pa.id, pa.nom, pa.appareil, pa.avatar, pa.rejoint_le, pa.partie_id,
             pa.vu_le > now() - interval '${EN_LIGNE_SECONDES} seconds' AS en_ligne,
             pa.retour_demande_le, pa.retour_decision, pa.appareil = ANY(s.appareils) AS appareil_autorise,
+            pa.acces, pa.acces_demande_le,
+            -- En direct : les questions déjà passées par la classe qu'un élève arrivé en retard doit encore jouer
+            CASE WHEN s.ordre_aleatoire = false AND s.direct_rang IS NOT NULL AND p.id IS NOT NULL
+                      AND p.terminee_le IS NULL AND p.exclue_le IS NULL
+              THEN (SELECT count(*)::int FROM question q
+                    WHERE q.quiz_id = s.quiz_id
+                      AND (q.ordre < s.direct_rang OR (q.ordre = s.direct_rang AND s.direct_phase <> 'QUESTION'))
+                      AND NOT EXISTS (SELECT 1 FROM reponse_jouee rj WHERE rj.partie_id = p.id AND rj.question_id = q.id))
+              ELSE 0 END AS a_rattraper,
             CASE WHEN pa.reaction_le > now() - interval '4 seconds' THEN pa.reaction END AS reaction,
             CASE WHEN pa.reaction_le > now() - interval '4 seconds' THEN pa.reaction_le END AS reaction_le,
             p.score, p.duree_secondes, p.commencee_le, p.terminee_le,
@@ -142,6 +151,16 @@ export async function reprendre(id) {
     );
     return true;
   });
+}
+
+// Un élève arrivé après le lancement demande l'accès : accepter (il entre et commence) ou refuser
+export async function deciderAcces(sessionId, participantId, decision) {
+  const { rowCount } = await requete(
+    `UPDATE participant SET acces = CASE WHEN $3::varchar = 'ACCEPTE' THEN NULL ELSE 'REFUSE' END
+     WHERE id = $2 AND session_id = $1 AND acces = 'EN_ATTENTE'`,
+    [sessionId, participantId, decision]
+  );
+  return rowCount > 0;
 }
 
 // La demande de retour d'un élève exclu : accepter (il reprend où il en était) ou refuser (il garde son score)

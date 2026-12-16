@@ -14,6 +14,7 @@ import { routesExamens } from './fonctionnalites/examens/examens.routes.js';
 import { routesSessions } from './fonctionnalites/sessions/sessions.routes.js';
 import { routesProfesseurs } from './fonctionnalites/professeurs/professeurs.routes.js';
 import { routesImages } from './fonctionnalites/images/images.js';
+import { routesAnnonces } from './fonctionnalites/annonces/annonces.js';
 import { reponsesEnCamelCase } from './middlewares/camelCase.js';
 import { config } from './config.js';
 export const app = express();
@@ -71,6 +72,7 @@ api.use(routesExamens);
 api.use(routesSessions);
 api.use(routesProfesseurs);
 api.use(routesImages);
+api.use(routesAnnonces);
 
 // 2. …puis on le branche sur /api/v1
 app.use('/api/v1', api);

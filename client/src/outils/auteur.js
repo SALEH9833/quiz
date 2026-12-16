@@ -13,6 +13,7 @@ export const RESEAUX = [
   { nom: 'TikTok', compte: '@yummadev', lien: 'https://www.tiktok.com/@yummadev', icone: 'tiktok' },
   { nom: 'Instagram', compte: '@yummadev', lien: 'https://www.instagram.com/yummadev', icone: 'instagram' },
   { nom: 'LinkedIn', compte: 'Saleh Mahamat', lien: 'https://www.linkedin.com/in/saleh-mahamat-1bb8632b0', icone: 'linkedin' },
+  { nom: 'GitHub', compte: 'SALEH9833', lien: 'https://github.com/SALEH9833', icone: 'github' },
   { nom: 'Facebook', compte: 'YümmaDev', lien: 'https://www.facebook.com/share/1Fh5NnieQb/', icone: 'facebook' },
 ]
 

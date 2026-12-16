@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { FaFacebookF, FaInstagram, FaLinkedinIn, FaTiktok, FaWhatsapp } from 'react-icons/fa6'
+import { FaFacebookF, FaGithub, FaInstagram, FaLinkedinIn, FaTiktok, FaWhatsapp } from 'react-icons/fa6'
 import { AUTEUR, RESEAUX } from '../outils/auteur.js'
 
 // Les vrais logos des réseaux (Font Awesome), avec la couleur de chaque marque au survol
-const LOGOS = { tiktok: FaTiktok, instagram: FaInstagram, linkedin: FaLinkedinIn, facebook: FaFacebookF, whatsapp: FaWhatsapp }
+const LOGOS = { tiktok: FaTiktok, instagram: FaInstagram, linkedin: FaLinkedinIn, github: FaGithub, facebook: FaFacebookF, whatsapp: FaWhatsapp }
 
 export function IconeReseau({ nom, taille = 18 }) {
   const Logo = LOGOS[nom]

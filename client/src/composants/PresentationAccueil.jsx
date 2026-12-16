@@ -24,9 +24,9 @@ const ETAPES = [
 export function PresentationAccueil() {
   return (
     <div className="presentation">
-      <section className="feuille" aria-labelledby="titre-professeurs">
+      <section className="feuille" id="fonctionnalites" aria-labelledby="titre-fonctionnalites">
         <div className="feuille-entete">
-          <h2 className="feuille-titre" id="titre-professeurs">Pour les professeurs</h2>
+          <h2 className="feuille-titre" id="titre-fonctionnalites">Fonctionnalités</h2>
           <span className="feuille-compte">Gratuit, sur ordinateur, tablette et téléphone</span>
         </div>
         <div className="atouts" onPointerMove={suivreSouris}>
@@ -39,12 +39,12 @@ export function PresentationAccueil() {
           ))}
         </div>
         <div className="presentation-actions">
-          <Link to="/devenir-professeur" className="bouton bouton-pilule bouton-citron bouton-fleche">Créer un compte professeur <Icone nom="fleche" taille={16} /></Link>
+          <Link to="/inscription" className="bouton bouton-pilule bouton-citron bouton-fleche">Créer un compte gratuit <Icone nom="fleche" taille={16} /></Link>
           <Link to="/rejoindre" className="bouton bouton-pilule bouton-secondaire"><Icone nom="direct" taille={16} /> Rejoindre une session</Link>
         </div>
       </section>
 
-      <section className="feuille" aria-labelledby="titre-etapes">
+      <section className="feuille" id="comment-ca-marche" aria-labelledby="titre-etapes">
         <div className="feuille-entete">
           <h2 className="feuille-titre" id="titre-etapes">Comment ça marche</h2>
         </div>
@@ -59,7 +59,7 @@ export function PresentationAccueil() {
         </ol>
       </section>
 
-      <Apparition as="section" className="feuille auteur-carte" aria-labelledby="titre-auteur">
+      <Apparition as="section" id="auteur" className="feuille auteur-carte" aria-labelledby="titre-auteur">
         <PhotoAuteur taille={128} />
         <div>
           <p className="surtitre">Qui est derrière le site</p>

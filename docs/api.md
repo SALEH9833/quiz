@@ -225,3 +225,9 @@ PATCH /createur/sessions/:id : appareils, ordreAleatoire et pilote jusqu'au lanc
 Une fois le test lancé, POST /sessions/:code/participants répond 409 DEJA_LANCE, sauf si la session accepte les retardataires.
 POST /createur/sessions/:id/participants/:participantId/reprise : le professeur autorise un élève à reprendre (connexion perdue ou exclusion). Rouvrir le test ne compte pas comme un écart ; un exclu revient où il en était.
 POST /createur/images (créateur) : le corps est l'image elle-même (Content-Type image/png, image/jpeg ou image/webp, 1 Mo au plus, format vérifié sur les premiers octets). Réponse 201 { url }. GET /images/:id la sert à tous. Le champ image d'une question accepte https:// ou cette adresse.
+
+## Annonces du site
+
+GET /annonces : les annonces actives (10 au plus), pour tout le monde.
+
+GET /admin/annonces, POST /admin/annonces, PATCH /admin/annonces/:id, DELETE /admin/annonces/:id : administration seulement. Champs : titre (3 à 80), texte (280 au plus), lien (https://... ou une page du site commençant par /), bouton (30 au plus), image (une image envoyée sur le site), active (vrai ou faux). 30 annonces au plus.

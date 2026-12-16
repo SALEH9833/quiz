@@ -1694,3 +1694,73 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
   .entete { flex-wrap: wrap; }
   .entete .compte { margin-left: auto; }
 }
+
+/* ---------- Barre du menu : sous l'en-tête, elle reste en haut de l'écran ---------- */
+.barre-sections {
+  position: sticky; top: 0.6rem; z-index: 60;
+  width: 100%; max-width: 1240px; margin: 0.4rem auto 0; padding: 0 2rem;
+}
+.barre-sections .navigation {
+  margin: 0; display: flex; align-items: center; gap: 0.25rem; flex-wrap: wrap;
+  padding: 0.35rem; border-radius: 999px; border: 1px solid var(--bordure);
+  background: color-mix(in srgb, var(--surface) 86%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: var(--ombre);
+}
+.barre-sections .navigation a {
+  display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.55rem 0.95rem; border-radius: 999px;
+  font-weight: 650; font-size: 0.95rem; text-decoration: none; transition: background 0.2s, color 0.2s, transform 0.15s;
+}
+.barre-sections .navigation a:hover { background: var(--fond); text-decoration: none; transform: translateY(-1px); }
+.barre-sections .navigation a.active { background: var(--citron); font-weight: 800; }
+.barre-sections .navigation a svg { transition: transform 0.25s; }
+.barre-sections .navigation a:hover svg { transform: scale(1.15) rotate(-6deg); }
+.barre-sections .navigation a.lien-rejoindre { margin-left: auto; background: var(--accent); color: var(--citron); }
+.barre-sections .navigation a.lien-rejoindre:hover { background: var(--accent); filter: brightness(1.15); }
+/* Une ancre de l'accueil ne passe pas sous la barre du menu */
+#les-quiz, #fonctionnalites, #comment-ca-marche, #auteur, #a-la-une { scroll-margin-top: 5.5rem; }
+@media (max-width: 1100px) {
+  .barre-sections .navigation a { padding: 0.5rem 0.7rem; font-size: 0.9rem; }
+  .barre-sections .navigation a svg { display: none; }
+}
+@media (max-width: 760px) {
+  .barre-sections { display: none; }
+  #les-quiz, #fonctionnalites, #comment-ca-marche, #auteur, #a-la-une { scroll-margin-top: 1rem; }
+}
+
+/* ---------- Annonces du site (« À la une » et emplacements sans régie) ---------- */
+.a-la-une { margin: 0 0 2rem; }
+.a-la-une-diapo { animation: diapo 0.5s ease; }
+@keyframes diapo { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+.carte-annonce {
+  position: relative; display: grid; grid-template-columns: 1fr; gap: 1.4rem; align-items: center; overflow: hidden;
+  padding: 1.6rem 1.8rem; border-radius: var(--rayon); color: var(--surface);
+  background: radial-gradient(120% 140% at 100% 0%, #6a4a2a 0%, var(--accent) 55%); box-shadow: var(--ombre);
+}
+.carte-annonce.avec-image { grid-template-columns: minmax(0, 220px) 1fr; }
+.carte-annonce img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; }
+.carte-annonce h3 { margin: 0.4rem 0 0.3rem; font-size: 1.45rem; color: var(--surface); }
+.carte-annonce p { margin: 0 0 1rem; color: rgb(255 255 255 / 0.82); line-height: 1.55; max-width: 60ch; }
+.carte-annonce-etiquette { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.7rem; border-radius: 999px; background: var(--citron); color: var(--accent); font-size: 0.78rem; font-weight: 800; }
+.carte-annonce.compacte { padding: 1.2rem 1.4rem; text-align: left; }
+.carte-annonce.compacte h3 { font-size: 1.15rem; }
+.carte-annonce.compacte.avec-image { grid-template-columns: minmax(0, 140px) 1fr; }
+.annonce-maison { min-height: 0; }
+.a-la-une-points { display: flex; justify-content: center; gap: 0.5rem; margin-top: 0.8rem; }
+.a-la-une-points button { width: 0.6rem; height: 0.6rem; padding: 0; border-radius: 999px; border: none; background: var(--bordure); cursor: pointer; transition: width 0.25s, background 0.25s; }
+.a-la-une-points button.actif { width: 1.6rem; background: var(--accent); }
+@media (max-width: 640px) {
+  .carte-annonce.avec-image, .carte-annonce.compacte.avec-image { grid-template-columns: 1fr; }
+}
+
+/* Administration : les annonces */
+.liste-annonces { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 1.2rem; }
+.liste-annonces li.inactive .carte-annonce { opacity: 0.55; filter: grayscale(0.6); }
+.liste-annonces-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-top: 0.6rem; }
+.liste-annonces-actions small { color: var(--texte-doux); margin-right: auto; }
+.formulaire-annonce { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; margin-bottom: 1.5rem; }
+.formulaire-annonce h2 { margin-top: 0; }
+.formulaire-annonce-champs { display: grid; gap: 0.9rem; align-content: start; }
+.formulaire-annonce-image, .formulaire-annonce-boutons { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.formulaire-annonce-apercu { position: sticky; top: 1rem; align-self: start; }
+@media (max-width: 900px) { .formulaire-annonce { grid-template-columns: 1fr; } .formulaire-annonce-apercu { position: static; } }
+.grille-attente { opacity: 0.5; transition: opacity 0.2s; pointer-events: none; }

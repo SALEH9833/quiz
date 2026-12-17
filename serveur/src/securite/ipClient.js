@@ -25,5 +25,20 @@ export function estCloudflare(adresse) {
   return cloudflare.check(ip, version === 4 ? 'ipv4' : 'ipv6');
 }
 
-// Pour app.set('trust proxy', …) : i = 0 est le proxy de Render (toujours de confiance), ensuite Cloudflare seulement
-export const confianceProxy = (adresse, i) => i === 0 || estCloudflare(adresse);
+// Le réseau interne de Render : ses proxys ont des adresses privées (10.x.x.x…). Elles ne viennent jamais
+// d'Internet : un faux « 10.0.0.1 » écrit par un visiteur dans X-Forwarded-For se trouve à GAUCHE de sa
+// vraie adresse, donc on s'arrête sur sa vraie adresse avant de le lire.
+const prive = new BlockList();
+for (const [a, n] of [['10.0.0.0', 8], ['172.16.0.0', 12], ['192.168.0.0', 16], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16]]) prive.addSubnet(a, n, 'ipv4');
+for (const [a, n] of [['fc00::', 7], ['fe80::', 10], ['::1', 128]]) prive.addSubnet(a, n, 'ipv6');
+
+export function estPrivee(adresse) {
+  const ip = String(adresse ?? '').replace(/^::ffff:/, '');
+  const version = isIP(ip);
+  if (!version) return false;
+  return prive.check(ip, version === 4 ? 'ipv4' : 'ipv6');
+}
+
+// Pour app.set('trust proxy', …) : on remonte X-Forwarded-For de droite à gauche tant que l'adresse est un
+// proxy connu (le réseau interne de Render, puis Cloudflare). La première adresse inconnue = le visiteur.
+export const confianceProxy = (adresse, i) => i === 0 || estPrivee(adresse) || estCloudflare(adresse);

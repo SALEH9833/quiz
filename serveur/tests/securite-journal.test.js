@@ -2,6 +2,8 @@ import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { API, MOT_DE_PASSE, creerCompte, invite, requete, viderBase, fermerConnexions } from './aide/api.js';
 import { confianceProxy, estCloudflare } from '../src/securite/ipClient.js';
+import express from 'express';
+import request from 'supertest';
 import { masquerEmail, noter } from '../src/securite/journal.js';
 
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -26,6 +28,23 @@ describe('Adresse du visiteur derrière Cloudflare', () => {
     assert.equal(confianceProxy('10.0.0.1', 0), true);           // Render, juste devant le serveur
     assert.equal(confianceProxy('162.158.1.1', 1), true);        // puis Cloudflare
     assert.equal(confianceProxy('41.140.10.10', 1), false);      // un faux X-Forwarded-For n'est pas cru
+    assert.equal(confianceProxy('10.30.255.37', 1), true);       // un proxy interne de Render (adresse privée)
+    assert.equal(confianceProxy('fd00::1', 2), true);
+  });
+
+  it('derrière Render (plusieurs proxys internes) puis Cloudflare : on retrouve le visiteur, pas un proxy', async () => {
+    const app = express();
+    app.set('trust proxy', confianceProxy);
+    app.get('/ip', (req, res) => res.send(req.ip));
+    // Sans Cloudflare : visiteur, puis un proxy interne de Render
+    let { text } = await request(app).get('/ip').set('X-Forwarded-For', '41.140.10.10, 10.24.8.133');
+    assert.equal(text, '41.140.10.10');
+    // Avec Cloudflare : visiteur, serveur Cloudflare, proxy interne
+    ({ text } = await request(app).get('/ip').set('X-Forwarded-For', '41.140.10.10, 172.64.3.4, 10.24.8.133'));
+    assert.equal(text, '41.140.10.10');
+    // Un tricheur écrit une fausse adresse à gauche : on s'arrête sur sa vraie adresse
+    ({ text } = await request(app).get('/ip').set('X-Forwarded-For', '1.2.3.4, 10.0.0.9, 41.140.10.10, 10.24.8.133'));
+    assert.equal(text, '41.140.10.10');
   });
 
   it('masque l’adresse e-mail tentée', () => {

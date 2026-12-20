@@ -13,6 +13,7 @@ export function GabaritJoueur() {
     <GabaritLateral accueil="/profil" lienCompte="/profil/compte">
       <Groupe titre="Mon espace">
         <Lien to="/profil" icone="tableau" fin>Tableau de bord</Lien>
+        <LienDevoirs key={`d${pathname}`} />
         <LienExamens key={pathname} />
         <Lien to="/profil/classes" icone="utilisateurs">Mes classes</Lien>
         <Lien to="/devenir-professeur" icone="verifie">Compte professeur</Lien>
@@ -23,6 +24,13 @@ export function GabaritJoueur() {
       </Groupe>
     </GabaritLateral>
   )
+}
+
+// Le compteur : les devoirs de mes classes encore à faire
+function LienDevoirs() {
+  const devoirs = useApi('/mes-devoirs')
+  const aFaire = devoirs.donnees?.filter((x) => x.statut === 'A_FAIRE' || x.statut === 'EN_COURS').length
+  return <Lien to="/profil/devoirs" icone="accueil" compteur={aFaire}>Mes devoirs</Lien>
 }
 
 // Le compteur : les examens qui attendent l'élève

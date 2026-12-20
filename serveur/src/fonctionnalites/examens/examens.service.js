@@ -3,6 +3,7 @@ import { ErreurApi } from '../../middlewares/erreurs.js';
 import { config } from '../../config.js';
 import { envoyerCourriel } from '../../courriel.js';
 import * as depot from './examens.depot.js';
+import { trouverClasse as classeDuProfesseur } from '../classes/classes.depot.js';
 
 const MINIMUM_QUESTIONS = 5;    // RG-03 : les mêmes règles qu'un quiz
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -57,6 +58,24 @@ export async function ajouterEleve(utilisateur, id, { identifiant: saisie } = {}
     texte: `Bonjour ${eleve.pseudo},\n\n${utilisateur.pseudo} vous a inscrit à l'examen « ${examen.titre} » (${examen.nombre_questions} questions).\n\nRetrouvez-le dans « Mes examens » :\n${config.urlSite}/profil/examens\n\nL'examen se passe en plein écran, sous surveillance : préparez-vous avant de commencer.`,
   }).catch(() => {});
   return { id: eleve.id, pseudo: eleve.pseudo };
+}
+
+// Inscrire toute une de mes classes à l'examen (les élèves déjà inscrits ne changent pas)
+export async function ajouterClasse(utilisateur, id, { classeId } = {}) {
+  const examen = await monExamen(utilisateur, id);
+  if (examen.statut === 'ARCHIVE') throw new ErreurApi(409, 'Cet examen est fermé');
+  identifiant(classeId, 'Classe');
+  const classe = await classeDuProfesseur(classeId, utilisateur.id);
+  if (!classe) throw new ErreurApi(404, 'Classe introuvable');
+  const inscrits = await depot.inscrireClasse(id, classeId);
+  for (const eleve of inscrits) {
+    envoyerCourriel({
+      a: eleve.email,
+      sujet: `Examen : ${examen.titre}`,
+      texte: `Bonjour ${eleve.pseudo},\n\n${utilisateur.pseudo} a inscrit votre classe « ${classe.nom} » à l'examen « ${examen.titre} » (${examen.nombre_questions} questions).\n\nRetrouvez-le dans « Mes examens » :\n${config.urlSite}/profil/examens\n\nL'examen se passe en plein écran, sous surveillance : préparez-vous avant de commencer.`,
+    }).catch(() => {});
+  }
+  return { inscrits: inscrits.length };
 }
 
 export async function retirerEleve(utilisateur, id, eleveId) {

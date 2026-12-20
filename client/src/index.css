@@ -1996,3 +1996,10 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 .cellule-sous { display: block; color: var(--texte-doux); font-size: 0.8rem; }
 .cellule-email { overflow-wrap: anywhere; }
 .cellule-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.4rem; }
+
+/* ---------- Devoirs de classe ---------- */
+.tableau-notes th, .tableau-notes td { text-align: center; white-space: nowrap; }
+.tableau-notes th:first-child, .tableau-notes td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface); }
+.tableau-notes th { max-width: 10rem; overflow: hidden; text-overflow: ellipsis; }
+.tableau-notes .note-vide { color: var(--texte-doux); }
+.carte-devoir-a-faire { border-color: var(--citron); }

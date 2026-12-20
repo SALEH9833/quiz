@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '../../api.js'
 import { useApi } from '../../hooks/useApi.js'
 import { useEnvoi } from '../../hooks/useEnvoi.js'
@@ -12,6 +12,7 @@ import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { analyserEleves, MAX_ELEVES, telechargerModeleEleves } from '../../outils/importEleves.js'
 import { formaterDateCourte, pluriel } from '../../outils/format.js'
 import { copierTexte } from '../../outils/pressePapiers.js'
+import { formaterPoints, noteSur20 } from '../../outils/note.js'
 
 // Une classe : le code à donner, ajouter des élèves (un par un ou une liste), la liste des élèves
 export function Classe() {
@@ -45,10 +46,13 @@ export function Classe() {
     <>
       <LienRetour to="/createur/classes">Mes classes</LienRetour>
       <EnTetePage titre={classe.nom} surTitre="Classe" resume={`${pluriel(eleves.length, 'élève')}${enAttente ? ` · ${enAttente} compte${enAttente > 1 ? 's' : ''} pas encore activé${enAttente > 1 ? 's' : ''}` : ''}`}>
+        <Link to={`/createur/sessions?classe=${id}`} className="bouton bouton-citron bouton-petit"><Icone nom="accueil" taille={15} /> Donner un devoir</Link>
         <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={renommer}><Icone nom="modifier" taille={15} /> Renommer</button>
         <button type="button" className="bouton bouton-danger bouton-petit" onClick={supprimer}><Icone nom="supprimer" taille={15} /> Supprimer</button>
       </EnTetePage>
       <MessageErreur erreur={action.erreur} />
+
+      <TableauNotes classeId={id} nomClasse={classe.nom} />
 
       <CarteInvitation classe={classe} agir={agir} envoi={action.envoi} />
 
@@ -234,5 +238,65 @@ function Bilan({ bilan, fermer }) {
       </div>
       <button type="button" className="bouton-icone" aria-label="Fermer" onClick={fermer}><Icone nom="faux" taille={16} /></button>
     </div>
+  )
+}
+
+// Le tableau de notes : un élève par ligne, un devoir de la classe par colonne (note sur 20), et la moyenne
+function TableauNotes({ classeId, nomClasse }) {
+  const { donnees } = useApi(`/createur/classes/${classeId}/notes`)
+  if (!donnees || donnees.devoirs.length === 0) return null
+  const { devoirs, eleves } = donnees
+  const sur20 = (n, d) => (n?.rendu || n?.exclu ? noteSur20(n.pointsObtenus, d.pointsTotal) : null)
+  const moyenne = (e) => {
+    const notes = e.notes.map((n, i) => sur20(n, devoirs[i])).filter((n) => n !== null)
+    return notes.length ? notes.reduce((a, b) => a + b, 0) / notes.length : null
+  }
+  const nom = (e) => [e.prenom, e.nom].filter(Boolean).join(' ') || e.pseudo
+
+  // Export CSV (s'ouvre dans Excel) : les mêmes colonnes que le tableau
+  function exporter() {
+    // Une cellule qui commence par = + - @ serait exécutée comme une formule par Excel : on la neutralise
+    const cellule = (t) => { const v = String(t ?? ''); return `"${(/^[=+\-@\t\r]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"` }
+    const lignes = [
+      ['Élève', 'Pseudo', ...devoirs.map((d) => d.titre), 'Moyenne /20'],
+      ...eleves.map((e) => [nom(e), e.pseudo, ...e.notes.map((n, i) => { const v = sur20(n, devoirs[i]); return v === null ? '' : String(v).replace('.', ',') }),
+        moyenne(e) === null ? '' : String(Math.round(moyenne(e) * 100) / 100).replace('.', ',')]),
+    ]
+    const texte = '\uFEFF' + lignes.map((l) => l.map(cellule).join(';')).join('\n')
+    const url = URL.createObjectURL(new Blob([texte], { type: 'text/csv;charset=utf-8' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `notes-${nomClasse.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.csv`
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
+  return (
+    <section className="carte">
+      <div className="titre-actions">
+        <h2 className="titre-carte">Tableau de notes</h2>
+        <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={exporter}><Icone nom="excel" taille={15} /> Exporter (Excel)</button>
+      </div>
+      <div className="tableau-defilant">
+        <table className="tableau-import tableau-notes">
+          <thead>
+            <tr><th>Élève</th>{devoirs.map((d) => <th key={d.id} title={d.titre}>{d.titre}</th>)}<th>Moyenne</th></tr>
+          </thead>
+          <tbody>
+            {eleves.map((e) => (
+              <tr key={e.id}>
+                <td><strong>{nom(e)}</strong></td>
+                {e.notes.map((n, i) => {
+                  const v = sur20(n, devoirs[i])
+                  return <td key={devoirs[i].id} className={v === null ? 'note-vide' : ''}>{v !== null ? formaterPoints(v) : n ? 'en cours' : '–'}</td>
+                })}
+                <td><strong>{moyenne(e) === null ? '–' : formaterPoints(Math.round(moyenne(e) * 100) / 100)}</strong></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <small className="aide">Notes sur 20. « – » : pas rendu (ou pas commencé).</small>
+    </section>
   )
 }

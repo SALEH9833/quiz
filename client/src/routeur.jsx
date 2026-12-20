@@ -94,6 +94,7 @@ export const routeur = createBrowserRouter([
           { path: 'profil/compte', element: protegee(joueur, 'MonCompte') },
           { path: 'profil/examens', element: protegee(joueur, 'MesExamens') },
           { path: 'profil/classes', element: protegee(joueur, 'MesClasses') },
+          { path: 'profil/devoirs', element: protegee(joueur, 'MesDevoirs') },
         ],
       },
     ],

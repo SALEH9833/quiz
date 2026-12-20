@@ -119,6 +119,8 @@ export function Examen() {
         </form>
       )}
 
+      {examen.statut !== 'ARCHIVE' && <InscrireClasse examenId={id} agir={agir} envoi={action.envoi} />}
+
       <section className="carte">
         <h2 className="titre-carte">Élèves</h2>
         {eleves.length === 0 ? (
@@ -190,5 +192,26 @@ export function Examen() {
         )}
       </section>
     </>
+  )
+}
+
+// Inscrire d'un coup tous les élèves d'une de mes classes
+function InscrireClasse({ examenId, agir, envoi }) {
+  const classes = useApi('/createur/classes')
+  const [classeId, setClasseId] = useState('')
+  if (!classes.donnees?.length) return null
+  return (
+    <form className="carte carte-ajout-ligne" onSubmit={(e) => {
+      e.preventDefault()
+      const c = classes.donnees.find((x) => x.id === classeId)
+      agir(() => api.post(`/createur/examens/${examenId}/classe`, { classeId }), `Inscrire les ${c.nombreEleves} élèves de la classe « ${c.nom} » ? Chacun reçoit un e-mail.`)
+    }}>
+      <span className="icone-tuile"><Icone nom="utilisateurs" /></span>
+      <select className="champ-nu" aria-label="Une de mes classes" value={classeId} onChange={(e) => setClasseId(e.target.value)}>
+        <option value="">Ou inscrire toute une classe…</option>
+        {classes.donnees.map((c) => <option key={c.id} value={c.id}>{c.nom} ({c.nombreEleves} élève{c.nombreEleves > 1 ? 's' : ''})</option>)}
+      </select>
+      <button type="submit" className="bouton bouton-pilule" disabled={envoi || !classeId}><Icone nom="plus" taille={16} /> Inscrire la classe</button>
+    </form>
   )
 }

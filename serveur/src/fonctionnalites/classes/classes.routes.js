@@ -40,6 +40,9 @@ prof.post('/:id/eleves/:eleveId/activation', async (req, res) => {
   await service.renvoyerActivation(req.utilisateur, req.params.id, req.params.eleveId);
   res.status(204).end();
 });
+prof.get('/:id/notes', async (req, res) => {
+  res.json(await service.notes(req.utilisateur, req.params.id));
+});
 prof.delete('/:id/eleves/:eleveId', async (req, res) => {
   await service.retirer(req.utilisateur, req.params.id, req.params.eleveId);
   res.status(204).end();
@@ -65,6 +68,9 @@ routesClasses.post('/classes/invitation/:code', exigerRole('JOUEUR', 'CREATEUR',
 });
 routesClasses.get('/mes-classes', exigerRole('JOUEUR', 'CREATEUR', 'ADMIN'), async (req, res) => {
   res.json(await service.mesClasses(req.utilisateur));
+});
+routesClasses.get('/mes-devoirs', exigerRole('JOUEUR', 'CREATEUR', 'ADMIN'), async (req, res) => {
+  res.json(await service.mesDevoirs(req.utilisateur));
 });
 routesClasses.delete('/mes-classes/:id', exigerRole('JOUEUR', 'CREATEUR', 'ADMIN'), async (req, res) => {
   await service.quitter(req.utilisateur, req.params.id);

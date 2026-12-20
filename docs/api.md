@@ -264,3 +264,8 @@ GET /sessions/participant/direct renvoie rattrapage (question, rang, tempsRestan
 | POST | /classes/invitation/:code | Élève connecté | Rejoint la classe ; 403 pour un compte professeur |
 | GET | /mes-classes | Élève connecté | Ses classes |
 | DELETE | /mes-classes/:id | Élève connecté | Quitter une classe |
+| POST | /createur/sessions (devoir de classe) | Professeur | { quizId, devoir: true, echeance, classeId } : le devoir est réservé aux élèves de la classe (connectés) ; chacun y a sa ligne dès le départ ; entrer avec le code sans compte : 403 DEVOIR_DE_CLASSE |
+| GET | /createur/classes/:id/notes | Professeur | Le tableau de notes : les devoirs de la classe et, pour chaque élève, ses points (rendu, exclu) |
+| POST | /createur/examens/:id/classe | Professeur | { classeId } : inscrit à l'examen tous les élèves de la classe (prévenus par e-mail) ; { inscrits } |
+| GET | /mes-devoirs | Élève connecté | Les devoirs de ses classes : statut (A_FAIRE, EN_COURS, RENDU, MANQUE, EXCLU), date limite (la sienne si prolongée), points |
+| POST | /mes-devoirs/:id/ouvrir | Élève connecté | Entre dans le devoir sous son nom (cookie participant) ; renvoie le code pour la salle /rejoindre |

@@ -541,3 +541,17 @@ Ceux qui ont fini passent en haut, les exclus en bas. Quand un élève répond, 
 Étape 3 : Importer : la question OSI vaut 2 points et garde son explication ; le QCM multiple vaut 1,5 point ; la question numérique garde son bloc de code (curl) dans l'extrait de code ; les accents et apostrophes du HTML de Moodle sont propres.
 
 Étape 4 : Un fichier .xml qui ne vient pas de Moodle : message « Fichier XML illisible : exportez les questions depuis Moodle au Format Moodle XML ».
+
+## Classes
+
+Étape 1 : Espace professeur, « Mes classes » : créer « ISIR 2026 ». La carte montre le code (8 caractères) ; « Ouvrir la classe ».
+
+Étape 2 : Rejoindre la classe : le code, le lien à copier ; « Changer le code » (l'ancien ne marche plus) ; « Fermer les invitations » puis « Ouvrir les invitations ».
+
+Étape 3 : Ajouter un élève : prénom, nom, e-mail, Ajouter. Un compte est créé (pseudo amina_b), l'élève apparaît « En attente » ; il reçoit un e-mail de noreply@yummadev.com avec un lien /bienvenue pour choisir son mot de passe. Après l'avoir choisi, il se connecte et apparaît « Activé ».
+
+Étape 4 : Importer une liste : télécharger « Le modèle à remplir » (CSV), le compléter, le choisir. L'aperçu montre les élèves prêts et les lignes à corriger en rouge (prénom manquant, e-mail invalide, doublon). « Inscrire N élèves » : un bilan (comptes créés, élèves existants ajoutés et prévenus, déjà dans la classe).
+
+Étape 5 : « Renvoyer le lien » pour un compte en attente : un nouvel e-mail part. La corbeille retire l'élève de la classe (son compte reste).
+
+Étape 6 : Élève connecté : ouvrir /classe/CODE, « Rejoindre la classe » ; « Mes classes » l'affiche avec le nom du professeur ; « Quitter la classe ». Sans être connecté, la page propose Se connecter ou Créer un compte et revient ensuite. Un compte professeur voit qu'il ne peut pas rejoindre comme élève.

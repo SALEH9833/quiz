@@ -143,6 +143,11 @@ export function lienActivation(utilisateurId) {
   return nouveauLien(utilisateurId, DUREE_ACTIVATION_JOURS * 24 * 60, 'activer');
 }
 
+// Élève inscrit par son professeur : le lien pour choisir son mot de passe (7 jours, une fois)
+export function lienBienvenue(utilisateurId) {
+  return nouveauLien(utilisateurId, DUREE_ACTIVATION_JOURS * 24 * 60, 'bienvenue');
+}
+
 // Un compte créé par l'admin n'a pas encore de mot de passe connu : un haché d'un secret jeté aussitôt
 export function hacheInutilisable() {
   return bcrypt.hash(randomBytes(32).toString('base64url'), COUT_BCRYPT);

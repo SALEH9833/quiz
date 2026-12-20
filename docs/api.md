@@ -245,3 +245,22 @@ POST /sessions/:code/participants après le lancement : le participant est cré�
 POST /createur/sessions/:id/participants/:participantId/acces avec { "decision": "ACCEPTE" } ou { "decision": "REFUSE" }. Dans la liste des participants, statut vaut DEMANDE ou REFUSE pour ces élèves, et aRattraper donne le nombre de questions déjà passées qu'un élève arrivé en retard doit encore jouer.
 
 GET /sessions/participant/direct renvoie rattrapage (question, rang, tempsRestant, temps, reste) tant que l'élève rattrape ; null ensuite. Sa réponse à une question rattrapée renvoie { rattrapage: true, correcte, points, score }.
+
+## Classes
+
+| Méthode | Route | Qui | Rôle |
+| --- | --- | --- | --- |
+| GET | /createur/classes | Professeur | Ses classes, avec le nombre d'élèves et le code d'invitation |
+| POST | /createur/classes | Professeur | { nom } (2 à 60 caractères) : crée la classe et son code d'invitation (8 caractères) ; 409 si le nom existe déjà |
+| GET | /createur/classes/:id | Professeur | La classe et ses élèves (pseudo, e-mail, prénom et nom importés, compte activé ou non) |
+| PATCH | /createur/classes/:id | Professeur | { nom } : renommer |
+| DELETE | /createur/classes/:id | Professeur | Supprime la classe (les comptes des élèves restent) |
+| POST | /createur/classes/:id/code | Professeur | Un nouveau code (l'ancien ne marche plus) |
+| DELETE | /createur/classes/:id/code | Professeur | Ferme les invitations par code |
+| POST | /createur/classes/:id/eleves/import | Professeur | { eleves: [{ prenom, nom?, email }] }, 200 au plus : crée les comptes manquants (e-mail pour choisir le mot de passe, lien /bienvenue valable 7 jours), ajoute et prévient les comptes existants ; { crees, ajoutes, deja, erreurs } |
+| POST | /createur/classes/:id/eleves/:eleveId/activation | Professeur | Renvoie le lien d'activation d'un compte pas encore activé |
+| DELETE | /createur/classes/:id/eleves/:eleveId | Professeur | Retire l'élève de la classe (son compte reste) |
+| GET | /classes/invitation/:code | Public | Nom de la classe, professeur, nombre d'élèves |
+| POST | /classes/invitation/:code | Élève connecté | Rejoint la classe ; 403 pour un compte professeur |
+| GET | /mes-classes | Élève connecté | Ses classes |
+| DELETE | /mes-classes/:id | Élève connecté | Quitter une classe |

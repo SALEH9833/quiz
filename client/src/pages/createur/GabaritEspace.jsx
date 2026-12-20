@@ -18,6 +18,7 @@ export function GabaritEspace() {
         <Lien to="/createur/nouveau" icone="plus">Nouveau quiz</Lien>
         <LienExamens key={pathname} />
         <Lien to="/createur/sessions" icone="direct">Sessions en direct</Lien>
+        <Lien to="/createur/classes" icone="utilisateurs">Mes classes</Lien>
         <Lien to="/createur/categories" icone="etiquette">Catégories</Lien>
         <Lien to="/createur/rapports" icone="rapport">Rapports</Lien>
         <Lien to="/createur/guide" icone="guide">Guide du professeur</Lien>

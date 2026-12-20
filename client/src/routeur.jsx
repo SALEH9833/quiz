@@ -95,6 +95,7 @@ export const routeur = createBrowserRouter([
           { path: 'profil/examens', element: protegee(joueur, 'MesExamens') },
           { path: 'profil/classes', element: protegee(joueur, 'MesClasses') },
           { path: 'profil/devoirs', element: protegee(joueur, 'MesDevoirs') },
+          { path: 'profil/messages', element: protegee(joueur, 'Messages') },
         ],
       },
     ],
@@ -120,6 +121,7 @@ export const routeur = createBrowserRouter([
           { path: 'createur/sessions/:id', element: protegee(createur, 'Session') },
           { path: 'createur/classes', element: protegee(createur, 'Classes') },
           { path: 'createur/classes/:id', element: protegee(createur, 'Classe') },
+          { path: 'createur/messages', element: protegee(createur, 'Messages') },
           { path: 'createur/quiz/:id', element: protegee(createur, 'EditeurQuiz') },
           { path: 'createur/quiz/:id/statistiques', element: protegee(createur, 'Statistiques') },
           {

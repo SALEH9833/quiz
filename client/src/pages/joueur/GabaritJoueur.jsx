@@ -7,7 +7,7 @@ import { accueilEspace, estEquipe } from '../../outils/espace.js'
 // L'espace du joueur : la même barre latérale que l'équipe, avec ce qui concerne un joueur
 export function GabaritJoueur() {
   const { utilisateur } = useSession()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   if (estEquipe(utilisateur)) return <Navigate to={accueilEspace(utilisateur)} replace />
   return (
     <GabaritLateral accueil="/profil" lienCompte="/profil/compte">
@@ -15,7 +15,7 @@ export function GabaritJoueur() {
         <Lien to="/profil" icone="tableau" fin>Tableau de bord</Lien>
         <LienDevoirs key={`d${pathname}`} />
         <LienExamens key={pathname} />
-        <Lien to="/profil/classes" icone="utilisateurs">Mes classes</Lien>
+        <LiensCommunication key={`c${pathname}${search}`} />
         <Lien to="/devenir-professeur" icone="verifie">Compte professeur</Lien>
       </Groupe>
       <Groupe titre="Jouer">
@@ -23,6 +23,17 @@ export function GabaritJoueur() {
         <Lien to="/classement" icone="trophee">Classements</Lien>
       </Groupe>
     </GabaritLateral>
+  )
+}
+
+// Les compteurs : avis de classe pas encore vus, messages non lus
+function LiensCommunication() {
+  const { donnees } = useApi('/messages/compteurs')
+  return (
+    <>
+      <Lien to="/profil/classes" icone="utilisateurs" compteur={donnees?.avis}>Mes classes</Lien>
+      <Lien to="/profil/messages" icone="courriel" compteur={donnees?.messages}>Messages</Lien>
+    </>
   )
 }
 

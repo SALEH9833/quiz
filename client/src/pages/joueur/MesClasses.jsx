@@ -26,7 +26,7 @@ export function MesClasses() {
 
   return (
     <>
-      <EnTetePage titre="Mes classes" resume="Les classes de vos professeurs. Les devoirs et les notes de classe arriveront ici." />
+      <EnTetePage titre="Mes classes" resume="Les classes de vos professeurs et leurs avis. Les devoirs sont dans « Mes devoirs »." />
       {state?.message && <p className="alerte alerte-succes" role="status">{state.message}</p>}
       <form className="carte carte-ajout-ligne" onSubmit={(e) => { e.preventDefault(); naviguer(`/classe/${propre}`) }}>
         <span className="icone-tuile"><Icone nom="cle" /></span>
@@ -34,6 +34,7 @@ export function MesClasses() {
           value={code} maxLength={12} onChange={(e) => setCode(e.target.value)} autoCapitalize="characters" />
         <button type="submit" className="bouton bouton-pilule" disabled={propre.length !== 8}>Rejoindre</button>
       </form>
+      <AvisDeMesClasses />
       {chargement && !donnees && <Chargement />}
       <MessageErreur erreur={erreur ?? action.erreur} reessayer={erreur ? recharger : undefined} />
       {donnees?.length === 0 && (
@@ -61,5 +62,28 @@ export function MesClasses() {
         </ul>
       )}
     </>
+  )
+}
+
+// Les avis des professeurs à mes classes (« test blanc vendredi ») ; les nouveaux sont mis en avant
+function AvisDeMesClasses() {
+  const { donnees } = useApi('/mes-avis')
+  if (!donnees?.length) return null
+  return (
+    <section className="carte avis-classes">
+      <h2 className="titre-carte"><Icone nom="annonce" taille={18} /> Avis de vos professeurs</h2>
+      <ul>
+        {donnees.map((a) => (
+          <li key={a.id} className={a.nouveau ? 'avis-nouveau' : ''}>
+            <p className="avis-entete">
+              <strong dir="auto">{a.titre}</strong>
+              {a.nouveau && <span className="badge statut-soumis">Nouveau</span>}
+            </p>
+            <p className="avis-texte" dir="auto">{a.texte}</p>
+            <small>{a.classe} · {a.professeur} · {formaterDateCourte(a.creeLe)}</small>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

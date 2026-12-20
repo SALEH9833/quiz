@@ -52,6 +52,8 @@ export function Classe() {
       </EnTetePage>
       <MessageErreur erreur={action.erreur} />
 
+      <AvisClasse classeId={id} nombreEleves={eleves.length} />
+
       <TableauNotes classeId={id} nomClasse={classe.nom} />
 
       <CarteInvitation classe={classe} agir={agir} envoi={action.envoi} />
@@ -297,6 +299,57 @@ function TableauNotes({ classeId, nomClasse }) {
         </table>
       </div>
       <small className="aide">Notes sur 20. « – » : pas rendu (ou pas commencé).</small>
+    </section>
+  )
+}
+
+// Prévenir toute la classe : un avis (titre et texte), et un e-mail à chacun si on le veut
+function AvisClasse({ classeId, nombreEleves }) {
+  const avis = useApi(`/createur/classes/${classeId}/avis`)
+  const action = useEnvoi()
+  const [titre, setTitre] = useState('')
+  const [texte, setTexte] = useState('')
+  const [courriel, setCourriel] = useState(false)
+  const [envoye, setEnvoye] = useState(null)
+
+  function publier(e) {
+    e.preventDefault()
+    action.envoyer(() => api.post(`/createur/classes/${classeId}/avis`, { titre, texte, courriel }))
+      .then((a) => { setTitre(''); setTexte(''); setCourriel(false); setEnvoye(a); avis.recharger() }).catch(() => {})
+  }
+  return (
+    <section className="carte">
+      <h2 className="titre-carte">Prévenir la classe</h2>
+      <form className="formulaire-avis" onSubmit={publier}>
+        <input required maxLength={120} placeholder="Titre (ex. Test blanc vendredi)" aria-label="Titre de l’avis" value={titre} onChange={(e) => setTitre(e.target.value)} />
+        <textarea required maxLength={2000} rows={3} placeholder="Le message à toute la classe" aria-label="Texte de l’avis" value={texte} onChange={(e) => setTexte(e.target.value)} />
+        <label className="case">
+          <input type="checkbox" checked={courriel} onChange={(e) => setCourriel(e.target.checked)} />
+          Envoyer aussi par e-mail aux {pluriel(nombreEleves, 'élève')}
+        </label>
+        <button type="submit" className="bouton bouton-pilule bouton-petit" disabled={action.envoi || !titre.trim() || !texte.trim()}>
+          <Icone nom="annonce" taille={15} /> {action.envoi ? 'Publication…' : 'Publier l’avis'}
+        </button>
+      </form>
+      <MessageErreur erreur={action.erreur} />
+      {envoye && <p className="alerte alerte-succes" role="status">Avis publié{envoye.courriels ? `, et envoyé par e-mail à ${pluriel(envoye.courriels, 'élève')}` : ''}.</p>}
+      {avis.donnees?.length > 0 && (
+        <ul className="liste-avis">
+          {avis.donnees.map((a) => (
+            <li key={a.id}>
+              <div>
+                <strong dir="auto">{a.titre}</strong>
+                <p dir="auto">{a.texte}</p>
+                <small>{formaterDateCourte(a.creeLe)}</small>
+              </div>
+              <button type="button" className="bouton-icone" aria-label={`Supprimer l’avis ${a.titre}`} disabled={action.envoi}
+                onClick={() => { if (window.confirm('Supprimer cet avis ?')) action.envoyer(() => api.supprimer(`/createur/classes/${classeId}/avis/${a.id}`)).then(avis.recharger).catch(() => {}) }}>
+                <Icone nom="supprimer" taille={16} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   )
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link, Navigate, useParams } from 'react-router'
+import { Link, Navigate, useNavigate, useParams } from 'react-router'
+import { api } from '../api.js'
 import { useApi } from '../hooks/useApi.js'
 import { useSession } from '../session/useSession.js'
 import { Chargement } from '../composants/Chargement.jsx'
@@ -14,12 +15,14 @@ import { Annonce } from '../composants/Annonce.jsx'
 import { copierTexte } from '../outils/pressePapiers.js'
 import { Note } from '../composants/Note.jsx'
 import { texteNote } from '../outils/note.js'
+import { BandeauEssai } from './Partie.jsx'
 
 // BF-P06 : la correction complète, seulement une fois la partie terminée
 export function Resultat() {
   const { id } = useParams()
   const { utilisateur } = useSession()
   const resultat = useApi(`/parties/${id}/resultat`)
+  const naviguer = useNavigate()
 
   if (resultat.chargement) return <Chargement />
   if (resultat.erreur?.statut === 409) return <Navigate to={`/partie/${id}`} replace />   // pas finie
@@ -46,9 +49,14 @@ export function Resultat() {
       </section>
     )
   }
+  // Mode essai : une nouvelle partie d'essai du même quiz
+  const essayerEncore = () => api.post('/parties/essai', { quizId: r.quizId })
+    .then((p) => naviguer(`/partie/${p.partieId}`)).catch(() => {})
   return (
     <section className="page-resultat">
-      <LienRetour to={`/quiz/${r.quizId}`}>Fiche du quiz</LienRetour>
+      {r.essai
+        ? <LienRetour to={`/createur/quiz/${r.quizId}`}>Retour à l’éditeur</LienRetour>
+        : <LienRetour to={`/quiz/${r.quizId}`}>Fiche du quiz</LienRetour>}
 
       <div className="plateau plateau-bilan">
         <p className="plateau-categorie">{r.quiz}</p>
@@ -60,21 +68,29 @@ export function Resultat() {
             : <span key={q.ordre} className={q.correcte ? 'juste' : 'faux'}><Icone nom={q.correcte ? 'juste' : 'faux'} taille={16} /></span>))}
         </div>
         <p className="bilan-detail">{r.bonnesReponses} bonne{r.bonnesReponses > 1 ? 's' : ''} réponse{r.bonnesReponses > 1 ? 's' : ''} sur {r.nombreQuestions} · {formaterDuree(r.dureeSecondes)}{r.pointsTotal > 0 && <> · note {texteNote(r.pointsObtenus, r.pointsTotal)}</>}</p>
+        {r.essai ? (
+          <div className="plateau-actions">
+            <Link to={`/createur/quiz/${r.quizId}`} className="bouton bouton-pilule bouton-citron"><Icone nom="retour" taille={16} /> Retour à l’éditeur</Link>
+            <button type="button" className="bouton bouton-pilule bouton-transparent" onClick={essayerEncore}>Essayer encore</button>
+          </div>
+        ) : (
         <div className="plateau-actions">
           <Link to={`/jouer/${r.quizId}`} className="bouton bouton-pilule bouton-citron">Rejouer <Icone nom="fleche" taille={16} /></Link>
           <Link to={`/classement?quiz=${r.quizId}`} className="bouton bouton-pilule bouton-transparent"><Icone nom="trophee" taille={16} /> Classement</Link>
           <Link to="/" className="bouton bouton-pilule bouton-transparent">Autres quiz</Link>
         </div>
-        {!utilisateur && (
+        )}
+        {!utilisateur && !r.essai && (
           <p className="alerte alerte-plateau">
             Partie jouée sans compte : elle n’apparaît pas au classement. <Link to="/inscription">Créer un compte</Link>
           </p>
         )}
       </div>
 
-      <Partager jeton={r.jetonPartage} titre={r.quiz} score={r.score} />
+      {r.essai && <BandeauEssai />}
+      {r.jetonPartage && <Partager jeton={r.jetonPartage} titre={r.quiz} score={r.score} />}
 
-      <Annonce />
+      {!r.essai && <Annonce />}
 
       <h2>Correction</h2>
       <ol className="correction">

@@ -104,7 +104,7 @@ export async function tableauDeBord() {
                     count(*) FILTER (WHERE joueur_id IS NULL)::int AS invites,
                     count(*) FILTER (WHERE commencee_le > now() - interval '7 days')::int AS sept_derniers_jours,
                     count(*) FILTER (WHERE retiree_du_classement)::int AS retirees
-             FROM partie`),
+             FROM partie WHERE NOT essai`),
   ]);
   return { utilisateurs: utilisateurs.rows, quiz: quiz.rows, parties: parties.rows[0] };
 }
@@ -140,7 +140,7 @@ export async function listerPartiesFiltrees({
      JOIN quiz q ON q.id = p.quiz_id
      LEFT JOIN categorie c ON c.id = q.categorie_id
      LEFT JOIN utilisateur u ON u.id = p.joueur_id
-     WHERE p.terminee_le IS NOT NULL
+     WHERE p.terminee_le IS NOT NULL AND NOT p.essai
        AND ($1::uuid IS NULL OR p.quiz_id = $1)
        AND ($2::uuid IS NULL OR q.categorie_id = $2)
        AND ($3::uuid IS NULL OR q.createur_id = $3)

@@ -142,6 +142,12 @@ function Lancement({ quizInitial }) {
             <option key={q.id} value={q.id}>{q.titre} ({pluriel(q.nombreQuestions, 'question')}{q.mode === 'EXAMEN' ? ', examen' : ''})</option>
           ))}
         </select>
+        {quizId && (
+          <button type="button" className="bouton-lien lien-essai" disabled={action.envoi}
+            onClick={() => action.envoyer(() => api.post('/parties/essai', { quizId })).then((p) => naviguer(`/partie/${p.partieId}`)).catch(() => {})}>
+            <Icone nom="jouer" taille={14} /> Essayer ce quiz d’abord, comme un élève (rien n’est compté)
+          </button>
+        )}
       </div>
 
       <fieldset className="choix-mode choix-lieu">

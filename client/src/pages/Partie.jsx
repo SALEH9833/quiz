@@ -26,7 +26,20 @@ export function Partie() {
 
   // key : si le serveur renvoie un autre état (après « recharger »), on repart d'un jeu neuf
   return (
+    <>
+    {etat.donnees.essai && <BandeauEssai quizId={etat.donnees.quiz?.id} />}
     <JeuQuestions key={etat.donnees.question.id} partieId={id} depart={etat.donnees} resynchroniser={etat.recharger}
       surFin={() => naviguer(`/partie/${id}/resultat`, { replace: true })} />
+    </>
+  )
+}
+
+// Le professeur essaie son quiz : il le sait, et peut revenir à l'éditeur à tout moment
+export function BandeauEssai({ quizId }) {
+  return (
+    <p className="alerte alerte-info bandeau-essai" role="status">
+      <strong>Mode essai :</strong> vous jouez votre quiz comme un élève. Rien n’est compté (ni statistiques, ni classement).
+      {quizId && <> <Link to={`/createur/quiz/${quizId}`}>Retour à l’éditeur</Link></>}
+    </p>
   )
 }

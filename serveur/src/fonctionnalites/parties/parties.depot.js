@@ -13,11 +13,26 @@ export async function trouverQuizJouable(id) {
   return rows[0] ?? null;
 }
 
-export async function creerPartie({ quizId, joueurId, jetonPartage, sessionId = null, participant = null, appareil = null }, c = base) {
+// Le quiz d'un professeur, pour l'essayer : quel que soit son statut ou son mode, s'il a au moins une question
+export async function quizAEssayer(id, createurId) {
+  const { rows } = await requete(
+    `SELECT id, titre FROM quiz WHERE id = $1 AND createur_id = $2 AND EXISTS (SELECT 1 FROM question WHERE quiz_id = quiz.id)`,
+    [id, createurId]
+  );
+  return rows[0] ?? null;
+}
+
+// Les parties d'essai de plus de 3 heures s'effacent (elles ne servaient qu'à vérifier le quiz)
+export async function effacerEssais() {
+  const { rowCount } = await requete(`DELETE FROM partie WHERE essai AND commencee_le < now() - interval '3 hours'`);
+  return rowCount;
+}
+
+export async function creerPartie({ quizId, joueurId, jetonPartage, sessionId = null, participant = null, appareil = null, essai = false }, c = base) {
   const { rows } = await c.query(
-    `INSERT INTO partie (quiz_id, joueur_id, jeton_partage, session_id, participant, appareil)
-     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-    [quizId, joueurId, jetonPartage, sessionId, participant, appareil]
+    `INSERT INTO partie (quiz_id, joueur_id, jeton_partage, session_id, participant, appareil, essai)
+     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+    [quizId, joueurId, jetonPartage, sessionId, participant, appareil, essai]
   );
   return rows[0].id;
 }
@@ -70,8 +85,10 @@ export async function marquerQuestionEnvoyee(partieId, c = base) {
 export async function chargerPartie(id, c = base, { verrouiller = false } = {}) {
   const { rows } = await c.query(
     `SELECT p.id, p.quiz_id, p.joueur_id, p.score, p.duree_secondes, p.jeton_partage, p.terminee_le,
-            p.exclue_le, p.session_id, z.titre, z.mode, s.ordre_aleatoire = false AS direct,
-            (z.mode = 'EXAMEN' OR COALESCE(s.surveillee, false)) AS surveillee,
+            p.exclue_le, p.session_id, z.titre, p.essai,
+            -- Un essai d'examen se joue comme un quiz : correction visible, sans surveillance
+            CASE WHEN p.essai THEN 'PUBLIC' ELSE z.mode END AS mode, s.ordre_aleatoire = false AS direct,
+            (NOT p.essai AND (z.mode = 'EXAMEN' OR COALESCE(s.surveillee, false))) AS surveillee,
             s.avertissements, s.en_pause_le IS NOT NULL AS en_pause,
             (SELECT retour_decision FROM participant WHERE partie_id = p.id) AS retour_decision,
             -- Devoir à la maison : la date limite (celle de l'élève si elle a été prolongée pour lui) est passée

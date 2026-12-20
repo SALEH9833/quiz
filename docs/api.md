@@ -135,6 +135,7 @@ que le professeur lance le test, puis jouent chacun à leur rythme. À la fin : 
 
 | Méthode | Route | Accès | Corps / paramètres |
 | --- | --- | --- | --- |
+| POST | /parties/essai | Professeur | { quizId } : le professeur essaie son propre quiz (brouillon, examen…) comme un élève ; correction visible, sans surveillance ; la partie ne compte ni dans les statistiques, ni dans les rapports, ni au classement, et s'efface après 3 heures |
 | POST | /createur/sessions | Professeur | { quizId, surveillee?, appareils?, avertissements?, ordreAleatoire? } : un, deux ou les trois parmi ORDINATEUR, TABLETTE, TELEPHONE (les trois par défaut) ; avertissements (0, 1 ou 2) avant l'exclusion d'une session surveillée ; ordreAleatoire (true par défaut) : chacun à son rythme, ordre mélangé ; false : en direct, toute la classe sur la même question en même temps (ordre de l'éditeur, réponses comprises), avec correction puis classement après chaque question |
 | GET | /createur/sessions | Professeur | : ses 50 dernières sessions |
 | GET | /createur/sessions/:id | Professeur | : la session (etape : ATTENTE, EN_COURS, TERMINEE), connectes (en ligne il y a moins de 10 s) et ses participants (statut, score, avancement, appareil, écarts, enLigne, doublon : nom presque identique à un autre) |

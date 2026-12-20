@@ -170,7 +170,7 @@ export function EditeurQuiz() {
             )}
             {modifiable && (<>
             <button type="button" className="bouton bouton-secondaire bouton-pilule" onClick={() => { setImportees(0); setEdition('import') }}>
-              <Icone nom="excel" taille={16} /> Importer (Excel, CSV, HTML, JSON)
+              <Icone nom="excel" taille={16} /> Importer (Excel, CSV, JSON, Moodle)
             </button>
             <button type="button" className="bouton bouton-pilule" onClick={() => setEdition('nouvelle')}>
               <Icone nom="plus" taille={16} /> Ajouter une question

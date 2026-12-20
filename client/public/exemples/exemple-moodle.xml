@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="category">
+    <category><text>$course$/top/Réseaux</text></category>
+  </question>
+  <question type="multichoice">
+    <name><text>Couche OSI</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Quelle couche du modèle OSI gère le <strong>routage</strong> ?</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>La couche 3 (réseau) choisit le chemin des paquets.</p>]]></text></generalfeedback>
+    <defaultgrade>2.0000000</defaultgrade>
+    <single>true</single>
+    <answer fraction="0" format="html"><text>Liaison</text></answer>
+    <answer fraction="100" format="html"><text>Réseau</text></answer>
+    <answer fraction="0" format="html"><text>Transport</text></answer>
+  </question>
+  <question type="multichoice">
+    <name><text>Protocoles</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Lesquels sont des protocoles de la couche application ?</p>]]></text></questiontext>
+    <defaultgrade>1.5</defaultgrade>
+    <single>false</single>
+    <answer fraction="50"><text>HTTP</text></answer>
+    <answer fraction="50"><text>DNS</text></answer>
+    <answer fraction="-50"><text>IP</text></answer>
+  </question>
+  <question type="truefalse">
+    <name><text>TCP</text></name>
+    <questiontext format="html"><text><![CDATA[<p>TCP garantit l&#39;ordre d&#8217;arrivée des segments.</p>]]></text></questiontext>
+    <answer fraction="100"><text>true</text></answer>
+    <answer fraction="0"><text>false</text></answer>
+  </question>
+  <question type="shortanswer">
+    <name><text>Port HTTPS</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Quel protocole sécurise HTTP ?</p>]]></text></questiontext>
+    <answer fraction="100"><text>TLS</text></answer>
+    <answer fraction="100"><text>SSL</text></answer>
+  </question>
+  <question type="numerical">
+    <name><text>Port</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Port par défaut de HTTPS ?</p><pre>curl https://exemple.com</pre>]]></text></questiontext>
+    <answer fraction="100"><text>443</text><tolerance>0</tolerance></answer>
+  </question>
+  <question type="essay">
+    <name><text>Rédaction</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Expliquez le NAT.</p>]]></text></questiontext>
+  </question>
+</quiz>

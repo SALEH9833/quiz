@@ -531,3 +531,13 @@ Ceux qui ont fini passent en haut, les exclus en bas. Quand un élève répond, 
 Étape 5 : Sessions en direct, Lancer une session : après avoir choisi le quiz, le lien « Essayer ce quiz d'abord » ouvre un essai.
 
 Étape 6 : Un élève ou un visiteur ne peut pas lancer d'essai (403 ou 401) ; un professeur ne peut pas essayer le quiz d'un autre (404).
+
+## Import Moodle XML
+
+Étape 1 : Éditeur de quiz, « Importer (Excel, CSV, JSON, Moodle) » : l'aide explique comment exporter depuis Moodle ; le lien « Un exemple de fichier Moodle XML » télécharge un fichier d'essai.
+
+Étape 2 : Choisir ce fichier .xml : l'aperçu montre 5 questions prêtes (QCM, QCM multiple, Vrai/Faux, Réponse courte, Numérique) et une ligne rouge « type Moodle composition pas encore pris en charge ». La catégorie Moodle n'est pas comptée comme une question.
+
+Étape 3 : Importer : la question OSI vaut 2 points et garde son explication ; le QCM multiple vaut 1,5 point ; la question numérique garde son bloc de code (curl) dans l'extrait de code ; les accents et apostrophes du HTML de Moodle sont propres.
+
+Étape 4 : Un fichier .xml qui ne vient pas de Moodle : message « Fichier XML illisible : exportez les questions depuis Moodle au Format Moodle XML ».

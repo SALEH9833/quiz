@@ -7,7 +7,7 @@ import { accueilEspace } from '../../outils/espace.js'
 // L'espace de l'équipe (créateurs et admins) : rien du site public
 export function GabaritEspace() {
   const { utilisateur } = useSession()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const admin = utilisateur.role === 'ADMIN'
   return (
     <GabaritLateral accueil={accueilEspace(utilisateur)} lienCompte="/compte" lienSite>
@@ -19,12 +19,19 @@ export function GabaritEspace() {
         <LienExamens key={pathname} />
         <Lien to="/createur/sessions" icone="direct">Sessions en direct</Lien>
         <Lien to="/createur/classes" icone="utilisateurs">Mes classes</Lien>
+        <LienMessages key={`m${pathname}${search}`} />
         <Lien to="/createur/categories" icone="etiquette">Catégories</Lien>
         <Lien to="/createur/rapports" icone="rapport">Rapports</Lien>
         <Lien to="/createur/guide" icone="guide">Guide du professeur</Lien>
       </Groupe>
     </GabaritLateral>
   )
+}
+
+// Le compteur : les messages non lus (élèves, administration)
+function LienMessages() {
+  const { donnees } = useApi('/messages/compteurs')
+  return <Lien to="/createur/messages" icone="courriel" compteur={donnees?.messages}>Messages</Lien>
 }
 
 // Le compteur : les écarts d'élèves que le professeur n'a pas encore vus

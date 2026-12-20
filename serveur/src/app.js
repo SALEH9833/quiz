@@ -16,6 +16,7 @@ import { routesProfesseurs } from './fonctionnalites/professeurs/professeurs.rou
 import { routesImages } from './fonctionnalites/images/images.js';
 import { routesAnnonces } from './fonctionnalites/annonces/annonces.js';
 import { routesClasses } from './fonctionnalites/classes/classes.routes.js';
+import { routesMessages } from './fonctionnalites/messages/messages.routes.js';
 import { reponsesEnCamelCase } from './middlewares/camelCase.js';
 import { config } from './config.js';
 import { confianceProxy } from './securite/ipClient.js';
@@ -80,6 +81,7 @@ api.use(routesProfesseurs);
 api.use(routesImages);
 api.use(routesAnnonces);
 api.use(routesClasses);
+api.use(routesMessages);
 
 // 2. …puis on le branche sur /api/v1
 app.use('/api/v1', api);

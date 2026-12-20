@@ -569,3 +569,19 @@ Ceux qui ont fini passent en haut, les exclus en bas. Quand un élève répond, 
 Étape 5 : La page de la classe montre le « Tableau de notes » : un élève par ligne, un devoir par colonne, la moyenne ; « Exporter (Excel) » télécharge un CSV.
 
 Étape 6 : Un examen : « Ou inscrire toute une classe… » inscrit d'un coup les élèves de la classe, qui reçoivent un e-mail.
+
+## Messages et avis de classe
+
+Étape 1 : Une classe, « Prévenir la classe » : titre « Test blanc vendredi », texte sur deux lignes, cocher l'e-mail, Publier. Chaque élève reçoit un e-mail ; l'avis apparaît sous le formulaire, avec une corbeille.
+
+Étape 2 : Élève : le menu « Mes classes » a un compteur ; la page montre « Avis de vos professeurs », le nouveau mis en avant ; au retour, le compteur est à zéro.
+
+Étape 3 : Élève, « Messages » : « Écrire à… » ne propose que les professeurs de ses classes. Écrire, Entrée pour envoyer (Maj+Entrée pour aller à la ligne).
+
+Étape 4 : Professeur : « Messages » a un compteur ; la conversation est en gras ; l'ouvrir met le compteur à zéro ; répondre. L'élève voit la réponse (rafraîchie toute seule toutes les 10 s), et « lu » sous ses messages lus.
+
+Étape 5 : Un seul e-mail « Nouveau message de … » même si l'élève envoie trois messages d'affilée (tant qu'ils ne sont pas lus).
+
+Étape 6 : Professeur : « Écrire à… » propose aussi l'administration. L'administrateur voit le message et répond.
+
+Étape 7 : Sur téléphone : la liste des conversations, puis la conversation en plein écran avec une flèche de retour.

@@ -2003,3 +2003,48 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 .tableau-notes th { max-width: 10rem; overflow: hidden; text-overflow: ellipsis; }
 .tableau-notes .note-vide { color: var(--texte-doux); }
 .carte-devoir-a-faire { border-color: var(--citron); }
+
+/* ---------- Messagerie ---------- */
+.messagerie { display: grid; grid-template-columns: minmax(15rem, 20rem) 1fr; gap: 1rem; align-items: start; }
+.messagerie-liste { display: grid; gap: 0.6rem; padding: 0.8rem; max-height: 70vh; overflow: auto; }
+.messagerie-liste ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+.nouveau-message { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.6rem; border: 1px dashed var(--bordure); border-radius: 12px; }
+.nouveau-message select { flex: 1; border: none; background: transparent; font: inherit; font-weight: 700; color: var(--accent); }
+.conversation { display: flex; align-items: center; gap: 0.6rem; width: 100%; padding: 0.55rem 0.6rem; border: none; border-radius: 12px; background: none; text-align: left; font: inherit; cursor: pointer; color: inherit; }
+.conversation:hover, .conversation.active { background: var(--citron-doux); }
+.conversation-avatar { flex: none; display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--accent); color: var(--surface); font-weight: 800; }
+.conversation-texte { display: grid; min-width: 0; flex: 1; }
+.conversation-texte strong small { font-weight: 600; color: var(--texte-doux); }
+.conversation-texte > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--texte-doux); font-size: 0.88rem; }
+.conversation.non-lue .conversation-texte > span { color: var(--accent); font-weight: 700; }
+.messagerie-fil { display: grid; grid-template-rows: auto 1fr auto; gap: 0.6rem; min-height: 60vh; max-height: 75vh; }
+.fil-entete { display: flex; align-items: center; gap: 0.5rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--bordure); }
+.fil-entete small { color: var(--texte-doux); }
+.fil-retour { display: none; }
+.fil-messages { list-style: none; margin: 0; padding: 0.3rem; overflow: auto; display: flex; flex-direction: column; gap: 0.5rem; }
+.bulle { max-width: 75%; align-self: flex-start; padding: 0.55rem 0.8rem; border-radius: 16px 16px 16px 4px; background: var(--fond-doux, #f4efe6); }
+.bulle.de-moi { align-self: flex-end; border-radius: 16px 16px 4px 16px; background: var(--accent); color: var(--surface); }
+.bulle p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bulle small { display: block; margin-top: 0.2rem; font-size: 0.72rem; opacity: 0.7; }
+.fil-saisie { display: flex; gap: 0.6rem; align-items: flex-end; }
+.fil-saisie textarea { flex: 1; resize: vertical; min-height: 2.8rem; padding: 0.6rem 0.8rem; border: 1px solid var(--bordure); border-radius: 14px; font: inherit; }
+.messagerie-vide { margin: 0.4rem; }
+@media (max-width: 760px) {
+  .messagerie { grid-template-columns: 1fr; }
+  .messagerie.conversation-ouverte .messagerie-liste { display: none; }
+  .messagerie:not(.conversation-ouverte) .messagerie-fil { display: none; }
+  .fil-retour { display: inline-grid; }
+}
+
+/* ---------- Avis aux classes ---------- */
+.formulaire-avis { display: grid; gap: 0.6rem; }
+.formulaire-avis input, .formulaire-avis textarea { padding: 0.6rem 0.8rem; border: 1px solid var(--bordure); border-radius: 12px; font: inherit; background: var(--surface); }
+.formulaire-avis button { justify-self: start; }
+.liste-avis { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+.liste-avis li { display: flex; justify-content: space-between; gap: 0.8rem; padding: 0.7rem 0.9rem; border: 1px solid var(--bordure); border-radius: 14px; }
+.liste-avis p, .avis-texte { margin: 0.2rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.liste-avis small, .avis-classes small { color: var(--texte-doux); }
+.avis-classes ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.avis-classes li { padding: 0.7rem 0.9rem; border: 1px solid var(--bordure); border-radius: 14px; }
+.avis-classes li.avis-nouveau { border-color: var(--citron); background: var(--citron-doux); }
+.avis-entete { display: flex; align-items: center; gap: 0.5rem; margin: 0; }

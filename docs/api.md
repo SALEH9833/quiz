@@ -269,3 +269,17 @@ GET /sessions/participant/direct renvoie rattrapage (question, rang, tempsRestan
 | POST | /createur/examens/:id/classe | Professeur | { classeId } : inscrit à l'examen tous les élèves de la classe (prévenus par e-mail) ; { inscrits } |
 | GET | /mes-devoirs | Élève connecté | Les devoirs de ses classes : statut (A_FAIRE, EN_COURS, RENDU, MANQUE, EXCLU), date limite (la sienne si prolongée), points |
 | POST | /mes-devoirs/:id/ouvrir | Élève connecté | Entre dans le devoir sous son nom (cookie participant) ; renvoie le code pour la salle /rejoindre |
+
+## Messages et avis de classe
+
+| Méthode | Route | Qui | Rôle |
+| --- | --- | --- | --- |
+| GET | /messages | Connecté | Ses conversations : la personne, le dernier message, les non lus |
+| GET | /messages/contacts | Connecté | À qui il peut écrire : l'élève aux professeurs de ses classes ; le professeur à ses élèves et à l'administration ; l'administrateur aux professeurs (jamais d'élève à élève) |
+| GET | /messages/compteurs | Connecté | { messages, avis } non lus (pour le menu) |
+| GET | /messages/:id | Connecté | La conversation avec cette personne (les 200 derniers messages) ; ceux reçus deviennent lus |
+| POST | /messages/:id | Connecté | { texte } (2000 caractères au plus) ; 30 messages par 10 minutes ; un e-mail au destinataire au premier message non lu |
+| GET | /createur/classes/:id/avis | Professeur | Les avis publiés pour la classe |
+| POST | /createur/classes/:id/avis | Professeur | { titre, texte, courriel? } : un avis à toute la classe, et par e-mail si courriel |
+| DELETE | /createur/classes/:id/avis/:avisId | Professeur | Supprimer un avis |
+| GET | /mes-avis | Élève connecté | Les avis de ses classes (nouveau = pas encore vu), puis tout devient vu |

@@ -138,3 +138,110 @@ export async function quitter(classeId, eleveId) {
   const { rowCount } = await requete('DELETE FROM classe_eleve WHERE classe_id = $1 AND eleve_id = $2', [classeId, eleveId]);
   return rowCount > 0;
 }
+
+// ---------- Devoirs donnés à une classe ----------
+
+// Le nom d'un élève dans un devoir : « Amina Benali », sinon son pseudo (30 caractères au plus)
+const NOM_ELEVE = `left(COALESCE(NULLIF(trim(concat_ws(' ', ce.prenom, ce.nom)), ''), u.pseudo), 30)`;
+
+// Donner le devoir : une ligne par élève de la classe (pas encore de partie). Un homonyme : son pseudo en plus.
+export async function inscrireClasseAuDevoir(sessionId, classeId, c) {
+  await c.query(
+    `INSERT INTO participant (session_id, nom, appareil, eleve_id)
+     SELECT $1, CASE WHEN count(*) OVER (PARTITION BY lower(${NOM_ELEVE})) > 1
+                     THEN left(${NOM_ELEVE}, 30 - length(u.pseudo) - 3) || ' (' || u.pseudo || ')'
+                     ELSE ${NOM_ELEVE} END,
+            'ORDINATEUR', u.id
+     FROM classe_eleve ce JOIN utilisateur u ON u.id = ce.eleve_id
+     WHERE ce.classe_id = $2 AND u.actif`,
+    [sessionId, classeId]
+  );
+}
+
+// L'élève ouvre un devoir de sa classe : sa ligne (créée s'il est arrivé dans la classe après)
+export async function participantEleve(sessionId, eleveId, appareil) {
+  return transaction(async (c) => {
+    const { rows: [existant] } = await c.query(
+      'UPDATE participant SET appareil = $3, vu_le = now() WHERE session_id = $1 AND eleve_id = $2 RETURNING id', [sessionId, eleveId, appareil]
+    );
+    if (existant) return existant.id;
+    const { rows: [nom] } = await c.query(
+      `SELECT ${NOM_ELEVE} AS nom, u.pseudo FROM classe_eleve ce JOIN utilisateur u ON u.id = ce.eleve_id
+       JOIN session s ON s.classe_id = ce.classe_id WHERE s.id = $1 AND ce.eleve_id = $2`,
+      [sessionId, eleveId]
+    );
+    const { rows: [nouveau] } = await c.query(
+      `INSERT INTO participant (session_id, nom, appareil, eleve_id)
+       VALUES ($1, CASE WHEN EXISTS (SELECT 1 FROM participant WHERE session_id = $1 AND lower(nom) = lower($2))
+                        THEN left($2, 30 - length($4) - 3) || ' (' || $4 || ')' ELSE $2 END, $3, $5)
+       RETURNING id`,
+      [sessionId, nom.nom, appareil, nom.pseudo, eleveId]
+    );
+    return nouveau.id;
+  });
+}
+
+// Le devoir (session) d'une classe de l'élève, par son identifiant
+export async function devoirDeLEleve(sessionId, eleveId) {
+  const { rows } = await requete(
+    `SELECT s.id, s.code, s.ouverte, s.devoir, s.classe_id
+     FROM session s JOIN classe_eleve ce ON ce.classe_id = s.classe_id AND ce.eleve_id = $2
+     WHERE s.id = $1`,
+    [sessionId, eleveId]
+  );
+  return rows[0] ?? null;
+}
+
+// Les devoirs de mes classes : à faire (ouverts) et rendus, avec ma date limite et ma note
+export async function mesDevoirs(eleveId) {
+  const { rows } = await requete(
+    `SELECT s.id, s.code, s.ouverte, s.creee_le, z.titre, c.nom AS classe, u.pseudo AS professeur,
+            CASE WHEN s.echeance IS NOT NULL THEN GREATEST(s.echeance, pa.echeance) END AS echeance,
+            COALESCE(s.echeance IS NOT NULL AND GREATEST(s.echeance, pa.echeance) < now(), false) AS delai_depasse,
+            (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions,
+            (SELECT COALESCE(sum(temps), 0)::int FROM question WHERE quiz_id = z.id) AS duree_totale,
+            p.id AS partie_id, p.terminee_le, p.exclue_le, p.score,
+            (SELECT COALESCE(sum(qb.bareme), 0)::float8 FROM reponse_jouee rjb JOIN question qb ON qb.id = rjb.question_id
+             WHERE rjb.partie_id = p.id AND rjb.correcte) AS points_obtenus,
+            (SELECT COALESCE(sum(bareme), 0)::float8 FROM question WHERE quiz_id = z.id AND type <> 'SONDAGE') AS points_total
+     FROM session s
+     JOIN classe c ON c.id = s.classe_id
+     JOIN classe_eleve ce ON ce.classe_id = c.id AND ce.eleve_id = $1
+     JOIN quiz z ON z.id = s.quiz_id
+     JOIN utilisateur u ON u.id = s.hote_id
+     LEFT JOIN participant pa ON pa.session_id = s.id AND pa.eleve_id = $1
+     LEFT JOIN partie p ON p.id = pa.partie_id
+     WHERE s.devoir
+     ORDER BY s.ouverte DESC, s.creee_le DESC
+     LIMIT 100`,
+    [eleveId]
+  );
+  return rows;
+}
+
+// Le tableau de notes d'une classe : ses devoirs (colonnes) et, pour chaque élève, sa note de chacun
+export async function devoirsDeLaClasse(classeId) {
+  const { rows } = await requete(
+    `SELECT s.id, z.titre, s.creee_le, s.ouverte, s.echeance,
+            (SELECT COALESCE(sum(bareme), 0)::float8 FROM question WHERE quiz_id = z.id AND type <> 'SONDAGE') AS points_total
+     FROM session s JOIN quiz z ON z.id = s.quiz_id
+     WHERE s.classe_id = $1 AND s.devoir
+     ORDER BY s.creee_le`,
+    [classeId]
+  );
+  return rows;
+}
+
+export async function notesDeLaClasse(classeId) {
+  const { rows } = await requete(
+    `SELECT pa.session_id, pa.eleve_id, p.terminee_le, p.exclue_le, p.score,
+            (SELECT COALESCE(sum(qb.bareme), 0)::float8 FROM reponse_jouee rjb JOIN question qb ON qb.id = rjb.question_id
+             WHERE rjb.partie_id = p.id AND rjb.correcte) AS points_obtenus
+     FROM participant pa
+     JOIN session s ON s.id = pa.session_id
+     JOIN partie p ON p.id = pa.partie_id
+     WHERE s.classe_id = $1 AND s.devoir AND pa.eleve_id IS NOT NULL`,
+    [classeId]
+  );
+  return rows;
+}

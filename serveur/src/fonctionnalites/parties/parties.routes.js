@@ -5,6 +5,7 @@ import { limiteCodesSession } from '../../middlewares/limites.js';
 import { config } from '../../config.js';
 import * as service from './parties.service.js';
 import { exigerRole } from '../../middlewares/droits.js';
+import { ouvrirDevoir } from '../classes/classes.service.js';
 
 export const routesParties = Router();
 
@@ -130,6 +131,14 @@ routesParties.post('/sessions/participant/commencer', async (req, res) => {
 routesParties.get('/sessions/:code', limiteCodesSession, async (req, res) => {
   res.json(await service.infosSession(req.params.code));
 });
+// Un devoir de classe : l'élève connecté y entre sous son nom, depuis « Mes devoirs » (sans taper de code)
+routesParties.post('/mes-devoirs/:id/ouvrir', exigerRole('JOUEUR', 'CREATEUR', 'ADMIN'), async (req, res) => {
+  const p = await ouvrirDevoir(req.utilisateur, req.params.id, service.typeAppareil(req.get('user-agent'), req.body?.appareil));
+  const cle = jwt.sign({ pid: p.participantId }, config.jwtSecret, { algorithm: 'HS256', audience: AUDIENCE_PARTICIPANT, expiresIn: '6h' });
+  res.cookie(COOKIE_PARTICIPANT, cle, cookieParticipant);
+  res.json(p);
+});
+
 routesParties.post('/sessions/:code/participants', limiteCodesSession, limiteSalle, async (req, res) => {
   const p = await service.rejoindreSession({ ...(req.body ?? {}), code: req.params.code }, req.get('user-agent'), lireParticipant(req));
   const cle = jwt.sign({ pid: p.participantId }, config.jwtSecret, { algorithm: 'HS256', audience: AUDIENCE_PARTICIPANT, expiresIn: '6h' });

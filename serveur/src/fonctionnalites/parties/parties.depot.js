@@ -286,6 +286,7 @@ export async function trouverSessionOuverte(code) {
   const { rows } = await requete(
     `SELECT s.id, s.code, s.surveillee, s.appareils, s.lancee_le, s.retardataires, s.ordre_aleatoire, z.id AS quiz_id, z.titre,
             s.devoir, s.echeance, COALESCE(s.devoir AND s.echeance < now(), false) AS delai_depasse,
+            s.classe_id, (SELECT nom FROM classe WHERE id = s.classe_id) AS classe,
             (SELECT COALESCE(sum(temps), 0)::int FROM question WHERE quiz_id = z.id) AS duree_totale,
             z.mode = 'EXAMEN' AS examen, u.pseudo AS hote,
             (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions
@@ -319,6 +320,7 @@ export async function chargerParticipant(id) {
             s.code, s.ouverte, s.lancee_le, s.surveillee, s.appareils, s.quiz_id, s.avertissements, s.en_pause_le,
             pa.retour_demande_le, pa.retour_decision, pa.reprise_autorisee, s.hote_vu_le, pa.acces, s.retardataires,
             s.devoir, CASE WHEN s.devoir AND s.echeance IS NOT NULL THEN GREATEST(s.echeance, pa.echeance) END AS echeance, COALESCE(CASE WHEN s.devoir AND s.echeance IS NOT NULL THEN GREATEST(s.echeance, pa.echeance) END < now(), false) AS delai_depasse,
+            s.classe_id, (SELECT nom FROM classe WHERE id = s.classe_id) AS classe,
             s.ordre_aleatoire, z.titre, z.mode = 'EXAMEN' AS examen, u.pseudo AS hote,
             (SELECT COALESCE(sum(temps), 0)::int FROM question WHERE quiz_id = z.id) AS duree_totale,
             (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions,

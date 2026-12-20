@@ -17,6 +17,15 @@ export function SuiviDevoir({ session, participants, agir, envoi, lien, qr, copi
 
   return (
     <div className="suivi-devoir">
+      {session.classe ? (
+        <section className="carte devoir-entete">
+          <div className="devoir-code">
+            <span className="sur-titre"><Icone nom="utilisateurs" taille={14} /> Devoir de la classe {session.classe}</span>
+            <h1>{session.titre}</h1>
+            <p>Vos élèves le trouvent dans « Mes devoirs », connectés à leur compte. Pas de code à donner.</p>
+          </div>
+        </section>
+      ) : (
       <section className="carte devoir-entete">
         <div className="devoir-code">
           <span className="sur-titre"><Icone nom="accueil" taille={14} /> Devoir à la maison</span>
@@ -32,6 +41,7 @@ export function SuiviDevoir({ session, participants, agir, envoi, lien, qr, copi
         </div>
         <img className="devoir-qr" src={qr} alt={`QR code du devoir ${session.code}`} width={150} height={150} />
       </section>
+      )}
 
       <section className={`carte devoir-limite${depasse ? ' limite-passee' : ''}`}>
         <Icone nom="chrono" taille={22} />
@@ -60,7 +70,7 @@ export function SuiviDevoir({ session, participants, agir, envoi, lien, qr, copi
           <span className="devoir-compteurs">
             <span><strong>{rendus}</strong> rendu{rendus > 1 ? 's' : ''}</span>
             <span><strong>{enCours}</strong> en cours</span>
-            <span><strong>{participants.length}</strong> entré{participants.length > 1 ? 's' : ''}</span>
+            <span><strong>{participants.length}</strong> {session.classe ? `élève${participants.length > 1 ? 's' : ''}` : `entré${participants.length > 1 ? 's' : ''}`}</span>
           </span>
         </div>
         {participants.length === 0

@@ -525,6 +525,7 @@ function infos(s) {
     demandeAcces: Boolean(s.lancee_le) && !s.retardataires && !s.devoir,
     // Devoir à la maison : à faire quand on veut, avant la date limite (null : sans date limite)
     devoir: Boolean(s.devoir), echeance: s.devoir ? s.echeance ?? null : null, delaiDepasse: Boolean(s.delai_depasse),
+    classe: s.classe ?? null,                  // un devoir de classe : seulement ses élèves, connectés
   };
 }
 
@@ -539,6 +540,9 @@ export async function infosSession(code) {
 export async function rejoindreSession({ code, participant, appareil } = {}, userAgent, participantActuel = null) {
   await infosSession(code);
   const session = await depot.trouverSessionOuverte(code);
+  if (session.classe_id) {
+    throw new ErreurApi(403, `Ce devoir est réservé à la classe « ${session.classe} » : connectez-vous et ouvrez-le depuis « Mes devoirs »`, 'DEVOIR_DE_CLASSE');
+  }
   if (session.delai_depasse) throw delaiDepasse();
   // Ce navigateur est déjà dans cette session (même exclu) : on ne revient pas sous un autre nom
   const deja = participantActuel ? await depot.chargerParticipant(participantActuel) : null;

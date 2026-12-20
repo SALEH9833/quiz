@@ -77,6 +77,21 @@ export async function inscrireEleve(quizId, eleveId) {
   return rowCount > 0;
 }
 
+// Inscrire toute une classe : ses élèves actifs ; renvoie ceux qui viennent d'être inscrits (pour les prévenir)
+export async function inscrireClasse(quizId, classeId) {
+  const { rows } = await requete(
+    `INSERT INTO examen_eleve (quiz_id, eleve_id)
+     SELECT $1, ce.eleve_id FROM classe_eleve ce JOIN utilisateur u ON u.id = ce.eleve_id
+     WHERE ce.classe_id = $2 AND u.actif AND u.role = 'JOUEUR'
+     ON CONFLICT DO NOTHING
+     RETURNING eleve_id`,
+    [quizId, classeId]
+  );
+  if (rows.length === 0) return [];
+  const { rows: eleves } = await requete('SELECT id, pseudo, email FROM utilisateur WHERE id = ANY($1::uuid[])', [rows.map((r) => r.eleve_id)]);
+  return eleves;
+}
+
 // On ne retire qu'un élève qui n'a pas encore commencé
 export async function retirerEleve(quizId, eleveId) {
   const { rowCount } = await requete(

@@ -37,7 +37,7 @@ export function Sessions() {
     <>
       <EnTetePage titre="Sessions en direct"
         resume="Lancez un de vos quiz en classe, ou donnez-le en devoir à la maison : vos élèves le rejoignent avec un code, un lien ou un QR code, sans compte, et vous suivez les scores." />
-      <Lancement quizInitial={url.get('quiz') ?? ''} />
+      <Lancement quizInitial={url.get('quiz') ?? ''} classeInitiale={url.get('classe') ?? ''} />
       <section className="carte">
         <div className="titre-actions">
           <h2 className="titre-carte">Historique des sessions</h2>
@@ -65,7 +65,7 @@ export function Sessions() {
                 <div className="carte-element-meta">
                   <span>{pluriel(s.participants, 'participant')}</span>
                   {s.surveillee && <span><Icone nom="surveille" taille={14} /> {s.avertissements ? `exclusion après ${pluriel(s.avertissements, 'avertissement')}` : 'exclusion immédiate'}</span>}
-                  {s.devoir && <span><Icone nom="accueil" taille={14} /> devoir {s.echeance ? `jusqu’au ${formaterEcheance(s.echeance)}` : 'sans date limite'}</span>}
+                  {s.devoir && <span><Icone nom="accueil" taille={14} /> devoir{s.classe ? ` de la classe ${s.classe}` : ''} {s.echeance ? `jusqu’au ${formaterEcheance(s.echeance)}` : 'sans date limite'}</span>}
                   {s.ordreAleatoire === false && <span><Icone nom="direct" taille={14} /> en direct{s.pilote ? ', piloté' : ''}</span>}
                   <span className="appareils-mini">{s.appareils.map((a) => <Icone key={a} nom={a} taille={15} />)}</span>
                 </div>
@@ -104,7 +104,7 @@ const LIEUX = [
 
 // L'ordre des questions : mélangé pour chaque élève, ou celui de l'éditeur pour toute la classe
 
-function Lancement({ quizInitial }) {
+function Lancement({ quizInitial, classeInitiale }) {
   const naviguer = useNavigate()
   const mesQuiz = useApi('/createur/quiz')
   const action = useEnvoi()
@@ -113,7 +113,9 @@ function Lancement({ quizInitial }) {
   const [appareils, setAppareils] = useState(ORDRE_APPAREILS)
   const [deroule, setDeroule] = useState('RYTHME')
   const [chrono, setChrono] = useState(CHRONO_PAR_DEFAUT)
-  const [lieu, setLieu] = useState('CLASSE')                  // CLASSE (en direct ou à son rythme) ou MAISON (devoir)
+  const [lieu, setLieu] = useState(classeInitiale ? 'MAISON' : 'CLASSE')   // CLASSE (en direct ou à son rythme) ou MAISON (devoir)
+  const [pourClasse, setPourClasse] = useState(classeInitiale)           // devoir : '' (avec le code, sans compte) ou une classe
+  const mesClasses = useApi('/createur/classes')
   const [limite, setLimite] = useState(echeanceParDefaut)    // devoir : la date limite (champ date et heure)
   const [sansLimite, setSansLimite] = useState(false)
   const devoir = lieu === 'MAISON'
@@ -124,7 +126,7 @@ function Lancement({ quizInitial }) {
     const choix = ANTI_TRICHE.find((x) => x.valeur === antiTriche)
     const commun = { quizId, appareils, surveillee: choix.surveillee, avertissements: choix.avertissements }
     const corps = devoir
-      ? { ...commun, devoir: true, echeance: sansLimite ? null : depuisChamp(limite) }
+      ? { ...commun, devoir: true, echeance: sansLimite ? null : depuisChamp(limite), ...(pourClasse ? { classeId: pourClasse } : {}) }
       : { ...commun, ordreAleatoire: deroule === 'RYTHME', pilote: deroule === 'PILOTE', ...(deroule === 'PILOTE' ? { chrono } : {}) }
     action.envoyer(() => api.post('/createur/sessions', corps))
       .then((s) => naviguer(`/createur/sessions/${s.id}`)).catch(() => {})
@@ -160,6 +162,19 @@ function Lancement({ quizInitial }) {
           </label>
         ))}
       </fieldset>
+
+      {devoir && (
+        <div className="champ">
+          <label htmlFor="pour-qui">Pour qui ?</label>
+          <select id="pour-qui" value={pourClasse} onChange={(e) => setPourClasse(e.target.value)}>
+            <option value="">Tous ceux qui ont le code (sans compte)</option>
+            {mesClasses.donnees?.map((c) => <option key={c.id} value={c.id}>La classe {c.nom} ({pluriel(c.nombreEleves, 'élève')})</option>)}
+          </select>
+          <small className="aide">{pourClasse
+            ? 'Seuls les élèves de la classe, connectés à leur compte, le font depuis « Mes devoirs » ; leurs notes vont dans le tableau de la classe.'
+            : 'Chacun entre avec le code et son prénom, sans compte.'}</small>
+        </div>
+      )}
 
       {devoir && (
         <fieldset className="choix-echeance">

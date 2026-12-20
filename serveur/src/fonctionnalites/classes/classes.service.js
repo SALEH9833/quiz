@@ -202,3 +202,48 @@ export async function quitter(utilisateur, id) {
   identifiant(id, 'Classe');
   if (!(await depot.quitter(id, utilisateur.id))) throw new ErreurApi(404, 'Classe introuvable');
 }
+
+// ---------- Devoirs de classe ----------
+
+// L'élève ouvre un devoir de sa classe : il y entre sous son nom (pas de code à taper)
+export async function ouvrirDevoir(utilisateur, sessionId, appareil) {
+  identifiant(sessionId, 'Devoir');
+  const devoir = await depot.devoirDeLEleve(sessionId, utilisateur.id);
+  if (!devoir || !devoir.devoir) throw new ErreurApi(404, 'Devoir introuvable');
+  if (!devoir.ouverte) throw new ErreurApi(409, 'Ce devoir est fermé', 'FERMEE');
+  const participantId = await depot.participantEleve(sessionId, utilisateur.id, appareil);
+  return { participantId, code: devoir.code };
+}
+
+const statutDevoir = (d) => {
+  if (d.exclue_le) return 'EXCLU';
+  if (d.terminee_le) return 'RENDU';
+  if (d.partie_id) return 'EN_COURS';
+  if (!d.ouverte || d.delai_depasse) return 'MANQUE';
+  return 'A_FAIRE';
+};
+
+export async function mesDevoirs(utilisateur) {
+  const devoirs = await depot.mesDevoirs(utilisateur.id);
+  return devoirs.map((d) => ({ ...d, statut: statutDevoir(d) }));
+}
+
+// Le tableau de notes : une ligne par élève, une colonne par devoir donné à la classe
+export async function notes(utilisateur, id) {
+  const classe = await maClasse(utilisateur, id);
+  const [eleves, devoirs, resultats] = await Promise.all([depot.elevesDeLaClasse(id), depot.devoirsDeLaClasse(id), depot.notesDeLaClasse(id)]);
+  const parEleve = new Map();
+  for (const r of resultats) parEleve.set(`${r.eleve_id}|${r.session_id}`, r);
+  return {
+    classe,
+    devoirs,
+    eleves: eleves.map((e) => ({
+      id: e.id, pseudo: e.pseudo, prenom: e.prenom, nom: e.nom,
+      notes: devoirs.map((d) => {
+        const r = parEleve.get(`${e.id}|${d.id}`);
+        if (!r) return null;
+        return { rendu: Boolean(r.terminee_le), exclu: Boolean(r.exclue_le), pointsObtenus: r.points_obtenus, score: r.score };
+      }),
+    })),
+  };
+}

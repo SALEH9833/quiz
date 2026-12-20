@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto';
 import { ErreurApi } from '../../middlewares/erreurs.js';
 import * as depot from './sessions.depot.js';
 import * as direct from './direct.js';
+import { trouverClasse as classeDuProfesseur } from '../classes/classes.depot.js';
 
 const APPAREILS = ['ORDINATEUR', 'TABLETTE', 'TELEPHONE'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -51,12 +52,18 @@ function echeanceValide(echeance, nom = 'echeance') {
   return d;
 }
 
-export async function lancer(utilisateur, { quizId, surveillee = false, appareils = APPAREILS, avertissements = 0, ordreAleatoire = true, pilote = false, chrono = CHRONO_PAR_DEFAUT, retardataires = false, devoir = false, echeance = null } = {}) {
+export async function lancer(utilisateur, { quizId, surveillee = false, appareils = APPAREILS, avertissements = 0, ordreAleatoire = true, pilote = false, chrono = CHRONO_PAR_DEFAUT, retardataires = false, devoir = false, echeance = null, classeId = null } = {}) {
   chronoValide(chrono);
   if (typeof devoir !== 'boolean') throw new ErreurApi(400, 'devoir : true ou false');
   const limite = devoir ? echeanceValide(echeance) : null;
   // Un devoir se fait chez soi, chacun à son rythme : ni direct, ni salle d'attente, entrée libre
   if (devoir) { ordreAleatoire = true; pilote = false; retardataires = true; }
+  // Un devoir de classe : seulement une de MES classes
+  if (classeId !== null) {
+    if (!devoir) throw new ErreurApi(400, 'Seul un devoir à la maison se donne à une classe');
+    identifiant(classeId, 'Classe');
+    if (!(await classeDuProfesseur(classeId, utilisateur.id))) throw new ErreurApi(404, 'Classe introuvable');
+  }
   identifiant(quizId, 'Quiz');
   if (typeof surveillee !== 'boolean') throw new ErreurApi(400, 'surveillee : true ou false');
   if (typeof ordreAleatoire !== 'boolean') throw new ErreurApi(400, 'ordreAleatoire : true ou false');
@@ -76,7 +83,7 @@ export async function lancer(utilisateur, { quizId, surveillee = false, appareil
     try {
       return await depot.creerSession({
         quizId, hoteId: utilisateur.id, code, surveillee, appareils: choisis, avertissements: surveillee ? avertissements : 0, ordreAleatoire,
-        pilote: !ordreAleatoire && pilote, chrono, retardataires, devoir, echeance: limite,
+        pilote: !ordreAleatoire && pilote, chrono, retardataires, devoir, echeance: limite, classeId,
       });
     } catch (err) {
       if (err.code !== '23505') throw err;

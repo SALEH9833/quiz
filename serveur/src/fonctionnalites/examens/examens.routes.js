@@ -16,6 +16,9 @@ prof.get('/', async (req, res) => {
 prof.get('/:id', async (req, res) => {
   res.json(await service.obtenirExamen(req.utilisateur, req.params.id));
 });
+prof.post('/:id/classe', async (req, res) => {
+  res.json(await service.ajouterClasse(req.utilisateur, req.params.id, req.body ?? {}));
+});
 prof.post('/:id/eleves', async (req, res) => {
   res.status(201).json(await service.ajouterEleve(req.utilisateur, req.params.id, req.body ?? {}));
 });

@@ -555,3 +555,17 @@ Ceux qui ont fini passent en haut, les exclus en bas. Quand un élève répond, 
 Étape 5 : « Renvoyer le lien » pour un compte en attente : un nouvel e-mail part. La corbeille retire l'élève de la classe (son compte reste).
 
 Étape 6 : Élève connecté : ouvrir /classe/CODE, « Rejoindre la classe » ; « Mes classes » l'affiche avec le nom du professeur ; « Quitter la classe ». Sans être connecté, la page propose Se connecter ou Créer un compte et revient ensuite. Un compte professeur voit qu'il ne peut pas rejoindre comme élève.
+
+## Devoirs et notes de classe
+
+Étape 1 : Une classe, « Donner un devoir » : la page Sessions s'ouvre avec Devoir à la maison et « Pour qui ? » sur cette classe. Choisir le quiz, la date limite, « Donner le devoir ».
+
+Étape 2 : Le suivi du devoir affiche « Devoir de la classe … » (pas de code ni de QR code) et une ligne par élève de la classe, « Pas commencé ». « Prolonger pour … » marche même pour un élève qui n'a pas commencé.
+
+Étape 3 : Élève connecté, « Mes devoirs » (avec un compteur dans le menu) : le devoir « À faire » avec sa date limite ; « Faire le devoir » ouvre la salle et le test commence tout de suite, sans taper de code ni de nom. Une fois fini : « Rendu », avec la note sur 20.
+
+Étape 4 : Quelqu'un qui a le code mais n'est pas dans la classe ne peut pas entrer (message : réservé à la classe).
+
+Étape 5 : La page de la classe montre le « Tableau de notes » : un élève par ligne, un devoir par colonne, la moyenne ; « Exporter (Excel) » télécharge un CSV.
+
+Étape 6 : Un examen : « Ou inscrire toute une classe… » inscrit d'un coup les élèves de la classe, qui reçoivent un e-mail.

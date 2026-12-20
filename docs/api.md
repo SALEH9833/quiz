@@ -283,3 +283,13 @@ GET /sessions/participant/direct renvoie rattrapage (question, rang, tempsRestan
 | POST | /createur/classes/:id/avis | Professeur | { titre, texte, courriel? } : un avis à toute la classe, et par e-mail si courriel |
 | DELETE | /createur/classes/:id/avis/:avisId | Professeur | Supprimer un avis |
 | GET | /mes-avis | Élève connecté | Les avis de ses classes (nouveau = pas encore vu), puis tout devient vu |
+
+## Annonces : réactions et commentaires
+
+| Méthode | Route | Qui | Rôle |
+| --- | --- | --- | --- |
+| GET | /annonces/interactions | Public | Pour chaque annonce active : j'aime, je n'aime pas, nombre de commentaires, et la réaction de la personne connectée |
+| GET | /annonces/:id/interactions | Public | Les compteurs et les commentaires d'une annonce (supprimable : le sien, ou tous pour l'administration) |
+| PUT | /annonces/:id/reaction | Connecté | { valeur } : 1 (j'aime), -1 (je n'aime pas) ou 0 (retirer) ; une réaction par personne |
+| POST | /annonces/:id/commentaires | Connecté | { texte } (2 à 1000 caractères) ; 10 commentaires par 10 minutes |
+| DELETE | /annonces/:id/commentaires/:commentaireId | Connecté | L'auteur efface le sien ; l'administration efface n'importe lequel (modération) |

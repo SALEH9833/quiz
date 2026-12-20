@@ -585,3 +585,13 @@ Ceux qui ont fini passent en haut, les exclus en bas. Quand un élève répond, 
 Étape 6 : Professeur : « Écrire à… » propose aussi l'administration. L'administrateur voit le message et répond.
 
 Étape 7 : Sur téléphone : la liste des conversations, puis la conversation en plein écran avec une flèche de retour.
+
+## Annonces : j'aime, je n'aime pas, commentaires
+
+Étape 1 : Page Annonces sans être connecté : sous chaque annonce, les compteurs (j'aime, je n'aime pas, commentaires). Cliquer sur j'aime mène à la connexion, puis on revient sur les annonces.
+
+Étape 2 : Connecté : j'aime (le bouton devient vert, le compteur monte) ; cliquer de nouveau retire la réaction ; je n'aime pas remplace j'aime.
+
+Étape 3 : « commentaires » ouvre la liste et le champ ; publier un commentaire ; une corbeille apparaît sur le sien seulement. Un professeur ou l'administration a un badge à côté de son nom.
+
+Étape 4 : Administrateur : une corbeille sur tous les commentaires (modération).

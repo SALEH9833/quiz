@@ -52,32 +52,62 @@ function lireHtml(html) {
   }
 }
 
-const enfant = (noeud, nom) => [...noeud.children].find((c) => c.tagName === nom) ?? null
-const texteDe = (noeud) => enfant(noeud, 'text')?.textContent ?? ''
+// ---------- Un lecteur XML minimal, fait pour les fichiers de Moodle ----------
+// Pas d'analyseur du navigateur : le fichier reste du texte du début à la fin (rien n'est interprété).
+// Les sections <![CDATA[ … ]]> sont mises de côté d'abord (elles peuvent contenir n'importe quoi).
+function sansCdata(xml) {
+  const cdata = []
+  const texte = xml.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, (_, contenu) => `\uE000${cdata.push(contenu) - 1}\uE001`)
+  return { texte, cdata }
+}
+
+// Les éléments <nom …>…</nom> d'un morceau de XML (Moodle ne les imbrique pas dans eux-mêmes)
+function elements(xml, nom) {
+  const trouves = []
+  const ouverture = new RegExp(`<${nom}(\\s[^>]*)?>`, 'g')
+  let m
+  while ((m = ouverture.exec(xml)) !== null) {
+    const debut = m.index + m[0].length
+    const fin = xml.indexOf(`</${nom}>`, debut)
+    if (fin === -1) break
+    trouves.push({ attributs: m[1] ?? '', contenu: xml.slice(debut, fin) })
+    ouverture.lastIndex = fin + nom.length + 3
+  }
+  return trouves
+}
+// Le morceau de XML avant la première balise donnée (le texte d'une réponse vient avant son feedback)
+const avant = (xml, balise) => { const i = xml.indexOf(balise); return i === -1 ? xml : xml.slice(0, i) }
+const element = (xml, nom) => elements(xml, nom)[0] ?? null
+const attribut = (el, nom) => new RegExp(`\\s${nom}="([^"]*)"`).exec(el?.attributs ?? '')?.[1] ?? null
 
 // Les points de Moodle (defaultgrade, ex. 1.0000000) au quart de point, entre 0 et 100
 function points(valeur) {
+  if (!String(valeur ?? '').trim()) return 1
   const n = Number(valeur)
   if (!Number.isFinite(n) || n < 0) return 1
   return Math.min(100, Math.round(n * 4) / 4)
 }
 
 // Le texte d'un fichier Moodle XML → des questions au format de l'application, et les questions ignorées
-export function lireMoodleXml(texte, analyseur = new DOMParser()) {
-  const doc = analyseur.parseFromString(String(texte).replace(/^\uFEFF/, ''), 'application/xml')
-  if (doc.querySelector('parsererror') || doc.documentElement.tagName !== 'quiz') {
-    throw new Error('Fichier XML illisible : exportez les questions depuis Moodle au « Format Moodle XML »')
+export function lireMoodleXml(contenu) {
+  const { texte: xml, cdata } = sansCdata(String(contenu).replace(/^\uFEFF/, ''))
+  const quiz = element(xml, 'quiz')
+  if (!quiz) throw new Error('Fichier XML illisible : exportez les questions depuis Moodle au « Format Moodle XML »')
+  // Le texte d'un élément : le CDATA tel quel, le reste avec ses entités XML décodées (&lt;p&gt; → <p>)
+  const lire = (el) => (el ? el.contenu.split(/\uE000(\d+)\uE001/).map((morceau, k) => (k % 2 ? cdata[Number(morceau)] : decoder(morceau))).join('') : '')
+  const texteDe = (xmlParent, nom) => {
+    const parent = nom ? element(xmlParent, nom) : { contenu: xmlParent }
+    return parent ? lire(element(parent.contenu, 'text')) : ''
   }
   const questions = []
   const ignorees = []
   let numero = 0
-  for (const q of doc.documentElement.children) {
-    if (q.tagName !== 'question') continue
-    const type = q.getAttribute('type')
+  for (const q of elements(quiz.contenu, 'question')) {
+    const type = attribut(q, 'type')
     if (type === 'category') continue                       // une catégorie de la banque, pas une question
     numero += 1
     try {
-      questions.push({ numero, question: convertirQuestion(q, type) })
+      questions.push({ numero, question: convertirQuestion(q.contenu, type, { lire, texteDe }) })
     } catch (err) {
       ignorees.push({ numero, erreur: err.message })
     }
@@ -88,21 +118,27 @@ export function lireMoodleXml(texte, analyseur = new DOMParser()) {
 const NOMS = { essay: 'composition', matching: 'appariement', cloze: 'réponses intégrées (cloze)', multianswer: 'réponses intégrées (cloze)',
   description: 'description (pas une question)', ddwtos: 'glisser-déposer', gapselect: 'menus déroulants', calculated: 'calculée', randomsamatch: 'appariement aléatoire' }
 
-function convertirQuestion(q, type) {
-  const { texte: enonce, code } = lireHtml(texteDe(enfant(q, 'questiontext') ?? q))
-  const nom = texteDe(enfant(q, 'name') ?? q).trim()
-  const explication = lireHtml(texteDe(enfant(q, 'generalfeedback') ?? q)).texte
+function convertirQuestion(q, type, { lire, texteDe }) {
+  const { texte: enonce, code } = lireHtml(texteDe(q, 'questiontext'))
+  const nom = texteDe(q, 'name').trim()
+  const explication = lireHtml(texteDe(q, 'generalfeedback')).texte
   const base = {
     enonce: enonce || nom,
     explication: explication || null,
     extraitCode: code || null,
     temps: 30,
-    bareme: points(enfant(q, 'defaultgrade')?.textContent),
+    bareme: points(lire(element(q, 'defaultgrade'))),
   }
   if (!base.enonce) throw new Error('question vide')
-  const reponses = [...q.children].filter((c) => c.tagName === 'answer')
-    .map((a) => ({ texte: lireHtml(texteDe(a)).texte, fraction: Number(a.getAttribute('fraction')) || 0, tolerance: enfant(a, 'tolerance')?.textContent }))
-    .filter((a) => a.texte !== '')
+  // Une réponse : son texte (pas celui de son feedback), sa fraction (100 = juste) et sa tolérance (numérique)
+  const reponses = elements(q, 'answer').map((a) => {
+    const sansRetour = avant(a.contenu, '<feedback')
+    return {
+      texte: lireHtml(texteDe(sansRetour)).texte,
+      fraction: Number(attribut(a, 'fraction')) || 0,
+      tolerance: lire(element(sansRetour, 'tolerance')),
+    }
+  }).filter((a) => a.texte !== '')
 
   if (type === 'truefalse') {
     const vrai = reponses.find((a) => a.texte.toLowerCase() === 'true' || a.texte.toLowerCase() === 'vrai')
@@ -114,7 +150,7 @@ function convertirQuestion(q, type) {
     if (reponses.length > ECART_MAX) throw new Error(`choix multiple : ${reponses.length} réponses, ${ECART_MAX} au plus ici`)
     const bonnes = reponses.filter((a) => a.fraction > 0).length
     if (bonnes === 0) throw new Error('choix multiple sans bonne réponse')
-    const unique = enfant(q, 'single')?.textContent.trim() !== 'false' || bonnes === 1
+    const unique = lire(element(q, 'single')).trim() !== 'false' || bonnes === 1
     return { ...base, type: unique ? 'QCM_UNIQUE' : 'QCM_MULTIPLE', reponses: reponses.map((a) => ({ texte: a.texte, estCorrecte: a.fraction > 0 })) }
   }
   if (type === 'shortanswer') {
@@ -128,5 +164,5 @@ function convertirQuestion(q, type) {
     const tolerance = Number(juste.tolerance)
     return { ...base, type: 'NUMERIQUE', marge: Number.isFinite(tolerance) && tolerance > 0 ? tolerance : 0, reponses: [{ texte: juste.texte, estCorrecte: true }] }
   }
-  throw new Error(`type Moodle « ${NOMS[type] ?? type} » pas encore pris en charge`)
+  throw new Error(`type Moodle « ${NOMS[type] ?? type ?? 'inconnu'} » pas encore pris en charge`)
 }

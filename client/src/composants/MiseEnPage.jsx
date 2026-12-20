@@ -76,15 +76,25 @@ function useSectionVisible() {
   useEffect(() => {
     if (pathname !== '/' || !('IntersectionObserver' in window)) return
     const visibles = new Map()
+    // Aucune partie à l'écran : en haut de la page, c'est « Accueil » ; plus bas (après les parties, par
+    // exemple la présentation de l'auteur), rien n'est allumé ('ailleurs' ne correspond à aucun lien)
+    const calculer = () => {
+      const trouvee = SECTIONS.find((id) => visibles.get(id))
+      if (trouvee) { setSection(trouvee); return }
+      const premiere = document.getElementById(SECTIONS[0])
+      const passee = premiere && premiere.getBoundingClientRect().top < window.innerHeight * 0.35
+      setSection(passee ? 'ailleurs' : null)
+    }
     const obs = new IntersectionObserver((entrees) => {
       for (const e of entrees) visibles.set(e.target.id, e.isIntersecting)
-      setSection(SECTIONS.find((id) => visibles.get(id)) ?? null)
+      calculer()
     }, { rootMargin: '-35% 0px -55% 0px' })
+    window.addEventListener('scroll', calculer, { passive: true })
     // Les parties arrivent avec les données : on les cherche un peu plus tard aussi
     const brancher = () => SECTIONS.forEach((id) => { const el = document.getElementById(id); if (el) obs.observe(el) })
     brancher()
     const t = setTimeout(brancher, 800)
-    return () => { clearTimeout(t); obs.disconnect() }
+    return () => { clearTimeout(t); obs.disconnect(); window.removeEventListener('scroll', calculer) }
   }, [pathname])
   return pathname === '/' ? section : null
 }

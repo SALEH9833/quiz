@@ -4,6 +4,7 @@
 // La bibliothèque qui lit l'Excel n'est téléchargée qu'au moment de l'import (import()).
 import { lireNombre } from './nombre.js'
 import { compterTrous, reconstruire } from './trous.js'
+import { lireMoodleXml } from './importMoodle.js'
 
 export const MAX_QUESTIONS = 200
 const LETTRES = 'ABCDEF'
@@ -131,6 +132,10 @@ export function lireHtml(texte) {
 
 // Lit le fichier choisi (Excel, CSV ou JSON) et renvoie les questions prêtes et les erreurs
 export async function analyser(fichier) {
+  if (/\.xml$/i.test(fichier.name)) {
+    if (fichier.size > 5 * 1024 * 1024) throw new Error('Fichier trop lourd (5 Mo au plus)')
+    return convertirXml(await fichier.text())
+  }
   if (/\.json$/i.test(fichier.name)) {
     if (fichier.size > 5 * 1024 * 1024) throw new Error('Fichier trop lourd (5 Mo au plus)')
     return convertirJson(await fichier.text())
@@ -177,6 +182,17 @@ export function convertirJson(texte) {
     if (Array.isArray(q.reponses) && q.reponses.length > 6) { delete l.question; l.erreur = '6 réponses au plus'; return }
     if (typeof q.image === 'string' && q.image.trim()) l.question.image = q.image.trim()
   })
+  return r
+}
+
+// Import Moodle XML : les questions lues passent par les mêmes vérifications qu'Excel ;
+// celles d'un type que l'application n'a pas sont listées avec la raison
+export function convertirXml(texte) {
+  const { questions, ignorees } = lireMoodleXml(texte)
+  const r = questions.length ? convertir([ENTETE, ...questions.map((x) => versLigne(x.question))]) : { lignes: [] }
+  r.lignes.forEach((l) => { l.numero = questions[l.numero - 2].numero })   // numéro de la question dans le fichier Moodle
+  r.lignes.push(...ignorees)
+  r.lignes.sort((a, b) => a.numero - b.numero)
   return r
 }
 

@@ -5,11 +5,14 @@ import { EnTetePage } from '../composants/EnTetePage.jsx'
 import { EtatVide } from '../composants/EtatVide.jsx'
 import { useTitre } from '../hooks/useTitre.js'
 import { lireAnnoncesSite } from '../outils/annonces.js'
+import { useApi } from '../hooks/useApi.js'
+import { InteractionsAnnonce } from '../composants/InteractionsAnnonce.jsx'
 
 // Toutes les annonces du site (écrites dans l'administration), les unes sous les autres
 export function Annonces() {
   useTitre('Annonces')
   const [annonces, setAnnonces] = useState(null)   // null tant qu'elles arrivent
+  const { donnees: compteurs } = useApi('/annonces/interactions')
   useEffect(() => {
     let actif = true
     lireAnnoncesSite().then((a) => { if (actif) setAnnonces(Array.isArray(a) ? a : []) })
@@ -17,11 +20,20 @@ export function Annonces() {
   }, [])
   return (
     <section className="page-annonces">
-      <EnTetePage titre="Annonces" resume="Les nouveautés du site, les événements et les informations importantes." />
+      <EnTetePage titre="Annonces" resume="Les nouveautés du site, les événements et les informations importantes. Connecté, vous pouvez réagir et commenter." />
       {annonces === null ? <Chargement />
         : annonces.length === 0
           ? <EtatVide icone="annonce" titre="Aucune annonce pour le moment" texte="Revenez bientôt : les nouveautés apparaîtront ici." />
-          : <div className="liste-annonces">{annonces.map((a) => <CarteAnnonce key={a.id} annonce={a} />)}</div>}
+          : (
+            <div className="liste-annonces">
+              {annonces.map((a) => (
+                <div key={a.id} className="annonce-avec-reactions">
+                  <CarteAnnonce annonce={a} />
+                  <InteractionsAnnonce annonceId={a.id} compteurs={compteurs?.find((c) => c.id === a.id)} />
+                </div>
+              ))}
+            </div>
+          )}
     </section>
   )
 }

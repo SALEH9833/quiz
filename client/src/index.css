@@ -2048,3 +2048,19 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 .avis-classes li { padding: 0.7rem 0.9rem; border: 1px solid var(--bordure); border-radius: 14px; }
 .avis-classes li.avis-nouveau { border-color: var(--citron); background: var(--citron-doux); }
 .avis-entete { display: flex; align-items: center; gap: 0.5rem; margin: 0; }
+
+/* ---------- Annonces : réactions et commentaires ---------- */
+.annonce-avec-reactions { display: grid; gap: 0.5rem; }
+.interactions-annonce { display: grid; gap: 0.6rem; padding: 0 0.4rem; }
+.barre-reactions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.bouton-reaction { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.8rem; border: 1px solid var(--bordure); border-radius: 999px; background: var(--surface); color: var(--accent); font: inherit; font-weight: 700; font-size: 0.9rem; text-decoration: none; cursor: pointer; }
+.bouton-reaction:hover { border-color: var(--accent); }
+.bouton-reaction.actif { background: var(--citron); border-color: var(--citron); }
+.commentaires { display: grid; gap: 0.6rem; padding: 0.8rem 1rem; border: 1px solid var(--bordure); border-radius: 16px; background: var(--surface); }
+.commentaires ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; }
+.commentaire-entete { display: flex; align-items: center; gap: 0.5rem; margin: 0; }
+.commentaire-entete small { color: var(--texte-doux); }
+.commentaire-entete .bouton-icone { margin-left: auto; }
+.commentaire-texte { margin: 0.2rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.commentaire-saisie { display: flex; gap: 0.6rem; align-items: flex-end; }
+.commentaire-saisie textarea { flex: 1; padding: 0.55rem 0.8rem; border: 1px solid var(--bordure); border-radius: 12px; font: inherit; resize: vertical; }

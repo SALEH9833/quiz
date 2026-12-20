@@ -6,7 +6,7 @@ describe('Annonces du site', () => {
   let admin, prof;
   before(async () => {
     await viderBase();
-    await requete('TRUNCATE annonce');
+    await requete('TRUNCATE annonce CASCADE');   // avec leurs réactions et commentaires
     admin = (await creerCompte('ADMIN')).agent;
     prof = (await creerCompte('CREATEUR')).agent;
   });

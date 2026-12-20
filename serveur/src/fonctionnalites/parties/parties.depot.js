@@ -74,6 +74,8 @@ export async function chargerPartie(id, c = base, { verrouiller = false } = {}) 
             (z.mode = 'EXAMEN' OR COALESCE(s.surveillee, false)) AS surveillee,
             s.avertissements, s.en_pause_le IS NOT NULL AS en_pause,
             (SELECT retour_decision FROM participant WHERE partie_id = p.id) AS retour_decision,
+            -- Devoir à la maison : la date limite (celle de l'élève si elle a été prolongée pour lui) est passée
+            COALESCE((SELECT CASE WHEN s.devoir AND s.echeance IS NOT NULL THEN GREATEST(s.echeance, pa.echeance) END < now() FROM participant pa WHERE pa.partie_id = p.id), false) AS delai_depasse,
             -- pendant une pause, le temps est gelé au moment de la pause
             EXTRACT(EPOCH FROM (COALESCE(s.en_pause_le, now()) - p.question_envoyee_le)) AS ecoule
      FROM partie p
@@ -266,6 +268,7 @@ export async function examenDeLEleve(quizId, eleveId, c = base) {
 export async function trouverSessionOuverte(code) {
   const { rows } = await requete(
     `SELECT s.id, s.code, s.surveillee, s.appareils, s.lancee_le, s.retardataires, s.ordre_aleatoire, z.id AS quiz_id, z.titre,
+            s.devoir, s.echeance, COALESCE(s.devoir AND s.echeance < now(), false) AS delai_depasse,
             (SELECT COALESCE(sum(temps), 0)::int FROM question WHERE quiz_id = z.id) AS duree_totale,
             z.mode = 'EXAMEN' AS examen, u.pseudo AS hote,
             (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions
@@ -298,6 +301,7 @@ export async function chargerParticipant(id) {
     `SELECT pa.id, pa.nom, pa.appareil, pa.avatar, pa.partie_id, pa.session_id,
             s.code, s.ouverte, s.lancee_le, s.surveillee, s.appareils, s.quiz_id, s.avertissements, s.en_pause_le,
             pa.retour_demande_le, pa.retour_decision, pa.reprise_autorisee, s.hote_vu_le, pa.acces, s.retardataires,
+            s.devoir, CASE WHEN s.devoir AND s.echeance IS NOT NULL THEN GREATEST(s.echeance, pa.echeance) END AS echeance, COALESCE(CASE WHEN s.devoir AND s.echeance IS NOT NULL THEN GREATEST(s.echeance, pa.echeance) END < now(), false) AS delai_depasse,
             s.ordre_aleatoire, z.titre, z.mode = 'EXAMEN' AS examen, u.pseudo AS hote,
             (SELECT COALESCE(sum(temps), 0)::int FROM question WHERE quiz_id = z.id) AS duree_totale,
             (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions,
@@ -364,7 +368,8 @@ export async function pouls(participantId) {
     `UPDATE participant pa SET vu_le = now()
      FROM session s
      WHERE pa.id = $1 AND s.id = pa.session_id
-     RETURNING pa.partie_id, pa.session_id, s.ouverte, s.lancee_le, s.temps_ajoute, s.temps_ajoute_le, s.en_pause_le, s.hote_vu_le`,
+     RETURNING pa.partie_id, pa.session_id, s.ouverte, s.lancee_le, s.temps_ajoute, s.temps_ajoute_le, s.en_pause_le, s.hote_vu_le,
+               s.devoir, CASE WHEN s.devoir AND s.echeance IS NOT NULL THEN GREATEST(s.echeance, pa.echeance) END AS echeance, COALESCE(CASE WHEN s.devoir AND s.echeance IS NOT NULL THEN GREATEST(s.echeance, pa.echeance) END < now(), false) AS delai_depasse`,
     [participantId]
   );
   const p = rows[0];

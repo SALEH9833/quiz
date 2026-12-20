@@ -16,6 +16,7 @@ import { formaterDuree, pluriel } from '../../outils/format.js'
 import { AVERTISSEMENTS, RAISONS, pleinEcranPossible, quitterPleinEcran } from '../../outils/incidents.js'
 import { autreGraine, REACTIONS } from '../../outils/personnages.js'
 import { Fin } from './Fin.jsx'
+import { formaterEcheance } from '../../outils/echeance.js'
 import { idUnique } from '../../outils/id.js'
 
 // Le navigateur est-il en plein écran ? (se met à jour tout seul)
@@ -59,7 +60,15 @@ function Salle() {
     if (finie.current) return
     if (code === 'RETIRE') { finie.current = true; quitterPleinEcran(); setEtape('retire') }
     else if (code === 'FERMEE') { finie.current = true; quitterPleinEcran(); setEtape('suivi') }
+    else if (code === 'DELAI') { finie.current = true; quitterPleinEcran(); setEtape('delai') }
   })
+  // Devoir : la date limite passe pendant le test, ou il était déjà trop tard
+  const surErreurJeu = (err) => {
+    if (err.code === 'DELAI_DEPASSE') { finie.current = true; quitterPleinEcran(); setEtape('delai'); return true }
+    if (err.code !== 'EXCLU') return false
+    exclure()
+    return true
+  }
 
   // Exclu ou fini : on ne quitte pas la session, on suit la progression de la salle jusqu'au podium
   function exclure(type) {
@@ -101,6 +110,7 @@ function Salle() {
       else if (err.code === 'RETIRE') setEtape('retire')
       else if (err.code === 'FERMEE') setEtape('fermee')
       else if (err.code === 'DEJA_PASSE') setEtape('suivi')
+      else if (err.code === 'DELAI_DEPASSE') setEtape('delai')
       else setErreur(err)
     }
   }
@@ -206,16 +216,23 @@ function Salle() {
       {partie.direct ? (
         <JeuDirect key={partie.partieId} partieId={partie.partieId} pause={pouls.pause} surRattrapage={setRattrape}
           surFin={() => { finie.current = true; setEtape('suivi'); quitterPleinEcran() }}
-          surErreur={(err) => { if (err.code !== 'EXCLU') return false; exclure(); return true }} />
+          surErreur={surErreurJeu} />
       ) : (
         <JeuQuestions key={partie.partieId} examen={session.examen} partieId={partie.partieId} depart={partie} recalage={pouls.recalage} pause={pouls.pause}
           surFin={() => { finie.current = true; setEtape('suivi'); quitterPleinEcran() }}
-          surErreur={(err) => { if (err.code !== 'EXCLU') return false; exclure(); return true }} />
+          surErreur={surErreurJeu} />
       )}
       </>
     )
   } else if (etape === 'suivi') {
     contenu = <SuiviSession session={session} raisonLocale={raison} revenir={() => { finie.current = false; setRaison(null); setEtape('attente') }} />
+  } else if (etape === 'delai') {
+    contenu = (
+      <Fin icone="chrono" titre="La date limite du devoir est passée" retour={null}
+        texte="Le devoir n’accepte plus de réponses. Celles que vous avez déjà envoyées sont gardées. Besoin de plus de temps ? Demandez au professeur de prolonger pour vous.">
+        <AutreSession />
+      </Fin>
+    )
   } else if (etape === 'retire') {
     contenu = <Fin icone="alerte" danger titre="Vous avez été retiré de la session" texte="Le professeur vous a retiré de la salle. Demandez-lui le code si c’est une erreur." retour={null}><AutreSession /></Fin>
   } else {
@@ -231,7 +248,8 @@ function Salle() {
           : <Link to="/" className="salle-logo" aria-label="Retour à l’accueil" title="Retour à l’accueil"><MarqueLogo taille={30} /></Link>}
         <strong>{session?.titre ?? 'Rejoindre une session'}</strong>
         {session?.surveillee && <span className="salle-badge"><Icone nom="surveille" taille={16} /> Surveillée</span>}
-        {session && !session.surveillee && <span className="salle-badge salle-badge-direct"><Icone nom="direct" taille={16} /> En direct</span>}
+        {session?.devoir && <span className="salle-badge salle-badge-direct"><Icone nom="accueil" taille={16} /> Devoir</span>}
+        {session && !session.surveillee && !session.devoir && <span className="salle-badge salle-badge-direct"><Icone nom="direct" taille={16} /> En direct</span>}
       </header>
       <main className="salle-contenu">{contenu}</main>
     </div>
@@ -255,6 +273,7 @@ function usePouls(actif, fin) {
         if (!vivant) return
         echecs.current = 0
         if (r.statut === 'FERMEE') { surFin('FERMEE'); return }
+        if (r.delaiDepasse) { surFin('DELAI'); return }
         // Du temps a été ajouté depuis le dernier pouls : on l'annonce (pas au premier pouls)
         const ajout = dernierAjout.current !== null && r.tempsAjoute > dernierAjout.current ? r.tempsAjoute - dernierAjout.current : null
         dernierAjout.current = r.tempsAjoute
@@ -386,6 +405,17 @@ function SaisieNom({ session, entre }) {
             <input required minLength={2} maxLength={30} autoComplete="off" placeholder="Prénom et initiale du nom"
               value={nom} onChange={(e) => setNom(e.target.value)} />
           </label>
+          {session.devoir && (session.delaiDepasse ? (
+            <p className="alerte alerte-erreur">
+              <strong>La date limite de ce devoir est passée{session.echeance ? ` (${formaterEcheance(session.echeance)})` : ''}.</strong>
+              {' '}Demandez au professeur de prolonger si vous avez besoin de plus de temps.
+            </p>
+          ) : (
+            <p className="alerte alerte-info">
+              <strong>Devoir à la maison{session.echeance ? `, à faire avant le ${formaterEcheance(session.echeance)}` : ', sans date limite'}.</strong>
+              {' '}Il commence dès que vous entrez : {pluriel(session.nombreQuestions, 'question')}, environ {formaterDuree(session.dureeTotale)}. Faites-le d’une traite, au calme.
+            </p>
+          ))}
           {session.demandeAcces && (
             <p className="alerte alerte-info">
               <strong>Le test a déjà commencé.</strong> Envoyez votre demande : vous entrerez dès que {session.hote} l’aura acceptée,
@@ -393,8 +423,8 @@ function SaisieNom({ session, entre }) {
             </p>
           )}
           <MessageErreur erreur={erreur} />
-          <button type="submit" className="bouton bouton-pilule bouton-citron bouton-grand" disabled={nom.trim().length < 2 || envoi}>
-            {envoi ? 'Connexion…' : session.demandeAcces ? 'Demander à rejoindre' : 'Entrer dans la salle'} <Icone nom="fleche" taille={18} />
+          <button type="submit" className="bouton bouton-pilule bouton-citron bouton-grand" disabled={nom.trim().length < 2 || envoi || (session.devoir && session.delaiDepasse)}>
+            {envoi ? 'Connexion…' : session.devoir ? 'Commencer le devoir' : session.demandeAcces ? 'Demander à rejoindre' : 'Entrer dans la salle'} <Icone nom="fleche" taille={18} />
           </button>
         </>
       )}

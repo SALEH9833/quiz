@@ -40,8 +40,23 @@ function chronoValide(chrono) {
   return chrono;
 }
 
-export async function lancer(utilisateur, { quizId, surveillee = false, appareils = APPAREILS, avertissements = 0, ordreAleatoire = true, pilote = false, chrono = CHRONO_PAR_DEFAUT, retardataires = false } = {}) {
+// Devoir à la maison : une date limite dans le futur (au plus un an), ou null (sans date limite)
+const UN_AN = 366 * 24 * 3600 * 1000;
+function echeanceValide(echeance, nom = 'echeance') {
+  if (echeance === null) return null;
+  const d = typeof echeance === 'string' ? new Date(echeance) : null;
+  if (!d || Number.isNaN(d.getTime())) throw new ErreurApi(400, `${nom} : une date (ISO 8601) ou null (sans date limite)`);
+  if (d.getTime() <= Date.now()) throw new ErreurApi(400, 'La date limite doit être dans le futur');
+  if (d.getTime() > Date.now() + UN_AN) throw new ErreurApi(400, 'La date limite : dans un an au plus');
+  return d;
+}
+
+export async function lancer(utilisateur, { quizId, surveillee = false, appareils = APPAREILS, avertissements = 0, ordreAleatoire = true, pilote = false, chrono = CHRONO_PAR_DEFAUT, retardataires = false, devoir = false, echeance = null } = {}) {
   chronoValide(chrono);
+  if (typeof devoir !== 'boolean') throw new ErreurApi(400, 'devoir : true ou false');
+  const limite = devoir ? echeanceValide(echeance) : null;
+  // Un devoir se fait chez soi, chacun à son rythme : ni direct, ni salle d'attente, entrée libre
+  if (devoir) { ordreAleatoire = true; pilote = false; retardataires = true; }
   identifiant(quizId, 'Quiz');
   if (typeof surveillee !== 'boolean') throw new ErreurApi(400, 'surveillee : true ou false');
   if (typeof ordreAleatoire !== 'boolean') throw new ErreurApi(400, 'ordreAleatoire : true ou false');
@@ -61,7 +76,7 @@ export async function lancer(utilisateur, { quizId, surveillee = false, appareil
     try {
       return await depot.creerSession({
         quizId, hoteId: utilisateur.id, code, surveillee, appareils: choisis, avertissements: surveillee ? avertissements : 0, ordreAleatoire,
-        pilote: !ordreAleatoire && pilote, chrono, retardataires,
+        pilote: !ordreAleatoire && pilote, chrono, retardataires, devoir, echeance: limite,
       });
     } catch (err) {
       if (err.code !== '23505') throw err;
@@ -206,6 +221,29 @@ export async function deciderAcces(utilisateur, id, participantId, { decision } 
   if (!(await depot.deciderAcces(id, participantId, decision))) {
     throw new ErreurApi(409, 'Aucune demande d’accès en attente pour ce participant');
   }
+}
+
+// Devoir : prolonger (ou avancer) la date limite de toute la classe, ou la retirer (null)
+export async function changerEcheance(utilisateur, id, { echeance } = {}) {
+  const session = await maSession(utilisateur, id);
+  if (!session.devoir) throw new ErreurApi(409, 'Seul un devoir à la maison a une date limite', 'PAS_UN_DEVOIR');
+  if (echeance === undefined) throw new ErreurApi(400, 'echeance : une date ou null');
+  const limite = echeanceValide(echeance);
+  if (!(await depot.changerEcheance(id, limite))) throw new ErreurApi(409, 'Le devoir est fermé');
+  return { echeance: limite };
+}
+
+// Devoir : une date limite à part pour un élève (malade, absent…) ; null : la même que la classe
+export async function changerEcheanceEleve(utilisateur, id, participantId, { echeance } = {}) {
+  const session = await maSession(utilisateur, id);
+  identifiant(participantId, 'Participant');
+  if (!session.devoir) throw new ErreurApi(409, 'Seul un devoir à la maison a une date limite', 'PAS_UN_DEVOIR');
+  if (echeance === undefined) throw new ErreurApi(400, 'echeance : une date ou null');
+  const limite = echeanceValide(echeance);
+  if (!(await depot.changerEcheanceParticipant(id, participantId, limite))) {
+    throw new ErreurApi(404, 'Participant introuvable, ou devoir fermé');
+  }
+  return { echeance: limite };
 }
 
 export async function lancerTest(utilisateur, id) {

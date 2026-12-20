@@ -144,6 +144,9 @@ que le professeur lance le test, puis jouent chacun à leur rythme. À la fin : 
 | POST | /createur/sessions/:id/reprendre | Professeur | : relance les chronos (le temps de la pause n'est pas compté) |
 | POST | /createur/sessions/:id/participants/:participantId/retour | Professeur | { decision } : ACCEPTE (l'élève exclu reprend sa question, chrono neuf) ou REFUSE (il garde son score) |
 | POST | /createur/sessions/:id/lancer | Professeur | : ouvre le test à toute la salle ; 409 si déjà lancé |
+| POST | /createur/sessions (devoir) | Professeur | { quizId, devoir: true, echeance } : devoir à la maison, ouvert tout de suite (ni salle d'attente ni direct), chacun entre avec le code quand il veut ; echeance : date ISO dans le futur (un an au plus) ou null (sans date limite) ; après la date limite : 409 DELAI_DEPASSE pour entrer, commencer ou répondre, et la partie en cours s'arrête |
+| PUT | /createur/sessions/:id/echeance | Professeur | { echeance } : change la date limite de toute la classe (ou null) ; 409 PAS_UN_DEVOIR pour une session en classe |
+| PUT | /createur/sessions/:id/participants/:participantId/echeance | Professeur | { echeance } : une date limite à part pour un élève (malade, absent), ou null (la même que la classe) |
 | POST | /createur/sessions/:id/temps | Professeur | { secondes } (5 à 60, 10 par défaut) : ajoute ce temps à la question en cours de chaque élève (en direct : à la question de la salle), autant de fois que nécessaire ; renvoie { ajoute, total, parties } ; 409 PAS_EN_COURS avant le lancement ou après la fin |
 | POST | /createur/sessions/:id/suivante | Professeur | Session en direct : passe tout de suite à l'étape suivante (QUESTION → CORRECTION, puis la question suivante ou le podium final) ; 409 EN_PAUSE ou PAS_EN_COURS |
 | POST | /createur/sessions/:id/fermer | Professeur | : plus personne ne rejoint, les parties en cours s'arrêtent |

@@ -15,18 +15,20 @@ export async function quizDeLHote(quizId, hoteId) {
 }
 
 // Le code est tiré au hasard par le service ; l'index unique refuse un code déjà pris par une session ouverte
-export async function creerSession({ quizId, hoteId, code, surveillee, appareils, avertissements, ordreAleatoire, pilote = false, chrono = null, retardataires = false }) {
+// devoir : ouvert tout de suite (lancee_le), chacun entre quand il veut, jusqu'à echeance (null : sans date limite)
+export async function creerSession({ quizId, hoteId, code, surveillee, appareils, avertissements, ordreAleatoire, pilote = false, chrono = null, retardataires = false, devoir = false, echeance = null }) {
   const { rows } = await requete(
-    `INSERT INTO session (quiz_id, hote_id, code, surveillee, appareils, avertissements, ordre_aleatoire, direct_pilote, direct_chrono, retardataires)
-     VALUES ($1, $2, $3, $4, $5::varchar(10)[], $6, $7, $8, $9, $10) RETURNING id, code`,
-    [quizId, hoteId, code, surveillee, appareils, avertissements, ordreAleatoire, pilote, chrono, retardataires]
+    `INSERT INTO session (quiz_id, hote_id, code, surveillee, appareils, avertissements, ordre_aleatoire, direct_pilote, direct_chrono, retardataires,
+                          devoir, echeance, lancee_le)
+     VALUES ($1, $2, $3, $4, $5::varchar(10)[], $6, $7, $8, $9, $10, $11, $12, CASE WHEN $11 THEN now() END) RETURNING id, code`,
+    [quizId, hoteId, code, surveillee, appareils, avertissements, ordreAleatoire, pilote, chrono, retardataires, devoir, echeance]
   );
   return rows[0];
 }
 
 export async function listerSessions(hoteId) {
   const { rows } = await requete(
-    `SELECT s.id, s.code, s.ouverte, s.surveillee, s.avertissements, s.appareils, s.ordre_aleatoire, s.direct_pilote AS pilote, s.direct_chrono AS chrono, s.creee_le, s.fermee_le, z.titre,
+    `SELECT s.id, s.code, s.ouverte, s.surveillee, s.avertissements, s.appareils, s.ordre_aleatoire, s.direct_pilote AS pilote, s.direct_chrono AS chrono, s.creee_le, s.fermee_le, s.devoir, s.echeance, z.titre,
             (SELECT count(*)::int FROM participant WHERE session_id = s.id) AS participants, s.lancee_le
      FROM session s JOIN quiz z ON z.id = s.quiz_id
      WHERE s.hote_id = $1
@@ -41,6 +43,7 @@ export async function trouverSession(id, hoteId) {
   const { rows } = await requete(
     `SELECT s.id, s.code, s.ouverte, s.surveillee, s.appareils, s.creee_le, s.fermee_le, s.lancee_le,
             s.temps_ajoute, s.temps_ajoute_le, s.avertissements, s.en_pause_le, s.ordre_aleatoire, s.direct_pilote AS pilote, s.direct_chrono AS chrono, s.retardataires,
+            s.devoir, s.echeance, s.devoir AND s.echeance IS NOT NULL AND s.echeance < now() AS delai_depasse,
             z.id AS quiz_id, z.titre, z.mode = 'EXAMEN' AS examen,
             (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions,
             (SELECT count(*)::int FROM question WHERE quiz_id = z.id AND type <> 'SONDAGE') AS nombre_notees,
@@ -58,7 +61,7 @@ export async function participants(sessionId) {
     `SELECT pa.id, pa.nom, pa.appareil, pa.avatar, pa.rejoint_le, pa.partie_id,
             pa.vu_le > now() - interval '${EN_LIGNE_SECONDES} seconds' AS en_ligne,
             pa.retour_demande_le, pa.retour_decision, pa.appareil = ANY(s.appareils) AS appareil_autorise,
-            pa.acces, pa.acces_demande_le,
+            pa.acces, pa.acces_demande_le, pa.echeance,
             -- En direct : les questions déjà passées par la classe qu'un élève arrivé en retard doit encore jouer
             CASE WHEN s.ordre_aleatoire = false AND s.direct_rang IS NOT NULL AND p.id IS NOT NULL
                       AND p.terminee_le IS NULL AND p.exclue_le IS NULL
@@ -102,7 +105,7 @@ export async function fermerSessionsAbandonnees(sessionId = null) {
   return transaction(async (c) => {
     const { rows } = await c.query(
       `UPDATE session SET ouverte = false, fermee_le = now(), en_pause_le = NULL
-       WHERE ouverte AND hote_vu_le < now() - interval '${ABANDON_MINUTES} minutes'
+       WHERE ouverte AND NOT devoir AND hote_vu_le < now() - interval '${ABANDON_MINUTES} minutes'
          AND ($1::uuid IS NULL OR id = $1)
        RETURNING id`,
       [sessionId]
@@ -282,6 +285,22 @@ export async function fermerSession(id) {
       [id]
     );
   });
+}
+
+// Devoir : la date limite de toute la classe (null : sans date limite), tant que le devoir est ouvert
+export async function changerEcheance(id, echeance) {
+  const { rowCount } = await requete('UPDATE session SET echeance = $2 WHERE id = $1 AND devoir AND ouverte', [id, echeance]);
+  return rowCount > 0;
+}
+
+// Devoir : une date limite à part pour un élève (null : la même que la classe)
+export async function changerEcheanceParticipant(sessionId, participantId, echeance) {
+  const { rowCount } = await requete(
+    `UPDATE participant pa SET echeance = $3 FROM session s
+     WHERE pa.id = $2 AND pa.session_id = $1 AND s.id = pa.session_id AND s.devoir AND s.ouverte`,
+    [sessionId, participantId, echeance]
+  );
+  return rowCount > 0;
 }
 
 // Effacer l'historique : une session terminée (ses participants et leurs parties partent avec elle)

@@ -93,8 +93,15 @@ function lancer(quiz, joueurId, session = {}) {
 }
 
 // Recharger la page : on retrouve la question en cours, SANS relancer le chrono
+// Devoir à la maison : la date limite est passée pendant la partie, elle s'arrête avec le score du moment
+const delaiDepasse = () => new ErreurApi(409, 'La date limite du devoir est passée', 'DELAI_DEPASSE');
+
 export async function etat(utilisateur, clePartie, id) {
   const partie = await partieAccessible(utilisateur, clePartie, id);
+  if (partie.delai_depasse && !partie.terminee_le) {
+    await depot.terminerPartie(partie.id);
+    partie.terminee_le = new Date();
+  }
   if (partie.terminee_le) {
     return {
       partieId: partie.id, quiz: infosQuiz(partie), score: partie.score, terminee: true,
@@ -143,6 +150,10 @@ export async function repondre(utilisateur, clePartie, id, { questionId, reponse
     verifierAcces(avant, utilisateur, clePartie);
     if (!avant.terminee_le) await surveillerExamen(avant, clePartie);
     // En direct, la pause est vérifiée plus loin (un élève qui rattrape continue pendant la pause)
+    if (avant.delai_depasse && !avant.terminee_le) {
+      await depot.terminerPartie(avant.id);
+      throw delaiDepasse();
+    }
     if (avant.direct) return repondreDirect(utilisateur, clePartie, id, questionId, reponseIds, texte, textes);
     if (avant.en_pause && !avant.terminee_le) throw new ErreurApi(409, 'Pause : le professeur a arrêté le chrono', 'EN_PAUSE');
   }
@@ -501,7 +512,9 @@ function infos(s) {
     nombreQuestions: s.nombre_questions, dureeTotale: s.duree_totale, direct: s.ordre_aleatoire === false,
     surveillee: s.surveillee, appareils: s.appareils, lancee: Boolean(s.lancee_le),
     // Après le lancement : on entre en demandant l'accès au professeur (sauf retardataires acceptés d'office)
-    demandeAcces: Boolean(s.lancee_le) && !s.retardataires,
+    demandeAcces: Boolean(s.lancee_le) && !s.retardataires && !s.devoir,
+    // Devoir à la maison : à faire quand on veut, avant la date limite (null : sans date limite)
+    devoir: Boolean(s.devoir), echeance: s.devoir ? s.echeance ?? null : null, delaiDepasse: Boolean(s.delai_depasse),
   };
 }
 
@@ -516,13 +529,14 @@ export async function infosSession(code) {
 export async function rejoindreSession({ code, participant, appareil } = {}, userAgent, participantActuel = null) {
   await infosSession(code);
   const session = await depot.trouverSessionOuverte(code);
+  if (session.delai_depasse) throw delaiDepasse();
   // Ce navigateur est déjà dans cette session (même exclu) : on ne revient pas sous un autre nom
   const deja = participantActuel ? await depot.chargerParticipant(participantActuel) : null;
   if (deja && deja.session_id === session.id) {
     throw new ErreurApi(409, `Vous êtes déjà dans cette session sous le nom « ${deja.nom} »`, 'DEJA_DANS_LA_SESSION');
   }
   // Le test a commencé : on entre en demandant l'accès au professeur (sauf s'il accepte tous les retardataires)
-  const demande = Boolean(session.lancee_le) && !session.retardataires;
+  const demande = Boolean(session.lancee_le) && !session.retardataires && !session.devoir;
   const nom = typeof participant === 'string' ? participant.trim().replace(/\s+/g, ' ') : '';
   if (!NOM.test(nom)) {
     throw new ErreurApi(400, 'Votre nom : 2 à 30 caractères, en commençant par une lettre ou un chiffre');
@@ -537,7 +551,8 @@ export async function rejoindreSession({ code, participant, appareil } = {}, use
   return { participantId, nom, session: infos(session), acces: demande ? 'EN_ATTENTE' : null };
 }
 
-const abandonnee = (s) => s.ouverte && s.hote_vu_le && Date.now() - new Date(s.hote_vu_le).getTime() > ABANDON_MINUTES * 60_000;
+// Un devoir ne se ferme pas quand le professeur s'en va : les élèves le font chez eux, quand ils veulent
+const abandonnee = (s) => s.ouverte && !s.devoir && s.hote_vu_le && Date.now() - new Date(s.hote_vu_le).getTime() > ABANDON_MINUTES * 60_000;
 
 async function participantConnu(participantId) {
   if (!participantId) throw new ErreurApi(404, 'Vous ne participez à aucune session', 'RETIRE');
@@ -596,6 +611,8 @@ export async function pouls(participantId) {
     pause: Boolean(p.en_pause_le),
     tempsAjoute: p.temps_ajoute,
     tempsAjouteLe: p.temps_ajoute_le,
+    echeance: p.devoir ? p.echeance ?? null : null,
+    delaiDepasse: Boolean(p.delai_depasse),
     partie: enCours
       ? { position: partie.repondues + 1, tempsRestant: question ? restant(question.temps, Number(partie.ecoule)) : 0 }
       : null,
@@ -632,6 +649,7 @@ export async function commencerSession(utilisateur, participantId, clePartie) {
   if (!p.lancee_le) throw new ErreurApi(409, 'Le professeur n’a pas encore lancé le test', 'ATTENTE');
   if (p.acces === 'EN_ATTENTE') throw new ErreurApi(409, 'Le professeur n’a pas encore accepté votre demande', 'ACCES_EN_ATTENTE');
   if (p.acces === 'REFUSE') throw new ErreurApi(403, 'Le professeur n’a pas accepté votre demande', 'ACCES_REFUSE');
+  if (p.delai_depasse && !p.partie_id) throw delaiDepasse();
   if (!p.appareils.includes(p.appareil)) {
     const permis = p.appareils.map((a) => LIBELLES_APPAREILS[a]).join(' ou ');
     throw new ErreurApi(403, `Le professeur a changé les appareils : cette session se passe maintenant sur ${permis}. Vous êtes sur ${LIBELLES_APPAREILS[p.appareil]}.`, 'APPAREIL_INTERDIT');

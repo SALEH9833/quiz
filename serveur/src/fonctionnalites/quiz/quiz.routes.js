@@ -60,6 +60,12 @@ createur.patch('/questions/:id', async (req, res) => {
 createur.put('/questions/:id/temps', async (req, res) => {
   res.json(await service.modifierTemps(req.utilisateur, req.params.id, req.body ?? {}));
 });
+createur.put('/questions/:id/bareme', async (req, res) => {
+  res.json(await service.modifierBareme(req.utilisateur, req.params.id, req.body ?? {}));
+});
+createur.put('/quiz/:id/questions/reglage', async (req, res) => {
+  res.json(await service.reglerToutesLesQuestions(req.utilisateur, req.params.id, req.body ?? {}));
+});
 createur.put('/quiz/:id/ordre', async (req, res) => {
   res.json(await service.ordonnerQuestions(req.utilisateur, req.params.id, req.body ?? {}));
 });

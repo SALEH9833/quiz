@@ -1,5 +1,6 @@
 import { requete } from '../../db.js';
 import { melanger } from '../../ordre.js';
+import { pointsObtenus, pointsTotal } from '../bareme.js';
 
 // Hors transaction, on utilise le pool ; dans une transaction, le service passe son client
 const base = { query: requete };
@@ -133,7 +134,7 @@ export async function terminerPartie(partieId, c = base) {
 // Après la fin seulement : la correction complète, avec ce que le joueur a choisi
 export async function detailPartie(partieId) {
   const { rows } = await requete(
-    `SELECT q.ordre, q.enonce, q.type, q.explication, q.marge::float8 AS marge, rj.correcte, rj.points, rj.temps_restant, rj.texte_saisi,
+    `SELECT q.ordre, q.enonce, q.type, q.explication, q.marge::float8 AS marge, q.bareme::float8 AS bareme, rj.correcte, rj.points, rj.temps_restant, rj.texte_saisi,
             (SELECT json_agg(json_build_object(
                       'id', r.id, 'texte', r.texte, 'estCorrecte', r.est_correcte,
                       'choisie', EXISTS (SELECT 1 FROM reponse_choisie rc
@@ -151,12 +152,20 @@ export async function detailPartie(partieId) {
   return rows;
 }
 
+// Le barème du quiz : la somme des points de ses questions (un sondage ne compte pas)
+export async function pointsDuQuiz(quizId) {
+  const { rows } = await requete(
+    `SELECT COALESCE(sum(bareme), 0)::float8 AS total FROM question WHERE quiz_id = $1 AND type <> 'SONDAGE'`, [quizId]);
+  return rows[0].total;
+}
+
 // Le partage public : pseudo (ou « Invité »), jamais l'e-mail (RG-15)
 export async function trouverPartage(jeton) {
   const { rows } = await requete(
     `SELECT COALESCE(u.pseudo, 'Invité') AS joueur, z.id AS quiz_id, z.titre AS quiz, p.score, p.duree_secondes,
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id AND correcte) AS bonnes_reponses,
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id AND correcte IS NOT NULL) AS nombre_questions,
+            ${pointsObtenus('p')}, ${pointsTotal('p.quiz_id')},
             p.terminee_le
      FROM partie p
      JOIN quiz z ON z.id = p.quiz_id

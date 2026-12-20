@@ -1,6 +1,6 @@
 // importer des questions depuis un fichier Excel (.xlsx) ou CSV.
 // Une ligne par question. Les colonnes (dans n'importe quel ordre, majuscules et accents sans importance) :
-// Type (QCM, QCM multiple, Vrai/Faux, Réponse courte, Numérique, Ordre, Texte à trous, Sondage) | Question | Réponse A … Réponse F | Bonne(s) réponse(s) | Explication | Code | Secondes | Marge
+// Type (QCM, QCM multiple, Vrai/Faux, Réponse courte, Numérique, Ordre, Texte à trous, Sondage) | Question | Réponse A … Réponse F | Bonne(s) réponse(s) | Explication | Code | Secondes | Marge | Points
 // La bibliothèque qui lit l'Excel n'est téléchargée qu'au moment de l'import (import()).
 import { lireNombre } from './nombre.js'
 import { compterTrous, reconstruire } from './trous.js'
@@ -19,6 +19,7 @@ const ENTETES = {
   code: ['code', 'extraitdecode', 'extraitcode'],
   temps: ['secondes', 'temps', 'duree', 'chrono', 'tempsensecondes'],
   marge: ['marge', 'margederreur', 'tolerance', 'ecart', 'precision'],
+  bareme: ['points', 'point', 'bareme', 'pts', 'note'],
 }
 function colonneReponse(nom) {
   const m = /^(?:reponse|choix|proposition)([a-f]|[1-6])$/.exec(nom)
@@ -139,7 +140,7 @@ export async function analyser(fichier) {
 
 // Le nom des types tel qu'il est écrit dans les fichiers (Excel, CSV)
 const LIBELLES = { QCM_UNIQUE: 'QCM', QCM_MULTIPLE: 'QCM multiple', VRAI_FAUX: 'Vrai/Faux', REPONSE_COURTE: 'Réponse courte', NUMERIQUE: 'Numérique', ORDRE: 'Ordre', TROUS: 'Texte à trous', SONDAGE: 'Sondage' }
-const ENTETE = ['Type', 'Question', 'Réponse A', 'Réponse B', 'Réponse C', 'Réponse D', 'Réponse E', 'Réponse F', 'Bonne(s) réponse(s)', 'Explication', 'Code', 'Secondes', 'Marge']
+const ENTETE = ['Type', 'Question', 'Réponse A', 'Réponse B', 'Réponse C', 'Réponse D', 'Réponse E', 'Réponse F', 'Bonne(s) réponse(s)', 'Explication', 'Code', 'Secondes', 'Marge', 'Points']
 
 // Une question (format de l'application) en ligne de tableau, comme dans le modèle
 function versLigne(q, { libelles = false } = {}) {
@@ -152,7 +153,8 @@ function versLigne(q, { libelles = false } = {}) {
   const enonce = trous ? reconstruire(q.enonce, reponses) : String(q?.enonce ?? '')
   return [type, enonce, ...Array.from({ length: 6 }, (_, i) => (trous || reponses[i] === undefined ? '' : texteDe(reponses[i]))),
     bonnes, String(q?.explication ?? ''), String(q?.extraitCode ?? ''), q?.temps == null ? '' : String(q.temps),
-    q?.type === 'NUMERIQUE' && q?.marge != null ? String(q.marge) : '']
+    q?.type === 'NUMERIQUE' && q?.marge != null ? String(q.marge) : '',
+    q?.bareme == null ? '' : String(q.bareme).replace('.', ',')]
 }
 
 // Import JSON : { questions: [{ type, enonce, reponses: [{ texte, estCorrecte }], explication?, extraitCode?, image?, temps? }] }
@@ -290,6 +292,10 @@ export function convertir(lignesFichier) {
       const tempsLu = lire(col.temps)
       const temps = tempsLu === '' ? 30 : Number(tempsLu.replace(/\s*s(ec(ondes?)?)?$/i, ''))
       if (!Number.isInteger(temps) || temps < 5 || temps > 300) throw new Error('secondes : un nombre entier de 5 à 300')
+      // Les points (facultatif) : 1 si la case est vide ; 1,5 ou 1.5 ; par quarts de point
+      const baremeLu = String(lire(col.bareme)).trim()
+      const bareme = baremeLu === '' ? null : lireNombre(baremeLu.replace(/\s*(pts?|points?)$/i, ''))
+      if (baremeLu !== '' && (bareme === null || bareme < 0 || bareme > 100 || !Number.isInteger(bareme * 4))) throw new Error('points : un nombre de 0 à 100 (par quarts de point, ex. 1,5)')
 
       resultat.push({
         numero,
@@ -299,6 +305,7 @@ export function convertir(lignesFichier) {
           explication: lire(col.explication) || null,
           extraitCode: lire(col.code) || null,
           temps,
+          ...(bareme === null ? {} : { bareme }),
           reponses: choix.map((c) => ({ texte: c.texte, estCorrecte: bonnes.includes(c.lettre) })),
           ...(type === 'NUMERIQUE' ? { marge } : {}),
         },
@@ -407,6 +414,7 @@ export async function exporterQuestions(titre, questions, format) {
         type: q.type,
         enonce: q.type === 'TROUS' ? reconstruire(q.enonce, q.reponses) : q.enonce,
         temps: q.temps,
+        bareme: q.bareme ?? 1,
         ...(q.type === 'NUMERIQUE' ? { marge: q.marge ?? 0 } : {}),
         explication: q.explication || undefined,
         extraitCode: q.extraitCode || undefined,

@@ -1,4 +1,5 @@
 import { requete, transaction } from '../../db.js';
+import { pointsObtenus, pointsTotal } from '../bareme.js';
 
 const COLONNES_QUIZ = `id, createur_id, categorie_id, titre, description, niveau,
   statut, motif_refus, cree_le, publie_le,
@@ -133,7 +134,8 @@ export async function listerPartiesFiltrees({
             q.id AS quiz_id, q.titre AS quiz, c.id AS categorie_id, COALESCE(c.nom, 'Sans catégorie') AS categorie,
             CASE WHEN p.session_id IS NOT NULL THEN 'SESSION' WHEN q.mode = 'EXAMEN' THEN 'EXAMEN' ELSE 'QUIZ' END AS type,
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id AND correcte) AS bonnes_reponses,
-            (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id AND correcte IS NOT NULL) AS nombre_questions
+            (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id AND correcte IS NOT NULL) AS nombre_questions,
+            ${pointsObtenus('p')}, ${pointsTotal('p.quiz_id')}
      FROM partie p
      JOIN quiz q ON q.id = p.quiz_id
      LEFT JOIN categorie c ON c.id = q.categorie_id

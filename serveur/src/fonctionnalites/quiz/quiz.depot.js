@@ -119,7 +119,7 @@ export async function trouverQuizDuCreateur(id, createurId) {
 
 export async function listerQuestionsAvecReponses(quizId) {
   const { rows } = await requete(
-    `SELECT q.id, q.ordre, q.enonce, q.type, q.image, q.extrait_code, q.explication, q.temps, q.marge::float8 AS marge,
+    `SELECT q.id, q.ordre, q.enonce, q.type, q.image, q.extrait_code, q.explication, q.temps, q.bareme::float8 AS bareme, q.marge::float8 AS marge,
             json_agg(json_build_object('id', r.id, 'texte', r.texte, 'estCorrecte', r.est_correcte)
                      ORDER BY r.rang NULLS LAST, r.id) AS reponses
      FROM question q
@@ -171,13 +171,13 @@ export function ajouterQuestions(quizId, questions) {
   });
 }
 
-async function insererQuestion(client, quizId, { enonce, type, image, extraitCode, explication, temps, marge = null, reponses }) {
+async function insererQuestion(client, quizId, { enonce, type, image, extraitCode, explication, temps, bareme = null, marge = null, reponses }) {
   const { rows: [question] } = await client.query(
-    `INSERT INTO question (quiz_id, ordre, enonce, type, image, extrait_code, explication, temps, marge)
+    `INSERT INTO question (quiz_id, ordre, enonce, type, image, extrait_code, explication, temps, marge, bareme)
      VALUES ($1, (SELECT COALESCE(MAX(ordre), 0) + 1 FROM question WHERE quiz_id = $1),
-             $2, $3, $4, $5, $6, COALESCE($7, 30), $8)
-     RETURNING id, ordre, enonce, type, image, extrait_code, explication, temps, marge::float8 AS marge`,
-    [quizId, enonce, type, image, extraitCode, explication, temps, marge]
+             $2, $3, $4, $5, $6, COALESCE($7, 30), $8, COALESCE($9::numeric, 1))
+     RETURNING id, ordre, enonce, type, image, extrait_code, explication, temps, bareme::float8 AS bareme, marge::float8 AS marge`,
+    [quizId, enonce, type, image, extraitCode, explication, temps, marge, bareme]
   );
   question.reponses = [];
   for (const r of reponses) {
@@ -289,14 +289,14 @@ export async function trouverQuestionDuCreateur(questionId, createurId) {
 
 // Remplace l'énoncé ET toutes les réponses, en une seule transaction
 // temps non fourni (null) : la question garde le sien
-export function remplacerQuestion(questionId, { enonce, type, image, extraitCode, explication, temps, marge = null, reponses }) {
+export function remplacerQuestion(questionId, { enonce, type, image, extraitCode, explication, temps, bareme = null, marge = null, reponses }) {
   return transaction(async (client) => {
     const { rows: [question] } = await client.query(
       `UPDATE question SET enonce = $2, type = $3, image = $4, extrait_code = $5, explication = $6,
-                           temps = COALESCE($7, temps), marge = $8
+                           temps = COALESCE($7, temps), marge = $8, bareme = COALESCE($9::numeric, bareme)
        WHERE id = $1
-       RETURNING id, ordre, enonce, type, image, extrait_code, explication, temps, marge::float8 AS marge`,
-      [questionId, enonce, type, image, extraitCode, explication, temps, marge]
+       RETURNING id, ordre, enonce, type, image, extrait_code, explication, temps, bareme::float8 AS bareme, marge::float8 AS marge`,
+      [questionId, enonce, type, image, extraitCode, explication, temps, marge, bareme]
     );
     await client.query('DELETE FROM reponse WHERE question_id = $1', [questionId]);
     question.reponses = [];
@@ -322,6 +322,27 @@ export async function modifierTempsQuestion(questionId, createurId, temps) {
     [questionId, createurId, temps]
   );
   return rows[0] ?? null;
+}
+
+// Changer seulement les points d'une question (depuis sa carte) : quiz modifiable uniquement
+export async function modifierBaremeQuestion(questionId, createurId, bareme) {
+  const { rows } = await requete(
+    `UPDATE question q SET bareme = $3
+     FROM quiz z
+     WHERE q.id = $1 AND z.id = q.quiz_id AND z.createur_id = $2 AND z.statut IN ('BROUILLON', 'REFUSE')
+     RETURNING q.id, q.bareme::float8 AS bareme`,
+    [questionId, createurId, bareme]
+  );
+  return rows[0] ?? null;
+}
+
+// Le même temps et/ou les mêmes points pour toutes les questions du quiz (null = inchangé)
+export async function reglerQuestions(quizId, { temps, bareme }) {
+  const { rowCount } = await requete(
+    `UPDATE question SET temps = COALESCE($2, temps), bareme = COALESCE($3::numeric, bareme) WHERE quiz_id = $1`,
+    [quizId, temps, bareme]
+  );
+  return rowCount;
 }
 
 export async function idsDesQuestions(quizId) {

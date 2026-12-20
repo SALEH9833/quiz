@@ -16,6 +16,7 @@ import { formaterDateCourte, formaterDuree, pluriel } from '../../outils/format.
 import { trier } from '../../outils/tri.js'
 import { LIBELLES_INCIDENT } from '../../outils/incidents.js'
 import { InvitationExamen } from './InvitationExamen.jsx'
+import { Note } from '../../composants/Note.jsx'
 
 const STATUTS = {
   A_PASSER: { libelle: 'À passer', classe: 'statut-brouillon' },
@@ -62,6 +63,7 @@ export function Examen() {
   function exporter(format) {
     const lignes = visibles.map((e) => ({
       joueur: e.pseudo, invite: false, score: e.score ?? 0, bonnesReponses: e.bonnesReponses, nombreQuestions: e.nombreQuestions,
+      pointsObtenus: e.pointsObtenus, pointsTotal: e.pointsTotal,
       dureeSecondes: e.dureeSecondes ?? 0, termineeLe: e.termineeLe ?? e.ajouteLe,
       statut: STATUTS[e.statut].libelle, incidents: e.incidents.map((i) => LIBELLES_INCIDENT[i.type]).join(' ; '),
     }))
@@ -151,6 +153,7 @@ export function Examen() {
                     <div className="examen-resultat">
                       <span className="carte-joueur-score">{e.score}<small>pts</small></span>
                       <BarreReussite bonnes={e.bonnesReponses} total={e.nombreQuestions} />
+                      <Note obtenus={e.pointsObtenus} total={e.pointsTotal} />
                       {e.dureeSecondes != null && <small><Icone nom="chrono" taille={14} /> {formaterDuree(e.dureeSecondes)}</small>}
                     </div>
                   )}

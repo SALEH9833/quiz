@@ -12,6 +12,7 @@ import { preparerImage } from '../../outils/images.js'
 import { api } from '../../api.js'
 import { idUnique } from '../../outils/id.js'
 import { formaterDuree } from '../../outils/format.js'
+import { formaterPoints, lirePoints } from '../../outils/note.js'
 
 const nouvelleReponse = (texte = '', estCorrecte = false) => ({ cle: idUnique(), texte, estCorrecte })
 const VRAI_FAUX = () => [nouvelleReponse('Vrai', true), nouvelleReponse('Faux')]
@@ -49,6 +50,7 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
   const [image, setImage] = useState(question?.image ?? '')
   const [explication, setExplication] = useState(question?.explication ?? '')
   const [temps, setTemps] = useState(question?.temps ?? 30)          // secondes pour répondre, 30 par défaut
+  const [points, setPoints] = useState(formaterPoints(question?.bareme ?? 1))   // le barème : 1 point par défaut
   const [reponses, setReponses] = useState(() =>
     question ? question.reponses.map((r) => nouvelleReponse(r.texte, r.estCorrecte)) : [nouvelleReponse(), nouvelleReponse(), nouvelleReponse()]
   )
@@ -88,7 +90,9 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
 
   function soumettre(e) {
     e.preventDefault()
+    const bareme = type === 'SONDAGE' ? null : lirePoints(points)
     const probleme = verifier({ type, reponses, marge, enonce })
+      ?? (type !== 'SONDAGE' && bareme === null ? 'Points : un nombre de 0 à 100, par quarts de point (1 ; 1,5 ; 2,25)' : null)
     setErreurLocale(probleme ? new Error(probleme) : null)
     if (probleme) return
     const corps = {
@@ -98,6 +102,7 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
       image: image.trim() || null,
       explication: explication.trim() || null,
       temps: Number(temps),
+      ...(bareme !== null ? { bareme } : {}),
       reponses: type === 'TROUS' ? [] : reponses.map(({ texte, estCorrecte }) => ({ texte, estCorrecte: type === 'SONDAGE' ? false : estCorrecte })),
       ...(type === 'NUMERIQUE' ? { marge: marge.trim() === '' ? 0 : marge } : {}),
     }
@@ -217,12 +222,18 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
         <ChoixImage image={image} changer={setImage} />
       </details>
 
+      <div className="reglages-formulaire">
       <div className="champ champ-temps">
         <label htmlFor="temps-question">Temps pour répondre</label>
         <select id="temps-question" value={String(temps)} onChange={(e) => setTemps(Number(e.target.value))} aria-describedby="temps-question-aide">
           {dureesAvec(temps).map((d) => <option key={d} value={d}>{formaterDuree(d)}</option>)}
         </select>
-        <small id="temps-question-aide" className="aide">De 5 secondes à 5 minutes. Modifiable aussi sur la carte de la question.</small>
+        <small id="temps-question-aide" className="aide">De 5 secondes à 5 minutes.</small>
+      </div>
+      {type !== 'SONDAGE' && (
+        <Champ label="Points" type="text" inputMode="decimal" className="champ-points" value={points}
+          aide="Pour la note : 1 par défaut, 1,5 ou 2 pour une question difficile." onChange={(e) => setPoints(e.target.value)} />
+      )}
       </div>
 
       <ZoneTexte label="Explication (montrée après la réponse)" maxLength={1000} value={explication} onChange={(e) => setExplication(e.target.value)} />

@@ -1920,3 +1920,25 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
   animation: tourner 0.8s linear infinite;
 }
 @media (prefers-reduced-motion: reduce) { .roue-petite { animation: none; } }
+
+/* ---------- Barème : points de chaque question, réglage pour toutes, note sur 20 ---------- */
+.reglages-question { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.points-question { display: inline-flex; align-items: center; gap: 0.4rem; margin: 0; padding: 0.25rem 0.7rem 0.25rem 0.55rem; border-radius: 999px; background: var(--surface-douce, #f1ece4); color: var(--accent); font-size: 0.88rem; font-weight: 700; }
+.points-question input { width: 3.4rem; height: 1.9rem; padding: 0 0.4rem; font: inherit; font-weight: 800; text-align: center; border: 1px solid var(--bordure); border-radius: 8px; background: var(--surface); color: var(--accent); }
+.points-question input:focus-visible { outline: 3px solid var(--citron); outline-offset: 1px; }
+.points-question input[aria-invalid="true"] { border-color: var(--brique); }
+.points-question.hors-note { font-weight: 600; opacity: 0.75; }
+.reglage-global { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; padding: 0.9rem 1.1rem; margin-bottom: 0.8rem; }
+.reglage-global > strong { margin-right: 0.3rem; }
+.reglage-global .aide-erreur { flex-basis: 100%; color: var(--brique); }
+.bareme-total { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin: 0 0 0.8rem; color: var(--texte-doux, #6b5a4b); font-size: 0.92rem; }
+.bareme-total strong { color: var(--accent); }
+.reglages-formulaire { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; }
+.champ-points { max-width: 7rem; }
+.note { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
+.note strong { font-size: 1.05rem; font-weight: 900; color: var(--accent); }
+.note strong small { font-size: 0.75em; font-weight: 700; }
+.note-points { font-size: 0.8rem; opacity: 0.75; }
+.note-grande { align-items: center; margin: 0.4rem auto 1rem; }
+.note-grande strong { font-size: 2rem; }
+.ligne-note { display: block; font-size: 0.78rem; font-weight: 800; opacity: 0.8; }

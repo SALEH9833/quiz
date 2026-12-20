@@ -487,3 +487,17 @@ Ceux qui ont fini passent en haut, les exclus en bas. Quand un élève répond, 
 Étape 4 : À propos, Me contacter : bouton contact@yummadev.com (ouvre la messagerie) puis WhatsApp. Confidentialité et Conditions citent aussi l'adresse e-mail. Les e-mails envoyés par le site portent en bas « YümmaDev Quiz · adresse du site · contact@yummadev.com ».
 
 Étape 5 : Pendant une partie ou une session, couper le Wi-Fi : un bandeau « Connexion perdue. Reconnexion en cours… » apparaît en bas. Rallumer le Wi-Fi : « Connexion rétablie » s'affiche 3 secondes et la partie reprend là où elle en était, sans recharger la page.
+
+## Barème : points par question, réglage pour toutes, note sur 20
+
+Étape 1 : Éditeur de quiz : chaque carte de question montre son temps et ses points (1 par défaut). Taper 1,5 dans les points puis Entrée : la question vaut 1,5 point. Un sondage affiche « Hors note ». Sous le titre Questions : « Barème : N points », la somme des points.
+
+Étape 2 : Modifier une question : le champ Points est à côté du temps. 0,1 ou 150 sont refusés avec un message ; 2,25 est accepté.
+
+Étape 3 : « Pour toutes les questions » : choisir 1 min et 2 points, Appliquer, confirmer : toutes les questions passent à 1 min et 2 points. Avec seulement les points, le temps de chaque question ne change pas.
+
+Étape 4 : Jouer le quiz : la fin de partie affiche la note, par exemple « note 6 / 10 pts · 12 / 20 ». Le score du jeu (points de rapidité) ne change pas.
+
+Étape 5 : Examen et session : la carte de chaque élève chez le professeur montre la note sur 20 ; l'export CSV ou Excel a deux colonnes de plus, Points et Note /20.
+
+Étape 6 : Import Excel ou CSV : une colonne Points (1,5 accepté) est lue ; vide, la question vaut 1 point. L'export des questions écrit cette colonne, et le fichier se réimporte tel quel.

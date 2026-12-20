@@ -64,6 +64,17 @@ function tempsQuestion(t, optionnel = false) {
   return t;
 }
 
+// Les points d'une question (barème) : de 0 à 100, par quarts de point (0,5 ; 1,25…), 1 par défaut ; null = inchangé
+const BAREME_MAX = 100;
+function baremeQuestion(b, optionnel = false) {
+  if ((b === undefined || b === null || b === '') && optionnel) return null;
+  const n = typeof b === 'string' ? Number(b.replace(',', '.')) : b;
+  if (typeof n !== 'number' || !Number.isFinite(n) || n < 0 || n > BAREME_MAX || !Number.isInteger(n * 4)) {
+    throw new ErreurApi(400, `Points : un nombre de 0 à ${BAREME_MAX} (par quarts de point, ex. 1, 1,5 ou 2,25)`);
+  }
+  return n;
+}
+
 function validerQuestion(d) {
   if (!TYPES.includes(d.type)) throw new ErreurApi(400, `Type : ${TYPES.join(', ')}`);
   const question = {
@@ -73,6 +84,7 @@ function validerQuestion(d) {
     extraitCode: texte(d.extraitCode, "L'extrait de code", { max: 5000, optionnel: true }),
     image: texte(d.image, "L'image", { max: 500, optionnel: true }),
     temps: tempsQuestion(d.temps, true),
+    bareme: baremeQuestion(d.bareme, true),
     marge: null,
   };
   // Seulement https://, ou une image envoyée sur l'application : bloque les adresses piégées comme javascript:…
@@ -324,6 +336,22 @@ export async function modifierTemps(utilisateur, questionId, { temps } = {}) {
   const question = await depot.modifierTempsQuestion(questionId, utilisateur.id, tempsQuestion(temps));
   if (!question) throw new ErreurApi(404, 'Question introuvable ou quiz non modifiable');
   return question;
+}
+
+export async function modifierBareme(utilisateur, questionId, { bareme } = {}) {
+  if (typeof questionId !== 'string' || !UUID.test(questionId)) throw new ErreurApi(404, 'Question introuvable');
+  const question = await depot.modifierBaremeQuestion(questionId, utilisateur.id, baremeQuestion(bareme));
+  if (!question) throw new ErreurApi(404, 'Question introuvable ou quiz non modifiable');
+  return question;
+}
+
+// « Appliquer à toutes les questions » : le même temps et/ou les mêmes points pour tout le quiz
+export async function reglerToutesLesQuestions(utilisateur, quizId, { temps, bareme } = {}) {
+  await quizModifiable(quizId, utilisateur);
+  const t = tempsQuestion(temps, true);
+  const b = baremeQuestion(bareme, true);
+  if (t === null && b === null) throw new ErreurApi(400, 'Indiquez un temps ou des points');
+  return { modifiees: await depot.reglerQuestions(quizId, { temps: t, bareme: b }) };
 }
 
 export async function supprimerQuestion(utilisateur, questionId) {            // BF-C02

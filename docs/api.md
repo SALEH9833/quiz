@@ -56,6 +56,8 @@ Toutes ces routes exigent le rôle CREATEUR ou ADMIN (sinon 403). Un quiz qui n'
 | POST | /createur/quiz/:id/questions/import | Auteur | { questions: [...] } (1 à 200, même format qu'une question) : tout ou rien ; 400 « Question N : … » ; renvoie { importees } | BF-C02 |
 | PATCH | /createur/questions/:id | Auteur | même corps : remplace l'énoncé et toutes les réponses ; sans temps, la question garde le sien | BF-C02 |
 | PUT | /createur/questions/:id/temps | Auteur | { temps } (5 à 300 s) : change seulement le temps de la question (depuis sa carte) ; quiz modifiable | BF-C02 |
+| PUT | /createur/questions/:id/bareme | Auteur | { bareme } (0 à 100, par quarts de point) : change seulement les points de la question (depuis sa carte) ; quiz modifiable | BF-C02 |
+| PUT | /createur/quiz/:id/questions/reglage | Auteur | { temps?, bareme? } : le même temps et/ou les mêmes points pour toutes les questions ; quiz modifiable | BF-C02 |
 | DELETE | /createur/questions/:id | Auteur | Les questions suivantes sont renumérotées (1, 2, 3... sans trou) | BF-C02 |
 | PUT | /createur/quiz/:id/ordre | Auteur | { questionIds } : toutes les questions, dans le nouvel ordre | BF-C02 |
 | POST | /createur/quiz/:id/soumettre | Auteur |  | BF-C04, RG-03 |

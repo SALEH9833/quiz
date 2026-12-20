@@ -11,6 +11,7 @@ import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { formaterDuree, pluriel } from '../../outils/format.js'
 import { RAISONS, pleinEcranPossible, quitterPleinEcran } from '../../outils/incidents.js'
 import { Fin } from './Fin.jsx'
+import { texteNote } from '../../outils/note.js'
 
 
 // La salle d'examen : une interface à part (ni en-tête ni barre latérale), en plein écran, surveillée.
@@ -171,6 +172,7 @@ function Termine({ partieId }) {
         <div className="salle-score">
           <strong>{r.score}<small> points</small></strong>
           <span>{r.bonnesReponses} bonne{r.bonnesReponses > 1 ? 's' : ''} réponse{r.bonnesReponses > 1 ? 's' : ''} sur {r.nombreQuestions} · {formaterDuree(r.dureeSecondes)}</span>
+          {r.pointsTotal > 0 && <span>Note : {texteNote(r.pointsObtenus, r.pointsTotal)}</span>}
         </div>
       )}
     </Fin>

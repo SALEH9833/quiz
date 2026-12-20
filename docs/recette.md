@@ -517,3 +517,17 @@ Ceux qui ont fini passent en haut, les exclus en bas. Quand un élève répond, 
 Étape 6 : Prolonger : « Prolonger » sur le bandeau change la date pour toute la classe (ou la retire avec « Sans date limite »). « Prolonger pour Yanis » dans la liste : seul Yanis peut continuer ; sa ligne affiche « Prolongé pour lui jusqu'au … » ; « Comme la classe » retire sa prolongation.
 
 Étape 7 : Fermer le devoir : confirmation, puis les résultats (podium, liste, export avec la note).
+
+## Mode essai du professeur
+
+Étape 1 : Éditeur de quiz (même un brouillon ou un examen) : bouton « Essayer le quiz ». La partie s'ouvre avec le bandeau « Mode essai : rien n'est compté » et un lien Retour à l'éditeur.
+
+Étape 2 : Un examen s'essaie sans plein écran ni surveillance, et la correction s'affiche après chaque réponse.
+
+Étape 3 : Fin de l'essai : la note, la correction complète, les boutons « Retour à l'éditeur » et « Essayer encore » ; ni lien de partage, ni classement, ni annonce.
+
+Étape 4 : Rapports et statistiques du quiz : l'essai n'apparaît pas. Administration, Statistiques : non plus.
+
+Étape 5 : Sessions en direct, Lancer une session : après avoir choisi le quiz, le lien « Essayer ce quiz d'abord » ouvre un essai.
+
+Étape 6 : Un élève ou un visiteur ne peut pas lancer d'essai (403 ou 401) ; un professeur ne peut pas essayer le quiz d'un autre (404).

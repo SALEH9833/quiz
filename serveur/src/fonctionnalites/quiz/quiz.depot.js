@@ -374,7 +374,7 @@ export async function statistiquesQuiz(quizId) {
             COALESCE(max(score), 0)::int AS meilleur_score,
             COALESCE(round(avg(duree_secondes)), 0)::int AS duree_moyenne_secondes
      FROM partie
-     WHERE quiz_id = $1 AND terminee_le IS NOT NULL`,
+     WHERE quiz_id = $1 AND terminee_le IS NOT NULL AND NOT essai`,
     [quizId]
   );
   const { rows: questions } = await requete(
@@ -384,6 +384,7 @@ export async function statistiquesQuiz(quizId) {
               AS taux_reussite
      FROM question q
      LEFT JOIN reponse_jouee rj ON rj.question_id = q.id
+       AND NOT EXISTS (SELECT 1 FROM partie pe WHERE pe.id = rj.partie_id AND pe.essai)   -- les essais du professeur ne comptent pas
      WHERE q.quiz_id = $1
      GROUP BY q.id
      ORDER BY q.ordre`,

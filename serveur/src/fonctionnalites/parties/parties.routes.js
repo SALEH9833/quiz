@@ -4,6 +4,7 @@ import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
 import { limiteCodesSession } from '../../middlewares/limites.js';
 import { config } from '../../config.js';
 import * as service from './parties.service.js';
+import { exigerRole } from '../../middlewares/droits.js';
 
 export const routesParties = Router();
 
@@ -47,6 +48,16 @@ const limiteSalle = rateLimit({
   legacyHeaders: false,
   skip: () => config.sansLimites,
   message: { erreur: 'Trop d’entrées dans cette session, réessayez dans quelques minutes' },
+});
+
+// Le professeur essaie son propre quiz : la partie est liée à ce navigateur, comme celle d'un invité
+routesParties.post('/parties/essai', limiteParties, exigerRole('CREATEUR', 'ADMIN'), async (req, res) => {
+  const partie = await service.essayer(req.utilisateur, req.body ?? {});
+  const cle = jwt.sign({ pid: partie.partieId }, config.jwtSecret, {
+    algorithm: 'HS256', audience: AUDIENCE, expiresIn: '2h',
+  });
+  res.cookie(COOKIE_PARTIE, cle, cookiePartie);
+  res.status(201).json(partie);
 });
 
 routesParties.post('/parties', limiteParties, async (req, res) => {

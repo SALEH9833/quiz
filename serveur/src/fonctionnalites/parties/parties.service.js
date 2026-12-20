@@ -68,6 +68,14 @@ export async function demarrer(utilisateur, { quizId } = {}) {                 /
   return lancer(quiz, utilisateur?.id ?? null);
 }
 
+// Le professeur essaie son quiz (brouillon, examen…) : une partie qui ne compte nulle part
+export async function essayer(utilisateur, { quizId } = {}) {
+  identifiant(quizId, 'Quiz');
+  const quiz = await depot.quizAEssayer(quizId, utilisateur.id);
+  if (!quiz) throw new ErreurApi(404, 'Quiz introuvable, ou sans question');
+  return { ...(await lancer(quiz, null, { essai: true })), essai: true };
+}
+
 // Crée la partie et envoie la première question : le chrono démarre au même moment
 function lancer(quiz, joueurId, session = {}) {
   const quizId = quiz.id;
@@ -104,7 +112,7 @@ export async function etat(utilisateur, clePartie, id) {
   }
   if (partie.terminee_le) {
     return {
-      partieId: partie.id, quiz: infosQuiz(partie), score: partie.score, terminee: true,
+      partieId: partie.id, quiz: infosQuiz(partie), score: partie.score, terminee: true, essai: partie.essai,
       exclue: Boolean(partie.exclue_le), question: null, tempsRestant: 0,
     };
   }
@@ -116,6 +124,7 @@ export async function etat(utilisateur, clePartie, id) {
     quiz: infosQuiz(partie),
     score: partie.score,
     terminee: false,
+    essai: partie.essai,
     question,
     tempsRestant: question ? restant(question.temps, Number(partie.ecoule)) : 0,
   };
@@ -398,7 +407,8 @@ export async function resultat(utilisateur, clePartie, id) {                   /
     nombreQuestions: questions.filter((q) => q.correcte !== null).length,       // un sondage ne compte pas
     pointsObtenus,
     pointsTotal,
-    jetonPartage: partie.jeton_partage,
+    essai: partie.essai,
+    jetonPartage: partie.essai ? null : partie.jeton_partage,
     questions,
   };
 }

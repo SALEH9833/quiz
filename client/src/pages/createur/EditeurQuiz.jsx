@@ -149,6 +149,13 @@ export function EditeurQuiz() {
         {edition === null && (
           <span className="titre-boutons">
             {questions.length > 0 && (
+              <button type="button" className="bouton bouton-secondaire bouton-pilule" disabled={action.envoi}
+                title="Jouez votre quiz comme un élève pour vérifier que tout fonctionne : rien n’est compté"
+                onClick={() => action.envoyer(() => api.post('/parties/essai', { quizId: id })).then((p) => naviguer(`/partie/${p.partieId}`)).catch(() => {})}>
+                <Icone nom="jouer" taille={16} /> Essayer le quiz
+              </button>
+            )}
+            {questions.length > 0 && (
               <details className="menu-export">
                 <summary className="bouton bouton-secondaire bouton-pilule"><Icone nom="telecharger" taille={16} /> Exporter</summary>
                 <div className="menu-export-choix">

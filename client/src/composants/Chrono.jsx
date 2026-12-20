@@ -1,4 +1,5 @@
 import { useSecondesRestantes } from '../hooks/useSecondesRestantes.js'
+import { formaterDuree } from '../outils/format.js'
 
 export function Chrono({ fin, total }) {
   const secondes = Math.min(total, useSecondesRestantes(fin))
@@ -15,7 +16,7 @@ export function Chrono({ fin, total }) {
       >
         <div className="chrono-remplissage" style={{ width: `${(secondes / total) * 100}%` }} />
       </div>
-      <span className="chrono-texte" aria-live={urgent ? 'polite' : 'off'}>{secondes} s</span>
+      <span className="chrono-texte" aria-live={urgent ? 'polite' : 'off'}>{formaterDuree(secondes)}</span>
     </div>
   )
 }

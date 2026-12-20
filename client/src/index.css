@@ -92,6 +92,14 @@ code, pre { font-family: ui-monospace, Consolas, monospace; }
   display: grid; place-items: center; width: 2.9rem; height: 2.9rem; border-radius: 50%;
   background: var(--surface); color: var(--accent); box-shadow: var(--ombre);
 }
+/* « Se connecter » : l'icône du compte, avec le mot à côté pour qu'on comprenne à quoi elle sert */
+.bouton-connexion {
+  display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.3rem 1rem 0.3rem 0.3rem; border-radius: 999px;
+  background: var(--surface); color: var(--accent); box-shadow: var(--ombre); font-weight: 700; text-decoration: none; white-space: nowrap;
+}
+.bouton-connexion-icone { display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--citron-doux); }
+.bouton-connexion:hover { text-decoration: underline; text-decoration-color: var(--citron); text-decoration-thickness: 3px; }
+.bouton-connexion:focus-visible { outline: 3px solid var(--citron); outline-offset: 2px; }
 .pilule-compte {
   display: inline-flex; align-items: center; gap: 0.55rem; padding: 0.35rem 1rem 0.35rem 0.35rem; border-radius: 999px;
   background: var(--accent); color: var(--accent-texte); font-weight: 700; text-decoration: none;
@@ -1308,6 +1316,8 @@ button.barre-lien { font: inherit; background: none; border: none; width: 100%; 
 
 /* Le temps d'une question, sur sa carte dans l'éditeur */
 .temps-question { display: inline-flex; align-items: center; gap: 0.4rem; align-self: flex-start; margin: 0; padding: 0.25rem 0.7rem 0.25rem 0.55rem; border-radius: 999px; background: var(--citron-doux); color: var(--accent); font-size: 0.88rem; font-weight: 700; }
+.temps-question select { height: 1.9rem; padding: 0 0.4rem; font: inherit; font-weight: 800; border: 1px solid var(--bordure); border-radius: 8px; background: var(--surface); color: var(--accent); }
+.temps-question select:focus-visible { outline: 3px solid var(--citron); outline-offset: 1px; }
 .temps-question input { width: 3.6rem; height: 1.9rem; padding: 0 0.4rem; font: inherit; font-weight: 800; text-align: center; border: 1px solid var(--bordure); border-radius: 8px; background: var(--surface); color: var(--accent); }
 .temps-question input:focus-visible { outline: 3px solid var(--citron); outline-offset: 1px; }
 .champ-temps { max-width: 9rem; }
@@ -1691,6 +1701,7 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 /* Téléphone : une seule ligne en haut (menu, logo, compte) ; « S'inscrire » est dans le menu latéral */
 @media (max-width: 640px) {
   .entete .compte .bouton-pilule:not(.bouton-citron) { display: none; }
+  .bouton-connexion { padding-right: 0.8rem; font-size: 0.9rem; }
   .entete { flex-wrap: wrap; }
   .entete .compte { margin-left: auto; }
 }
@@ -1890,3 +1901,22 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 /* La barre du menu prend la largeur de ses liens : pas de grand vide avant « Rejoindre une session » */
 .barre-sections .navigation { width: fit-content; max-width: 100%; }
 .barre-sections .navigation a.lien-rejoindre { margin-left: 0.5rem; }
+
+/* ---------- Page Annonces : toutes les annonces, les unes sous les autres ---------- */
+.page-annonces { display: grid; gap: 1.4rem; }
+.liste-annonces { display: grid; gap: 1.2rem; }
+
+/* ---------- Bandeau de reconnexion : le réseau a coupé, la page réessaie toute seule ---------- */
+.bandeau-reseau {
+  position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 1000;
+  display: flex; align-items: center; gap: 0.6rem; width: max-content; max-width: calc(100vw - 2rem);
+  padding: 0.7rem 1.1rem; border-radius: 14px; box-shadow: var(--ombre); font-weight: 700; line-height: 1.35;
+}
+.bandeau-reseau.perdu { background: var(--accent); color: var(--surface); }
+.bandeau-reseau.retabli { background: var(--citron); color: var(--accent); }
+.roue-petite {
+  flex: none; width: 1rem; height: 1rem; border-radius: 50%;
+  border: 2px solid rgb(255 255 255 / 0.35); border-top-color: var(--citron);
+  animation: tourner 0.8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) { .roue-petite { animation: none; } }

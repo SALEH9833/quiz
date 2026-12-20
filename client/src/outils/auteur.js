@@ -17,4 +17,7 @@ export const RESEAUX = [
   { nom: 'Facebook', compte: 'YümmaDev', lien: 'https://www.facebook.com/share/1Fh5NnieQb/', icone: 'facebook' },
 ]
 
+// L'adresse de contact (elle arrive dans la boîte de l'auteur)
+export const COURRIEL = { adresse: 'contact@yummadev.com', lien: 'mailto:contact@yummadev.com' }
+
 export const WHATSAPP = { numero: '+235 60 93 57 74', lien: 'https://wa.me/23560935774' }

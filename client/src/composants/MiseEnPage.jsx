@@ -49,6 +49,7 @@ export function MiseEnPage() {
 // Le menu : l'accueil et ses parties (ancres), puis les autres pages
 const LIENS = [
   { vers: '/', libelle: 'Accueil', icone: 'accueil', fin: true },
+  { vers: '/annonces', libelle: 'Annonces', icone: 'annonce' },
   { vers: '/#les-quiz', libelle: 'Les quiz', icone: 'quiz' },
   { vers: '/#fonctionnalites', libelle: 'Fonctionnalités', icone: 'etoile' },
   { vers: '/#comment-ca-marche', libelle: 'Comment ça marche', icone: 'aide' },
@@ -138,8 +139,9 @@ function EnTete() {
           </Link>
         ) : (
           <>
-            <Link to="/connexion" className="bouton-rond" aria-label="Connexion" title="Connexion">
-              <Icone nom="utilisateur" />
+            <Link to="/connexion" className="bouton-connexion">
+              <span className="bouton-connexion-icone" aria-hidden="true"><Icone nom="utilisateur" taille={18} /></span>
+              <span>Se connecter</span>
             </Link>
             <Link to="/inscription" className="bouton bouton-pilule">
               S’inscrire <span className="pastille-citron">gratuit</span>

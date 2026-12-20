@@ -17,7 +17,7 @@ function enHtml(texte) {
     return `<p style="margin:0 0 14px">${html.replace(/\n/g, '<br>')}</p>`;
   }).join('');
   return `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#3A2719;max-width:560px">${corps}
-    <p style="margin:24px 0 0;color:#7A6655;font-size:12px">Quiz · ${echapper(config.urlSite)}</p></div>`;
+    <p style="margin:24px 0 0;color:#7A6655;font-size:12px">YümmaDev Quiz · ${echapper(config.urlSite)} · contact@yummadev.com</p></div>`;
 }
 
 // Dans les journaux, une seule ligne par message : un texte saisi par un visiteur (établissement, message…)

@@ -182,8 +182,8 @@ function Direct({ session, direct, participants, connectes, agir, envoi, voir })
           {!attente && (ajout || session.tempsAjoute > 0) && (
             <p className={`temps-ajoute${ajout ? ' temps-ajoute-flash' : ''}`} role="status">
               {ajout
-                ? <>+{ajout.ajoute} s pour tout le monde · {ajout.total} s ajoutées en tout</>
-                : <>{session.tempsAjoute} s ajoutées depuis le lancement</>}
+                ? <>+{ajout.ajoute} s pour tout le monde · {formaterDuree(ajout.total)} ajoutées en tout</>
+                : <>{formaterDuree(session.tempsAjoute)} ajoutées depuis le lancement</>}
             </p>
           )}
 
@@ -289,7 +289,7 @@ function Direct({ session, direct, participants, connectes, agir, envoi, voir })
           </fieldset>
         )}
         {!attente && session.pilote && (
-          <span className="aide">{session.chrono === null ? 'Sans chrono : chaque question attend toute la classe.' : `Chrono : ${session.chrono} s par question. Un changement compte dès la question suivante.`}</span>
+          <span className="aide">{session.chrono === null ? 'Sans chrono : chaque question attend toute la classe.' : `Chrono : ${formaterDuree(session.chrono)} par question. Un changement compte dès la question suivante.`}</span>
         )}
         {!attente && (
           <span className="aide">{session.retardataires ? 'Entrées ouvertes : un élève en retard peut encore rejoindre.' : 'Entrées fermées : plus personne de nouveau ne rejoint pendant le test.'}</span>
@@ -432,7 +432,7 @@ function Pilotage({ session, direct, participants, connectes, agir, envoi, voir,
 
       {(ajout || session.tempsAjoute > 0) && (
         <p className={`temps-ajoute${ajout ? ' temps-ajoute-flash' : ''}`} role="status">
-          {ajout ? <>+{ajout.ajoute} s pour tout le monde · {ajout.total} s ajoutées en tout</> : <>{session.tempsAjoute} s ajoutées depuis le lancement</>}
+          {ajout ? <>+{ajout.ajoute} s pour tout le monde · {formaterDuree(ajout.total)} ajoutées en tout</> : <>{formaterDuree(session.tempsAjoute)} ajoutées depuis le lancement</>}
         </p>
       )}
 

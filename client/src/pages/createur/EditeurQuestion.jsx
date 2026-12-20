@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { useEnvoi } from '../../hooks/useEnvoi.js'
+import { dureesAvec } from '../../outils/duree.js'
 import { Champ } from '../../composants/Champ.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { ZoneTexte } from '../../composants/ZoneTexte.jsx'
@@ -10,6 +11,7 @@ import { compterTrous, reconstruire } from '../../outils/trous.js'
 import { preparerImage } from '../../outils/images.js'
 import { api } from '../../api.js'
 import { idUnique } from '../../outils/id.js'
+import { formaterDuree } from '../../outils/format.js'
 
 const nouvelleReponse = (texte = '', estCorrecte = false) => ({ cle: idUnique(), texte, estCorrecte })
 const VRAI_FAUX = () => [nouvelleReponse('Vrai', true), nouvelleReponse('Faux')]
@@ -215,8 +217,13 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
         <ChoixImage image={image} changer={setImage} />
       </details>
 
-      <Champ label="Secondes pour répondre" type="number" min={5} max={300} step={1} required className="champ-temps"
-        aide="De 5 à 300 secondes. Modifiable aussi sur la carte de la question." value={temps} onChange={(e) => setTemps(e.target.value)} />
+      <div className="champ champ-temps">
+        <label htmlFor="temps-question">Temps pour répondre</label>
+        <select id="temps-question" value={String(temps)} onChange={(e) => setTemps(Number(e.target.value))} aria-describedby="temps-question-aide">
+          {dureesAvec(temps).map((d) => <option key={d} value={d}>{formaterDuree(d)}</option>)}
+        </select>
+        <small id="temps-question-aide" className="aide">De 5 secondes à 5 minutes. Modifiable aussi sur la carte de la question.</small>
+      </div>
 
       <ZoneTexte label="Explication (montrée après la réponse)" maxLength={1000} value={explication} onChange={(e) => setExplication(e.target.value)} />
 

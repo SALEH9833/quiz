@@ -46,7 +46,7 @@ export function JeuDirect({ partieId, pause: pauseClasse, surFin, surErreur, sur
         signalerRattrapage(Boolean(r.rattrapage))
         setRecu(Date.now())
       })
-      .catch((err) => { if (vivant && !echouer(err)) setErreur(err) })
+      .catch((err) => { if (vivant && !echouer(err) && err.statut !== 0) setErreur(err) })   // réseau coupé : le bandeau de reconnexion le dit
     lire()
     const minuteur = setInterval(lire, RAFRAICHISSEMENT)
     return () => { vivant = false; clearInterval(minuteur) }

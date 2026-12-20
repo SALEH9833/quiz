@@ -501,3 +501,19 @@ Ceux qui ont fini passent en haut, les exclus en bas. Quand un élève répond, 
 Étape 5 : Examen et session : la carte de chaque élève chez le professeur montre la note sur 20 ; l'export CSV ou Excel a deux colonnes de plus, Points et Note /20.
 
 Étape 6 : Import Excel ou CSV : une colonne Points (1,5 accepté) est lue ; vide, la question vaut 1 point. L'export des questions écrit cette colonne, et le fichier se réimporte tel quel.
+
+## Devoir à la maison
+
+Étape 1 : Sessions en direct, Lancer une session : Où ? Devoir à la maison. Le déroulé disparaît (chacun à son rythme). Date limite proposée : dans une semaine à 23:59. Cocher « Sans date limite » désactive la date. Le bouton devient « Donner le devoir ».
+
+Étape 2 : Page du devoir chez le professeur : le code, le lien à copier et le QR code ; « À rendre avant le … » ; la liste des élèves (Pas commencé, En cours, Rendu le …) avec la note sur 20 une fois rendu ; les compteurs rendus, en cours, entrés. Pas de salle d'attente, pas de bouton Lancer.
+
+Étape 3 : Élève : entrer le code. L'écran annonce « Devoir à la maison, à faire avant le … », le nombre de questions et la durée ; le bouton est « Commencer le devoir » et le test commence tout de suite, sans attendre le professeur.
+
+Étape 4 : Le professeur ferme sa page pendant plus de 2 minutes : le devoir reste ouvert (une session en classe, elle, se fermerait).
+
+Étape 5 : Date limite passée : un nouvel élève voit « La date limite de ce devoir est passée » et ne peut pas entrer ; un élève en plein test voit « La date limite du devoir est passée », ses réponses déjà envoyées sont gardées. Chez le professeur, le bandeau devient rouge : « Date limite passée ».
+
+Étape 6 : Prolonger : « Prolonger » sur le bandeau change la date pour toute la classe (ou la retire avec « Sans date limite »). « Prolonger pour Yanis » dans la liste : seul Yanis peut continuer ; sa ligne affiche « Prolongé pour lui jusqu'au … » ; « Comme la classe » retire sa prolongation.
+
+Étape 7 : Fermer le devoir : confirmation, puis les résultats (podium, liste, export avec la note).

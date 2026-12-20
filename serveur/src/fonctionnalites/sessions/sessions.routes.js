@@ -47,6 +47,12 @@ hote.post('/:id/participants/:participantId/reprise', async (req, res) => {
   await service.autoriserReprise(req.utilisateur, req.params.id, req.params.participantId);
   res.status(204).end();
 });
+hote.put('/:id/echeance', async (req, res) => {
+  res.json(await service.changerEcheance(req.utilisateur, req.params.id, req.body ?? {}));
+});
+hote.put('/:id/participants/:participantId/echeance', async (req, res) => {
+  res.json(await service.changerEcheanceEleve(req.utilisateur, req.params.id, req.params.participantId, req.body ?? {}));
+});
 hote.post('/:id/lancer', async (req, res) => {
   await service.lancerTest(req.utilisateur, req.params.id);
   res.status(204).end();

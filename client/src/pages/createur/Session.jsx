@@ -13,6 +13,7 @@ import { Personnage } from '../../composants/Personnage.jsx'
 import { PodiumJoueurs } from '../../composants/PodiumJoueurs.jsx'
 import { ChoixChrono } from '../../composants/ChoixChrono.jsx'
 import { QuestionDirect } from './QuestionDirect.jsx'
+import { SuiviDevoir } from './SuiviDevoir.jsx'
 import { etapesDirect } from '../../outils/etapesDirect.js'
 import { ORDRES, derouleDe } from '../../outils/deroule.js'
 import { ChoixAppareils } from '../../composants/ChoixAppareils.jsx'
@@ -107,6 +108,12 @@ function Direct({ session, direct, participants, connectes, agir, envoi, voir })
   }
   // Plein écran : la question en cours, les boutons pour piloter et les élèves (projeté au tableau)
   const projeter = () => document.querySelector('.session-projection')?.requestFullscreen?.().catch(() => {})
+
+  // Devoir à la maison : pas de salle d'attente ni de pilotage, le suivi des élèves et la date limite
+  if (session.devoir) {
+    return <SuiviDevoir session={session} participants={participants} agir={agir} envoi={envoi} voir={voir}
+      lien={lien} qr={qr} copier={copier} copie={copie} />
+  }
 
   // Test lancé : une autre interface, faite pour piloter la classe
   if (!attente) {

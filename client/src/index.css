@@ -1982,3 +1982,17 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 /* ---------- Mode essai du professeur ---------- */
 .bandeau-essai { max-width: 46rem; margin: 0 auto 1rem; }
 .lien-essai { display: inline-flex; align-items: center; gap: 0.35rem; margin-top: 0.4rem; font-weight: 700; font-size: 0.9rem; }
+
+/* ---------- Classes ---------- */
+.classe-invitation { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; }
+.classe-invitation > div:first-child { display: grid; gap: 0.6rem; }
+.code-classe { font-size: 2.2rem; font-weight: 900; letter-spacing: 0.25em; color: var(--accent); }
+.ajout-eleve { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 1.2rem; }
+.ajout-eleve input { flex: 1 1 10rem; min-height: 2.6rem; padding: 0 0.8rem; border: 1px solid var(--bordure); border-radius: 12px; font: inherit; background: var(--surface); }
+.import-eleves { display: grid; gap: 0.8rem; }
+.bilan-import { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.8rem; margin-top: 0.8rem; }
+.bilan-import ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+.tableau-eleves td, .tableau-eleves th { vertical-align: middle; }
+.cellule-sous { display: block; color: var(--texte-doux); font-size: 0.8rem; }
+.cellule-email { overflow-wrap: anywhere; }
+.cellule-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.4rem; }

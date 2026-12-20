@@ -48,7 +48,12 @@ export function Activer() {
   return <Reinitialiser activation />
 }
 
-export function Reinitialiser({ activation = false }) {
+// Élève inscrit par son professeur : il choisit son mot de passe et son compte est prêt
+export function Bienvenue() {
+  return <Reinitialiser eleve />
+}
+
+export function Reinitialiser({ activation = false, eleve = false }) {
   const { jeton } = useParams()
   const naviguer = useNavigate()
   const [motDePasse, setMotDePasse] = useState('')
@@ -61,14 +66,16 @@ export function Reinitialiser({ activation = false }) {
     setLocal(null)
     if (motDePasse !== confirmation) { setLocal(new Error('Les deux mots de passe ne sont pas identiques.')); return }
     envoyer(() => api.post('/comptes/reinitialiser', { jeton, nouveauMotDePasse: motDePasse }))
-      .then(() => naviguer('/connexion', { replace: true, state: { message: activation
+      .then(() => naviguer('/connexion', { replace: true, state: { message: eleve
+        ? 'Compte activé : connectez-vous avec votre e-mail et ce mot de passe. Votre classe vous attend dans « Mes classes ».'
+        : activation
         ? 'Compte professeur activé : connectez-vous avec votre e-mail et ce mot de passe.'
         : 'Mot de passe changé : connectez-vous avec le nouveau.' } }))
       .catch(() => {})
   }
 
   return (
-    <PageAcces titre={activation ? 'Activer mon compte professeur' : 'Nouveau mot de passe'}
+    <PageAcces titre={eleve ? 'Activer mon compte' : activation ? 'Activer mon compte professeur' : 'Nouveau mot de passe'}
       {...(activation ? { avantages: AVANTAGES_PROF, titreAvantages: 'Avec votre compte professeur' } : {})}>
       <form className="carte formulaire" onSubmit={soumettre}>
         {activation && <p>Votre demande est acceptée. Confirmez que c’est bien vous en choisissant votre mot de passe.</p>}

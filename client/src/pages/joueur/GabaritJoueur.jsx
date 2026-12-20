@@ -14,6 +14,7 @@ export function GabaritJoueur() {
       <Groupe titre="Mon espace">
         <Lien to="/profil" icone="tableau" fin>Tableau de bord</Lien>
         <LienExamens key={pathname} />
+        <Lien to="/profil/classes" icone="utilisateurs">Mes classes</Lien>
         <Lien to="/devenir-professeur" icone="verifie">Compte professeur</Lien>
       </Groupe>
       <Groupe titre="Jouer">

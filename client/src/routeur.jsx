@@ -6,7 +6,8 @@ import { RouteProtegee } from './composants/RouteProtegee.jsx'
 import { Catalogue } from './pages/Catalogue.jsx'
 import { Classement } from './pages/Classement.jsx'
 import { Connexion } from './pages/Connexion.jsx'
-import { Activer, MotDePasseOublie, Reinitialiser } from './pages/MotDePasseOublie.jsx'
+import { Activer, Bienvenue, MotDePasseOublie, Reinitialiser } from './pages/MotDePasseOublie.jsx'
+import { InvitationClasse } from './pages/InvitationClasse.jsx'
 import { Invitation } from './pages/Invitation.jsx'
 import { ErreurInattendue } from './pages/ErreurInattendue.jsx'
 import { FicheQuiz } from './pages/FicheQuiz.jsx'
@@ -54,6 +55,8 @@ export const routeur = createBrowserRouter([
       { path: 'reinitialiser/:jeton', element: <Reinitialiser /> },
       { path: 'activer/:jeton', element: <Activer /> },
       { path: 'invitation/:code', element: <Invitation /> },
+      { path: 'classe/:code', element: <InvitationClasse /> },
+      { path: 'bienvenue/:jeton', element: <Bienvenue /> },
       { path: 'a-propos', element: <APropos /> },
       { path: 'confidentialite', element: <Confidentialite /> },
       { path: 'conditions', element: <Conditions /> },
@@ -90,6 +93,7 @@ export const routeur = createBrowserRouter([
           { path: 'profil', element: protegee(joueur, 'TableauJoueur') },
           { path: 'profil/compte', element: protegee(joueur, 'MonCompte') },
           { path: 'profil/examens', element: protegee(joueur, 'MesExamens') },
+          { path: 'profil/classes', element: protegee(joueur, 'MesClasses') },
         ],
       },
     ],
@@ -113,6 +117,8 @@ export const routeur = createBrowserRouter([
           { path: 'createur/examens/:id', element: protegee(createur, 'Examen') },
           { path: 'createur/sessions', element: protegee(createur, 'Sessions') },
           { path: 'createur/sessions/:id', element: protegee(createur, 'Session') },
+          { path: 'createur/classes', element: protegee(createur, 'Classes') },
+          { path: 'createur/classes/:id', element: protegee(createur, 'Classe') },
           { path: 'createur/quiz/:id', element: protegee(createur, 'EditeurQuiz') },
           { path: 'createur/quiz/:id/statistiques', element: protegee(createur, 'Statistiques') },
           {

@@ -21,6 +21,7 @@ import { exporterCsv, exporterExcel, exporterPdf } from '../../outils/export.js'
 import { formaterDuree, pluriel } from '../../outils/format.js'
 import { LIBELLES_INCIDENT } from '../../outils/incidents.js'
 import { copierTexte } from '../../outils/pressePapiers.js'
+import { formaterPoints, noteSur20 } from '../../outils/note.js'
 
 const RAFRAICHISSEMENT = 2000      // l'écran se met à jour toutes les 2 secondes
 const RAFRAICHISSEMENT_DIRECT = 1000   // en direct (même question pour tous) : chaque seconde
@@ -607,6 +608,7 @@ function Resultats({ session, participants, voir, envoi, effacer }) {
   function exporter(format) {
     const lignes = participants.map((p) => ({
       joueur: p.nom, invite: true, score: p.score, bonnesReponses: p.bonnesReponses ?? 0, nombreQuestions: session.nombreNotees ?? session.nombreQuestions,
+      pointsObtenus: p.partieId ? p.pointsObtenus : null, pointsTotal: p.partieId ? session.pointsTotal : null,
       dureeSecondes: p.dureeSecondes ?? 0, termineeLe: p.termineeLe ?? p.rejointLe,
       statut: p.partieId ? STATUTS[p.statut] : 'N’a pas commencé',
       incidents: [LIBELLES_APPAREILS[p.appareil], ...p.incidents.map((i) => LIBELLES_INCIDENT[i.type])].join(' ; '),
@@ -662,7 +664,8 @@ function Resultats({ session, participants, voir, envoi, effacer }) {
                     {p.dureeSecondes != null && ` · ${formaterDuree(p.dureeSecondes)}`}</small>
                 </span>
               </span>
-              <span className="ligne-reussite">{p.bonnesReponses ?? 0} / {session.nombreNotees ?? session.nombreQuestions}</span>
+              <span className="ligne-reussite">{p.bonnesReponses ?? 0} / {session.nombreNotees ?? session.nombreQuestions}
+                {p.partieId && session.pointsTotal > 0 && <small className="ligne-note">{formaterPoints(noteSur20(p.pointsObtenus, session.pointsTotal))} / 20</small>}</span>
               <span className="ligne-score">{p.score}</span>
             </li>
           ))}

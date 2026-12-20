@@ -22,6 +22,7 @@ import { formaterNombre } from '../../outils/nombre.js'
 import { variantes } from '../../outils/trous.js'
 import { dureesAvec } from '../../outils/duree.js'
 import { formaterDuree } from '../../outils/format.js'
+import { formaterPoints, lirePoints } from '../../outils/note.js'
 
 // BF-C01 à BF-C04 : modifier un quiz, gérer ses questions, le soumettre
 export function EditeurQuiz() {
@@ -180,6 +181,12 @@ export function EditeurQuiz() {
       
 
       {modifiable && edition === null && questions.length > 1 && (
+        <ReglageGlobal occupe={action.envoi}
+          appliquer={(reglage, message) => agir(() => api.put(`/createur/quiz/${id}/questions/reglage`, reglage), { confirmation: message })} />
+      )}
+      {questions.length > 0 && <BaremeTotal questions={questions} />}
+
+      {modifiable && edition === null && questions.length > 1 && (
         <p className="aide-glisser"><Icone nom="poignee" taille={16} /> Glissez une question pour changer sa place (appui long sur téléphone).</p>
       )}
 
@@ -197,6 +204,7 @@ export function EditeurQuiz() {
                   monter={() => deplacer(i, -1)} descendre={() => deplacer(i, 1)}
                   modifier={() => setEdition(q.id)}
                   changerTemps={(temps) => agir(() => api.put(`/createur/questions/${q.id}/temps`, { temps }))}
+                  changerBareme={(bareme) => agir(() => api.put(`/createur/questions/${q.id}/bareme`, { bareme }))}
                   supprimer={() => agir(() => api.supprimer(`/createur/questions/${q.id}`), { confirmation: `Supprimer la question ${i + 1} ?` })} />
               )
             ))}
@@ -263,7 +271,7 @@ function trier(questions, ordre) {
 }
 
 // Une question de la liste. Le haut de la carte sert de poignée : souris, doigt (appui long) ou clavier.
-function CarteQuestion({ question: q, numero, total, actions, occupe, monter, descendre, modifier, supprimer, changerTemps }) {
+function CarteQuestion({ question: q, numero, total, actions, occupe, monter, descendre, modifier, supprimer, changerTemps, changerBareme }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: q.id, disabled: !actions })
   const style = { transform: CSS.Translate.toString(transform), transition }
   return (
@@ -286,7 +294,12 @@ function CarteQuestion({ question: q, numero, total, actions, occupe, monter, de
           </li>
         ))}
       </ul>
-      <TempsQuestion temps={q.temps} modifiable={actions} occupe={occupe} changer={changerTemps} numero={numero} />
+      <div className="reglages-question">
+        <TempsQuestion temps={q.temps} modifiable={actions} occupe={occupe} changer={changerTemps} numero={numero} />
+        {q.type === 'SONDAGE'
+          ? <p className="points-question hors-note">Hors note</p>
+          : <PointsQuestion bareme={q.bareme ?? 1} modifiable={actions} occupe={occupe} changer={changerBareme} numero={numero} />}
+      </div>
       {actions && (
         <div className="carte-actions">
           <button type="button" className="bouton-icone" disabled={numero === 1 || occupe} onClick={monter}
@@ -320,6 +333,81 @@ function TempsQuestion({ temps, modifiable, occupe, changer, numero }) {
       </select>
       pour répondre
     </label>
+  )
+}
+
+// Les points d'une question (barème) : modifiables sur la carte (Entrée ou en quittant le champ)
+function PointsQuestion({ bareme, modifiable, occupe, changer, numero }) {
+  const [valeur, setValeur] = useState(formaterPoints(bareme))
+  const [connu, setConnu] = useState(bareme)
+  if (bareme !== connu) { setConnu(bareme); setValeur(formaterPoints(bareme)) }   // rechargé depuis le serveur
+  const unite = (n) => `point${n > 1 ? 's' : ''}`
+
+  if (!modifiable) return <p className="points-question"><Icone nom="etoile" taille={16} /> {formaterPoints(bareme)} {unite(bareme)}</p>
+  function valider() {
+    const n = lirePoints(valeur)
+    if (n === null) { setValeur(formaterPoints(bareme)); return }
+    if (n !== bareme) changer(n)
+  }
+  return (
+    <label className="points-question">
+      <Icone nom="etoile" taille={16} />
+      <input type="text" inputMode="decimal" value={valeur} disabled={occupe}
+        aria-label={`Points de la question ${numero}`}
+        onChange={(e) => setValeur(e.target.value)} onBlur={valider}
+        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } }} />
+      {unite(bareme)}
+    </label>
+  )
+}
+
+// « Appliquer à toutes les questions » : un barème et un temps uniformes en un clic
+function ReglageGlobal({ occupe, appliquer }) {
+  const [temps, setTemps] = useState('')
+  const [points, setPoints] = useState('')
+  const n = points.trim() === '' ? null : lirePoints(points)
+  const pointsFaux = points.trim() !== '' && n === null
+  const rien = temps === '' && n === null
+  function envoyer(e) {
+    e.preventDefault()
+    if (rien || pointsFaux) return
+    const reglage = { ...(temps !== '' ? { temps: Number(temps) } : {}), ...(n !== null ? { bareme: n } : {}) }
+    const quoi = [temps !== '' && formaterDuree(Number(temps)), n !== null && `${formaterPoints(n)} point${n > 1 ? 's' : ''}`].filter(Boolean).join(' et ')
+    appliquer(reglage, `Mettre ${quoi} à toutes les questions ?`)
+    setTemps(''); setPoints('')
+  }
+  return (
+    <form className="carte reglage-global" onSubmit={envoyer}>
+      <strong>Pour toutes les questions</strong>
+      <label className="temps-question">
+        <Icone nom="chrono" taille={16} />
+        <select value={temps} onChange={(e) => setTemps(e.target.value)} aria-label="Temps pour toutes les questions">
+          <option value="">Temps inchangé</option>
+          {dureesAvec(null).map((d) => <option key={d} value={d}>{formaterDuree(d)}</option>)}
+        </select>
+      </label>
+      <label className="points-question">
+        <Icone nom="etoile" taille={16} />
+        <input type="text" inputMode="decimal" placeholder="—" value={points} onChange={(e) => setPoints(e.target.value)}
+          aria-label="Points pour toutes les questions" aria-invalid={pointsFaux} />
+        points
+      </label>
+      <button type="submit" className="bouton bouton-pilule bouton-petit" disabled={occupe || rien || pointsFaux}>Appliquer à toutes les questions</button>
+      {pointsFaux && <small className="aide aide-erreur">Points : de 0 à 100, par quarts de point (1 ; 1,5 ; 2,25).</small>}
+    </form>
+  )
+}
+
+// Le barème du quiz : la somme des points (les sondages ne comptent pas)
+function BaremeTotal({ questions }) {
+  const notees = questions.filter((q) => q.type !== 'SONDAGE')
+  const total = notees.reduce((t, q) => t + (q.bareme ?? 1), 0)
+  const uniforme = notees.every((q) => (q.bareme ?? 1) === (notees[0]?.bareme ?? 1))
+  return (
+    <p className="bareme-total">
+      <Icone nom="etoile" taille={16} />
+      <span>Barème : <strong>{formaterPoints(total)} point{total > 1 ? 's' : ''}</strong>{notees.length > 0 && !uniforme ? ' (les questions ne valent pas toutes autant)' : ''}. La note de l’élève est ramenée sur 20.</span>
+    </p>
   )
 }
 

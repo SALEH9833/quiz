@@ -1,3 +1,4 @@
+import { formaterPoints, noteSur20 } from './note.js'
 // Export d'une liste de parties en CSV, Excel ou PDF, dans l'ordre affiché à l'écran.
 // Excel et PDF utilisent des bibliothèques lourdes : elles ne sont téléchargées qu'au clic (import()).
 
@@ -17,6 +18,9 @@ const COLONNES_PARTIE = [
   { titre: 'Bonnes réponses', valeur: (p) => p.bonnesReponses, largeur: 16 },
   { titre: 'Questions', valeur: (p) => p.nombreQuestions, largeur: 11 },
   { titre: 'Réussite (%)', valeur: (p) => (p.nombreQuestions ? Math.round((p.bonnesReponses / p.nombreQuestions) * 100) : 0), largeur: 13 },
+  // Le barème : les points des questions justes, sur le total du quiz, et la note sur 20
+  { titre: 'Points', valeur: (p) => (p.pointsTotal == null ? '' : `${formaterPoints(p.pointsObtenus)} / ${formaterPoints(p.pointsTotal)}`), largeur: 11 },
+  { titre: 'Note /20', valeur: (p) => noteSur20(p.pointsObtenus, p.pointsTotal) ?? '', largeur: 10 },
   { titre: 'Durée (s)', valeur: (p) => p.dureeSecondes, largeur: 10 },
   { titre: 'Date', valeur: (p) => new Date(p.termineeLe), largeur: 18 },
 ]

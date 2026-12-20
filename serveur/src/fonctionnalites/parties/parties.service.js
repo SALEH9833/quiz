@@ -356,6 +356,9 @@ export async function resultat(utilisateur, clePartie, id) {                   /
     throw new ErreurApi(409, "La partie n'est pas terminée : la correction reste cachée");
   }
   const questions = await depot.detailPartie(partie.id);
+  // La note : les points des questions justes, sur le barème du quiz
+  const pointsObtenus = questions.reduce((t, q) => t + (q.correcte ? q.bareme : 0), 0);
+  const pointsTotal = await depot.pointsDuQuiz(partie.quiz_id);
   if (partie.mode === 'EXAMEN') {
     // Le résultat d'un examen : le score, sans la correction ni le lien de partage
     return {
@@ -368,6 +371,8 @@ export async function resultat(utilisateur, clePartie, id) {                   /
       dureeSecondes: partie.duree_secondes,
       bonnesReponses: questions.filter((q) => q.correcte).length,
       nombreQuestions: questions.filter((q) => q.correcte !== null).length,     // un sondage ne compte pas
+      pointsObtenus,
+      pointsTotal,
       jetonPartage: null,
       questions: [],
     };
@@ -380,6 +385,8 @@ export async function resultat(utilisateur, clePartie, id) {                   /
     dureeSecondes: partie.duree_secondes,
     bonnesReponses: questions.filter((q) => q.correcte).length,
     nombreQuestions: questions.filter((q) => q.correcte !== null).length,       // un sondage ne compte pas
+    pointsObtenus,
+    pointsTotal,
     jetonPartage: partie.jeton_partage,
     questions,
   };

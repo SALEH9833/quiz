@@ -1,4 +1,5 @@
 import { requete, transaction } from '../../db.js';
+import { pointsObtenus, pointsTotal } from '../bareme.js';
 
 // Un participant est « connecté » si son navigateur s'est manifesté dans les dernières secondes
 // (il se manifeste toutes les 1,5 s en salle d'attente et toutes les 3 s pendant le test)
@@ -42,7 +43,8 @@ export async function trouverSession(id, hoteId) {
             s.temps_ajoute, s.temps_ajoute_le, s.avertissements, s.en_pause_le, s.ordre_aleatoire, s.direct_pilote AS pilote, s.direct_chrono AS chrono, s.retardataires,
             z.id AS quiz_id, z.titre, z.mode = 'EXAMEN' AS examen,
             (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions,
-            (SELECT count(*)::int FROM question WHERE quiz_id = z.id AND type <> 'SONDAGE') AS nombre_notees
+            (SELECT count(*)::int FROM question WHERE quiz_id = z.id AND type <> 'SONDAGE') AS nombre_notees,
+            ${pointsTotal('z.id')}
      FROM session s JOIN quiz z ON z.id = s.quiz_id
      WHERE s.id = $1 AND s.hote_id = $2`,
     [id, hoteId]
@@ -72,6 +74,7 @@ export async function participants(sessionId) {
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id) AS repondues,
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id AND correcte) AS bonnes_reponses,
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id AND correcte = false) AS fausses_reponses,
+            ${pointsObtenus('p')}, ${pointsTotal('s.quiz_id')},
             -- Sa dernière réponse (juste, fausse, ou sondage) : le professeur la voit un instant sur sa carte
             (SELECT json_build_object('correcte', rj.correcte, 'le', rj.repondue_le,
                                       'recente', rj.repondue_le > now() - interval '3 seconds') FROM reponse_jouee rj

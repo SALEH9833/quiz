@@ -12,6 +12,8 @@ import { formaterNombre } from '../outils/nombre.js'
 import { motsTapes, variantes } from '../outils/trous.js'
 import { Annonce } from '../composants/Annonce.jsx'
 import { copierTexte } from '../outils/pressePapiers.js'
+import { Note } from '../composants/Note.jsx'
+import { texteNote } from '../outils/note.js'
 
 // BF-P06 : la correction complète, seulement une fois la partie terminée
 export function Resultat() {
@@ -38,7 +40,8 @@ export function Resultat() {
       <section className="page-vide">
         <span className={`icone-tuile icone-tuile-grande${r.exclue ? ' icone-tuile-erreur' : ''}`}><Icone nom={r.exclue ? 'alerte' : 'examen'} taille={32} /></span>
         <h1>{r.exclue ? 'Exclu de l’examen' : 'Examen rendu'}</h1>
-        <p className="introduction">{r.quiz} : {r.score} points, {r.bonnesReponses} / {r.nombreQuestions} bonnes réponses.</p>
+        <p className="introduction">{r.quiz} : {r.bonnesReponses} / {r.nombreQuestions} bonnes réponses.</p>
+        <Note obtenus={r.pointsObtenus} total={r.pointsTotal} grande />
         <Link to="/profil/examens" className="bouton bouton-pilule">Mes examens</Link>
       </section>
     )
@@ -56,7 +59,7 @@ export function Resultat() {
             ? <span key={q.ordre} className="sondage" title="Sondage, hors score"><Icone nom="graphique" taille={16} /></span>
             : <span key={q.ordre} className={q.correcte ? 'juste' : 'faux'}><Icone nom={q.correcte ? 'juste' : 'faux'} taille={16} /></span>))}
         </div>
-        <p className="bilan-detail">{r.bonnesReponses} bonne{r.bonnesReponses > 1 ? 's' : ''} réponse{r.bonnesReponses > 1 ? 's' : ''} sur {r.nombreQuestions} · {formaterDuree(r.dureeSecondes)}</p>
+        <p className="bilan-detail">{r.bonnesReponses} bonne{r.bonnesReponses > 1 ? 's' : ''} réponse{r.bonnesReponses > 1 ? 's' : ''} sur {r.nombreQuestions} · {formaterDuree(r.dureeSecondes)}{r.pointsTotal > 0 && <> · note {texteNote(r.pointsObtenus, r.pointsTotal)}</>}</p>
         <div className="plateau-actions">
           <Link to={`/jouer/${r.quizId}`} className="bouton bouton-pilule bouton-citron">Rejouer <Icone nom="fleche" taille={16} /></Link>
           <Link to={`/classement?quiz=${r.quizId}`} className="bouton bouton-pilule bouton-transparent"><Icone nom="trophee" taille={16} /> Classement</Link>

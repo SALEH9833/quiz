@@ -1,4 +1,5 @@
 import { requete, transaction } from '../../db.js';
+import { pointsObtenus, pointsTotal } from '../bareme.js';
 
 // Jamais le haché du mot de passe dans ce qui sort de la base, sauf pour la connexion
 const COLONNES_PUBLIQUES = 'id, pseudo, email, role, avatar, actif, cree_le';
@@ -61,7 +62,8 @@ export async function listerPartiesDuJoueur(joueurId) {
     `SELECT p.id, p.score, p.duree_secondes, p.terminee_le, p.jeton_partage, p.retiree_du_classement,
             z.id AS quiz_id, z.titre AS quiz,
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id AND correcte) AS bonnes_reponses,
-            (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id AND correcte IS NOT NULL) AS nombre_questions
+            (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = p.id AND correcte IS NOT NULL) AS nombre_questions,
+            ${pointsObtenus('p')}, ${pointsTotal('p.quiz_id')}
      FROM partie p
      JOIN quiz z ON z.id = p.quiz_id
      WHERE p.joueur_id = $1 AND p.terminee_le IS NOT NULL AND z.mode = 'PUBLIC' AND p.session_id IS NULL   -- examens et sessions à part

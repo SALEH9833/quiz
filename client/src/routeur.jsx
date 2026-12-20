@@ -14,6 +14,7 @@ import { Inscription } from './pages/Inscription.jsx'
 import { DevenirProfesseur } from './pages/DevenirProfesseur.jsx'
 import { PageIntrouvable } from './pages/PageIntrouvable.jsx'
 import { APropos } from './pages/APropos.jsx'
+import { Annonces } from './pages/Annonces.jsx'
 import { Conditions, Confidentialite } from './pages/Legal.jsx'
 
 // ---------- Chargement à la demande (lazy) ----------
@@ -44,6 +45,7 @@ export const routeur = createBrowserRouter([
       // Public, dans le fichier principal
       { index: true, element: <Catalogue /> },
       { path: 'quiz/:id', element: <FicheQuiz /> },
+      { path: 'annonces', element: <Annonces /> },
       { path: 'classement', element: <Classement /> },
       { path: 'connexion', element: <Connexion /> },
       { path: 'inscription', element: <Inscription /> },

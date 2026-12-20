@@ -475,3 +475,15 @@ Ceux qui ont fini passent en haut, les exclus en bas. Quand un élève répond, 
 Étape 3 : Page À propos : un clic sur la photo l'agrandit en plein écran ; Échap, la croix ou un clic à côté la referment.
 
 Étape 4 : La barre du menu n'affiche plus À propos (il reste dans le pied de page et le menu du téléphone).
+
+## Retouches : connexion, annonces, chrono en minutes, contact, reconnexion
+
+Étape 1 : Sans être connecté, l'en-tête affiche l'icône du compte avec le mot « Se connecter » à côté (aussi sur téléphone). Le clic mène à la page de connexion.
+
+Étape 2 : La barre du menu affiche Annonces juste après Accueil. La page /annonces liste toutes les annonces actives ; sans annonce, un message « Aucune annonce pour le moment ».
+
+Étape 3 : Éditeur de quiz : le temps d'une question se choisit dans une liste (5 s, 10 s, … 45 s, 1 min, 1 min 30 s, 2 min, 3 min, 4 min, 5 min), sur la carte de la question et dans le formulaire. Un ancien temps hors liste (25 s) reste affiché et choisi. Le chrono du jeu et du pilotage affiche « 1 min 30 s » au lieu de « 90 s ».
+
+Étape 4 : À propos, Me contacter : bouton contact@yummadev.com (ouvre la messagerie) puis WhatsApp. Confidentialité et Conditions citent aussi l'adresse e-mail. Les e-mails envoyés par le site portent en bas « YümmaDev Quiz · adresse du site · contact@yummadev.com ».
+
+Étape 5 : Pendant une partie ou une session, couper le Wi-Fi : un bandeau « Connexion perdue. Reconnexion en cours… » apparaît en bas. Rallumer le Wi-Fi : « Connexion rétablie » s'affiche 3 secondes et la partie reprend là où elle en était, sans recharger la page.

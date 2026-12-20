@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { Icone } from '../composants/Icone.jsx'
 import { IconeReseau, LiensReseaux, PhotoAuteur } from '../composants/Reseaux.jsx'
-import { AUTEUR, WHATSAPP } from '../outils/auteur.js'
+import { AUTEUR, COURRIEL, WHATSAPP } from '../outils/auteur.js'
 import { useTitre } from '../hooks/useTitre.js'
 
 // Qui est derrière le site, pourquoi il existe, et comment nous contacter
@@ -59,7 +59,10 @@ export function APropos() {
         <h2>Me contacter</h2>
         <p>Une question, une remarque, une idée pour le site, ou l’envie de l’utiliser avec votre classe ? Écrivez-moi.</p>
         <div className="contact-actions">
-          <a className="bouton bouton-pilule bouton-citron" href={WHATSAPP.lien} target="_blank" rel="noopener noreferrer">
+          <a className="bouton bouton-pilule bouton-citron" href={COURRIEL.lien}>
+            <Icone nom="courriel" taille={18} /> {COURRIEL.adresse}
+          </a>
+          <a className="bouton bouton-pilule bouton-secondaire" href={WHATSAPP.lien} target="_blank" rel="noopener noreferrer">
             <IconeReseau nom="whatsapp" taille={18} /> WhatsApp : {WHATSAPP.numero}
           </a>
         </div>

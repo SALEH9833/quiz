@@ -3,6 +3,9 @@
 
 const BASE = '/api/v1'
 export const SESSION_EXPIREE = 'quiz:session-expiree'
+// Le réseau : « hors ligne » quand le serveur est injoignable, « en ligne » dès qu'il répond (bandeau de reconnexion)
+export const RESEAU = 'quiz:reseau'
+const signalerReseau = (enLigne) => window.dispatchEvent(new CustomEvent(RESEAU, { detail: { enLigne } }))
 
 export class ErreurApi extends Error {
   constructor(statut, message, code) {
@@ -29,9 +32,13 @@ async function requete(methode, chemin, corps, { signal } = {}) {
     reponse = await fetch(BASE + chemin, options)
   } catch (err) {
     if (err.name === 'AbortError') throw err // la page a été quittée : pas une vraie erreur
+    signalerReseau(false)
     throw new ErreurApi(0, 'Serveur injoignable : vérifiez votre connexion')
   }
 
+  // Une réponse d'un intermédiaire (502, 503 sans notre JSON) ne compte pas comme un retour du serveur
+  const intermediaire = reponse.status >= 502 && reponse.status <= 504 && !reponse.headers.get('content-type')?.includes('json')
+  signalerReseau(!intermediaire)
   if (reponse.status === 204) return null
   const donnees = await reponse.json().catch(() => null)
   if (!reponse.ok) {

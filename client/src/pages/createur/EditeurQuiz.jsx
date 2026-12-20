@@ -20,6 +20,8 @@ import { EnTetePage } from '../../composants/EnTetePage.jsx'
 import { Icone } from '../../composants/Icone.jsx'
 import { formaterNombre } from '../../outils/nombre.js'
 import { variantes } from '../../outils/trous.js'
+import { dureesAvec } from '../../outils/duree.js'
+import { formaterDuree } from '../../outils/format.js'
 
 // BF-C01 à BF-C04 : modifier un quiz, gérer ses questions, le soumettre
 export function EditeurQuiz() {
@@ -304,28 +306,19 @@ function CarteQuestion({ question: q, numero, total, actions, occupe, monter, de
   )
 }
 
-// Les secondes pour répondre à une question : modifiables sur la carte (Entrée ou en quittant le champ)
+// Le temps pour répondre à une question : modifiable sur la carte (en minutes au-delà de 60 s)
 function TempsQuestion({ temps, modifiable, occupe, changer, numero }) {
-  const [valeur, setValeur] = useState(String(temps))
-  const [connu, setConnu] = useState(temps)
-  if (temps !== connu) { setConnu(temps); setValeur(String(temps)) }   // rechargé depuis le serveur
-
   if (!modifiable) {
-    return <p className="temps-question"><Icone nom="chrono" taille={16} /> {temps} s pour répondre</p>
-  }
-  function valider() {
-    const n = Number(valeur)
-    if (!Number.isInteger(n) || n < 5 || n > 300) { setValeur(String(temps)); return }
-    if (n !== temps) changer(n)
+    return <p className="temps-question"><Icone nom="chrono" taille={16} /> {formaterDuree(temps)} pour répondre</p>
   }
   return (
     <label className="temps-question">
       <Icone nom="chrono" taille={16} />
-      <input type="number" min={5} max={300} step={1} value={valeur} disabled={occupe}
-        aria-label={`Secondes pour répondre à la question ${numero}`}
-        onChange={(e) => setValeur(e.target.value)} onBlur={valider}
-        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } }} />
-      s pour répondre
+      <select value={String(temps)} disabled={occupe} aria-label={`Temps pour répondre à la question ${numero}`}
+        onChange={(e) => { const n = Number(e.target.value); if (n !== temps) changer(n) }}>
+        {dureesAvec(temps).map((d) => <option key={d} value={d}>{formaterDuree(d)}</option>)}
+      </select>
+      pour répondre
     </label>
   )
 }

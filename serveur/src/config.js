@@ -14,7 +14,7 @@ function obligatoire(nom) {
 function expediteur(texte) {
   if (!texte) return null;
   const m = /^\s*(.*?)\s*<([^>]+)>\s*$/.exec(texte);
-  return m ? { name: m[1] || 'Quiz', email: m[2] } : { name: 'Quiz', email: texte.trim() };
+  return m ? { name: m[1] || 'YümmaDev Quiz', email: m[2] } : { name: 'YümmaDev Quiz', email: texte.trim() };
 }
 
 const jwtSecret = obligatoire('JWT_SECRET');

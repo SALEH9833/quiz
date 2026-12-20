@@ -1,12 +1,12 @@
 import { Link } from 'react-router'
-import { AUTEUR, WHATSAPP } from '../outils/auteur.js'
+import { AUTEUR, COURRIEL, WHATSAPP } from '../outils/auteur.js'
 import { useTitre } from '../hooks/useTitre.js'
 
-const MISE_A_JOUR = '16 décembre 2026'
+const MISE_A_JOUR = '20 décembre 2026'
 
 function Contact() {
   return (
-    <>par WhatsApp au <a href={WHATSAPP.lien} target="_blank" rel="noopener noreferrer">{WHATSAPP.numero}</a>, ou depuis la page <Link to="/a-propos#contact">À propos</Link></>
+    <>par e-mail à <a href={COURRIEL.lien}>{COURRIEL.adresse}</a>, par WhatsApp au <a href={WHATSAPP.lien} target="_blank" rel="noopener noreferrer">{WHATSAPP.numero}</a>, ou depuis la page <Link to="/a-propos#contact">À propos</Link></>
   )
 }
 

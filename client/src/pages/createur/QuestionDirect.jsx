@@ -6,6 +6,7 @@ import { estTapee } from '../../outils/statuts.js'
 import { formaterNombre } from '../../outils/nombre.js'
 import { variantes } from '../../outils/trous.js'
 import { etapesDirect } from '../../outils/etapesDirect.js'
+import { formaterDuree } from '../../outils/format.js'
 
 const LETTRES = 'ABCDEF'
 
@@ -36,7 +37,7 @@ export function QuestionDirect({ direct, session, agir, envoi, actions = true })
 
       {/* Piloté sans chrono : la question attend la classe (ou le professeur) */}
       {phase === 'QUESTION' && (direct.pause
-        ? <p className="direct-pause"><Icone nom="pause" taille={18} /> En pause{sansChrono ? '' : ` · ${direct.tempsRestant} s restantes`}</p>
+        ? <p className="direct-pause"><Icone nom="pause" taille={18} /> En pause{sansChrono ? '' : ` · ${formaterDuree(direct.tempsRestant)} restantes`}</p>
         : sansChrono ? null : <ChronoRecale key={`${direct.rang}-${direct.tempsRestant}`} restant={direct.tempsRestant} total={Math.max(direct.temps, direct.tempsRestant)} />)}
 
       {phase === 'CLASSEMENT' ? (

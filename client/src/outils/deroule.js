@@ -1,3 +1,4 @@
+import { formaterDuree } from './format.js'
 // Déroulé : chacun à son rythme, ou en direct (la même question pour tous), automatique ou piloté
 export const ORDRES = [
   { valeur: 'RYTHME', icone: 'melange', libelle: 'Chacun à son rythme', aide: 'Ordre mélangé pour chaque élève : deux voisins n’ont pas la même question au même moment.' },
@@ -9,6 +10,6 @@ export const ORDRES = [
 // Mode piloté : la durée de chaque question (null : sans chrono)
 export const CHRONOS = [null, 10, 15, 20, 30, 45, 60, 90, 120]
 export const CHRONO_PAR_DEFAUT = 10
-export const libelleChrono = (c) => (c === null ? 'Sans chrono' : `${c} s par question`)
+export const libelleChrono = (c) => (c === null ? 'Sans chrono' : `${formaterDuree(c)} par question`)
 
 export const derouleDe = (session) => (session.ordreAleatoire !== false ? 'RYTHME' : session.pilote ? 'PILOTE' : 'AUTO')

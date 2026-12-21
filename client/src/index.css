@@ -539,7 +539,9 @@ body.sans-defilement { overflow: hidden; }
   }
   .espace.menu-ouvert .barre-laterale { transform: none; }
   .bouton-menu.bouton-fermer-menu { display: grid; }
-  .voile-menu { display: block; position: fixed; inset: 0; z-index: 45; background: rgb(46 33 24 / 0.45); opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+  /* .espace devant : le voile du menu du site public (plus bas, z-index 80) passait AU-DESSUS du menu de l'espace,
+     et chaque toucher sur un lien fermait le menu sans rien ouvrir */
+  .espace .voile-menu { display: block; position: fixed; inset: 0; z-index: 45; background: rgb(46 33 24 / 0.45); opacity: 0; pointer-events: none; transition: opacity 0.25s; }
   .espace.menu-ouvert .voile-menu { opacity: 1; pointer-events: auto; }
   .espace-contenu { padding: 1rem 1rem 3rem; }
   .rapport-grille { grid-template-columns: 1fr; }
@@ -2254,3 +2256,12 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 .carte-visibilite p { margin: 0.2rem 0 0; }
 #professeurs { scroll-margin-top: 5.5rem; }
 @media (max-width: 760px) { .carte-visibilite { grid-template-columns: auto minmax(0, 1fr); } .carte-visibilite .bouton { grid-column: 1 / -1; justify-self: start; } }
+
+/* La barre d'onglets dans l'espace du joueur : seulement sur téléphone (au-dessus, la barre latérale suffit) */
+@media (min-width: 901px) { .espace .barre-onglets { display: none; } }
+@media (max-width: 900px) {
+  .espace-onglets .espace-contenu { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+  .espace .barre-onglets { left: 0; right: 0; bottom: 0; width: auto; transform: none; border-radius: 0; border-width: 1px 0 0; }
+}
+
+.espace.menu-ouvert .barre-onglets { display: none; }

@@ -1,8 +1,6 @@
 import { requete } from '../../db.js';
 
 // ---------- À qui puis-je écrire ? ----------
-// Un élève : les professeurs de ses classes. Un professeur : les élèves de ses classes et l'administration.
-// Un administrateur : les professeurs et les autres administrateurs. (Jamais un élève à un autre élève.)
 // Ses contacts proposés : ceux avec qui il a un lien (classe, professeur, administration).
 // Élève : ses professeurs et les élèves de sa classe. Professeur : ses élèves et l'administration.
 // Administration : les professeurs. (Tout le monde peut aussi chercher n'importe qui : voir recherche.)

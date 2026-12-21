@@ -1716,7 +1716,7 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 .barre-sections .navigation {
   margin: 0; display: flex; align-items: center; gap: 0.25rem; flex-wrap: wrap;
   padding: 0.35rem; border-radius: 999px; border: 1px solid var(--bordure);
-  background: color-mix(in srgb, var(--surface) 86%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  background: var(--surface);
   box-shadow: var(--ombre);
 }
 .barre-sections .navigation a {
@@ -2234,3 +2234,23 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 @media (max-width: 760px) {
   .formulaire-cours-boutons .bouton-danger { margin-left: 0; }
 }
+
+/* ---------- Recommandations, professeurs recommandés, visibilité d'un quiz ---------- */
+.liste-recommandations { list-style: none; margin: 0 0 1.2rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
+.carte-recommandation { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.8rem; padding: 1rem 1.1rem; border: 1px solid var(--bordure); border-radius: 18px; background: var(--surface); }
+.carte-recommandation.masquee { opacity: 0.6; border-style: dashed; }
+.recommandation-texte { margin: 0 0 0.4rem; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.carte-recommandation .meta { margin: 0; }
+.recommandation-actions { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-top: 0.3rem; }
+.recommandation-actions:empty { display: none; }
+.bouton-lien-danger { color: var(--erreur); }
+.formulaire-recommandation { display: grid; gap: 0.5rem; max-width: 620px; }
+.formulaire-recommandation label { font-weight: 700; color: var(--accent); }
+.formulaire-recommandation textarea { width: 100%; padding: 0.6rem 0.8rem; border: 1px solid var(--bordure); border-radius: 12px; font: inherit; resize: vertical; }
+.carte-prof-chiffres a { display: inline-flex; align-items: center; gap: 0.3rem; color: inherit; }
+.raison-prof { justify-self: start; padding: 0.1rem 0.55rem; border-radius: 999px; background: var(--citron-doux); color: var(--citron-fonce); font-size: 0.75rem; font-weight: 800; }
+.lien-tous { margin-left: auto; font-weight: 700; color: var(--accent); }
+.carte-visibilite { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1rem; align-items: center; margin-bottom: 1rem; }
+.carte-visibilite p { margin: 0.2rem 0 0; }
+#professeurs { scroll-margin-top: 5.5rem; }
+@media (max-width: 760px) { .carte-visibilite { grid-template-columns: auto minmax(0, 1fr); } .carte-visibilite .bouton { grid-column: 1 / -1; justify-self: start; } }

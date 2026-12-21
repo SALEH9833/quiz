@@ -345,6 +345,27 @@ Un cours visible de tous : publié, pas masqué par l'administration, d'un profe
 
 GET /profs/:pseudo renvoie aussi ses cours ; GET /profs donne cours (leur nombre) ; GET /mes-abonnements mélange quiz et cours dans le fil (type QUIZ ou COURS).
 
+## Recommandations et professeurs recommandés
+
+| Méthode | Route | Qui | Rôle |
+| --- | --- | --- | --- |
+| GET | /profs/recommandes | Public | 4 professeurs à découvrir : connecté, d'abord ceux qui ont des quiz dans les catégories qu'il a jouées (raison) et qu'il ne suit pas ; puis les plus suivis et recommandés |
+| PUT | /profs/:pseudo/recommandation | Connecté | { texte } (10 à 500) : écrire ou modifier sa recommandation (une par professeur) ; 409 pour soi-même ; 10 par heure |
+| DELETE | /profs/:pseudo/recommandation | Connecté | Retirer la sienne |
+| PATCH | /createur/recommandations/:id | Professeur | { masque } : masquer ou remettre une recommandation de sa page |
+| DELETE | /admin/recommandations/:id | Admin | Supprimer une recommandation (modération) |
+
+GET /profs/:pseudo renvoie aussi recommandations (auteur, texte, date, mienne ; le professeur voit aussi celles qu'il a masquées) et maRecommandation. GET /profs donne recommandations (leur nombre) et trie par abonnés plus recommandations.
+
+## Visibilité des quiz
+
+Un quiz a trois modes : PUBLIC, EXAMEN et PRIVE. Un quiz privé est publié mais n'apparaît ni dans le catalogue, ni dans les classements, ni sur la page du professeur, ni dans les cours ; il reste utilisable en classe (sessions, devoirs). L'historique et les liens de partage des parties déjà jouées restent.
+
+| Méthode | Route | Qui | Rôle |
+| --- | --- | --- | --- |
+| PUT | /createur/quiz/:id/visibilite | Professeur | { prive } : un quiz publié devient privé, ou redevient public sans nouvelle validation ; 409 pour un examen ou un quiz non publié |
+| POST | /createur/examens/:id/rendre-public | Professeur | Un examen fermé : crée une copie publique (questions et réponses), SOUMIS à la validation (publiée tout de suite pour un administrateur) ; { quizId, statut } ; 409 si l'examen n'est pas fermé ou a déjà sa copie (DEJA_PUBLIC). GET /createur/quiz donne copieDe |
+
 ## Espace élève
 
 GET /comptes/moi renvoie aussi classe ({ id, nom, professeur }) pour un élève, null sinon. Un élève ne peut pas déposer de demande de compte professeur (403 COMPTE_ELEVE) ; un administrateur qui le nomme professeur le retire de sa classe.

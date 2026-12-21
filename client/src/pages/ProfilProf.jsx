@@ -11,6 +11,7 @@ import { EtatVide } from '../composants/EtatVide.jsx'
 import { Icone } from '../composants/Icone.jsx'
 import { LienRetour } from '../composants/LienRetour.jsx'
 import { MessageErreur } from '../composants/MessageErreur.jsx'
+import { Recommandations } from '../composants/Recommandations.jsx'
 import { suivreSouris } from '../outils/souris.js'
 import { pluriel } from '../outils/format.js'
 
@@ -42,6 +43,9 @@ export function ProfilProf() {
             <span><Icone nom="utilisateurs" taille={15} /> {pluriel(etat.abonnes, 'abonné')}</span>
             <span><Icone nom="quiz" taille={15} /> {pluriel(p.quiz.length, 'quiz publié', 'quiz publiés')}</span>
             {p.cours.length > 0 && <span><Icone nom="guide" taille={15} /> {pluriel(p.cours.length, 'cours', 'cours')}</span>}
+            {p.recommandations.filter((r) => !r.masque).length > 0 && (
+              <a href="#titre-recommandations"><Icone nom="jaime" taille={15} /> {pluriel(p.recommandations.filter((r) => !r.masque).length, 'recommandation')}</a>
+            )}
           </p>
         </div>
         <div className="entete-prof-actions">
@@ -93,6 +97,7 @@ export function ProfilProf() {
             </div>
           )}
       </section>
+      <Recommandations key={p.maRecommandation ?? ''} prof={p} recharger={page.recharger} />
     </section>
   )
 }

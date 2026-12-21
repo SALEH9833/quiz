@@ -100,6 +100,7 @@ export function EditeurQuiz() {
       </EnTetePage>
 
       <Bandeau quiz={quiz} />
+      {quiz.statut === 'PUBLIE' && quiz.mode !== 'EXAMEN' && <Visibilite quiz={quiz} agir={agir} envoi={action.envoi} />}
       <MessageErreur erreur={action.erreur} />
 
       {quiz.statut === 'BROUILLON' && (
@@ -244,6 +245,28 @@ export function EditeurQuiz() {
   )
 }
 
+// Public : dans le catalogue, les classements, la page du professeur et les cours.
+// Privé : seulement pour vos classes (sessions, devoirs). On passe de l'un à l'autre sans nouvelle validation.
+function Visibilite({ quiz, agir, envoi }) {
+  const prive = quiz.mode === 'PRIVE'
+  return (
+    <div className="carte carte-visibilite">
+      <span className="icone-tuile"><Icone nom={prive ? 'cadenas' : 'site'} /></span>
+      <div>
+        <strong>{prive ? 'Quiz privé' : 'Quiz public'}</strong>
+        <p className="aide">{prive
+          ? 'Il n’apparaît ni dans le catalogue, ni dans les classements, ni sur votre page. Vous l’utilisez toujours en classe (sessions, devoirs).'
+          : 'Tout le monde le voit et y joue. Rendez-le privé pour le garder à vos classes.'}</p>
+      </div>
+      <button type="button" className="bouton bouton-pilule bouton-secondaire" disabled={envoi}
+        onClick={() => agir(() => api.put(`/createur/quiz/${quiz.id}/visibilite`, { prive: !prive }),
+          { confirmation: prive ? 'Rendre ce quiz public ?' : 'Rendre ce quiz privé ? Il disparaîtra du catalogue et des classements.' })}>
+        <Icone nom={prive ? 'site' : 'cadenas'} taille={16} /> {prive ? 'Rendre public' : 'Rendre privé'}
+      </button>
+    </div>
+  )
+}
+
 function Bandeau({ quiz }) {
   if (quiz.mode === 'EXAMEN' && quiz.statut !== 'BROUILLON') {
     return (
@@ -262,7 +285,7 @@ function Bandeau({ quiz }) {
   if (quiz.statut === 'PUBLIE') {
     return (
       <p className="alerte alerte-info">
-        Publié : il n’est plus modifiable. <Link to={`/createur/quiz/${quiz.id}/statistiques`}>Voir le rapport</Link>
+        Publié : ses questions ne sont plus modifiables. <Link to={`/createur/quiz/${quiz.id}/statistiques`}>Voir le rapport</Link>
       </p>
     )
   }

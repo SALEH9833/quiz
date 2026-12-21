@@ -56,7 +56,7 @@ function Formulaire({ id, initial }) {
   const [image, setImage] = useState({ envoi: false, erreur: null })
   const [message, setMessage] = useState(state?.message ?? null)
   const changer = (champ) => (e) => { setMessage(null); setForm((f) => ({ ...f, [champ]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })) }
-  const quizPublics = (mesQuiz.donnees ?? []).filter((q) => q.statut === 'PUBLIE' && q.mode !== 'EXAMEN')
+  const quizPublics = (mesQuiz.donnees ?? []).filter((q) => q.statut === 'PUBLIE' && q.mode === 'PUBLIC')
   const basculerQuiz = (qid) => setForm((f) => ({ ...f, quizIds: f.quizIds.includes(qid) ? f.quizIds.filter((x) => x !== qid) : [...f.quizIds, qid] }))
 
   async function choisirImage(e) {
@@ -146,7 +146,7 @@ function Formulaire({ id, initial }) {
         <fieldset className="groupe-champs">
           <legend>Quiz pour s’entraîner</legend>
           {mesQuiz.chargement && !mesQuiz.donnees && <Chargement />}
-          {mesQuiz.donnees && quizPublics.length === 0 && <p className="aide">Vos quiz publiés apparaîtront ici (un brouillon ne peut pas être attaché).</p>}
+          {mesQuiz.donnees && quizPublics.length === 0 && <p className="aide">Vos quiz publics publiés apparaîtront ici (un brouillon ou un quiz privé ne peut pas être attaché).</p>}
           <div className="choix-quiz-cours">
             {quizPublics.map((q) => (
               <label key={q.id} className="case">

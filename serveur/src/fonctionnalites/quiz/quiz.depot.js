@@ -96,7 +96,7 @@ export async function creerQuiz({ createurId, categorieId, titre, description, n
 
 export async function listerQuizDuCreateur(createurId) {
   const { rows } = await requete(
-    `SELECT q.id, q.titre, q.niveau, q.statut, q.motif_refus, q.cree_le, q.categorie_id, COALESCE(c.nom, 'Sans catégorie') AS categorie, q.mode,
+    `SELECT q.id, q.titre, q.niveau, q.statut, q.motif_refus, q.cree_le, q.categorie_id, COALESCE(c.nom, 'Sans catégorie') AS categorie, q.mode, q.copie_de,
             (SELECT count(*)::int FROM question WHERE quiz_id = q.id) AS nombre_questions,
             (SELECT count(*)::int FROM examen_eleve WHERE quiz_id = q.id) AS nombre_eleves
      FROM quiz q

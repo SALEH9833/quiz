@@ -366,7 +366,7 @@ async function repondreDirect(utilisateur, clePartie, id, questionId, reponseIds
     }
     return partie.session_id;
   });
-  await direct.avancer(sessionId);                     // tout le monde a répondu : la correction s'affiche
+  await direct.avancer(sessionId, { toutDeSuite: true });   // tout le monde a répondu : la correction s'affiche
   return rattrape ?? { enregistree: true };
 }
 

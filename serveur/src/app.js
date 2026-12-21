@@ -25,6 +25,7 @@ import { routesVisibilite } from './fonctionnalites/quiz/visibilite.js';
 import { reponsesEnCamelCase } from './middlewares/camelCase.js';
 import { config } from './config.js';
 import { confianceProxy } from './securite/ipClient.js';
+import { clePersonne } from './securite/cleLimite.js';
 import { bloquerSondes, surveiller } from './securite/journal.js';
 export const app = express();
 
@@ -59,17 +60,21 @@ app.use(reponsesEnCamelCase);                // toutes les réponses JSON sont e
 app.use(surveiller);                          // journal de sécurité : connexions échouées, limites, accès refusés
 app.use(bloquerSondes);                       // /.env, /wp-login.php… : noté, et 404
 
-// Garde-fou contre l'inondation de requêtes, par adresse IP. Très large : une classe entière sur le même Wi-Fi
-// (45 élèves qui suivent la session toutes les 3 s) reste loin en dessous. Les routes sensibles ont en plus leur propre limite.
-const limites = (limit, message) => rateLimit({
+// Garde-fou contre l'inondation de requêtes. Pour l'API, on compte PAR PERSONNE quand un jeton signé dit qui elle
+// est (compte, élève d'une session, partie d'un invité) : 130 élèves sur le Wi-Fi de l'école, qui suivent une
+// session chaque seconde (environ 8 000 requêtes par minute à eux tous), ne se bloquent plus les uns les autres.
+// Sans jeton, on compte par adresse IP. Les routes sensibles ont en plus leur propre limite.
+const limites = (limit, message, keyGenerator) => rateLimit({
   windowMs: 60 * 1000,
   limit,
+  ...(keyGenerator ? { keyGenerator } : {}),
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   skip: () => config.sansLimites,
   message: { erreur: message },
 });
-const limiteApi = limites(3000, 'Trop de requêtes, réessayez dans une minute');
+// 600 par minute pour une personne connue (10 par seconde), 3 000 pour une adresse IP sans jeton
+const limiteApi = limites((req) => (clePersonne(req).startsWith('ip:') ? 3000 : 600), 'Trop de requêtes, réessayez dans une minute', clePersonne);
 const limiteSite = limites(600, 'Trop de requêtes, réessayez dans une minute');
 app.use('/api', limiteApi);
 

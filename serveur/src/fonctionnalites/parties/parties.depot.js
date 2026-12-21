@@ -377,8 +377,13 @@ export async function lierPartie(participantId, partieId) {
 }
 
 // Le participant est là : son navigateur vient de se manifester
+// Au plus une écriture toutes les 3 secondes par élève : avec 130 élèves qui interrogent chaque seconde,
+// la base n'écrit plus 130 lignes par seconde pour rien (« en ligne » se juge sur plusieurs secondes)
 export async function signeDeVie(participantId) {
-  await requete('UPDATE participant SET vu_le = now() WHERE id = $1', [participantId]);
+  await requete(
+    `UPDATE participant SET vu_le = now() WHERE id = $1 AND (vu_le IS NULL OR vu_le < now() - interval '3 seconds')`,
+    [participantId]
+  );
 }
 
 // Le pouls pendant le test : signe de vie + où en est sa partie (temps restant, question en cours)

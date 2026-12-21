@@ -190,6 +190,11 @@ export async function rejoindre(utilisateur, code) {
   if (utilisateur.role !== 'JOUEUR') throw new ErreurApi(403, 'Seul un compte élève rejoint une classe');
   const classe = await depot.classeParCode(codeValide(code));
   if (!classe) throw new ErreurApi(404, 'Code de classe inconnu');
+  // Un élève n'a qu'une classe ; pour changer, c'est le professeur qui le retire de l'ancienne
+  const actuelle = await depot.classeDeLEleve(utilisateur.id);
+  if (actuelle && actuelle.id !== classe.id) {
+    throw new ErreurApi(409, `Vous êtes déjà dans la classe « ${actuelle.nom} » : un élève n'a qu'une classe. Demandez à ${actuelle.professeur} de vous en retirer pour changer.`, 'DEJA_UNE_CLASSE');
+  }
   const nouveau = await depot.rejoindre(classe.id, utilisateur.id);
   return { classeId: classe.id, nom: classe.nom, professeur: classe.professeur, deja: !nouveau };
 }
@@ -198,10 +203,6 @@ export function mesClasses(utilisateur) {
   return depot.mesClasses(utilisateur.id);
 }
 
-export async function quitter(utilisateur, id) {
-  identifiant(id, 'Classe');
-  if (!(await depot.quitter(id, utilisateur.id))) throw new ErreurApi(404, 'Classe introuvable');
-}
 
 // ---------- Devoirs de classe ----------
 

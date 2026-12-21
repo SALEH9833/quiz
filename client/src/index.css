@@ -2064,3 +2064,9 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 .commentaire-texte { margin: 0.2rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .commentaire-saisie { display: flex; gap: 0.6rem; align-items: flex-end; }
 .commentaire-saisie textarea { flex: 1; padding: 0.55rem 0.8rem; border: 1px solid var(--bordure); border-radius: 12px; font: inherit; resize: vertical; }
+
+/* ---------- Ma classe (élève) ---------- */
+.carte-ma-classe { display: flex; flex-wrap: wrap; align-items: center; gap: 1.2rem; }
+.carte-ma-classe > div { flex: 1 1 18rem; }
+.carte-ma-classe h2 { margin: 0.1rem 0 0.3rem; font-size: 1.6rem; }
+.carte-ma-classe p { margin: 0.2rem 0; }

@@ -87,6 +87,11 @@ export function importerEleves(classeId, eleves, { pseudoLibre, hache }) {
       }
       if (compte.role !== 'JOUEUR') { resultats.push({ ...e, erreur: 'ce compte est un compte professeur ou administrateur' }); continue; }
       if (!compte.actif) { resultats.push({ ...e, erreur: 'ce compte est désactivé' }); continue; }
+      // Un élève n'a qu'une classe : déjà dans une autre, il n'est pas déplacé
+      const { rows: [ailleurs] } = await c.query(
+        'SELECT c.nom FROM classe_eleve ce JOIN classe c ON c.id = ce.classe_id WHERE ce.eleve_id = $1 AND ce.classe_id <> $2', [compte.id, classeId]
+      );
+      if (ailleurs) { resultats.push({ ...e, erreur: `déjà dans la classe « ${ailleurs.nom} » (un élève n'a qu'une classe)` }); continue; }
       const { rowCount } = await c.query(
         `INSERT INTO classe_eleve (classe_id, eleve_id, prenom, nom, compte_cree) VALUES ($1, $2, $3, $4, $5)
          ON CONFLICT (classe_id, eleve_id) DO NOTHING`,
@@ -116,6 +121,16 @@ export async function classeParCode(code) {
   return rows[0] ?? null;
 }
 
+// La classe de l'élève (il n'en a qu'une), ou null
+export async function classeDeLEleve(eleveId) {
+  const { rows } = await requete(
+    `SELECT c.id, c.nom, u.pseudo AS professeur FROM classe_eleve ce JOIN classe c ON c.id = ce.classe_id
+     JOIN utilisateur u ON u.id = c.professeur_id WHERE ce.eleve_id = $1`,
+    [eleveId]
+  );
+  return rows[0] ?? null;
+}
+
 export async function rejoindre(classeId, eleveId) {
   const { rowCount } = await requete(
     'INSERT INTO classe_eleve (classe_id, eleve_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [classeId, eleveId]
@@ -134,10 +149,6 @@ export async function mesClasses(eleveId) {
   return rows;
 }
 
-export async function quitter(classeId, eleveId) {
-  const { rowCount } = await requete('DELETE FROM classe_eleve WHERE classe_id = $1 AND eleve_id = $2', [classeId, eleveId]);
-  return rowCount > 0;
-}
 
 // ---------- Devoirs donnés à une classe ----------
 

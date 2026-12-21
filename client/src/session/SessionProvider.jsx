@@ -42,7 +42,13 @@ export function SessionProvider({ children }) {
   }, [expirer])
 
   // Après inscription, connexion ou modification du profil : le serveur renvoie l'utilisateur
-  const connecter = useCallback((u) => setUtilisateur(u), [setUtilisateur])
+  // (puis on relit /comptes/moi : il donne aussi la classe de l'élève)
+  const connecter = useCallback((u) => {
+    setUtilisateur(u)
+    api.get('/comptes/moi').then((complet) => { if (complet) setUtilisateur(complet) }).catch(() => {})
+  }, [setUtilisateur])
+  // Après avoir rejoint une classe (ou en avoir été retiré), le rôle affiché change
+  const actualiser = useCallback(() => api.get('/comptes/moi').then((u) => { if (u) setUtilisateur(u) }).catch(() => {}), [setUtilisateur])
 
   const deconnecter = useCallback(async () => {
     try {
@@ -53,7 +59,7 @@ export function SessionProvider({ children }) {
     }
   }, [])
 
-  const valeur = useMemo(() => ({ utilisateur, connecter, deconnecter }), [utilisateur, connecter, deconnecter])
+  const valeur = useMemo(() => ({ utilisateur, connecter, deconnecter, actualiser }), [utilisateur, connecter, deconnecter, actualiser])
   return (
     <ContexteSession.Provider value={valeur}>
       {expiree && (

@@ -89,6 +89,8 @@ export async function modifierUtilisateur(id, { role, actif }) {
      WHERE id = $1 RETURNING ${COLONNES_UTILISATEUR}`,
     [id, role ?? null, actif ?? null]
   );
+  // Désigné professeur (ou administrateur) : il n'est plus élève d'une classe
+  if (rows[0] && role && role !== 'JOUEUR') await requete('DELETE FROM classe_eleve WHERE eleve_id = $1', [id]);
   return rows[0] ?? null;
 }
 

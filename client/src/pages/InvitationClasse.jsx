@@ -14,7 +14,7 @@ import { pluriel } from '../outils/format.js'
 export function InvitationClasse() {
   useTitre('Rejoindre une classe')
   const { code } = useParams()
-  const { utilisateur } = useSession()
+  const { utilisateur, actualiser } = useSession()
   const naviguer = useNavigate()
   const { donnees: classe, erreur, chargement } = useApi(`/classes/invitation/${encodeURIComponent(code)}`)
   const [envoi, setEnvoi] = useState(false)
@@ -26,6 +26,7 @@ export function InvitationClasse() {
     setEchec(null)
     try {
       const r = await api.post(`/classes/invitation/${encodeURIComponent(code)}`)
+      await actualiser()                  // il devient élève : son espace et son rôle changent
       naviguer('/profil/classes', { state: { message: r.deja ? `Vous êtes déjà dans la classe « ${r.nom} ».` : `Bienvenue dans la classe « ${r.nom} » !` } })
     } catch (err) {
       setEchec(err)

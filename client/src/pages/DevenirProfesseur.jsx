@@ -10,7 +10,7 @@ import { Champ } from '../composants/Champ.jsx'
 import { ZoneTexte } from '../composants/ZoneTexte.jsx'
 import { Chargement } from '../composants/Chargement.jsx'
 import { MessageErreur } from '../composants/MessageErreur.jsx'
-import { accueilEspace, estEquipe } from '../outils/espace.js'
+import { accueilEspace, estEleve, estEquipe } from '../outils/espace.js'
 import { formaterDate } from '../outils/format.js'
 
 const VIDE = { pseudo: '', email: '', etablissement: '', matiere: '', message: '', lien: '' }
@@ -23,6 +23,7 @@ export function DevenirProfesseur() {
     <PageAcces titre="Compte professeur" titreAvantages="Avec un compte professeur" avantages={AVANTAGES_PROF}>
       {utilisateur === undefined ? <Chargement />
         : estEquipe(utilisateur) ? <DejaProfesseur utilisateur={utilisateur} />
+        : estEleve(utilisateur) ? <p className="alerte alerte-info">Vous êtes élève de la classe « {utilisateur.classe.nom} ». Ce sont les administrateurs du site qui désignent les professeurs : si vous enseignez, écrivez-leur depuis la page Contact.</p>
         : utilisateur ? <DemandeDuJoueur utilisateur={utilisateur} />
         : <Formulaire />}
     </PageAcces>

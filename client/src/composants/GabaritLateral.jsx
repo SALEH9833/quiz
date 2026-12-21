@@ -5,8 +5,8 @@ import { Avatar } from './Avatar.jsx'
 import { Chargement } from './Chargement.jsx'
 import { Icone } from './Icone.jsx'
 import { MarqueLogo } from './Logo.jsx'
+import { libelleRole } from '../outils/espace.js'
 
-const ROLES = { ADMIN: 'Administrateur', CREATEUR: 'Créateur', JOUEUR: 'Joueur' }
 
 // Le gabarit commun à tous les espaces connectés (joueur, créateur, admin) :
 // une barre latérale à gauche (logo, groupes de liens, le compte en bas) et la page à droite
@@ -92,7 +92,7 @@ function BlocCompte({ utilisateur, lienCompte, lienSite }) {
         <Avatar utilisateur={utilisateur} />
         <span>
           <strong>{utilisateur.pseudo}</strong>
-          <small>{ROLES[utilisateur.role]}</small>
+          <small>{libelleRole(utilisateur)}</small>
         </span>
       </div>
       {/* L'équipe peut aller voir le site public ; un bouton « Retour à mon espace » l'y attend */}

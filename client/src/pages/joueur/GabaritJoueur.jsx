@@ -2,7 +2,7 @@ import { Navigate, useLocation } from 'react-router'
 import { useApi } from '../../hooks/useApi.js'
 import { useSession } from '../../session/useSession.js'
 import { GabaritLateral, Groupe, Lien } from '../../composants/GabaritLateral.jsx'
-import { accueilEspace, estEquipe } from '../../outils/espace.js'
+import { accueilEspace, estEleve, estEquipe } from '../../outils/espace.js'
 
 // L'espace du joueur : la même barre latérale que l'équipe, avec ce qui concerne un joueur
 export function GabaritJoueur() {
@@ -16,7 +16,8 @@ export function GabaritJoueur() {
         <LienDevoirs key={`d${pathname}`} />
         <LienExamens key={pathname} />
         <LiensCommunication key={`c${pathname}${search}`} />
-        <Lien to="/devenir-professeur" icone="verifie">Compte professeur</Lien>
+        {/* Un élève ne demande pas de compte professeur : c'est l'administration qui les désigne */}
+        {!estEleve(utilisateur) && <Lien to="/devenir-professeur" icone="verifie">Compte professeur</Lien>}
       </Groupe>
       <Groupe titre="Jouer">
         <Lien to="/" icone="quiz" fin>Les quiz</Lien>
@@ -31,7 +32,7 @@ function LiensCommunication() {
   const { donnees } = useApi('/messages/compteurs')
   return (
     <>
-      <Lien to="/profil/classes" icone="utilisateurs" compteur={donnees?.avis}>Mes classes</Lien>
+      <Lien to="/profil/classes" icone="utilisateurs" compteur={donnees?.avis}>Ma classe</Lien>
       <Lien to="/profil/messages" icone="courriel" compteur={donnees?.messages}>Messages</Lien>
     </>
   )

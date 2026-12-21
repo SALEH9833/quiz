@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigation, useNavigationType } from 'react-router'
-import { accueilEspace, estEquipe } from '../outils/espace.js'
+import { accueilEspace, estEleve, estEquipe } from '../outils/espace.js'
 import { useSession } from '../session/useSession.js'
 import { Avatar } from './Avatar.jsx'
 import { Icone } from './Icone.jsx'
@@ -247,7 +247,7 @@ function PiedDePage() {
           {utilisateur ? (
             <>
               <Link to={estEquipe(utilisateur) ? accueilEspace(utilisateur) : '/profil'}>Mon espace</Link>
-              {!estEquipe(utilisateur) && <Link to="/devenir-professeur">Compte professeur</Link>}
+              {!estEquipe(utilisateur) && !estEleve(utilisateur) && <Link to="/devenir-professeur">Compte professeur</Link>}
               <button type="button" className="bouton-lien-pied" onClick={() => { naviguer('/'); deconnecter() }}>Se déconnecter</button>
             </>
           ) : (

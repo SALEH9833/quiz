@@ -37,6 +37,8 @@ function validerEnseignement({ etablissement, matiere, message, lien } = {}) {
 // Déposer une demande. Aucun compte n'est créé ici : seulement la demande, que l'admin acceptera ou refusera.
 // Un joueur connecté la dépose avec son propre compte (accepté, ce même compte devient professeur).
 export async function deposer(utilisateur, corps = {}) {
+  // Un élève (inscrit dans une classe) ne demande pas : c'est l'administration qui désigne les professeurs
+  if (utilisateur?.classe) throw new ErreurApi(403, 'Un compte élève ne demande pas de compte professeur : c’est l’administration qui désigne les professeurs', 'COMPTE_ELEVE');
   const infos = validerEnseignement(corps);
   let pseudo;
   let email;

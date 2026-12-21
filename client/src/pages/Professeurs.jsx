@@ -1,45 +1,34 @@
-import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { parametres } from '../api.js'
 import { useApi } from '../hooks/useApi.js'
-import { useTitre } from '../hooks/useTitre.js'
+import { useRechercheUrl } from '../hooks/useRechercheUrl.js'
 import { Avatar } from '../composants/Avatar.jsx'
 import { Chargement } from '../composants/Chargement.jsx'
-import { EnTetePage } from '../composants/EnTetePage.jsx'
 import { EtatVide } from '../composants/EtatVide.jsx'
 import { Icone } from '../composants/Icone.jsx'
 import { MessageErreur } from '../composants/MessageErreur.jsx'
 import { Pagination } from '../composants/Pagination.jsx'
 import { pluriel } from '../outils/format.js'
 
-// Les professeurs du site : les plus suivis d'abord, une recherche et un filtre par matière (dans l'URL)
-export function Professeurs() {
-  useTitre('Professeurs')
+// Les professeurs du site (onglet « Professeurs » de la page Cours) : les plus suivis d'abord,
+// une recherche et un filtre par matière, gardés dans l'URL
+export function ListeProfesseurs() {
   const [url, setUrl] = useSearchParams()
-  const filtres = { q: url.get('q') ?? '', matiere: url.get('matiere') ?? '', page: Number(url.get('page')) || 1 }
-  const liste = useApi(`/profs${parametres({ ...filtres, page: filtres.page > 1 ? filtres.page : '' })}`)
+  const filtres = { vue: 'profs', q: url.get('q') ?? '', matiere: url.get('matiere') ?? '', page: Number(url.get('page')) || 1 }
+  const liste = useApi(`/profs${parametres({ q: filtres.q, matiere: filtres.matiere, page: filtres.page > 1 ? filtres.page : '' })}`)
   const matieres = useApi('/profs/matieres')
-  // La saisie suit l'URL (bouton Retour du navigateur) ; on cherche 350 ms après la dernière touche
-  const [saisie, setSaisie] = useState(filtres.q)
-  const [qVu, setQVu] = useState(filtres.q)
-  if (qVu !== filtres.q) { setQVu(filtres.q); setSaisie(filtres.q) }
-  useEffect(() => {
-    if (saisie.trim() === filtres.q) return
-    const t = setTimeout(() => changer({ q: saisie.trim() }), 350)
-    return () => clearTimeout(t)
-  })
   function changer(modifs) {
     const suivant = { ...filtres, page: '', ...modifs }
     setUrl(new URLSearchParams(Object.entries(suivant).filter(([, v]) => v !== '' && v !== 1)))
   }
+  const [saisie, setSaisie] = useRechercheUrl(filtres.q, (q) => changer({ q }))
   const d = liste.donnees
 
   return (
-    <section className="page-professeurs">
-      <EnTetePage titre="Professeurs" resume="Suivez vos professeurs : leurs nouveaux quiz arrivent dans votre espace, et par e-mail si vous le voulez." />
-      <form className="filtres" role="search" onSubmit={(e) => e.preventDefault()}>
+    <>
+      <form className="filtres filtres-deux" role="search" onSubmit={(e) => e.preventDefault()}>
         <label className="champ">
-          <span>Rechercher</span>
+          <span>Rechercher un professeur</span>
           <input type="search" placeholder="Nom, matière, établissement" value={saisie} onChange={(e) => setSaisie(e.target.value)} />
         </label>
         <label className="champ">
@@ -55,13 +44,14 @@ export function Professeurs() {
       {d && d.profs.length === 0 && <EtatVide icone="utilisateurs" titre="Aucun professeur trouvé" texte="Essayez une autre recherche ou une autre matière." />}
       {d?.profs.length > 0 && (
         <>
+          <p className="resultats" aria-live="polite">{pluriel(d.total, 'professeur')}</p>
           <div className="grille-profs">
             {d.profs.map((p) => <CarteProf key={p.pseudo} prof={p} />)}
           </div>
           <Pagination page={d.page} pages={d.pages} changer={(page) => changer({ page })} />
         </>
       )}
-    </section>
+    </>
   )
 }
 
@@ -76,6 +66,7 @@ export function CarteProf({ prof }) {
         <p className="carte-prof-chiffres">
           <span><Icone nom="utilisateurs" taille={14} /> {pluriel(prof.abonnes, 'abonné')}</span>
           <span><Icone nom="quiz" taille={14} /> {pluriel(prof.quiz, 'quiz', 'quiz')}</span>
+          {prof.cours > 0 && <span><Icone nom="guide" taille={14} /> {pluriel(prof.cours, 'cours', 'cours')}</span>}
         </p>
       </div>
     </article>

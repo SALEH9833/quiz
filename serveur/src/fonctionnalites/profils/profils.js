@@ -8,24 +8,25 @@ import { config } from '../../config.js';
 import { ErreurApi } from '../../middlewares/erreurs.js';
 import { exigerRole } from '../../middlewares/droits.js';
 import { exigerConnexion } from '../../middlewares/authentification.js';
-import { envoyerCourriel } from '../../courriel.js';
+import { COURRIELS_MAX, envoyerCourriel } from '../../courriel.js';
+import { coursDuProfesseur } from '../cours/cours.js';
 
 const PAR_PAGE = 12;
 const PSEUDO = /^[A-Za-z0-9_]{3,30}$/;
 const COURRIEL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 const WHATSAPP = /^\+?[0-9]{8,15}$/;
 const LIEN = /^https:\/\/[^\s<>"']{3,490}$/;
-// Au plus 200 e-mails par quiz publié (l'offre gratuite de Brevo en envoie 300 par jour)
-export const COURRIELS_MAX = 200;
 
 // Un professeur visible : compte actif, professeur ou administrateur, profil public
 const PROF_VISIBLE = `u.actif AND u.role IN ('CREATEUR', 'ADMIN') AND u.profil_public`;
 // Dans la liste : seulement ceux qui ont quelque chose à montrer (une présentation ou un quiz public)
-const PROF_PRESENTE = `(u.bio IS NOT NULL OR EXISTS (SELECT 1 FROM quiz q WHERE q.createur_id = u.id AND q.statut = 'PUBLIE' AND q.mode = 'PUBLIC'))`;
+const PROF_PRESENTE = `(u.bio IS NOT NULL OR EXISTS (SELECT 1 FROM quiz q WHERE q.createur_id = u.id AND q.statut = 'PUBLIE' AND q.mode = 'PUBLIC')
+  OR EXISTS (SELECT 1 FROM cours c WHERE c.professeur_id = u.id AND c.publie AND NOT c.masque))`;
 const QUIZ_PUBLIC = `q.statut = 'PUBLIE' AND q.mode = 'PUBLIC'`;
 const CHIFFRES = `
   (SELECT count(*)::int FROM abonnement a WHERE a.professeur_id = u.id) AS abonnes,
-  (SELECT count(*)::int FROM quiz q WHERE q.createur_id = u.id AND ${QUIZ_PUBLIC}) AS quiz`;
+  (SELECT count(*)::int FROM quiz q WHERE q.createur_id = u.id AND ${QUIZ_PUBLIC}) AS quiz,
+  (SELECT count(*)::int FROM cours c WHERE c.professeur_id = u.id AND c.publie AND NOT c.masque) AS cours`;
 
 function texte(v, max, nom) {
   if (v === undefined || v === null) return null;
@@ -83,7 +84,7 @@ routesProfils.get('/profs/matieres', async (req, res) => {
 // Public : la page d'un professeur, ses quiz publics, et si la personne connectée est abonnée
 routesProfils.get('/profs/:pseudo', async (req, res) => {
   const p = await professeur(req.params.pseudo);
-  const [{ rows: quiz }, { rows: [abo] }] = await Promise.all([
+  const [{ rows: quiz }, { rows: [abo] }, cours] = await Promise.all([
     requete(
       `SELECT q.id, q.titre, q.description, q.niveau, q.publie_le, COALESCE(c.nom, 'Sans catégorie') AS categorie,
               (SELECT count(*)::int FROM question WHERE quiz_id = q.id) AS nombre_questions,
@@ -94,12 +95,14 @@ routesProfils.get('/profs/:pseudo', async (req, res) => {
       [p.id]
     ),
     requete('SELECT courriels FROM abonnement WHERE abonne_id = $1 AND professeur_id = $2', [req.utilisateur?.id ?? null, p.id]),
+    coursDuProfesseur(p.pseudo),
   ]);
   const { id, contact_courriel: courriel, contact_whatsapp: whatsapp, contact_lien: lien, ...publics } = p;
   res.json({
     ...publics,
     contact: { courriel, whatsapp, lien },
     quiz,
+    cours,
     abonne: Boolean(abo),
     courriels: abo?.courriels ?? false,
     moi: req.utilisateur?.id === id,
@@ -140,13 +143,20 @@ routesProfils.get('/mes-abonnements', exigerConnexion, async (req, res) => {
        WHERE a.abonne_id = $1 ORDER BY u.pseudo`,
       [req.utilisateur.id]
     ),
+    // Le fil : les derniers quiz ET cours publiés par ses professeurs, mélangés par date
     requete(
-      `SELECT q.id, q.titre, q.niveau, q.publie_le, u.pseudo AS createur, COALESCE(c.nom, 'Sans catégorie') AS categorie,
-              (SELECT count(*)::int FROM question WHERE quiz_id = q.id) AS nombre_questions
-       FROM abonnement a JOIN utilisateur u ON u.id = a.professeur_id
-       JOIN quiz q ON q.createur_id = u.id LEFT JOIN categorie c ON c.id = q.categorie_id
-       WHERE a.abonne_id = $1 AND ${QUIZ_PUBLIC} AND u.actif AND u.profil_public
-       ORDER BY q.publie_le DESC LIMIT 30`,
+      `SELECT * FROM (
+         SELECT 'QUIZ' AS type, q.id, q.titre, q.niveau, q.publie_le, u.pseudo AS createur, COALESCE(c.nom, 'Sans catégorie') AS categorie,
+                (SELECT count(*)::int FROM question WHERE quiz_id = q.id) AS nombre_questions
+         FROM abonnement a JOIN utilisateur u ON u.id = a.professeur_id
+         JOIN quiz q ON q.createur_id = u.id LEFT JOIN categorie c ON c.id = q.categorie_id
+         WHERE a.abonne_id = $1 AND ${QUIZ_PUBLIC} AND u.actif AND u.profil_public
+         UNION ALL
+         SELECT 'COURS', co.id, co.titre, co.niveau, co.publie_le, u.pseudo, co.module, NULL
+         FROM abonnement a JOIN utilisateur u ON u.id = a.professeur_id
+         JOIN cours co ON co.professeur_id = u.id
+         WHERE a.abonne_id = $1 AND co.publie AND NOT co.masque AND u.actif AND u.profil_public
+       ) f ORDER BY publie_le DESC LIMIT 30`,
       [req.utilisateur.id]
     ),
   ]);

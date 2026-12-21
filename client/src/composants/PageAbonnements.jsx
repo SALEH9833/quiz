@@ -23,24 +23,26 @@ export function PageAbonnements() {
 
   return (
     <>
-      <EnTetePage titre="Mes abonnements" resume="Les nouveaux quiz des professeurs que vous suivez, du plus récent au plus ancien." />
+      <EnTetePage titre="Mes abonnements" resume="Les nouveaux quiz et cours des professeurs que vous suivez, du plus récent au plus ancien." />
       {chargement && !donnees && <Chargement />}
       <MessageErreur erreur={erreur ?? action.erreur} reessayer={recharger} />
       {donnees && donnees.profs.length === 0 && (
         <EtatVide icone="utilisateurs" titre="Vous ne suivez encore personne"
           texte="Sur la page d’un professeur, « S’abonner » fait arriver ses nouveaux quiz ici.">
-          <Link to="/professeurs" className="bouton bouton-pilule bouton-citron">Voir les professeurs</Link>
+          <Link to="/cours?vue=profs" className="bouton bouton-pilule bouton-citron">Voir les professeurs</Link>
         </EtatVide>
       )}
       {donnees?.fil.length > 0 && (
         <section className="carte page-abonnements-carte fil-abonnements" aria-labelledby="titre-fil">
-          <h2 id="titre-fil">Nouveaux quiz</h2>
+          <h2 id="titre-fil">Nouveautés</h2>
           <ul>
             {donnees.fil.map((q) => (
-              <li key={q.id}>
-                <Link to={`/quiz/${q.id}`} className="fil-quiz-titre" dir="auto">{q.titre}</Link>
+              <li key={`${q.type}${q.id}`}>
+                <Link to={q.type === 'COURS' ? `/cours/${q.id}` : `/quiz/${q.id}`} className="fil-quiz-titre" dir="auto">
+                  <span className="fil-type">{q.type === 'COURS' ? 'Cours' : 'Quiz'}</span> {q.titre}
+                </Link>
                 <span className="meta">
-                  <Link to={`/prof/${q.createur}`}>{q.createur}</Link> · {q.categorie} · {pluriel(q.nombreQuestions, 'question')} · {formaterDateCourte(q.publieLe)}
+                  <Link to={`/prof/${q.createur}`}>{q.createur}</Link> · {q.categorie}{q.type !== 'COURS' && <> · {pluriel(q.nombreQuestions, 'question')}</>} · {formaterDateCourte(q.publieLe)}
                 </span>
                 <BadgeNiveau niveau={q.niveau} />
               </li>

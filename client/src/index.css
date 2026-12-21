@@ -2129,7 +2129,6 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 
 /* ---------- Professeurs : liste, page publique, abonnements ---------- */
 .lien-prof { position: relative; z-index: 2; font-weight: 700; color: inherit; }
-.page-professeurs .filtres { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 .grille-profs { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; margin: 1rem 0 1.5rem; }
 .carte-prof { position: relative; display: flex; gap: 1rem; align-items: flex-start; }
 .carte-prof .avatar, .entete-prof .avatar { flex-shrink: 0; }
@@ -2166,7 +2165,72 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
   .entete-prof { grid-template-columns: auto minmax(0, 1fr); }
   .entete-prof-actions { grid-column: 1 / -1; }
   .abonnement { justify-items: start; }
-  .grille-deux-champs, .page-professeurs .filtres { grid-template-columns: 1fr; }
+  .grille-deux-champs { grid-template-columns: 1fr; }
   .liste-suivis li { grid-template-columns: auto minmax(0, 1fr); }
   .liste-suivis li .interrupteur, .liste-suivis li .bouton { grid-column: 2; justify-self: start; }
+}
+
+/* ---------- Cours : recherche, carte, page d'un cours, éditeur ---------- */
+.onglets-cours { margin: 0 0 1.2rem; }
+.onglets-cours .pastille-bouton { display: inline-flex; align-items: center; gap: 0.4rem; }
+.page-cours .filtres > .champ:first-child { flex: 1 1 280px; }
+.page-cours .filtres input[type="search"] { width: 100%; }
+.filtre-actif { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; margin: 0 0 1rem; font-weight: 700; }
+.carte-cours { position: relative; display: flex; flex-direction: column; gap: 0.6rem; }
+.carte-cours-image { width: calc(100% + 2.4rem); margin: -1.2rem -1.2rem 0.2rem; aspect-ratio: 16 / 7; object-fit: cover; border-radius: 20px 20px 0 0; }
+.carte-cours h3 { margin: 0; }
+.carte-cours .meta { margin-top: auto; }
+.grille-modules { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
+.carte-module { display: grid; gap: 0.4rem; text-decoration: none; color: var(--accent); }
+.carte-module:hover { text-decoration: none; transform: translateY(-2px); }
+.carte-module strong { font-size: 1.15rem; }
+.carte-module small { color: var(--texte-doux); }
+.page-un-cours { display: grid; gap: 1.2rem; }
+.entete-cours { display: grid; gap: 1.2rem; }
+.entete-cours-image { width: 100%; max-height: 320px; object-fit: cover; border-radius: var(--rayon); }
+.entete-cours .sur-titre a { color: inherit; }
+.entete-cours-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1.2rem; margin-top: 0.8rem; }
+.auteur-cours { display: inline-flex; align-items: center; gap: 0.6rem; color: var(--accent); text-decoration: none; }
+.entete-cours-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.8rem; }
+.entete-cours-actions:empty { display: none; }
+.cours-grille { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 1.4rem; align-items: start; }
+.cours-cote { display: grid; gap: 1rem; position: sticky; top: 5.5rem; }
+.cours-cote h2 { margin: 0 0 0.6rem; font-size: 1.1rem; }
+.sommaire-cours ol { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.4rem; }
+.sommaire-cours a { color: var(--accent); }
+.quiz-cours ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; }
+.quiz-cours li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.1rem 0.6rem; align-items: center; }
+.quiz-cours li > a:first-child { font-weight: 700; color: var(--accent); }
+.quiz-cours li .meta { grid-column: 1; }
+.quiz-cours li .bouton { grid-row: 1 / span 2; grid-column: 2; }
+.contenu-cours { font-size: 1.05rem; line-height: 1.7; overflow-wrap: anywhere; }
+.contenu-cours h2, .contenu-cours h3, .contenu-cours h4 { scroll-margin-top: 5.5rem; margin: 1.6em 0 0.5em; line-height: 1.25; }
+.contenu-cours > :first-child { margin-top: 0; }
+.contenu-cours p { margin: 0 0 1em; white-space: pre-line; }
+.contenu-cours ul, .contenu-cours ol { margin: 0 0 1em; padding-left: 1.4rem; }
+.contenu-cours li { margin: 0.25em 0; }
+.contenu-cours blockquote { margin: 0 0 1em; padding: 0.8rem 1rem; border-left: 4px solid var(--citron); background: var(--citron-doux); border-radius: 0 12px 12px 0; white-space: pre-line; }
+.contenu-cours pre { margin: 0 0 1em; padding: 1rem; border-radius: 12px; background: var(--accent); color: #f4efe6; overflow-x: auto; font-size: 0.9rem; line-height: 1.5; text-align: left; }
+.contenu-cours code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92em; }
+.contenu-cours p code, .contenu-cours li code { padding: 0.1em 0.35em; border-radius: 6px; background: var(--fond-2); }
+.liste-mes-cours { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 0.8rem; }
+.liste-mes-cours li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 0.8rem; align-items: center; }
+.liste-mes-cours-titre { font-weight: 800; font-size: 1.05rem; color: var(--accent); }
+.liste-mes-cours .meta { margin: 0.2rem 0 0; }
+.formulaire-cours { display: grid; gap: 1.1rem; max-width: 900px; }
+.contenu-cours-entete { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.zone-cours { width: 100%; min-height: 22rem; padding: 0.8rem 1rem; border: 1px solid var(--bordure); border-radius: 14px; font: inherit; font-size: 0.95rem; line-height: 1.6; resize: vertical; }
+.apercu-cours { min-height: 22rem; padding: 1rem 1.2rem; border: 1px dashed var(--bordure); border-radius: 14px; background: var(--surface); }
+.apercu-image-cours { width: 120px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; }
+.choix-quiz-cours { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.6rem 1rem; }
+.formulaire-cours-boutons { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.formulaire-cours-boutons .bouton-danger { margin-left: auto; }
+.fil-type { display: inline-block; margin-right: 0.3rem; padding: 0.05rem 0.5rem; border-radius: 999px; background: var(--fond-2); font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; vertical-align: 0.1em; }
+@media (max-width: 900px) {
+  .cours-grille { grid-template-columns: 1fr; }
+  .cours-cote { position: static; order: -1; }
+  .liste-mes-cours li { grid-template-columns: minmax(0, 1fr) auto; }
+}
+@media (max-width: 760px) {
+  .formulaire-cours-boutons .bouton-danger { margin-left: 0; }
 }

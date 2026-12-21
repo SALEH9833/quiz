@@ -650,3 +650,21 @@ Ceux qui ont fini passent en haut, les exclus en bas. Quand un élève répond, 
 
 Étape 7 : Profil public décoché : la page du professeur répond « introuvable » et il disparaît de la liste.
 
+## Cours, et le retour qui ramène où l'on était
+
+Étape 1 : Menu « Cours » : trois onglets, Cours, Modules et Professeurs. L'ancienne adresse /professeurs ouvre l'onglet Professeurs.
+
+Étape 2 : Onglet Cours : chercher par titre, module ou professeur ; filtrer par module et par niveau. L'adresse change à chaque filtre.
+
+Étape 3 : Onglet Modules : chaque module montre le nombre de cours et de professeurs ; un clic ouvre les cours de ce module.
+
+Étape 4 : Page d'un cours : module, titre, professeur, niveau, sommaire à droite (au-dessus sur téléphone), contenu mis en forme, quiz « S'entraîner » avec « Jouer ».
+
+Étape 5 : Professeur, « Mes cours » puis « Nouveau cours » : « Partir d'un modèle », l'onglet Aperçu, une image, cocher des quiz publiés. « Enregistrer le brouillon » : le cours n'est visible que de lui. « Publier » : il apparaît dans Cours, sur sa page de professeur, et ses abonnés reçoivent un e-mail (une seule fois, pas à chaque correction).
+
+Étape 6 : Administrateur, sur la page d'un cours : « Masquer (administration) » ; le cours disparaît pour tous, et le professeur voit « Masqué par l'administration ».
+
+Étape 7 : Le retour : descendre dans les quiz de l'accueil, ouvrir le nom d'un professeur, puis la flèche « Accueil » (ou le bouton retour du téléphone) : on revient au même endroit de l'accueil. Même chose depuis une recherche de cours filtrée : on retrouve les mêmes filtres.
+
+Étape 8 : Téléphone : la barre du bas montre Cours à la place d'Annonces (Annonces reste dans le menu).
+

@@ -27,6 +27,11 @@ enum TypeQuestion {
   QCM_UNIQUE
   VRAI_FAUX
   QCM_MULTIPLE
+  REPONSE_COURTE
+  NUMERIQUE
+  ORDRE
+  TROUS
+  SONDAGE
 }
 enum Appareil {
   ORDINATEUR
@@ -119,13 +124,17 @@ class Question {
   extraitCode : texte
   explication : texte
   temps : entier (5 à 300 s, 30 par défaut)
+  marge : décimal (NUMERIQUE)
+  bareme : décimal (points, 1 par défaut)
   + changerTemps(secondes)
+  + changerBareme(points)
 }
 
 class Reponse {
   id : uuid
   texte : texte
   estCorrecte : booléen
+  rang : entier (ORDRE)
 }
 
 class InscriptionExamen {
@@ -152,6 +161,11 @@ class Session {
   directPhase : PhaseDirect
   directDebut : date
   directFin : date
+  directPilote : booléen
+  directChrono : entier (s, vide = sans chrono)
+  retardataires : booléen
+  devoir : booléen
+  echeance : date (vide = sans date limite)
   + etape() : ATTENTE | EN_COURS | TERMINEE
   + retirer(p : Participant)
   + lancer()
@@ -161,6 +175,7 @@ class Session {
   + suivante()
   + avancer()
   + fermer()
+  + changerEcheance(date)
 }
 
 class Participant {
@@ -172,6 +187,8 @@ class Participant {
   vuLe : date
   retourDemandeLe : date
   retourDecision : ACCEPTE | REFUSE
+  acces : EN_ATTENTE | REFUSE
+  echeance : date (prolongation)
   + changerPersonnage(avatar)
   + reagir(reaction)
   + commencer() : Partie
@@ -192,7 +209,9 @@ class Partie {
   commenceeLe : date
   termineeLe : date
   exclueLe : date
+  essai : booléen
   + calculerScore()
+  + noteSur20() : décimal
   + exclure(type)
 }
 
@@ -207,8 +226,77 @@ class Incident {
 class ReponseJouee {
   id : uuid
   tempsRestant : entier (s)
-  correcte : booléen
+  correcte : booléen (vide = sondage)
   points : entier
+  texteSaisi : texte
+}
+
+class Classe {
+  id : uuid
+  nom : texte
+  codeInvitation : texte (8 caractères)
+  creeLe : date
+  + importerEleves(liste)
+  + nouveauCode()
+  + retirer(eleve : Utilisateur)
+  + tableauDeNotes()
+}
+
+class InscriptionClasse {
+  prenom : texte
+  nom : texte
+  compteCree : booléen
+  ajouteLe : date
+  avisVusLe : date
+}
+
+class AvisClasse {
+  id : uuid
+  titre : texte
+  texte : texte
+  creeLe : date
+}
+
+class Message {
+  id : uuid
+  texte : texte
+  envoyeLe : date
+  luLe : date
+}
+
+class Annonce {
+  id : uuid
+  titre : texte
+  texte : texte
+  lien : texte
+  bouton : texte
+  image : texte
+  active : booléen
+  reactions : booléen (faux = information)
+}
+
+class ReactionAnnonce {
+  valeur : -1 | 1
+  visiteur : uuid (sans compte)
+}
+
+class CommentaireAnnonce {
+  id : uuid
+  texte : texte
+  nom : texte (sans compte)
+  visiteur : uuid (sans compte)
+  creeLe : date
+}
+
+class Avis {
+  id : uuid
+  note : entier (1 à 5)
+  texte : texte
+  nom : texte (sans compte)
+  visiteur : uuid (sans compte)
+  publie : booléen
+  vu : booléen
+  creeLe : date
 }
 
 Utilisateur "1" -- "0..*" Quiz : crée >
@@ -231,6 +319,19 @@ Partie "1" *-- "0..*" Incident : signale >
 DemandeProfesseur "0..*" -- "0..1" Utilisateur : crée le compte >
 Utilisateur "0..1" -- "0..*" DemandeProfesseur : traite >
 
+Utilisateur "1" -- "0..*" Classe : enseigne >
+Classe "1" *-- "0..*" InscriptionClasse : regroupe >
+Utilisateur "1" -- "0..1" InscriptionClasse : élève >
+Classe "1" *-- "0..*" AvisClasse : reçoit >
+Classe "0..1" -- "0..*" Session : devoir de classe >
+Utilisateur "1" -- "0..*" Message : envoie >
+Utilisateur "1" -- "0..*" Message : reçoit >
+Annonce "1" *-- "0..*" ReactionAnnonce : reçoit >
+Annonce "1" *-- "0..*" CommentaireAnnonce : reçoit >
+Utilisateur "0..1" -- "0..*" ReactionAnnonce : réagit >
+Utilisateur "0..1" -- "0..*" CommentaireAnnonce : écrit >
+Utilisateur "0..1" -- "0..*" Avis : donne >
+
 note right of InscriptionExamen
   Un élève inscrit à un examen
   (quiz de mode EXAMEN), par le professeur
@@ -242,5 +343,14 @@ note bottom of Session
   Toute la salle est sur la question directRang ;
   QUESTION, puis CORRECTION (5 s), puis CLASSEMENT (5 s),
   puis la question suivante ou la fin.
+end note
+note right of InscriptionClasse
+  Un élève = un compte JOUEUR inscrit dans une classe.
+  Une seule classe par élève ; seul le professeur le retire.
+end note
+
+note bottom of Avis
+  Publié tout de suite ; l'admin relit (vu)
+  et retire ceux qui ne vont pas.
 end note
 @enduml

@@ -470,7 +470,7 @@ Ceux qui ont fini passent en haut, les exclus en bas. Quand un élève répond, 
 
 Étape 1 : Administration, Sécurité : 4 chiffres des dernières 24 h (connexions échouées, limites atteintes, accès refusés, sondes), les adresses les plus actives sur 7 jours, la liste des événements avec un filtre.
 
-Étape 2 : Ouvrir /.env ou /wp-login.php : 404, et une ligne Sonde apparaît. Un mauvais mot de passe : une ligne Connexion échouée avec l'adresse masquée (sa***@exemple.com), jamais le mot de passe.
+Étape 2 : Ouvrir /.env ou /wp-login.php : 404, et une ligne Sonde apparaît. Un mauvais mot de passe : une ligne Connexion échouée avec l'adresse masquée (seulement le début de l'adresse), jamais le mot de passe.
 
 Étape 3 : Page À propos : un clic sur la photo l'agrandit en plein écran ; Échap, la croix ou un clic à côté la referment.
 
@@ -609,3 +609,28 @@ Ceux qui ont fini passent en haut, les exclus en bas. Quand un élève répond, 
 Étape 5 : Le professeur retire l'élève de sa classe : il redevient « Joueur », et peut rejoindre une autre classe. Un élève déjà dans une classe, importé dans une autre, apparaît en erreur dans le bilan de l'import.
 
 Étape 6 : L'administrateur le nomme professeur (Utilisateurs) : il sort de sa classe et arrive dans l'espace professeur.
+
+## Annonces et avis sans compte (v2.4.0)
+
+Étape 1 : Accueil, en navigation privée : une seule annonce, dans la bande « À la une » en haut ; plus d'annonce avant « Fonctionnalités ».
+
+Étape 2 : Page Annonces, sans compte : j'aime, puis recharger la page : la réaction est toujours là. Je n'aime pas : les compteurs changent. Une autre fenêtre privée ne voit pas cette réaction comme la sienne.
+
+Étape 3 : Commenter sans compte, avec un nom puis sans nom : « Visiteur » et le badge « Sans compte ». Un texte avec www.exemple.com est refusé. La corbeille n'apparaît que sur ses propres commentaires.
+
+Étape 4 : Section Avis de l'accueil (lien « Avis » dans le menu) : la note moyenne et les derniers avis. « Donner mon avis » : 1 à 5 étoiles, un nom facultatif, le texte. Le quatrième avis dans l'heure est refusé.
+
+## Barre d'onglets, annonces information, avis publiés tout de suite (v2.5.0)
+
+Étape 1 : Ordinateur : descendre tout en bas de l'accueil, cliquer « Accueil » dans le menu : la page remonte en haut.
+
+Étape 2 : Téléphone (Android et iPhone) : la barre en bas avec Accueil, Quiz, Rejoindre (le bouton rond), Annonces, Connexion ou Mon espace. L'onglet de la page est en vert citron. Sur iPhone, la barre ne passe pas sous la barre du bas de l'écran. Le bouton WhatsApp est au-dessus de la barre.
+
+Étape 3 : Tablette (iPad) : la barre flotte au centre, avec des coins arrondis ; le menu du haut est remplacé par le bouton du menu latéral.
+
+Étape 4 : Pendant une partie (/partie/...), la barre disparaît ; elle revient sur le résultat.
+
+Étape 5 : Admin, Annonces : couper « Permettre j'aime et commentaires » : la liste montre « Information seulement », et la page Annonces n'a plus de boutons sous cette annonce.
+
+Étape 6 : Envoyer un avis : il apparaît tout de suite sur l'accueil. Admin, Avis : il est dans « Nouveaux » avec un compteur dans le menu. « Garder » le fait sortir des nouveaux ; « Retirer de l'accueil » le cache ; « Remettre sur l'accueil » le fait revenir.
+

@@ -10,7 +10,7 @@ export function GabaritJoueur() {
   const { pathname, search } = useLocation()
   if (estEquipe(utilisateur)) return <Navigate to={accueilEspace(utilisateur)} replace />
   return (
-    <GabaritLateral accueil="/profil" lienCompte="/profil/compte">
+    <GabaritLateral accueil="/profil" lienCompte="/profil/compte" onglets>
       <Groupe titre="Mon espace">
         <Lien to="/profil" icone="tableau" fin>Tableau de bord</Lien>
         <LienDevoirs key={`d${pathname}`} />

@@ -6,11 +6,13 @@ import { Chargement } from './Chargement.jsx'
 import { Icone } from './Icone.jsx'
 import { MarqueLogo } from './Logo.jsx'
 import { libelleRole } from '../outils/espace.js'
+import { BarreOnglets } from './MiseEnPage.jsx'
 
 
 // Le gabarit commun à tous les espaces connectés (joueur, créateur, admin) :
-// une barre latérale à gauche (logo, groupes de liens, le compte en bas) et la page à droite
-export function GabaritLateral({ accueil, lienCompte, lienSite = false, children }) {
+// une barre latérale à gauche (logo, groupes de liens, le compte en bas) et la page à droite.
+// onglets : sur téléphone, la barre d'onglets du site en bas de l'écran (espace du joueur et de l'élève)
+export function GabaritLateral({ accueil, lienCompte, lienSite = false, onglets = false, children }) {
   const { utilisateur } = useSession()
   const enCours = useNavigation().state === 'loading'
   // Sur téléphone, la barre latérale devient un menu qui glisse depuis la gauche (bouton ☰)
@@ -28,7 +30,7 @@ export function GabaritLateral({ accueil, lienCompte, lienSite = false, children
   const fermerSurLien = (e) => { if (e.target.closest('a, button')) setMenuOuvert(false) }
 
   return (
-    <div className={`espace${menuOuvert ? ' menu-ouvert' : ''}`}>
+    <div className={`espace${menuOuvert ? ' menu-ouvert' : ''}${onglets ? ' espace-onglets' : ''}`}>
       {enCours && <div className="barre-chargement" role="progressbar" aria-label="Chargement de la page" />}
       <header className="barre-mobile">
         <Link to={accueil} className="barre-logo">
@@ -59,6 +61,7 @@ export function GabaritLateral({ accueil, lienCompte, lienSite = false, children
           <Outlet />
         </Suspense>
       </main>
+      {onglets && <BarreOnglets />}
     </div>
   )
 }

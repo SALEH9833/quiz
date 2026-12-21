@@ -278,8 +278,8 @@ function PiedDePage() {
 }
 
 // Téléphone et tablette : une barre d'onglets en bas de l'écran, comme une application.
-// Cachée pendant une partie (on garde tout l'écran pour répondre).
-function BarreOnglets() {
+// Cachée pendant une partie (on garde tout l'écran pour répondre). Aussi dans l'espace du joueur et de l'élève.
+export function BarreOnglets() {
   const { utilisateur } = useSession()
   const { pathname, hash } = useLocation()
   const section = useSectionVisible()

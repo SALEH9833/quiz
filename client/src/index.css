@@ -2287,3 +2287,7 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 .recherche-contact { display: grid; gap: 0.6rem; align-content: start; }
 .liste-contacts { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; }
 .message-signale { margin: 0.4rem 0; padding: 0.7rem 0.9rem; border-left: 4px solid var(--erreur); background: var(--fond-2); border-radius: 0 10px 10px 0; white-space: pre-wrap; }
+
+/* Les grandes feuilles de l'accueil ne se touchent plus (catalogue, professeurs recommandés, présentation, avis) */
+.contenu > :is(.feuille, .presentation) + * { margin-top: 2rem; }
+@media (max-width: 640px) { .contenu > :is(.feuille, .presentation) + * { margin-top: 1.25rem; } }

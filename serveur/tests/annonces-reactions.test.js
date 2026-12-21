@@ -32,9 +32,24 @@ describe('Annonces : j’aime et je n’aime pas', () => {
     assert.equal(tous.find((x) => x.id === annonce.id).jaimePas, 1);
   });
 
-  it('sans compte : on voit, on ne réagit pas ; annonce masquée ou inconnue : 404 ; valeur invalide : 400', async () => {
-    await invite().get(`${API}/annonces/${annonce.id}/interactions`).expect(200);
-    await invite().put(`${API}/annonces/${annonce.id}/reaction`).send({ valeur: 1 }).expect(401);
+  it('sans compte : le visiteur réagit, garde sa réaction (cookie) et peut la changer', async () => {
+    const visiteur = invite();
+    let { body } = await visiteur.put(`${API}/annonces/${annonce.id}/reaction`).send({ valeur: 1 }).expect(200);
+    assert.deepEqual([body.jaime, body.maReaction], [1, 1]);
+    ({ body } = await visiteur.get(`${API}/annonces/${annonce.id}/interactions`).expect(200));
+    assert.equal(body.maReaction, 1);
+    ({ body } = await visiteur.put(`${API}/annonces/${annonce.id}/reaction`).send({ valeur: -1 }).expect(200));
+    assert.deepEqual([body.jaime, body.jaimePas, body.maReaction], [0, 2, -1]);
+    // Un autre visiteur ne voit pas cette réaction comme la sienne ; un cookie trafiqué ne compte pas
+    ({ body } = await invite().get(`${API}/annonces/${annonce.id}/interactions`).expect(200));
+    assert.equal(body.maReaction, 0);
+    await invite().put(`${API}/annonces/${annonce.id}/reaction`).set('Cookie', 'visiteur=pas-un-uuid').send({ valeur: 1 }).expect(200);
+    ({ body } = await visiteur.put(`${API}/annonces/${annonce.id}/reaction`).send({ valeur: 0 }).expect(200));
+    assert.deepEqual([body.jaime, body.jaimePas, body.maReaction], [1, 1, 0]);
+  });
+
+  it('annonce masquée ou inconnue : 404 ; valeur invalide : 400', async () => {
+    await invite().put(`${API}/annonces/${masquee.id}/reaction`).send({ valeur: 1 }).expect(404);
     await joueur.put(`${API}/annonces/${masquee.id}/reaction`).send({ valeur: 1 }).expect(404);
     await joueur.put(`${API}/annonces/${UUID_INCONNU}/reaction`).send({ valeur: 1 }).expect(404);
     await joueur.put(`${API}/annonces/${annonce.id}/reaction`).send({ valeur: 5 }).expect(400);
@@ -57,9 +72,24 @@ describe('Annonces : commentaires', () => {
     assert.equal(fin.commentaires.length, 0);
   });
 
-  it('400 : vide ou trop long ; 401 sans compte', async () => {
+  it('400 : vide ou trop long', async () => {
     await joueur.post(`${API}/annonces/${annonce.id}/commentaires`).send({ texte: ' ' }).expect(400);
     await joueur.post(`${API}/annonces/${annonce.id}/commentaires`).send({ texte: 'x'.repeat(1001) }).expect(400);
-    await invite().post(`${API}/annonces/${annonce.id}/commentaires`).send({ texte: 'Bonjour' }).expect(401);
+  });
+
+  it('sans compte : un nom facultatif, pas de lien ; le visiteur efface le sien, pas celui d’un autre', async () => {
+    const visiteur = invite();
+    let { body } = await visiteur.post(`${API}/annonces/${annonce.id}/commentaires`).send({ texte: 'Très bonne idée', nom: '  Amina  ' }).expect(201);
+    const sien = body.commentaires.at(-1);
+    assert.deepEqual([sien.auteur, sien.roleAuteur, sien.supprimable], ['Amina', 'VISITEUR', true]);
+    ({ body } = await invite().post(`${API}/annonces/${annonce.id}/commentaires`).send({ texte: 'Sans nom' }).expect(201));
+    const anonyme = body.commentaires.at(-1);
+    assert.equal(anonyme.auteur, 'Visiteur');
+    await invite().post(`${API}/annonces/${annonce.id}/commentaires`).send({ texte: 'Voir www.promo-pas-chere.com' }).expect(400);
+    await invite().post(`${API}/annonces/${annonce.id}/commentaires`).send({ texte: 'Salut', nom: 'x' }).expect(400);
+    await visiteur.delete(`${API}/annonces/${annonce.id}/commentaires/${anonyme.id}`).expect(404);
+    await invite().delete(`${API}/annonces/${annonce.id}/commentaires/${sien.id}`).expect(404);
+    await visiteur.delete(`${API}/annonces/${annonce.id}/commentaires/${sien.id}`).expect(204);
+    await admin.delete(`${API}/annonces/${annonce.id}/commentaires/${anonyme.id}`).expect(204);
   });
 });

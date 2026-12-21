@@ -2,12 +2,13 @@ import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, BadgeCheck, ChartColumn, Check, ChevronDown, ChevronRight, Globe, Monitor, Tablet, Smartphone, QrCode, Copy, Radio, Maximize, Users2 as Participants,
   CircleAlert, Download, GraduationCap, Eye, FileChartColumn, FileSpreadsheet, FileText, House, LayoutDashboard, List, ListChecks,
   Dices, GripVertical, Lock, ImagePlus, BookOpen, ListOrdered, LogOut, Medal, Menu, Pause, Shuffle, Pencil, Play, Plus, Mail, KeyRound, RotateCcw, Search, ShieldCheck, Tag, Timer, Trash2, Trophy, User, UserCog, Users, X, Zap,
-  Sparkles, CircleHelp, Megaphone, EyeOff, ThumbsUp, ThumbsDown, MessageCircle,
+  Sparkles, CircleHelp, Megaphone, EyeOff, ThumbsUp, ThumbsDown, MessageCircle, Star,
 } from 'lucide-react'
 
 // Les icônes du site (Lucide) : une seule famille, un seul trait, partout
 const ICONES = {
   pause: Pause,
+  note: Star,
   etoile: Sparkles,
   aide: CircleHelp,
   annonce: Megaphone,

@@ -11,6 +11,7 @@ import { PresentationAccueil } from '../composants/PresentationAccueil.jsx'
 import { Compteur, MotTournant, PlateauDemo } from '../composants/PlateauDemo.jsx'
 import { Annonce } from '../composants/Annonce.jsx'
 import { ALaUne } from '../composants/AnnonceSite.jsx'
+import { SectionAvis } from '../composants/SectionAvis.jsx'
 import { suivreSouris } from '../outils/souris.js'
 import { NIVEAUX, pluriel } from '../outils/format.js'
 
@@ -109,8 +110,9 @@ export function Catalogue() {
         </>
       )}
     </section>
-      <Annonce />
+      <Annonce maison={false} />
       <PresentationAccueil />
+      <SectionAvis />
     </>
   )
 }

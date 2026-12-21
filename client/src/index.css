@@ -2070,3 +2070,27 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 .carte-ma-classe > div { flex: 1 1 18rem; }
 .carte-ma-classe h2 { margin: 0.1rem 0 0.3rem; font-size: 1.6rem; }
 .carte-ma-classe p { margin: 0.2rem 0; }
+
+/* Avis sur le site (accueil) et leur relecture (administration) */
+.etoiles { display: inline-flex; gap: 0.1rem; color: #d9a400; vertical-align: -0.15em; }
+.etoiles .icone, .choix-etoiles .icone { fill: none; }
+.etoiles .icone.pleine, .choix-etoiles .icone.pleine { fill: currentColor; }
+.avis-resume { display: inline-flex; align-items: center; gap: 0.4rem; }
+.grille-avis { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; margin: 1rem 0 1.5rem; }
+.carte-avis { display: grid; gap: 0.5rem; align-content: start; padding: 1.1rem 1.2rem; border: 1px solid var(--bordure); border-radius: 18px; background: var(--surface); }
+.carte-avis.en-attente { border-style: dashed; }
+.avis-texte { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.avis-auteur { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0; }
+.avis-auteur small { color: var(--texte-doux); }
+.avis-ouvrir { margin-top: 0.5rem; }
+.formulaire-avis { display: grid; gap: 1rem; max-width: 560px; margin-top: 1rem; padding: 1.2rem; border: 1px solid var(--bordure); border-radius: 18px; background: var(--surface); }
+.formulaire-avis textarea, .formulaire-avis input[type="text"] { width: 100%; padding: 0.6rem 0.8rem; border: 1px solid var(--bordure); border-radius: 12px; font: inherit; }
+.formulaire-avis-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.choix-etoiles { display: flex; align-items: center; gap: 0.2rem; margin: 0; padding: 0; border: 0; color: #d9a400; }
+.choix-etoiles legend { width: 100%; margin-bottom: 0.3rem; color: var(--accent); font-weight: 700; }
+.choix-etoiles label { cursor: pointer; display: inline-grid; padding: 0.15rem; border-radius: 8px; }
+.choix-etoiles label:has(input:focus-visible) { outline: 3px solid var(--citron); }
+.choix-etoiles-libelle { margin-left: 0.6rem; color: var(--texte-doux); font-weight: 700; }
+.liste-avis-admin { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 1rem; }
+.commentaire-saisie { flex-wrap: wrap; }
+.commentaire-saisie input { flex-basis: 100%; padding: 0.5rem 0.8rem; border: 1px solid var(--bordure); border-radius: 12px; font: inherit; }

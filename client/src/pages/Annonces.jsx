@@ -20,7 +20,7 @@ export function Annonces() {
   }, [])
   return (
     <section className="page-annonces">
-      <EnTetePage titre="Annonces" resume="Les nouveautés du site, les événements et les informations importantes. Connecté, vous pouvez réagir et commenter." />
+      <EnTetePage titre="Annonces" resume="Les nouveautés du site, les événements et les informations importantes. Réagissez et commentez, avec ou sans compte." />
       {annonces === null ? <Chargement />
         : annonces.length === 0
           ? <EtatVide icone="annonce" titre="Aucune annonce pour le moment" texte="Revenez bientôt : les nouveautés apparaîtront ici." />

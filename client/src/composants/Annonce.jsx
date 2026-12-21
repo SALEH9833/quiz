@@ -6,7 +6,8 @@ import { useAnnoncesSite } from '../hooks/useAnnoncesSite.js'
 // Un bloc d'annonce, entre deux contenus des pages publiques.
 // Sans régie configurée : une des annonces du site (écrites dans l'administration), sinon rien
 // (en développement, un cadre pointillé montre l'emplacement).
-export function Annonce() {
+// maison={false} : seulement la régie (sur l'accueil, les annonces du site sont déjà dans « À la une »).
+export function Annonce({ maison = true }) {
   const ref = useRef(null)
   const actif = ANNONCES.client && ANNONCES.emplacement
   useEffect(() => {
@@ -14,7 +15,7 @@ export function Annonce() {
     try { (window.adsbygoogle = window.adsbygoogle || []).push({}) } catch { /* bloqueur de publicité : on ignore */ }
   }, [actif])
 
-  if (!actif) return <AnnonceMaison />
+  if (!actif) return maison ? <AnnonceMaison /> : null
   return (
     <aside className="annonce" aria-label="Annonce">
       <span className="annonce-etiquette">Annonce</span>

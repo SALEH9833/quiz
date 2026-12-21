@@ -25,6 +25,17 @@ routesMessages.get('/messages', connecte, async (req, res) => {
 routesMessages.get('/messages/contacts', connecte, async (req, res) => {
   res.json(await service.contacts(req.utilisateur));
 });
+// Chercher quelqu'un à qui écrire (par son pseudo)
+routesMessages.get('/messages/recherche', connecte, async (req, res) => {
+  res.json(await service.rechercher(req.utilisateur, req.query.q));
+});
+// Bloquer ou débloquer quelqu'un
+routesMessages.put('/messages/:id/blocage', connecte, async (req, res) => {
+  res.json(await service.bloquer(req.utilisateur, req.params.id, true));
+});
+routesMessages.delete('/messages/:id/blocage', connecte, async (req, res) => {
+  res.json(await service.bloquer(req.utilisateur, req.params.id, false));
+});
 routesMessages.get('/messages/compteurs', connecte, async (req, res) => {
   res.json(await service.compteurs(req.utilisateur));
 });

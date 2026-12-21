@@ -77,21 +77,22 @@ export function creerJeton(utilisateur) {
 
 // BF-P11 : pseudo et avatar librement ; e-mail et mot de passe exigent le mot de passe actuel
 export async function modifierProfil(utilisateur, donnees) {
-  const { pseudo, email, avatar, nouveauMotDePasse, motDePasseActuel } = donnees;
+  const { pseudo, email, avatar, messagesDe, nouveauMotDePasse, motDePasseActuel } = donnees;
   const champs = {};
 
   if (pseudo !== undefined) {
     validerPseudo(pseudo);
     champs.pseudo = pseudo;
   }
+  // La photo s'envoie depuis l'appareil (POST /comptes/moi/photo) ; ici, on peut seulement la retirer
   if (avatar !== undefined) {
-    if (avatar === null || avatar === '') {
-      champs.avatar = null;                                    // retirer l'avatar
-    } else if (typeof avatar !== 'string' || avatar.length > 500 || !avatar.startsWith('https://')) {
-      throw new ErreurApi(400, "L'avatar doit être une adresse https:// (500 caractères au maximum)");
-    } else {
-      champs.avatar = avatar;
-    }
+    if (avatar !== null && avatar !== '') throw new ErreurApi(400, 'La photo s’envoie depuis votre appareil (pas d’adresse d’un autre site)');
+    champs.avatar = null;
+  }
+  // Qui peut m'écrire : tout le monde, ou seulement ma classe (et mes professeurs)
+  if (messagesDe !== undefined) {
+    if (!['TOUS', 'CLASSE'].includes(messagesDe)) throw new ErreurApi(400, 'messagesDe : TOUS ou CLASSE');
+    champs.messagesDe = messagesDe;
   }
   if (email !== undefined) {
     validerEmail(email);

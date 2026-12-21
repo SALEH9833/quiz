@@ -22,6 +22,8 @@ import { routesAvis } from './fonctionnalites/avis/avis.js';
 import { routesProfils } from './fonctionnalites/profils/profils.js';
 import { routesCours } from './fonctionnalites/cours/cours.js';
 import { routesVisibilite } from './fonctionnalites/quiz/visibilite.js';
+import { routesDiscussions } from './fonctionnalites/messages/discussions.js';
+import { routesPhoto } from './fonctionnalites/comptes/photo.js';
 import { reponsesEnCamelCase } from './middlewares/camelCase.js';
 import { config } from './config.js';
 import { confianceProxy } from './securite/ipClient.js';
@@ -97,6 +99,8 @@ api.use(routesAvis);
 api.use(routesProfils);
 api.use(routesCours);
 api.use(routesVisibilite);
+api.use(routesDiscussions);
+api.use(routesPhoto);
 
 // 2. …puis on le branche sur /api/v1
 app.use('/api/v1', api);

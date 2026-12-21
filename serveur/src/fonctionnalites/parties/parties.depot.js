@@ -198,7 +198,7 @@ export async function trouverPartage(jeton) {
 // RG-14 : la meilleure partie de chaque joueur inscrit ; ni invités, ni scores retirés, ni comptes désactivés
 export async function classementQuiz(quizId) {
   const { rows } = await requete(
-    `SELECT u.pseudo, m.score, m.duree_secondes, m.terminee_le,
+    `SELECT u.pseudo, u.avatar, m.score, m.duree_secondes, m.terminee_le,
             (SELECT count(*)::int FROM reponse_jouee WHERE partie_id = m.id AND correcte) AS bonnes_reponses,
             (SELECT count(*)::int FROM question WHERE quiz_id = $1 AND type <> 'SONDAGE') AS nombre_questions
      FROM (
@@ -218,7 +218,7 @@ export async function classementQuiz(quizId) {
 // Classement général : pour chaque joueur, la somme de sa meilleure partie sur chaque quiz publié (RG-14)
 export async function classementGeneral() {
   const { rows } = await requete(
-    `SELECT u.pseudo, sum(m.score)::int AS score, count(*)::int AS quiz_joues
+    `SELECT u.pseudo, u.avatar, sum(m.score)::int AS score, count(*)::int AS quiz_joues
      FROM (
        SELECT DISTINCT ON (p.joueur_id, p.quiz_id) p.joueur_id, p.score
        FROM partie p
@@ -228,7 +228,7 @@ export async function classementGeneral() {
        ORDER BY p.joueur_id, p.quiz_id, p.score DESC
      ) m
      JOIN utilisateur u ON u.id = m.joueur_id AND u.actif
-     GROUP BY u.id, u.pseudo
+     GROUP BY u.id, u.pseudo, u.avatar
      ORDER BY score DESC, u.pseudo
      LIMIT 20`
   );

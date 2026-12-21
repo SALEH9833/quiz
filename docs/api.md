@@ -366,6 +366,25 @@ Un quiz a trois modes : PUBLIC, EXAMEN et PRIVE. Un quiz privé est publié mais
 | PUT | /createur/quiz/:id/visibilite | Professeur | { prive } : un quiz publié devient privé, ou redevient public sans nouvelle validation ; 409 pour un examen ou un quiz non publié |
 | POST | /createur/examens/:id/rendre-public | Professeur | Un examen fermé : crée une copie publique (questions et réponses), SOUMIS à la validation (publiée tout de suite pour un administrateur) ; { quizId, statut } ; 409 si l'examen n'est pas fermé ou a déjà sa copie (DEJA_PUBLIC). GET /createur/quiz donne copieDe |
 
+## Photo de profil et discussions entre élèves
+
+La photo s'envoie depuis l'appareil (pas d'adresse web) : le navigateur la recadre en carré de 320 px. Elle s'affiche à côté du pseudo dans les messages, les discussions de classe, les classements, les commentaires, les avis et la liste des élèves.
+
+| Méthode | Route | Qui | Rôle |
+| --- | --- | --- | --- |
+| POST | /comptes/moi/photo | Connecté | Corps brut image (PNG, JPEG, WebP ou GIF, 1 Mo au plus) ; remplace l'ancienne ; 201 { avatar } ; 10 par heure |
+| DELETE | /comptes/moi/photo | Connecté | Retire la photo |
+| PATCH | /comptes/moi | Connecté | messagesDe : TOUS (tout le monde peut m'écrire) ou CLASSE (ma classe et mes professeurs) ; avatar n'accepte plus que null |
+| GET | /messages/recherche?q= | Connecté | Comptes dont le pseudo commence par q (2 à 30 caractères), 10 au plus, sans ceux qui m'ont bloqué ni ceux qui n'acceptent que leur classe |
+| PUT, DELETE | /messages/:id/blocage | Connecté | Bloque ou débloque une personne (409 pour un administrateur) ; plus aucun message dans les deux sens |
+| GET | /discussions | Membre ou professeur | Les discussions de mes classes : nonLus, dernierTexte, membres, discussionOuverte |
+| GET, POST | /discussions/:id | Membre ou professeur | Les 150 derniers messages (marque la discussion lue) ; envoyer { texte } (60 par 10 minutes, 409 si fermée sauf pour le professeur) |
+| DELETE | /discussions/:id/messages/:messageId | Auteur ou professeur | Efface un message de la classe |
+| PATCH | /createur/classes/:id/discussion | Professeur | { ouverte } : ferme ou rouvre la discussion de la classe |
+| POST | /signalements | Connecté | { messageId ou messageClasseId, motif } (3 à 300 caractères) ; un signalement par message et par personne |
+| GET | /admin/signalements | Administrateur | Les signalements, avec le texte et l'auteur du message |
+| PATCH | /admin/signalements/:id | Administrateur | { effacerMessage } : classe le signalement, et efface le message si demandé |
+
 ## Espace élève
 
 GET /comptes/moi renvoie aussi classe ({ id, nom, professeur }) pour un élève, null sinon. Un élève ne peut pas déposer de demande de compte professeur (403 COMPTE_ELEVE) ; un administrateur qui le nomme professeur le retire de sa classe.

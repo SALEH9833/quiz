@@ -5,9 +5,9 @@ import { useSession } from '../session/useSession.js'
 export function MessagesPage() {
   const { utilisateur } = useSession()
   const resume = utilisateur.role === 'JOUEUR'
-    ? 'Écrivez aux professeurs de vos classes, et retrouvez leurs réponses.'
+    ? 'La discussion de votre classe, et vos messages privés avec vos camarades, vos professeurs ou n’importe qui.'
     : utilisateur.role === 'ADMIN'
-      ? 'Les messages des professeurs à l’administration.'
-      : 'Les messages de vos élèves, et l’administration.'
+      ? 'Vos messages privés. Les messages signalés sont dans « Signalements ».'
+      : 'La discussion de chacune de vos classes (vous pouvez la fermer), et vos messages privés.'
   return <Messagerie resume={resume} />
 }

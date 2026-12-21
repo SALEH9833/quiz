@@ -1,0 +1,62 @@
+TITRE : Le modèle OSI en 7 couches
+RÉSUMÉ : Comprendre comment un message voyage d'un ordinateur à un autre, couche par couche.
+MODULE : Réseaux
+NIVEAU : Facile
+
+===== CONTENU (à coller dans « Contenu ») =====
+
+## Introduction
+
+Quand vous ouvrez un site web, votre message traverse plusieurs étapes avant d'arriver au serveur. Le **modèle OSI** découpe ce voyage en 7 couches. Chaque couche a un seul rôle et ne parle qu'avec ses voisines.
+
+Dans ce cours, vous allez apprendre :
+- le rôle de chacune des 7 couches ;
+- les protocoles et le matériel de chaque couche ;
+- comment les données sont emballées (encapsulation).
+
+## Les 7 couches
+
+1. **Physique** : transporte les bits (câble, Wi-Fi, fibre).
+2. **Liaison de données** : envoie les trames sur le réseau local, avec les adresses MAC (switch).
+3. **Réseau** : choisit le chemin des paquets entre les réseaux, avec les adresses IP (routeur).
+4. **Transport** : découpe en segments et vérifie l'arrivée (TCP fiable, UDP rapide).
+5. **Session** : ouvre, garde et ferme le dialogue entre deux machines.
+6. **Présentation** : met les données dans un format commun (chiffrement, compression).
+7. **Application** : ce que l'utilisateur voit (HTTP, DNS, SMTP).
+
+> À retenir : « Pour Le Réseau Tout Se Passe Automatiquement » donne les couches 1 à 7 dans l'ordre (Physique, Liaison, Réseau, Transport, Session, Présentation, Application).
+
+## L'encapsulation
+
+En descendant les couches, chaque couche ajoute son en-tête aux données :
+
+- couche 7 à 5 : les **données** ;
+- couche 4 : le **segment** (ports source et destination) ;
+- couche 3 : le **paquet** (adresses IP) ;
+- couche 2 : la **trame** (adresses MAC) ;
+- couche 1 : les **bits**.
+
+À l'arrivée, le destinataire remonte les couches et retire les en-têtes un par un.
+
+## Exemple : voir les couches dans le terminal
+
+```
+ping 8.8.8.8          # couche 3 : un paquet ICMP vers une adresse IP
+tracert google.com    # couche 3 : les routeurs traversés (traceroute sous Linux)
+nslookup google.com   # couche 7 : le DNS transforme un nom en adresse IP
+```
+
+### Les ports à connaître
+
+- HTTP : 80
+- HTTPS : 443
+- SSH : 22
+- DNS : 53
+
+## Pour aller plus loin
+
+Le modèle TCP/IP, utilisé sur Internet, regroupe ces couches en 4 : accès réseau, Internet, transport, application.
+
+Vidéo conseillée : mettez ici le lien de votre vidéo (https://...), il deviendra cliquable.
+
+> Testez-vous : jouez le quiz « Le modèle OSI » attaché à ce cours.

@@ -35,6 +35,25 @@ export function SessionProvider({ children }) {
     return () => controleur.abort()
   }, [setUtilisateur, expirer])
 
+  // Retour sur l'onglet : on revérifie qui est connecté (connexion ou déconnexion faite dans un autre onglet),
+  // pour que l'en-tête et les pages ne montrent pas un état périmé
+  useEffect(() => {
+    function verifier() {
+      if (document.visibilityState !== 'visible') return
+      api.get('/comptes/moi')
+        .then((u) => {
+          ecrireMemo(Boolean(u))
+          setUtilisateurBrut((avant) => {
+            if (!u) return avant ? null : avant
+            return avant && avant.id === u.id && avant.pseudo === u.pseudo && avant.avatar === u.avatar ? avant : u
+          })
+        })
+        .catch(() => {})
+    }
+    document.addEventListener('visibilitychange', verifier)
+    return () => document.removeEventListener('visibilitychange', verifier)
+  }, [])
+
   // Pendant l'utilisation : une requête refusée (401) = session expirée
   useEffect(() => {
     window.addEventListener(SESSION_EXPIREE, expirer)

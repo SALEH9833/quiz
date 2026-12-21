@@ -1,4 +1,4 @@
-% Cahier des charges de l'application de quiz, version 4 du document (application en ligne, v2.5.0)
+% Cahier des charges de l'application de quiz, version 5 du document (application en ligne, v2.9.2)
 % Compiler : pdflatex cahier-des-charges.tex (deux fois, pour la table des matières)
 \documentclass[11pt,a4paper]{article}
 
@@ -34,7 +34,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small\color{marrondoux}Cahier des charges --- application de quiz}
-\fancyhead[R]{\small\color{marrondoux}Version 4 du document --- 21 décembre 2026}
+\fancyhead[R]{\small\color{marrondoux}Version 5 du document --- 21 décembre 2026}
 \fancyfoot[C]{\small\thepage}
 \renewcommand{\headrulewidth}{0.3pt}
 
@@ -79,9 +79,9 @@
   \begin{tabular}{rl}
     \textbf{Auteur} & Saleh \\
     \textbf{Dépôt} & \url{https://github.com/SALEH9833/quiz} \\
-    \textbf{Version du document} & 4 --- 21 décembre 2026 \\
-    \textbf{Versions précédentes} & 3 --- 14 décembre ; 2 --- 9 décembre ; 1 --- 8 décembre 2026 \\
-    \textbf{Application} & version 2.5.0, en ligne \\
+    \textbf{Version du document} & 5 --- 21 décembre 2026 \\
+    \textbf{Versions précédentes} & 4 --- 21 décembre (v2.5.0) ; 3 --- 14 décembre ; 2 --- 9 décembre ; 1 --- 8 décembre 2026 \\
+    \textbf{Application} & version 2.9.2, en ligne \\
     \textbf{Adresse} & \url{https://quiz.salehmahamatsaleh.com} \\
     \textbf{Marque} & YümmaDev (\url{https://yummadev.com}) \\
     \textbf{Contact} & contact@yummadev.com \\
@@ -91,9 +91,11 @@
     Cette version du cahier des charges reprend les précédentes et l'aligne sur l'application en ligne :
     les besoins d'origine gardent leur code, les besoins ajoutés depuis la première version sont marqués
     \nouveau{}, ceux de la version 2 de l'application sont marqués \vdeux{}, et chaque besoin indique son état.
-    La version 4 du document ajoute la version 2 : barème et note sur 20, devoirs à la maison, mode essai,
+    La version 4 du document a ajouté la version 2 : barème et note sur 20, devoirs à la maison, mode essai,
     import Moodle, classes et espace élève, tableau de notes, messages, annonces avec réactions,
-    avis sur le site et barre d'onglets sur téléphone.
+    avis sur le site et barre d'onglets sur téléphone. La version 5 ajoute la phase 7 (v2.6.0 à v2.9.2) :
+    profils publics des professeurs, abonnements, section Cours, recommandations, quiz privés,
+    examen rendu public, classes de 130 élèves, photos de profil, discussion de classe et messages entre élèves.
   \end{minipage}
 \end{titlepage}
 \pagecolor{white}
@@ -134,6 +136,8 @@ Elle sert trois buts :
   9 & Un professeur importe une classe de 30 élèves en moins de 5 minutes, et chacun reçoit son lien d'activation.\vdeux & \fait \\
   10 & Un devoir à la maison donne une note sur 20 par élève, sans calcul à la main.\vdeux & \fait \\
   11 & Un visiteur réagit à une annonce ou donne son avis sans créer de compte.\vdeux & \fait \\
+  12 & Une classe de 130 élèves sur le même Wi-Fi joue une session en direct sans erreur.\vdeux & \fait \\
+  13 & Un élève trouve un cours par son titre, son module ou son professeur, et s'entraîne avec les quiz attachés.\vdeux & \fait \\
   \bottomrule
 \end{longtable}
 
@@ -149,12 +153,12 @@ Le participant est à part : il n'a pas de compte et n'existe que le temps d'une
 \begin{longtable}{@{}p{3.2cm}p{3.4cm}p{9.1cm}@{}}
   \toprule
   \textbf{Acteur} & \textbf{Qui} & \textbf{Ce qu'il peut faire} \\ \midrule\endhead
-  Invité & Visiteur sans compte & Parcourir les quiz publiés, jouer, voir et partager son score. Son score n'entre pas au classement. \\
+  Invité & Visiteur sans compte & Parcourir les quiz publiés, jouer, voir et partager son score ; lire les cours et les profils publics des professeurs. Son score n'entre pas au classement. \\
   Participant\nouveau & Élève sans compte, dans une session en direct & Rejoindre avec un code, un lien ou un QR code ; choisir son personnage ; passer le test lancé par le professeur ; suivre la progression de la salle et le podium. \\
-  Joueur & Visiteur inscrit & Tout ce que fait l'invité, plus : historique de ses parties, entrée au classement, profil, examens auxquels un professeur l'a inscrit. \\
-  Élève\vdeux & Joueur inscrit dans une classe (une seule) & Tout ce que fait le joueur, plus : sa classe et son professeur, ses devoirs et ses notes, les avis de la classe, des messages avec son professeur. Il arrive dans son espace à la connexion. \\
-  Créateur (professeur) & Compte créé quand l'admin accepte une demande de compte professeur, ou joueur promu par l'admin & Créer ses quiz et les soumettre ; régler le temps et les points de chaque question ; importer des questions ; essayer son quiz ; statistiques et rapports ; examens surveillés ; sessions en direct ; devoirs à la maison ; ses classes, leurs notes et leurs messages ; ses catégories personnelles. \\
-  Administrateur & Propriétaire de l'application & Tout ce que fait le créateur, plus : valider ou refuser les quiz, traiter les demandes de compte professeur, gérer les catégories communes et les comptes (jusqu'à la suppression), retirer un score, créer un lien de nouveau mot de passe, écrire les annonces du site, modérer les commentaires et les avis, lire le journal de sécurité. \\
+  Joueur & Visiteur inscrit & Tout ce que fait l'invité, plus : historique de ses parties, entrée au classement, profil avec photo, examens auxquels un professeur l'a inscrit, abonnements et recommandations de professeurs, messages privés. \\
+  Élève\vdeux & Joueur inscrit dans une classe (une seule) & Tout ce que fait le joueur, plus : sa classe et son professeur, ses devoirs et ses notes, les avis de la classe, la discussion de la classe, des messages avec ses camarades et ses professeurs. Il arrive dans son espace à la connexion. \\
+  Créateur (professeur) & Compte créé quand l'admin accepte une demande de compte professeur, ou joueur promu par l'admin & Créer ses quiz et les soumettre ; régler le temps et les points de chaque question ; importer des questions ; essayer son quiz ; statistiques et rapports ; examens surveillés ; sessions en direct ; devoirs à la maison ; ses classes, leurs notes, leurs messages et leur discussion ; ses catégories personnelles ; son profil public et ses cours. \\
+  Administrateur & Propriétaire de l'application & Tout ce que fait le créateur, plus : valider ou refuser les quiz, traiter les demandes de compte professeur, gérer les catégories communes et les comptes (jusqu'à la suppression), retirer un score, créer un lien de nouveau mot de passe, écrire les annonces du site, modérer les commentaires, les avis, les cours et les recommandations, traiter les messages signalés, lire le journal de sécurité. \\
   \bottomrule
 \end{longtable}
 
@@ -163,8 +167,8 @@ Le participant est à part : il n'a pas de compte et n'existe que le temps d'une
 \section{Besoins fonctionnels}
 
 Les 22 besoins d'origine gardent leur code ; 25 besoins se sont ajoutés pendant la version 1 (\nouveau)
-et 20 pendant la version 2 (\vdeux). Chacun est un cas d'utilisation dans les diagrammes (\code{docs/uml}).
-La colonne État donne l'état dans la version 2.5.0 : \fait{} ou \partiel{} (la partie restante est prévue plus tard).
+et 32 pendant la version 2 (\vdeux), dont 12 avec la phase 7 (v2.6.0 à v2.9.2). Chacun est un cas d'utilisation dans les diagrammes (\code{docs/uml}).
+La colonne État donne l'état dans la version 2.9.2 : \fait{} ou \partiel{} (la partie restante est prévue plus tard).
 
 \needspace{8\baselineskip}
 \subsection{Espace public (invité et joueur)}
@@ -180,14 +184,20 @@ La colonne État donne l'état dans la version 2.5.0 : \fait{} ou \partiel{} (la
   BF-P08 & Consulter le classement : par quiz et global & Invité & \fait \\
   BF-P09 & Créer un compte, se connecter, se déconnecter & Invité & \fait \\
   BF-P10 & Voir l'historique de ses parties et sa meilleure place au classement & Joueur & \fait \\
-  BF-P11 & Modifier son profil (pseudo, avatar, e-mail, mot de passe) & Joueur & \fait \\
+  BF-P11 & Modifier son profil (pseudo, photo envoyée depuis l'appareil, e-mail, mot de passe) & Joueur & \fait \\
   \codenouveau{BF-P12} & Mot de passe oublié : recevoir un lien pour en choisir un nouveau & Invité & \fait \\
   \codenouveau{BF-P13} & Voir ses examens et passer un examen en plein écran surveillé & Joueur & \fait \\
   \codenouveau{BF-P14} & Demander un compte professeur (pseudo, e-mail, établissement, matière, message, lien facultatif), suivre sa demande, puis activer son compte par le lien reçu par e-mail en choisissant son mot de passe & Invité & \fait \\
   \codenouveau{BF-P15} & S'inscrire à un examen avec le code d'invitation donné par le professeur & Joueur & \fait \\
   \codevdeux{BF-P16} & Lire les annonces du site ; réagir (j'aime, je n'aime pas) et commenter, avec ou sans compte, quand l'annonce le permet ; effacer ses propres commentaires & Invité & \fait \\
   \codevdeux{BF-P17} & Donner son avis sur le site (1 à 5 étoiles et un texte), avec ou sans compte, et lire les avis et la note moyenne sur l'accueil & Invité & \fait \\
-  \codevdeux{BF-P18} & Naviguer sur téléphone et tablette avec une barre d'onglets en bas de l'écran (Accueil, Quiz, Rejoindre, Annonces, Mon espace) & Invité & \fait \\
+  \codevdeux{BF-P18} & Naviguer sur téléphone et tablette avec une barre d'onglets en bas de l'écran (Accueil, Quiz, Rejoindre, Cours, Mon espace), aussi dans l'espace élève ; revenir à la page d'avant, à la même position & Invité & \fait \\
+  \codevdeux{BF-P19} & Parcourir la page Professeurs (recherche, matière) et le profil public d'un professeur : présentation, contact, quiz publics, cours, abonnés, recommandations ; voir les professeurs recommandés sur l'accueil & Invité & \fait \\
+  \codevdeux{BF-P20} & S'abonner à un professeur : ses nouveaux quiz et cours dans son fil, et un e-mail à chaque nouveau quiz si on le veut ; se désabonner & Joueur & \fait \\
+  \codevdeux{BF-P21} & Recommander un professeur (une recommandation par professeur, modifiable ou supprimable) & Joueur & \fait \\
+  \codevdeux{BF-P22} & Chercher un cours par titre, module, niveau ou professeur ; lire le cours et jouer les quiz qui lui sont attachés & Invité & \fait \\
+  \codevdeux{BF-P23} & Afficher sa photo de profil, envoyée depuis l'appareil, à côté de son pseudo partout (messages, discussions, classements, commentaires, avis, classe) & Joueur & \fait \\
+  \codevdeux{BF-P24} & Écrire en privé à n'importe qui (contacts proposés ou recherche par pseudo) ; choisir qui peut m'écrire (tout le monde ou ma classe) ; bloquer une personne ; signaler un message & Joueur & \fait \\
 \end{besoins}
 
 \needspace{8\baselineskip}
@@ -199,6 +209,7 @@ La colonne État donne l'état dans la version 2.5.0 : \fait{} ou \partiel{} (la
   BF-E03 & Voir ses devoirs (à faire, en cours, rendus, manqués), leur date limite (la sienne si elle a été prolongée), et les faire & Élève & \fait \\
   BF-E04 & Voir ses points et sa note sur 20 pour chaque devoir rendu & Élève & \fait \\
   BF-E05 & Lire les avis de sa classe (nouveaux mis en avant) et écrire à son professeur & Élève & \fait \\
+  BF-E06 & Discuter avec toute sa classe et son professeur dans la discussion de la classe ; effacer ses propres messages ; signaler un message & Élève & \fait \\
 \end{besoins}
 
 \needspace{8\baselineskip}
@@ -242,6 +253,10 @@ La colonne État donne l'état dans la version 2.5.0 : \fait{} ou \partiel{} (la
   \codevdeux{BF-C21} & Classes : créer, renommer, supprimer ; inviter avec un code (remplaçable, désactivable) ; importer une liste d'élèves (200 au plus) qui crée les comptes manquants et envoie le lien d'activation ; retirer un élève & Créateur & \fait \\
   \codevdeux{BF-C22} & Donner un devoir ou un examen à toute une classe ; consulter le tableau de notes de la classe (points et note sur 20 par devoir) et l'exporter & Créateur & \fait \\
   \codevdeux{BF-C23} & Publier un avis à toute la classe (et par e-mail si on le veut) ; échanger des messages avec ses élèves et avec l'administration & Créateur & \fait \\
+  \codevdeux{BF-C24} & Remplir son profil public : présentation, matière, établissement, contact montré (e-mail, WhatsApp, lien) ; choisir si son profil est public ; masquer une recommandation de sa page & Créateur & \fait \\
+  \codevdeux{BF-C25} & Écrire des cours : titre, résumé, module, niveau, image, texte mis en forme avec aperçu ; leur attacher jusqu'à 20 de ses quiz publics ; les publier ou les retirer & Créateur & \fait \\
+  \codevdeux{BF-C26} & Rendre un quiz publié privé (utilisable seulement en classe) ou de nouveau public ; rendre public un examen fermé par une copie soumise à validation & Créateur & \fait \\
+  \codevdeux{BF-C27} & Modérer la discussion de chacune de ses classes : la fermer ou la rouvrir, effacer un message & Créateur & \fait \\
 \end{besoins}
 
 \needspace{8\baselineskip}
@@ -262,6 +277,7 @@ La colonne État donne l'état dans la version 2.5.0 : \fait{} ou \partiel{} (la
   \codevdeux{BF-A12} & Relire les avis, publiés tout de suite : garder, retirer de l'accueil, remettre ou supprimer & Admin & \fait \\
   \codevdeux{BF-A13} & Consulter le journal de sécurité : connexions échouées, limites atteintes, accès refusés, sondes & Admin & \fait \\
   \codevdeux{BF-A14} & Écrire aux professeurs et leur répondre & Admin & \fait \\
+  \codevdeux{BF-A15} & Traiter les messages signalés (privés ou de classe) : classer le signalement ou effacer le message ; masquer un cours ou supprimer une recommandation & Admin & \fait \\
 \end{besoins}
 
 % =====================================================================
@@ -269,7 +285,7 @@ La colonne État donne l'état dans la version 2.5.0 : \fait{} ou \partiel{} (la
 \section{Règles de gestion}
 
 Ces règles fixent le comportement de l'application ; le serveur les vérifie toutes.
-Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se sont ajoutées, et RG-40 à RG-49 viennent de la version 2.
+Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se sont ajoutées, et RG-40 à RG-58 viennent de la version 2.
 
 \subsection*{Quiz}
 \begin{itemize}
@@ -318,7 +334,10 @@ Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se s
   \item \textbf{RG-43} Un devoir à la maison est ouvert tout de suite, sans salle d'attente. Sa date limite est dans l'année, ou absente. La date d'un élève est la plus tardive entre celle de la classe et la sienne ; une fois passée, il ne peut plus entrer ni répondre, et sa partie en cours s'arrête.
   \item \textbf{RG-44} Un devoir de classe est réservé aux élèves connectés de cette classe ; chacun y a sa ligne dès le départ (À faire, Rendu, Manqué, Exclu).
   \item \textbf{RG-45} Une partie d'essai du professeur ne compte nulle part (statistiques, rapports, classements) et s'efface après 3 heures.
-  \item \textbf{RG-46} Messages : l'élève écrit aux professeurs de sa classe, le professeur à ses élèves et à l'administration, l'administration aux professeurs. Jamais d'élève à élève. 30 messages par 10 minutes ; un e-mail prévient au premier message non lu.
+  \item \textbf{RG-46} Messages privés : chacun écrit à qui il veut (depuis la v2.9.0, aussi d'élève à élève), sauf si la personne n'accepte que sa classe et ses professeurs, ou si l'un des deux a bloqué l'autre ; un administrateur ne peut pas être bloqué. 30 messages par 10 minutes ; un e-mail prévient au premier message non lu. La recherche par pseudo ne montre jamais l'e-mail.
+  \item \textbf{RG-50} Une classe a une seule discussion, ouverte à ses élèves et à son professeur. Le professeur peut la fermer (lui seul y écrit alors) et effacer n'importe quel message ; un élève efface les siens. 60 messages par 10 minutes.
+  \item \textbf{RG-51} Un message (privé ou de classe) ne peut être signalé qu'une fois par la même personne, avec un motif de 3 à 300 caractères ; 10 signalements par 10 minutes. L'administration classe le signalement ou efface le message.
+  \item \textbf{RG-52} La photo de profil s'envoie depuis l'appareil (PNG, JPEG, WebP ou GIF, 1 Mo au plus, format vérifié sur le fichier lui-même), 10 fois par heure au plus ; l'ancienne est effacée. Une adresse web n'est pas acceptée.
 \end{itemize}
 
 \subsection*{Annonces et avis\vdeux}
@@ -326,6 +345,16 @@ Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se s
   \item \textbf{RG-47} Une annonce permet les réactions et les commentaires, ou n'est qu'une information : c'est l'administration qui choisit. Une seule réaction par compte, ou par visiteur reconnu par un cookie.
   \item \textbf{RG-48} Sans compte, un commentaire ou un avis ne peut pas contenir de lien ; le nom est facultatif (« Visiteur »). Limites : 10 commentaires et 60 réactions par 10 minutes, 3 avis par heure, par compte ou par adresse IP.
   \item \textbf{RG-49} Un avis (1 à 5 étoiles, 5 à 500 caractères) est publié tout de suite ; l'administration relit les nouveaux et retire ceux qui ne vont pas.
+\end{itemize}
+
+\subsection*{Professeurs, cours et visibilité\vdeux}
+\begin{itemize}
+  \item \textbf{RG-53} Seul un professeur (ou administrateur) actif, au profil public, a une page publique ; la liste des professeurs ne montre que ceux qui ont une présentation, un quiz public ou un cours. Son e-mail de compte n'y apparaît jamais, seulement le contact qu'il choisit. « Modifier mon profil » n'apparaît qu'au professeur connecté sur sa propre page.
+  \item \textbf{RG-54} On ne s'abonne pas à soi-même, ni ne se recommande soi-même. Une recommandation par personne et par professeur (10 à 500 caractères) ; le professeur peut la masquer sur sa page, l'administration la supprimer.
+  \item \textbf{RG-55} Un quiz privé est publié mais n'apparaît ni dans le catalogue, ni dans les classements, ni sur la page du professeur, ni dans les cours ; il reste utilisable en classe. Il redevient public sans nouvelle validation.
+  \item \textbf{RG-56} Un examen fermé peut être rendu public une seule fois : une copie (questions et réponses) est créée et soumise à la validation de l'administration, l'examen lui-même ne change pas.
+  \item \textbf{RG-57} Un cours a un titre, un module, un niveau et un texte de 30\,000 caractères au plus ; on ne lui attache que ses propres quiz publics publiés (20 au plus). Le professeur le publie lui-même ; l'administration peut le masquer.
+  \item \textbf{RG-58} Grande classe : les limites de requêtes comptent par personne (session, participant ou partie), 600 par minute, et non plus par adresse IP (3000 par minute pour toute une IP), pour qu'une classe entière sur le même Wi-Fi ne soit pas bloquée.
 \end{itemize}
 
 \subsection*{Catégories\nouveau}
@@ -372,12 +401,14 @@ Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se s
   BNF-05 Adaptabilité & Utilisable sur téléphone, tablette et ordinateur ; barre d'onglets en bas de l'écran sur téléphone et tablette, qui respecte la zone de l'iPhone & Dès 360 px de large \\
   BNF-06 Accessibilité & Jouable au clavier, contrastes suffisants, animations réduites si le système le demande & Niveau WCAG AA visé \\
   BNF-07 Langue & Interface en français & Arabe et anglais prévus en phase 8 \\
-  BNF-08 Qualité & Tests automatiques (node:test et Supertest) sur le score, les droits, les examens, les sessions, le déroulé en direct & 351 tests ; tous verts avant chaque fusion \\
+  BNF-08 Qualité & Tests automatiques (node:test et Supertest) sur le score, les droits, les examens, les sessions, le déroulé en direct & 370 tests ; tous verts avant chaque fusion \\
   \codenouveau{BNF-09} Temps réel & Les écrans de session se mettent à jour seuls & Toutes les 1 à 2 s ; chaque seconde en direct \\
   \codenouveau{BNF-10} Vie privée & Un participant de session ne donne que son nom ; l'e-mail n'apparaît dans aucun lien ni aucun export public & Aucun compte exigé pour rejoindre \\
   \codenouveau{BNF-11} Sécurité continue & Analyse CodeQL obligatoire avant chaque fusion, Dependabot, signalement privé des failles (\code{SECURITY.md}, \code{/.well-known/security.txt}), test d'intrusion de l'application & Test d'intrusion du 13 décembre 2026 : 1 faille moyenne et 3 faibles corrigées, contre-testées \\
   \codenouveau{BNF-12} E-mails & Envoi par Brevo depuis le domaine yummadev.com authentifié (SPF, DKIM, DMARC), expéditeur \code{noreply@yummadev.com} ; contact à \code{contact@yummadev.com} & Activation de compte et mot de passe oublié reçus en moins d'une minute \\
   \codevdeux{BNF-13} Anti-abus & Contributions sans compte (réactions, commentaires, avis) limitées par adresse IP, sans lien, modérées par l'administration ; analyse CodeQL sans alerte sur la lecture des fichiers importés & Aucune alerte CodeQL ouverte \\
+  \codevdeux{BNF-14} Charge & Une classe entière sur le même Wi-Fi ou en 4G, en session en direct & 130 élèves simulés en local : 0 erreur, réponses en moins de 50 ms (p95) ; serveur Render Starter et Neon jusqu'à 2 CU \\
+  \codevdeux{BNF-15} Modération & Discussions et messages entre élèves : blocage, réglage « qui peut m'écrire », signalement traité par l'administration & Un message signalé est classé ou effacé depuis la page Signalements \\
   \bottomrule
 \end{longtable}
 
@@ -397,12 +428,12 @@ Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se s
 
 \subsection*{Maintenabilité}
 \begin{itemize}
-  \item Code rangé par fonctionnalité : comptes, quiz, parties, examens, sessions, classes, messages, annonces, avis, admin. Une mise à jour touche un seul dossier.
+  \item Code rangé par fonctionnalité : comptes, quiz, parties, examens, sessions, classes, messages, annonces, avis, profils, cours, admin. Une mise à jour touche un seul dossier.
   \item Serveur en trois couches : routes (HTTP), services (règles de gestion), dépôts (SQL).
-  \item Base modifiée uniquement par des migrations numérotées (\code{001} à \code{035}), chacune enregistrée dans la table \code{migration}, appliquées par \code{npm run migrer} et à chaque démarrage du serveur en ligne.
+  \item Base modifiée uniquement par des migrations numérotées (\code{001} à \code{039}), chacune enregistrée dans la table \code{migration}, appliquées par \code{npm run migrer} et à chaque démarrage du serveur en ligne.
   \item API versionnée (\code{/api/v1/...}), documentée dans \code{docs/api.md}.
   \item Tests et analyse CodeQL lancés par GitHub Actions à chaque pull request, sur une base PostgreSQL 18 jetable ; on ne fusionne que si tout est vert.
-  \item Versions sémantiques : chaque fusion reçoit une nouvelle étiquette (correction : \code{v2.5.1} ; nouvelle fonction : \code{v2.6.0} ; gros changement : \code{v3.0.0}). Version actuelle : 2.5.0.
+  \item Versions sémantiques : chaque fusion reçoit une nouvelle étiquette (correction : \code{v2.5.1} ; nouvelle fonction : \code{v2.6.0} ; gros changement : \code{v3.0.0}). Version actuelle : 2.9.2.
 \end{itemize}
 
 % =====================================================================
@@ -419,15 +450,20 @@ La version 2 (de \code{v2.0.0} à \code{v2.5.0}) vient des retours des professeu
 Elle ajoute 20 besoins (\vdeux), tous faits : le barème et la note sur 20, le devoir à la maison, le mode essai,
 l'import Moodle, les classes et l'espace élève, le tableau de notes, les messages et les avis de classe,
 les annonces avec réactions, les avis sur le site et la barre d'onglets sur téléphone. Elle termine aussi BF-C03
-(images envoyées depuis l'appareil). Sur 67 besoins, 66 sont faits ; seul BF-P07 reste partiel.
+(images envoyées depuis l'appareil).
+
+\subsection*{Phase 7 (v2.6.0 à v2.9.2)}
+La phase 7 ajoute 12 besoins (\vdeux), tous faits : profils publics des professeurs, abonnements avec fil et e-mail,
+recommandations, section Cours, quiz privés et examen rendu public, photo de profil, discussion de classe,
+messages entre élèves avec recherche, blocage et signalements. Elle rend aussi l'application capable
+d'accueillir une classe de 130 élèves (BNF-14). Sur 79 besoins, 78 sont faits ; seul BF-P07 reste partiel.
 
 \subsection*{Prévu ensuite}
 \begin{itemize}
-  \item Phase 7 : profil public du professeur (ses quiz publics, abonnés, recommandations), le professeur décide si un quiz est public ou privé, y compris après un examen ; section Cours avec le contact du professeur.
   \item Phase 8 : interface en anglais et en arabe, avec la lecture de droite à gauche (BNF-07).
   \item Phase 9 : publicité sur le contenu gratuit, puis cours et corrections payants (moyen de paiement à choisir pour le Maroc et le Tchad).
-  \item Tests de charge en local (environ 300 élèves simulés) ; une page qui explique les limites de la surveillance ; dans les statistiques, les mauvaises réponses les plus choisies.
-  \item Image de partage générée pour les réseaux sociaux (fin de BF-P07) ; discussion de classe modérée par le professeur ; double authentification pour l'administrateur.
+  \item Une page qui explique les limites de la surveillance ; dans les statistiques, les mauvaises réponses les plus choisies.
+  \item Image de partage générée pour les réseaux sociaux (fin de BF-P07) ; double authentification pour l'administrateur ; vitrine yummadev.com.
 \end{itemize}
 
 \subsection*{Livrables de la conception (\code{docs/uml})}
@@ -438,7 +474,7 @@ les annonces avec réactions, les avis sur le site et la barre d'onglets sur té
   Diagramme de classes & \fait \\
   Séquence : jouer une question, valider un quiz, examen surveillé, session en direct, déroulé en direct, demande de compte professeur, devoir de classe (V2) & \fait \\
   États-transitions : quiz, partie, examen, session & \fait \\
-  Modèle relationnel (tables PostgreSQL, migrations 001 à 035) & \fait \\
+  Modèle relationnel (tables PostgreSQL, migrations 001 à 039) & \fait \\
   \bottomrule
 \end{longtable}
 
@@ -452,7 +488,8 @@ les annonces avec réactions, les avis sur le site et la barre d'onglets sur té
   Données de démonstration (\code{npm run semer}) & \fait \\
   Recette manuelle complète, avec de vrais téléphones & à faire \\
   Application en ligne (Render, Neon, Cloudflare), avec l'envoi d'e-mails (Brevo) & \fait \\
-  Étiquettes \code{v1.0.0}, puis \code{v2.0.0} à \code{v2.5.0} & \fait \\
+  Étiquettes \code{v1.0.0}, puis \code{v2.0.0} à \code{v2.9.2} & \fait \\
+  Exemples pour les professeurs : un cours prêt à coller et un fichier Moodle XML (\code{docs/exemples}) & \fait \\
   Rapport de test d'intrusion (avec captures, avant et après correction) & \fait \\
   Vidéo de présentation de l'application & \fait \\
   \bottomrule

@@ -3,6 +3,7 @@
 // tout le monde voit sa page et ses quiz publics ; un compte connecté s'abonne, voit les nouveaux
 // quiz de ses professeurs dans son fil, et reçoit un e-mail à chaque nouveau quiz s'il le veut.
 import { Router } from 'express';
+import { rateLimit } from 'express-rate-limit';
 import { requete } from '../../db.js';
 import { config } from '../../config.js';
 import { ErreurApi } from '../../middlewares/erreurs.js';
@@ -12,6 +13,7 @@ import { COURRIELS_MAX, envoyerCourriel } from '../../courriel.js';
 import { coursDuProfesseur } from '../cours/cours.js';
 
 const PAR_PAGE = 12;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PSEUDO = /^[A-Za-z0-9_]{3,30}$/;
 const COURRIEL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 const WHATSAPP = /^\+?[0-9]{8,15}$/;
@@ -26,7 +28,10 @@ const QUIZ_PUBLIC = `q.statut = 'PUBLIE' AND q.mode = 'PUBLIC'`;
 const CHIFFRES = `
   (SELECT count(*)::int FROM abonnement a WHERE a.professeur_id = u.id) AS abonnes,
   (SELECT count(*)::int FROM quiz q WHERE q.createur_id = u.id AND ${QUIZ_PUBLIC}) AS quiz,
-  (SELECT count(*)::int FROM cours c WHERE c.professeur_id = u.id AND c.publie AND NOT c.masque) AS cours`;
+  (SELECT count(*)::int FROM cours c WHERE c.professeur_id = u.id AND c.publie AND NOT c.masque) AS cours,
+  (SELECT count(*)::int FROM recommandation r JOIN utilisateur ra ON ra.id = r.auteur_id
+   WHERE r.professeur_id = u.id AND NOT r.masque AND ra.actif) AS recommandations`;
+const COLONNES_LISTE = `u.pseudo, u.avatar, u.bio, u.matiere, u.etablissement, ${CHIFFRES}`;
 
 function texte(v, max, nom) {
   if (v === undefined || v === null) return null;
@@ -63,8 +68,8 @@ routesProfils.get('/profs', async (req, res) => {
   const params = [echappe(q), echappe(matiere)];
   const [{ rows: profs }, { rows: [{ total }] }] = await Promise.all([
     requete(
-      `SELECT u.pseudo, u.avatar, u.bio, u.matiere, u.etablissement, ${CHIFFRES}
-       ${filtres} ORDER BY abonnes DESC, quiz DESC, u.pseudo LIMIT ${PAR_PAGE} OFFSET $3`,
+      `SELECT * FROM (SELECT ${COLONNES_LISTE} ${filtres}) t
+       ORDER BY abonnes + recommandations DESC, quiz DESC, pseudo LIMIT ${PAR_PAGE} OFFSET $3`,
       [...params, (page - 1) * PAR_PAGE]
     ),
     requete(`SELECT count(*)::int AS total ${filtres}`, params),
@@ -81,10 +86,35 @@ routesProfils.get('/profs/matieres', async (req, res) => {
   res.json(rows);
 });
 
+// Accueil : 4 professeurs à découvrir. Connecté : d'abord ceux qui enseignent ce qu'il joue
+// (catégories de ses parties, sa classe exclue de rien) et qu'il ne suit pas encore ; puis les plus suivis et recommandés.
+routesProfils.get('/profs/recommandes', async (req, res) => {
+  const moi = req.utilisateur?.id ?? null;
+  const { rows } = await requete(
+    `WITH mes_categories AS (
+       SELECT DISTINCT lower(c.nom) AS nom FROM partie p JOIN quiz q ON q.id = p.quiz_id JOIN categorie c ON c.id = q.categorie_id
+       WHERE $1::uuid IS NOT NULL AND p.joueur_id = $1 AND p.terminee_le IS NOT NULL
+     )
+     SELECT * FROM (
+     SELECT ${COLONNES_LISTE},
+            EXISTS (SELECT 1 FROM quiz q JOIN categorie c ON c.id = q.categorie_id
+                    WHERE q.createur_id = u.id AND ${QUIZ_PUBLIC} AND lower(c.nom) IN (SELECT nom FROM mes_categories)) AS proche
+     FROM utilisateur u
+     WHERE ${PROF_VISIBLE} AND ${PROF_PRESENTE} AND u.id IS DISTINCT FROM $1
+       AND NOT EXISTS (SELECT 1 FROM abonnement a WHERE a.abonne_id = $1 AND a.professeur_id = u.id)
+     ) t
+     ORDER BY proche DESC, abonnes + 2 * recommandations DESC, quiz + cours DESC, pseudo
+     LIMIT 4`,
+    [moi]
+  );
+  res.json(rows.map(({ proche, ...p }) => ({ ...p, raison: proche ? 'Enseigne ce que vous jouez' : null })));
+});
+
 // Public : la page d'un professeur, ses quiz publics, et si la personne connectée est abonnée
 routesProfils.get('/profs/:pseudo', async (req, res) => {
   const p = await professeur(req.params.pseudo);
-  const [{ rows: quiz }, { rows: [abo] }, cours] = await Promise.all([
+  const moi = req.utilisateur?.id ?? null;
+  const [{ rows: quiz }, { rows: [abo] }, cours, { rows: recommandations }] = await Promise.all([
     requete(
       `SELECT q.id, q.titre, q.description, q.niveau, q.publie_le, COALESCE(c.nom, 'Sans catégorie') AS categorie,
               (SELECT count(*)::int FROM question WHERE quiz_id = q.id) AS nombre_questions,
@@ -96,6 +126,14 @@ routesProfils.get('/profs/:pseudo', async (req, res) => {
     ),
     requete('SELECT courriels FROM abonnement WHERE abonne_id = $1 AND professeur_id = $2', [req.utilisateur?.id ?? null, p.id]),
     coursDuProfesseur(p.pseudo),
+    // Les recommandations visibles ; le professeur voit aussi celles qu'il a masquées
+    requete(
+      `SELECT r.id, r.texte, r.cree_le, r.masque, a.pseudo AS auteur, a.avatar AS avatar_auteur, r.auteur_id = $2 AS mienne
+       FROM recommandation r JOIN utilisateur a ON a.id = r.auteur_id
+       WHERE r.professeur_id = $1 AND a.actif AND (NOT r.masque OR $3)
+       ORDER BY r.auteur_id = $2 DESC, r.cree_le DESC LIMIT 50`,
+      [p.id, moi, moi === p.id]
+    ),
   ]);
   const { id, contact_courriel: courriel, contact_whatsapp: whatsapp, contact_lien: lien, ...publics } = p;
   res.json({
@@ -103,6 +141,8 @@ routesProfils.get('/profs/:pseudo', async (req, res) => {
     contact: { courriel, whatsapp, lien },
     quiz,
     cours,
+    recommandations: recommandations.map(({ mienne, ...r }) => ({ ...r, mienne })),
+    maRecommandation: recommandations.find((r) => r.mienne)?.texte ?? null,
     abonne: Boolean(abo),
     courriels: abo?.courriels ?? false,
     moi: req.utilisateur?.id === id,
@@ -176,6 +216,46 @@ routesProfils.patch('/mes-abonnements/:pseudo', exigerConnexion, async (req, res
   res.json({ courriels: req.body.courriels });
 });
 
+// ---------- Recommandations écrites ----------
+// 10 recommandations écrites ou modifiées par heure et par compte
+const limiteRecommandations = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  keyGenerator: (req) => req.utilisateur.id,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  skip: () => config.sansLimites,
+  message: { erreur: 'Trop de recommandations, réessayez dans une heure' },
+});
+
+// Écrire ou modifier sa recommandation (une par professeur)
+routesProfils.put('/profs/:pseudo/recommandation', exigerConnexion, limiteRecommandations, async (req, res) => {
+  const p = await professeur(req.params.pseudo);
+  if (p.id === req.utilisateur.id) throw new ErreurApi(409, 'Vous ne pouvez pas vous recommander vous-même');
+  const t = texte(req.body?.texte, 500, 'Recommandation') ?? '';
+  if (t.length < 10) throw new ErreurApi(400, 'Recommandation : 10 caractères au moins');
+  await requete(
+    `INSERT INTO recommandation (professeur_id, auteur_id, texte) VALUES ($1, $2, $3)
+     ON CONFLICT (professeur_id, auteur_id) DO UPDATE SET texte = EXCLUDED.texte, modifie_le = now()`,
+    [p.id, req.utilisateur.id, t]
+  );
+  res.json({ texte: t });
+});
+
+routesProfils.delete('/profs/:pseudo/recommandation', exigerConnexion, async (req, res) => {
+  const p = await professeur(req.params.pseudo);
+  await requete('DELETE FROM recommandation WHERE professeur_id = $1 AND auteur_id = $2', [p.id, req.utilisateur.id]);
+  res.status(204).end();
+});
+
+// L'administration supprime n'importe quelle recommandation (modération)
+routesProfils.delete('/admin/recommandations/:id', exigerRole('ADMIN'), async (req, res) => {
+  if (!UUID.test(req.params.id)) throw new ErreurApi(404, 'Recommandation introuvable');
+  const { rowCount } = await requete('DELETE FROM recommandation WHERE id = $1', [req.params.id]);
+  if (rowCount === 0) throw new ErreurApi(404, 'Recommandation introuvable');
+  res.status(204).end();
+});
+
 // ---------- Le professeur : son profil public ----------
 const prof = Router();
 prof.use(exigerRole('CREATEUR', 'ADMIN'));
@@ -208,6 +288,18 @@ prof.put('/profil', async (req, res) => {
     [req.utilisateur.id, bio, matiere, etablissement, courriel, whatsapp, lien, profilPublic]
   );
   res.json(p);
+});
+
+// Le professeur masque (ou remet) une recommandation de sa page
+prof.patch('/recommandations/:id', async (req, res) => {
+  if (!UUID.test(req.params.id)) throw new ErreurApi(404, 'Recommandation introuvable');
+  if (typeof req.body?.masque !== 'boolean') throw new ErreurApi(400, 'masque : vrai ou faux');
+  const { rows: [r] } = await requete(
+    'UPDATE recommandation SET masque = $3 WHERE id = $1 AND professeur_id = $2 RETURNING id, masque',
+    [req.params.id, req.utilisateur.id, req.body.masque]
+  );
+  if (!r) throw new ErreurApi(404, 'Recommandation introuvable');
+  res.json(r);
 });
 
 routesProfils.use('/createur', prof);

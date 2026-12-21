@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '../../api.js'
 import { useApi } from '../../hooks/useApi.js'
 import { useEnvoi } from '../../hooks/useEnvoi.js'
@@ -94,8 +94,11 @@ export function Examen() {
           </button>
         )}
         {examen.statut === 'ARCHIVE' && (
-          <button type="button" className="bouton bouton-pilule" disabled={action.envoi}
-            onClick={() => agir(() => api.post(`/createur/examens/${id}/ouvrir`))}>Rouvrir</button>
+          <>
+            <button type="button" className="bouton bouton-pilule" disabled={action.envoi}
+              onClick={() => agir(() => api.post(`/createur/examens/${id}/ouvrir`))}>Rouvrir</button>
+            <RendrePublic examenId={id} />
+          </>
         )}
       </EnTetePage>
 
@@ -213,5 +216,27 @@ function InscrireClasse({ examenId, agir, envoi }) {
       </select>
       <button type="submit" className="bouton bouton-pilule" disabled={envoi || !classeId}><Icone nom="plus" taille={16} /> Inscrire la classe</button>
     </form>
+  )
+}
+
+// Un examen fermé peut devenir un quiz public : une copie, soumise à validation (l'examen et ses notes restent)
+function RendrePublic({ examenId }) {
+  const naviguer = useNavigate()
+  const mesQuiz = useApi('/createur/quiz')
+  const action = useEnvoi()
+  const copie = mesQuiz.donnees?.find((q) => q.copieDe === examenId)
+  if (!mesQuiz.donnees) return null
+  if (copie) return <Link to={`/createur/quiz/${copie.id}`} className="bouton bouton-pilule bouton-secondaire"><Icone nom="site" taille={16} /> Sa version publique</Link>
+  function rendrePublic() {
+    if (!window.confirm('Rendre cet examen public ? Une copie (questions et réponses) est envoyée à la validation de l’administration ; l’examen et ses résultats ne changent pas.')) return
+    action.envoyer(() => api.post(`/createur/examens/${examenId}/rendre-public`)).then((r) => naviguer(`/createur/quiz/${r.quizId}`)).catch(() => {})
+  }
+  return (
+    <>
+      <button type="button" className="bouton bouton-pilule bouton-citron" disabled={action.envoi} onClick={rendrePublic}>
+        <Icone nom="site" taille={16} /> Rendre public
+      </button>
+      <MessageErreur erreur={action.erreur} />
+    </>
   )
 }

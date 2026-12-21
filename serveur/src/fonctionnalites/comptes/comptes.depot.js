@@ -66,7 +66,7 @@ export async function listerPartiesDuJoueur(joueurId) {
             ${pointsObtenus('p')}, ${pointsTotal('p.quiz_id')}
      FROM partie p
      JOIN quiz z ON z.id = p.quiz_id
-     WHERE p.joueur_id = $1 AND p.terminee_le IS NOT NULL AND z.mode = 'PUBLIC' AND p.session_id IS NULL   -- examens et sessions à part
+     WHERE p.joueur_id = $1 AND p.terminee_le IS NOT NULL AND z.mode <> 'EXAMEN' AND p.session_id IS NULL   -- examens et sessions à part
      ORDER BY p.terminee_le DESC
      LIMIT 50`,
     [joueurId]

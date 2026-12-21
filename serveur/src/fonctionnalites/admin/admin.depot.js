@@ -150,7 +150,7 @@ export async function listerPartiesFiltrees({
        AND ($5::text IS NULL
             OR ($5 = 'SESSION' AND p.session_id IS NOT NULL)
             OR ($5 = 'EXAMEN' AND p.session_id IS NULL AND q.mode = 'EXAMEN')
-            OR ($5 = 'QUIZ' AND p.session_id IS NULL AND q.mode = 'PUBLIC'))
+            OR ($5 = 'QUIZ' AND p.session_id IS NULL AND q.mode <> 'EXAMEN'))
        AND ($6::date IS NULL OR p.terminee_le >= $6::date)
        AND ($7::date IS NULL OR p.terminee_le < $7::date + 1)
      ORDER BY COALESCE(c.nom, 'Sans catégorie'), q.titre, p.score DESC, p.duree_secondes ASC

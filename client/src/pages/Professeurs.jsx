@@ -60,6 +60,7 @@ export function CarteProf({ prof }) {
     <article className="carte carte-prof carte-dyn">
       <Avatar utilisateur={prof} grand />
       <div className="carte-prof-texte">
+        {prof.raison && <span className="raison-prof">{prof.raison}</span>}
         <h3><Link to={`/prof/${prof.pseudo}`} className="lien-etire">{prof.pseudo}</Link></h3>
         {(prof.matiere || prof.etablissement) && <p className="meta" dir="auto">{[prof.matiere, prof.etablissement].filter(Boolean).join(' · ')}</p>}
         {prof.bio && <p className="carte-prof-bio" dir="auto">{prof.bio}</p>}
@@ -67,6 +68,7 @@ export function CarteProf({ prof }) {
           <span><Icone nom="utilisateurs" taille={14} /> {pluriel(prof.abonnes, 'abonné')}</span>
           <span><Icone nom="quiz" taille={14} /> {pluriel(prof.quiz, 'quiz', 'quiz')}</span>
           {prof.cours > 0 && <span><Icone nom="guide" taille={14} /> {pluriel(prof.cours, 'cours', 'cours')}</span>}
+          {prof.recommandations > 0 && <span><Icone nom="jaime" taille={14} /> {pluriel(prof.recommandations, 'recommandation')}</span>}
         </p>
       </div>
     </article>

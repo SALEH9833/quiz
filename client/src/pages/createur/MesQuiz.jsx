@@ -57,6 +57,8 @@ export function MesQuiz() {
                 </div>
                 <div className="carte-element-meta">
                   {q.mode === 'EXAMEN' && <span className="badge badge-examen"><Icone nom="examen" taille={13} /> Examen · {pluriel(q.nombreEleves, 'élève')}</span>}
+                  {q.mode === 'PRIVE' && <span className="badge statut-brouillon"><Icone nom="cadenas" taille={13} /> Privé</span>}
+                  {q.copieDe && <span className="badge statut-publie">Version publique d’un examen</span>}
                   <BadgeNiveau niveau={q.niveau} />
                   <span>{pluriel(q.nombreQuestions, 'question')}</span>
                 </div>

@@ -189,7 +189,7 @@ export async function trouverPartage(jeton) {
      FROM partie p
      JOIN quiz z ON z.id = p.quiz_id
      LEFT JOIN utilisateur u ON u.id = p.joueur_id
-     WHERE p.jeton_partage = $1 AND p.terminee_le IS NOT NULL AND z.mode = 'PUBLIC'`,
+     WHERE p.jeton_partage = $1 AND p.terminee_le IS NOT NULL AND z.mode <> 'EXAMEN'`,
     [jeton]
   );
   return rows[0] ?? null;

@@ -668,3 +668,15 @@ Ceux qui ont fini passent en haut, les exclus en bas. Quand un élève répond, 
 
 Étape 8 : Téléphone : la barre du bas montre Cours à la place d'Annonces (Annonces reste dans le menu).
 
+## Recommandations, professeurs recommandés, quiz privés
+
+Étape 1 : Connecté, sur la page d'un professeur : « Recommander », 10 caractères au moins. La recommandation apparaît avec son pseudo, et « Modifier » et « Retirer » sous la sienne. Sur sa propre page, le professeur n'a pas le formulaire, mais « Masquer de ma page ». L'administrateur a « Supprimer (administration) ».
+
+Étape 2 : Accueil, après les quiz : « Professeurs recommandés ». Un joueur qui a joué des quiz d'une catégorie voit d'abord le professeur de cette catégorie, avec « Enseigne ce que vous jouez » ; un professeur déjà suivi n'y est plus.
+
+Étape 3 : Professeur, un quiz publié : la carte « Quiz public » et « Rendre privé ». Le quiz disparaît du catalogue, des classements et de sa page ; « Privé » s'affiche dans Mes quiz ; une session se lance toujours dessus. « Rendre public » le remet tout de suite.
+
+Étape 4 : Un examen fermé : « Rendre public » crée une copie envoyée à la validation (l'examen et ses notes ne changent pas). Une fois validée, ses abonnés reçoivent l'e-mail. Ensuite le bouton devient « Sa version publique ».
+
+Étape 5 : Le menu du haut, en descendant sur l'accueil : il a un fond plein, le texte de la page ne transparaît plus derrière les liens.
+

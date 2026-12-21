@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { api } from '../api.js'
+import { useSession } from '../session/useSession.js'
 import { useApi } from '../hooks/useApi.js'
 import { useEnvoi } from '../hooks/useEnvoi.js'
 import { Avatar } from './Avatar.jsx'
@@ -91,7 +92,10 @@ export function Messagerie({ resume }) {
 }
 
 // Nouvelle discussion : les contacts proposés, et la recherche par pseudo
+const TITRES_CONTACTS = { JOUEUR: 'Ma classe et mes professeurs', CREATEUR: 'Mes élèves et l’administration', ADMIN: 'Les professeurs et l’administration' }
+
 function Recherche({ fermer, choisir }) {
+  const { utilisateur } = useSession()
   const contacts = useApi('/messages/contacts')
   const [q, setQ] = useState('')
   const [trouves, setTrouves] = useState(null)
@@ -115,8 +119,8 @@ function Recherche({ fermer, choisir }) {
         <span>Chercher quelqu’un par son pseudo</span>
         <input type="search" autoFocus placeholder="Pseudo…" value={q} onChange={(e) => setQ(e.target.value)} />
       </label>
-      <p className="messagerie-titre">{q.trim().length >= 2 ? 'Résultats' : 'Ma classe et mes professeurs'}</p>
-      {liste?.length === 0 && <p className="aide">{q.trim().length >= 2 ? 'Personne avec ce pseudo (ou cette personne n’accepte que sa classe).' : 'Pas encore de contact : cherchez quelqu’un par son pseudo.'}</p>}
+      <p className="messagerie-titre">{q.trim().length >= 2 ? 'Résultats' : TITRES_CONTACTS[utilisateur?.role] ?? 'Mes contacts'}</p>
+      {liste?.length === 0 && <p className="aide">{q.trim().length >= 2 ? 'Personne avec ce pseudo (ou cette personne n’accepte que sa classe).' : utilisateur?.role === 'JOUEUR' ? 'Rejoignez une classe pour voir vos camarades et vos professeurs, ou cherchez quelqu’un par son pseudo.' : 'Pas encore de contact : cherchez quelqu’un par son pseudo.'}</p>}
       <ul className="liste-contacts">
         {liste?.map((c) => (
           <li key={c.id}>

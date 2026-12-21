@@ -2290,3 +2290,11 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 /* Les grandes feuilles de l'accueil ne se touchent plus */
 .contenu > :is(.feuille, .presentation) + * { margin-top: 2rem; }
 @media (max-width: 640px) { .contenu > :is(.feuille, .presentation) + * { margin-top: 1.25rem; } }
+/* Nouvelle discussion : l'en-tête et la recherche restent en haut, la liste des contacts défile dans la carte */
+.messagerie-fil:has(> .recherche-contact) { grid-template-rows: minmax(0, 1fr); }
+.recherche-contact { min-height: 0; grid-template-rows: auto auto auto minmax(0, 1fr); }
+.recherche-contact > p.aide { align-self: start; }
+.liste-contacts { min-height: 0; overflow-y: auto; align-content: start; padding-right: 0.2rem; }
+
+/* Une case à cocher ne rétrécit jamais, même devant un texte sur deux lignes */
+input[type='checkbox'], input[type='radio'] { flex-shrink: 0; }

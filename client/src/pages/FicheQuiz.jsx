@@ -42,7 +42,7 @@ export function FicheQuiz() {
             <div><dt>Questions</dt><dd>{quiz.nombreQuestions}</dd></div>
             <div><dt>Durée maximale</dt><dd>{formaterDuree(quiz.dureeEstimeeSecondes)}</dd></div>
           </dl>
-          <p className="meta">Créé par {quiz.createur} · publié le {formaterDate(quiz.publieLe)}</p>
+          <p className="meta">Créé par <Link to={`/prof/${quiz.createur}`} className="lien-prof">{quiz.createur}</Link> · publié le {formaterDate(quiz.publieLe)}</p>
         </div>
 
         <div className="plateau plateau-appel">

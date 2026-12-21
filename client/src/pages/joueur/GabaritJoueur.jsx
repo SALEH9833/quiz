@@ -22,6 +22,7 @@ export function GabaritJoueur() {
       <Groupe titre="Jouer">
         <Lien to="/" icone="quiz" fin>Les quiz</Lien>
         <Lien to="/classement" icone="trophee">Classements</Lien>
+        <Lien to="/profil/abonnements" icone="utilisateurs">Abonnements</Lien>
       </Groupe>
     </GabaritLateral>
   )

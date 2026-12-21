@@ -308,6 +308,24 @@ Un avis est publié tout de suite sur l'accueil. L'administration relit les nouv
 | PATCH | /admin/avis/:id | Admin | { publie? } : true remet sur l'accueil, false retire ; sans champ, garde l'avis tel quel ; dans tous les cas l'avis devient vu |
 | DELETE | /admin/avis/:id | Admin | Supprime l'avis |
 
+## Profils des professeurs et abonnements, fonctionnalites/profils
+
+Un professeur visible : compte actif, rôle CREATEUR ou ADMIN, profil public. La liste ne montre que ceux qui ont une présentation ou un quiz public.
+
+| Méthode | Route | Qui | Rôle |
+| --- | --- | --- | --- |
+| GET | /profs | Public | ?q= (pseudo, matière ou établissement), ?matiere=, ?page= (12 par page) : les professeurs, les plus suivis d'abord, avec abonnes et quiz |
+| GET | /profs/matieres | Public | Les matières des professeurs (pour le filtre) |
+| GET | /profs/:pseudo | Public | La page du professeur : bio, matière, établissement, contact { courriel, whatsapp, lien }, ses quiz publics, abonnes ; abonne et courriels pour la personne connectée ; moi si c'est sa propre page. Jamais son e-mail de compte |
+| POST | /profs/:pseudo/abonnement | Connecté | { courriels? } (vrai par défaut) : s'abonner ; 409 pour soi-même |
+| DELETE | /profs/:pseudo/abonnement | Connecté | Se désabonner |
+| GET | /mes-abonnements | Connecté | { profs, fil } : les professeurs suivis et les 30 derniers quiz publics publiés par eux |
+| PATCH | /mes-abonnements/:pseudo | Connecté | { courriels } : un e-mail à chaque nouveau quiz, ou non |
+| GET | /createur/profil | Professeur | Son profil public et son nombre d'abonnés |
+| PUT | /createur/profil | Professeur | { bio? (500), matiere? (100), etablissement? (150), contactCourriel?, contactWhatsapp? (+ et 8 à 15 chiffres), contactLien? (https://), profilPublic? } |
+
+Quand un quiz public passe à l'état publié, ses abonnés qui le veulent reçoivent un e-mail (200 au plus par quiz, l'offre gratuite de Brevo en envoie 300 par jour). Un e-mail raté ne bloque pas la publication.
+
 ## Espace élève
 
 GET /comptes/moi renvoie aussi classe ({ id, nom, professeur }) pour un élève, null sinon. Un élève ne peut pas déposer de demande de compte professeur (403 COMPTE_ELEVE) ; un administrateur qui le nomme professeur le retire de sa classe.

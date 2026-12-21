@@ -19,6 +19,7 @@ import { routesInteractions } from './fonctionnalites/annonces/interactions.js';
 import { routesClasses } from './fonctionnalites/classes/classes.routes.js';
 import { routesMessages } from './fonctionnalites/messages/messages.routes.js';
 import { routesAvis } from './fonctionnalites/avis/avis.js';
+import { routesProfils } from './fonctionnalites/profils/profils.js';
 import { reponsesEnCamelCase } from './middlewares/camelCase.js';
 import { config } from './config.js';
 import { confianceProxy } from './securite/ipClient.js';
@@ -86,6 +87,7 @@ api.use(routesInteractions);
 api.use(routesClasses);
 api.use(routesMessages);
 api.use(routesAvis);
+api.use(routesProfils);
 
 // 2. …puis on le branche sur /api/v1
 app.use('/api/v1', api);

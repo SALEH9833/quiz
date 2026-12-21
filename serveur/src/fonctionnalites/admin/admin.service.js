@@ -2,6 +2,7 @@ import { nombreEnAttente } from '../professeurs/professeurs.service.js';
 import { ErreurApi } from '../../middlewares/erreurs.js';
 import * as depot from './admin.depot.js';
 import { lireFiltres } from '../parties/filtres.js';
+import { prevenirAbonnes } from '../profils/profils.js';
 import { listerQuestionsAvecReponses } from '../quiz/quiz.depot.js';
 
 const STATUTS = ['BROUILLON', 'SOUMIS', 'PUBLIE', 'REFUSE', 'ARCHIVE'];
@@ -60,6 +61,10 @@ export async function deciderQuiz(admin, id, { decision, motif } = {}) {      //
 
   const misAJour = await depot.changerStatut(id, transition.de, transition.vers, motifPropre);
   if (!misAJour) throw new ErreurApi(409, 'Le quiz a changé entre-temps : rechargez la page');
+  // Un nouveau quiz public : ses abonnés le reçoivent par e-mail (sans attendre, un échec ne bloque rien)
+  if (transition.vers === 'PUBLIE' && quiz.statut !== 'PUBLIE') {
+    prevenirAbonnes(id).catch((err) => console.error('Abonnés non prévenus :', err.message));
+  }
   return misAJour;
 }
 

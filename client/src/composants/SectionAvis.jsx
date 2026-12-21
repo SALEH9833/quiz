@@ -59,7 +59,7 @@ export function SectionAvis() {
 
       {merci && <p className="alerte alerte-succes" role="status">{merci}</p>}
       {ouvert
-        ? <FormulaireAvis fermer={() => setOuvert(false)} envoye={(m) => { setMerci(m); setOuvert(false) }} />
+        ? <FormulaireAvis fermer={() => setOuvert(false)} envoye={(m) => { setMerci(m); setOuvert(false); avis.recharger() }} />
         : !merci && (
           <button type="button" className="bouton bouton-pilule bouton-citron avis-ouvrir" onClick={() => setOuvert(true)}>
             <Icone nom="note" taille={16} /> Donner mon avis
@@ -107,7 +107,7 @@ function FormulaireAvis({ fermer, envoye }) {
       <label className="champ">
         <span>Votre avis</span>
         <textarea rows={3} maxLength={500} required placeholder="Ce qui vous plaît, ce qui manque…" value={texte} onChange={(e) => setTexte(e.target.value)} />
-        <small className="aide">{texte.length} / 500. Votre avis sera publié après relecture.</small>
+        <small className="aide">{texte.length} / 500</small>
       </label>
       <MessageErreur erreur={action.erreur} />
       <div className="formulaire-avis-actions">

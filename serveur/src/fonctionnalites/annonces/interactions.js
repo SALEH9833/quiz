@@ -23,11 +23,13 @@ const limite = (limit, message) => rateLimit({
 const limiteCommentaires = limite(10, 'Trop de commentaires, réessayez dans quelques minutes');
 const limiteReactions = limite(60, 'Trop de réactions, réessayez dans quelques minutes');
 
-// Une annonce active (sinon 404 : on ne réagit pas à une annonce masquée)
-async function annonceActive(id) {
+// Une annonce active (sinon 404 : on ne réagit pas à une annonce masquée).
+// pourReagir : l'annonce doit aussi permettre les réactions (sinon c'est seulement une information).
+async function annonceActive(id, pourReagir = false) {
   if (typeof id !== 'string' || !UUID.test(id)) throw new ErreurApi(404, 'Annonce introuvable');
-  const { rows } = await requete('SELECT id FROM annonce WHERE id = $1 AND active', [id]);
+  const { rows } = await requete('SELECT id, reactions FROM annonce WHERE id = $1 AND active', [id]);
   if (!rows[0]) throw new ErreurApi(404, 'Annonce introuvable');
+  if (pourReagir && !rows[0].reactions) throw new ErreurApi(403, 'Cette annonce est une information : pas de réaction ni de commentaire');
 }
 
 // Qui regarde : son compte, ou son cookie de visiteur (pour retrouver sa réaction et ses commentaires)
@@ -70,7 +72,7 @@ routesInteractions.get('/annonces/interactions', async (req, res) => {
             (SELECT count(*)::int FROM commentaire_annonce c LEFT JOIN utilisateur u ON u.id = c.auteur_id
                WHERE c.annonce_id = a.id AND (u.actif OR c.auteur_id IS NULL)) AS commentaires,
             (SELECT valeur FROM reaction_annonce WHERE annonce_id = a.id AND (utilisateur_id = $1 OR visiteur = $2) LIMIT 1) AS ma_reaction
-     FROM annonce a WHERE a.active`,
+     FROM annonce a WHERE a.active AND a.reactions`,
     [q.utilisateurId, q.visiteur]
   );
   res.json(rows.map((r) => ({ ...r, ma_reaction: r.ma_reaction ?? 0 })));
@@ -83,7 +85,7 @@ routesInteractions.get('/annonces/:id/interactions', async (req, res) => {
 
 // valeur : 1 (j'aime), -1 (je n'aime pas) ou 0 (retirer sa réaction). Avec ou sans compte.
 routesInteractions.put('/annonces/:id/reaction', limiteReactions, async (req, res) => {
-  await annonceActive(req.params.id);
+  await annonceActive(req.params.id, true);
   const valeur = req.body?.valeur;
   if (![1, -1, 0].includes(valeur)) throw new ErreurApi(400, 'valeur : 1, -1 ou 0');
   const a = auteur(req, res);
@@ -103,7 +105,7 @@ routesInteractions.put('/annonces/:id/reaction', limiteReactions, async (req, re
 
 // Un commentaire. Sans compte : un nom facultatif, et pas de lien.
 routesInteractions.post('/annonces/:id/commentaires', limiteCommentaires, async (req, res) => {
-  await annonceActive(req.params.id);
+  await annonceActive(req.params.id, true);
   const texte = typeof req.body?.texte === 'string' ? req.body.texte.trim() : '';
   if (texte.length < 2) throw new ErreurApi(400, 'Le commentaire : 2 caractères au moins');
   if (texte.length > 1000) throw new ErreurApi(400, 'Le commentaire : 1000 caractères au plus');

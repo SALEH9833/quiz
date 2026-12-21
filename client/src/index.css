@@ -1687,8 +1687,10 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 .menu-lateral hr { width: 100%; border: none; border-top: 1px solid var(--bordure); margin: 0.6rem 0; }
 .menu-lateral-bas { margin-top: auto; }
 
-@media (max-width: 760px) {
+@media (max-width: 1024px) {
   .bouton-burger { display: grid; }
+}
+@media (max-width: 760px) {
   .navigation { display: none; }
   .whatsapp-flottant { right: 1rem; bottom: 1rem; width: 3.3rem; height: 3.3rem; }
   .whatsapp-bulle { display: none; }
@@ -1728,14 +1730,14 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 .barre-sections .navigation a.lien-rejoindre { margin-left: auto; background: var(--accent); color: var(--citron); }
 .barre-sections .navigation a.lien-rejoindre:hover { background: var(--accent); filter: brightness(1.15); }
 /* Une ancre de l'accueil ne passe pas sous la barre du menu */
-#les-quiz, #fonctionnalites, #comment-ca-marche, #auteur, #a-la-une { scroll-margin-top: 5.5rem; }
+#les-quiz, #fonctionnalites, #comment-ca-marche, #auteur, #a-la-une, #avis { scroll-margin-top: 5.5rem; }
 @media (max-width: 1100px) {
   .barre-sections .navigation a { padding: 0.5rem 0.7rem; font-size: 0.9rem; }
   .barre-sections .navigation a svg { display: none; }
 }
-@media (max-width: 760px) {
+@media (max-width: 1024px) {
   .barre-sections { display: none; }
-  #les-quiz, #fonctionnalites, #comment-ca-marche, #auteur, #a-la-une { scroll-margin-top: 1rem; }
+  #les-quiz, #fonctionnalites, #comment-ca-marche, #auteur, #a-la-une, #avis { scroll-margin-top: 1rem; }
 }
 
 /* ---------- Annonces du site (« À la une » et emplacements sans régie) ---------- */
@@ -2094,3 +2096,32 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 .liste-avis-admin { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 1rem; }
 .commentaire-saisie { flex-wrap: wrap; }
 .commentaire-saisie input { flex-basis: 100%; padding: 0.5rem 0.8rem; border: 1px solid var(--bordure); border-radius: 12px; font: inherit; }
+
+/* ---------- Téléphone et tablette : barre d'onglets en bas de l'écran ---------- */
+.barre-onglets { display: none; }
+@media (max-width: 1024px) {
+  .barre-onglets {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 70; display: grid; grid-template-columns: repeat(5, 1fr); align-items: end;
+    padding: 0.35rem 0.4rem calc(0.4rem + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--surface) 94%, transparent);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--bordure); box-shadow: 0 -6px 20px rgb(46 33 24 / 0.08);
+  }
+  .onglet {
+    display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0.3rem 0.2rem; border-radius: 14px;
+    color: var(--texte-doux); font-size: 0.72rem; font-weight: 700; text-decoration: none; -webkit-tap-highlight-color: transparent;
+  }
+  .onglet:hover { text-decoration: none; color: var(--accent); }
+  .onglet.actif { color: var(--accent); }
+  .onglet.actif .icone { background: var(--citron); border-radius: 999px; padding: 0.2rem 0.7rem; box-sizing: content-box; }
+  .onglet-central { color: var(--accent); }
+  .onglet-rond {
+    display: grid; place-items: center; width: 3.3rem; height: 3.3rem; margin-top: -1.4rem; border-radius: 50%;
+    background: var(--accent); color: var(--citron); box-shadow: 0 8px 20px rgb(46 33 24 / 0.3); border: 4px solid var(--surface);
+  }
+  .onglet-central.active .onglet-rond { background: var(--citron); color: var(--accent); }
+  .application { padding-bottom: calc(4.6rem + env(safe-area-inset-bottom)); }
+  .whatsapp-flottant { bottom: calc(5.4rem + env(safe-area-inset-bottom)); }
+}
+@media (min-width: 641px) and (max-width: 1024px) {
+  .barre-onglets { left: 50%; right: auto; bottom: 0.8rem; width: min(560px, calc(100% - 2rem)); transform: translateX(-50%); border: 1px solid var(--bordure); border-radius: 22px; padding-bottom: 0.4rem; }
+  .application { padding-bottom: 6rem; }
+}

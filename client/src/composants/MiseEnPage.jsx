@@ -42,6 +42,7 @@ export function MiseEnPage() {
       </main>
       <PiedDePage />
       <BoutonWhatsApp />
+      <BarreOnglets />
     </div>
   )
 }
@@ -58,11 +59,19 @@ const LIENS = [
   { vers: '/a-propos', libelle: 'À propos', icone: 'utilisateur' },
 ]
 
+// « Accueil » cliqué alors qu'on est déjà sur l'accueil (en bas de la page) : on remonte tout en haut
+function remonterSiAccueil() {
+  if (window.location.pathname === '/') window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
 // Un lien vers une ancre (/#les-quiz) : « en cours » quand sa partie de l'accueil est à l'écran
 function LienNav({ lien, section, children }) {
   if (!lien.vers.includes('#')) {
     // Accueil : en cours seulement en haut de l'accueil (pas quand une de ses parties est à l'écran)
-    return <NavLink to={lien.vers} end={lien.fin} className={({ isActive }) => (isActive && !(lien.fin && section) ? 'active' : '')}>{children}</NavLink>
+    return (
+      <NavLink to={lien.vers} end={lien.fin} onClick={lien.vers === '/' ? remonterSiAccueil : undefined}
+        className={({ isActive }) => (isActive && !(lien.fin && section) ? 'active' : '')}>{children}</NavLink>
+    )
   }
   const cible = lien.vers.split('#')[1]
   return <Link to={lien.vers} className={section === cible ? 'active' : ''} aria-current={section === cible ? 'location' : undefined}>{children}</Link>
@@ -264,5 +273,33 @@ function PiedDePage() {
         <span>© 2026 Quiz · Développé par <strong>YümmaDev</strong></span>
       </div>
     </footer>
+  )
+}
+
+// Téléphone et tablette : une barre d'onglets en bas de l'écran, comme une application.
+// Cachée pendant une partie (on garde tout l'écran pour répondre).
+function BarreOnglets() {
+  const { utilisateur } = useSession()
+  const { pathname, hash } = useLocation()
+  const section = useSectionVisible()
+  if (/^\/partie\/[^/]+$/.test(pathname)) return null
+  const surAccueil = pathname === '/'
+  const quizActif = surAccueil && (hash === '#les-quiz' || section === 'les-quiz')
+  const espace = !utilisateur ? '/connexion' : estEquipe(utilisateur) ? accueilEspace(utilisateur) : '/profil'
+  const classe = (actif) => `onglet${actif ? ' actif' : ''}`
+  return (
+    <nav className="barre-onglets" aria-label="Navigation rapide">
+      <Link to="/" onClick={remonterSiAccueil} className={classe(surAccueil && !quizActif && !section)} aria-current={surAccueil && !section ? 'page' : undefined}>
+        <Icone nom="accueil" taille={22} /><span>Accueil</span>
+      </Link>
+      <Link to="/#les-quiz" className={classe(quizActif)}><Icone nom="quiz" taille={22} /><span>Quiz</span></Link>
+      <NavLink to="/rejoindre" className="onglet onglet-central" aria-label="Rejoindre une session">
+        <span className="onglet-rond"><Icone nom="direct" taille={24} /></span><span>Rejoindre</span>
+      </NavLink>
+      <NavLink to="/annonces" className={({ isActive }) => classe(isActive)}><Icone nom="annonce" taille={22} /><span>Annonces</span></NavLink>
+      <Link to={espace} className={classe(pathname.startsWith('/profil') || pathname === '/connexion')}>
+        <Icone nom={utilisateur ? 'compte' : 'utilisateur'} taille={22} /><span>{utilisateur ? 'Mon espace' : 'Connexion'}</span>
+      </Link>
+    </nav>
   )
 }

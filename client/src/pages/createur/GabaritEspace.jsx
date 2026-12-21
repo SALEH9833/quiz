@@ -53,7 +53,7 @@ function Administration() {
       <Lien to="/admin/utilisateurs" icone="utilisateurs">Utilisateurs</Lien>
       <Lien to="/admin/parties" icone="liste">Scores</Lien>
       <Lien to="/admin/annonces" icone="annonce">Annonces</Lien>
-      <Lien to="/admin/avis" icone="note" compteur={avis.donnees?.filter((a) => !a.publie).length}>Avis</Lien>
+      <Lien to="/admin/avis" icone="note" compteur={avis.donnees?.filter((a) => !a.vu).length}>Avis</Lien>
       <Lien to="/admin/securite" icone="bouclier">Sécurité</Lien>
     </Groupe>
   )

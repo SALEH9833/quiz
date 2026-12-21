@@ -137,3 +137,16 @@ Le serveur reconnaît la vraie adresse du visiteur derrière Cloudflare : il ne 
 Étape 4 : Vérifier : se connecter avec un mauvais mot de passe, puis Administration, Sécurité : l'adresse notée est la sienne, pas une adresse de Cloudflare.
 
 Les plages d'adresses de Cloudflare sont dans serveur/src/securite/ipClient.js (https://www.cloudflare.com/ips/). Elles changent rarement.
+
+## Avant une séance avec une grande classe (100 élèves ou plus)
+
+Mesuré en local avec 130 élèves sans compte, tous derrière la même adresse IP, dans une session en direct : environ 120 requêtes par seconde dans la salle d'attente et 165 pendant le test, sans erreur, réponse médiane sous 15 ms. Le serveur a besoin d'environ un quart de processeur.
+
+Étape 1 : Render, le service, Settings, Instance Type : passer de Free (0,1 processeur) à Starter (0,5 processeur) avant la séance. On peut revenir à Free ensuite.
+
+Étape 2 : Neon, Branches, la branche principale, Edit compute : taille maximale 2 CU (le plan gratuit le permet).
+
+Étape 3 : 10 minutes avant, ouvrir le site et lancer une session de test : le serveur et la base sont réveillés.
+
+Étape 4 : Créer la session en direct, puis projeter le code ou le QR code.
+

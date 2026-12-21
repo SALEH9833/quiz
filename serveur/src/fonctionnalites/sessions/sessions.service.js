@@ -256,7 +256,7 @@ export async function changerEcheanceEleve(utilisateur, id, participantId, { ech
 export async function lancerTest(utilisateur, id) {
   await maSession(utilisateur, id);
   if (!(await depot.lancerTest(id))) throw new ErreurApi(409, 'Le test est déjà lancé, ou la session est terminée');
-  await direct.avancer(id);                            // session en direct : la première question commence
+  await direct.avancer(id, { toutDeSuite: true });     // session en direct : la première question commence
 }
 
 // Session en direct : passer tout de suite à l'étape suivante (la réponse, ou la question suivante)

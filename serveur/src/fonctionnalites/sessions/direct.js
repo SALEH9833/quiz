@@ -7,6 +7,7 @@
 // Session « pilotée » (direct_pilote) : la correction et le classement restent jusqu'à ce que le professeur avance.
 import { requete, transaction } from '../../db.js';
 import { melanger } from '../../ordre.js';
+import { config } from '../../config.js';
 
 export const CORRECTION_SECONDES = 5;
 export const CLASSEMENT_SECONDES = 5;
@@ -91,8 +92,28 @@ async function tousOntRepondu(c, s) {
 
 const enDirect = (s) => s && s.ouverte && s.ordre_aleatoire === false && s.lancee_le && !s.en_pause_le;
 
+// Toute la classe interroge chaque seconde (130 élèves : 130 fois par seconde). Vérifier le déroulé prend un
+// verrou sur la session : on ne le fait qu'une fois toutes les 300 ms par session, les autres requêtes lisent
+// simplement l'état. Une étape change donc au plus 0,3 s après son heure. (Coupé pour les tests automatiques.)
+const ECART_MS = config.test ? 0 : 300;
+const derniereVerification = new Map();
+
+// toutDeSuite : après une réponse ou le lancement, on vérifie sans attendre
+export async function avancer(sessionId, { toutDeSuite = false } = {}) {
+  const maintenant = Date.now();
+  if (ECART_MS > 0 && !toutDeSuite) {
+    const derniere = derniereVerification.get(sessionId);
+    if (derniere !== undefined && maintenant - derniere < ECART_MS) return;
+    derniereVerification.set(sessionId, maintenant);
+    if (derniereVerification.size > 500) {
+      for (const [id, t] of derniereVerification) if (maintenant - t > 60000) derniereVerification.delete(id);
+    }
+  }
+  return avancerMaintenant(sessionId);
+}
+
 // Fait avancer le déroulé si c'est l'heure (plusieurs étapes d'un coup si personne n'a interrogé depuis longtemps)
-export async function avancer(sessionId) {
+async function avancerMaintenant(sessionId) {
   return transaction(async (c) => {
     for (let i = 0; i < 6; i++) {
       const s = await lire(c, sessionId, true);

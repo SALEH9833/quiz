@@ -1,5 +1,5 @@
 // Les avis sur le site : une note de 1 à 5 étoiles et un texte, avec ou sans compte.
-// Un avis attend la validation de l'administration avant d'apparaître sur l'accueil.
+// Un avis est publié tout de suite ; l'administration le relit ensuite et le retire s'il ne va pas.
 import { Router } from 'express';
 import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
 import { requete } from '../../db.js';
@@ -41,11 +41,10 @@ routesAvis.get('/avis', async (req, res) => {
        WHERE a.publie AND (u.actif OR a.auteur_id IS NULL)`
     ),
   ]);
-  res.set('Cache-Control', 'public, max-age=60');
   res.json({ avis, nombre: resume.nombre, moyenne: resume.moyenne });
 });
 
-// Donner son avis (avec ou sans compte). Il apparaîtra après validation.
+// Donner son avis (avec ou sans compte). Il est publié tout de suite.
 routesAvis.post('/avis', limiteAvis, async (req, res) => {
   const corps = req.body ?? {};
   const note = corps.note;
@@ -60,27 +59,29 @@ routesAvis.post('/avis', limiteAvis, async (req, res) => {
     'INSERT INTO avis (note, texte, auteur_id, visiteur, nom) VALUES ($1, $2, $3, $4, $5)',
     [note, texte, a.utilisateurId, a.visiteur, nom]
   );
-  res.status(201).json({ message: 'Merci ! Votre avis sera publié après relecture.' });
+  res.status(201).json({ message: 'Merci pour votre avis !' });
 });
 
-// L'administration : tous les avis (à valider d'abord), publier, retirer, supprimer
+// L'administration : tous les avis (les nouveaux, pas encore relus, d'abord), retirer, republier, supprimer
 const admin = Router();
 admin.use(exigerRole('ADMIN'));
 
 admin.get('/avis', async (req, res) => {
   const { rows } = await requete(
-    `SELECT a.id, a.note, a.texte, a.publie, a.cree_le, ${AUTEUR}, u.email AS email_auteur
+    `SELECT a.id, a.note, a.texte, a.publie, a.vu, a.cree_le, ${AUTEUR}, u.email AS email_auteur
      FROM avis a LEFT JOIN utilisateur u ON u.id = a.auteur_id
-     ORDER BY a.publie, a.cree_le DESC LIMIT 500`
+     ORDER BY a.vu, a.cree_le DESC LIMIT 500`
   );
   res.json(rows);
 });
 
 admin.patch('/avis/:id', async (req, res) => {
   if (!UUID.test(req.params.id)) throw new ErreurApi(404, 'Avis introuvable');
-  if (typeof req.body?.publie !== 'boolean') throw new ErreurApi(400, 'publie : vrai ou faux');
+  const { publie } = req.body ?? {};
+  if (publie !== undefined && typeof publie !== 'boolean') throw new ErreurApi(400, 'publie : vrai ou faux');
+  // Toute décision de l'administration (garder, retirer, republier) marque l'avis comme relu
   const { rows: [avis] } = await requete(
-    'UPDATE avis SET publie = $2 WHERE id = $1 RETURNING id, publie', [req.params.id, req.body.publie]
+    'UPDATE avis SET publie = coalesce($2, publie), vu = true WHERE id = $1 RETURNING id, publie, vu', [req.params.id, publie ?? null]
   );
   if (!avis) throw new ErreurApi(404, 'Avis introuvable');
   res.json(avis);

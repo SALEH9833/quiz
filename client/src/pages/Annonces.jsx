@@ -20,7 +20,7 @@ export function Annonces() {
   }, [])
   return (
     <section className="page-annonces">
-      <EnTetePage titre="Annonces" resume="Les nouveautés du site, les événements et les informations importantes. Réagissez et commentez, avec ou sans compte." />
+      <EnTetePage titre="Annonces" resume="Les nouveautés du site, les événements et les informations importantes. Réagissez et commentez, avec ou sans compte, quand l’annonce le permet." />
       {annonces === null ? <Chargement />
         : annonces.length === 0
           ? <EtatVide icone="annonce" titre="Aucune annonce pour le moment" texte="Revenez bientôt : les nouveautés apparaîtront ici." />
@@ -29,7 +29,7 @@ export function Annonces() {
               {annonces.map((a) => (
                 <div key={a.id} className="annonce-avec-reactions">
                   <CarteAnnonce annonce={a} />
-                  <InteractionsAnnonce annonceId={a.id} compteurs={compteurs?.find((c) => c.id === a.id)} />
+                  {a.reactions !== false && <InteractionsAnnonce annonceId={a.id} compteurs={compteurs?.find((c) => c.id === a.id)} />}
                 </div>
               ))}
             </div>

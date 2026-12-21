@@ -11,18 +11,18 @@ import { Etoiles } from '../../composants/SectionAvis.jsx'
 import { formaterDateCourte, pluriel } from '../../outils/format.js'
 
 const ROLES = { JOUEUR: 'Joueur', CREATEUR: 'Professeur', ADMIN: 'Équipe', VISITEUR: 'Sans compte' }
-const FILTRES = [['attente', 'À relire'], ['publies', 'Publiés'], ['tous', 'Tous']]
+const FILTRES = [['nouveaux', 'Nouveaux'], ['publies', 'Publiés'], ['retires', 'Retirés'], ['tous', 'Tous']]
 
-// Les avis sur le site : on relit, on publie sur l'accueil, on retire ou on supprime
+// Les avis sur le site : publiés tout de suite sur l'accueil. On relit les nouveaux, on garde, on retire ou on supprime.
 export function Avis() {
   const liste = useApi('/admin/avis')
   const action = useEnvoi()
-  const [filtre, setFiltre] = useState('attente')
+  const [filtre, setFiltre] = useState('nouveaux')
   const tous = liste.donnees ?? []
-  const attente = tous.filter((a) => !a.publie)
-  const vus = filtre === 'attente' ? attente : filtre === 'publies' ? tous.filter((a) => a.publie) : tous
+  const nouveaux = tous.filter((a) => !a.vu)
+  const vus = { nouveaux, publies: tous.filter((a) => a.publie), retires: tous.filter((a) => !a.publie), tous }[filtre]
 
-  const publier = (a) => action.envoyer(() => api.patch(`/admin/avis/${a.id}`, { publie: !a.publie })).then(liste.recharger).catch(() => {})
+  const decider = (a, corps) => action.envoyer(() => api.patch(`/admin/avis/${a.id}`, corps)).then(liste.recharger).catch(() => {})
   function supprimer(a) {
     if (!window.confirm(`Supprimer l’avis de ${a.auteur} ?`)) return
     action.envoyer(() => api.supprimer(`/admin/avis/${a.id}`)).then(liste.recharger).catch(() => {})
@@ -30,7 +30,7 @@ export function Avis() {
 
   return (
     <>
-      <EnTetePage titre="Avis" resume="Les avis envoyés depuis l’accueil, avec ou sans compte. Un avis n’apparaît sur l’accueil qu’une fois publié ici." />
+      <EnTetePage titre="Avis" resume="Les avis envoyés depuis l’accueil, avec ou sans compte, sont publiés tout de suite. Relisez les nouveaux : gardez-les, ou retirez ceux qui ne vont pas." />
       <MessageErreur erreur={liste.erreur ?? action.erreur} reessayer={liste.recharger} />
       {liste.chargement && !liste.donnees && <Chargement />}
 
@@ -38,13 +38,13 @@ export function Avis() {
         <div className="filtres-boutons onglets-quiz" role="tablist" aria-label="Filtrer les avis">
           {FILTRES.map(([cle, libelle]) => (
             <button key={cle} type="button" role="tab" aria-selected={filtre === cle} className={`pastille-bouton${filtre === cle ? ' actif' : ''}`} onClick={() => setFiltre(cle)}>
-              {libelle}{cle === 'attente' && attente.length > 0 ? ` (${attente.length})` : ''}
+              {libelle}{cle === 'nouveaux' && nouveaux.length > 0 ? ` (${nouveaux.length})` : ''}
             </button>
           ))}
         </div>
       )}
       {liste.donnees && vus.length === 0 && (
-        <EtatVide icone="note" titre={filtre === 'attente' ? 'Rien à relire' : 'Aucun avis'} texte="Les nouveaux avis arrivent ici avant d’être publiés." />
+        <EtatVide icone="note" titre={filtre === 'nouveaux' ? 'Rien de nouveau' : 'Aucun avis'} texte="Les nouveaux avis arrivent ici : ils sont déjà sur l’accueil." />
       )}
       {vus.length > 0 && (
         <>
@@ -61,10 +61,16 @@ export function Avis() {
                   <small>le {formaterDateCourte(a.creeLe)}</small>
                 </p>
                 <div className="liste-annonces-actions">
-                  <span className={`badge ${a.publie ? 'statut-publie' : 'statut-brouillon'}`}>{a.publie ? 'Publié' : 'À relire'}</span>
+                  <span className={`badge ${a.publie ? 'statut-publie' : 'statut-brouillon'}`}>{a.publie ? 'Sur l’accueil' : 'Retiré'}</span>
+                  {!a.vu && <span className="badge statut-soumis">Nouveau</span>}
                   <small />
-                  <button type="button" className="bouton bouton-secondaire bouton-petit" disabled={action.envoi} onClick={() => publier(a)}>
-                    <Icone nom={a.publie ? 'masque' : 'verifie'} taille={14} /> {a.publie ? 'Retirer de l’accueil' : 'Publier'}
+                  {!a.vu && a.publie && (
+                    <button type="button" className="bouton bouton-secondaire bouton-petit" disabled={action.envoi} onClick={() => decider(a, {})}>
+                      <Icone nom="verifie" taille={14} /> Garder
+                    </button>
+                  )}
+                  <button type="button" className="bouton bouton-secondaire bouton-petit" disabled={action.envoi} onClick={() => decider(a, { publie: !a.publie })}>
+                    <Icone nom={a.publie ? 'masque' : 'surveille'} taille={14} /> {a.publie ? 'Retirer de l’accueil' : 'Remettre sur l’accueil'}
                   </button>
                   <button type="button" className="bouton bouton-danger bouton-petit" disabled={action.envoi} onClick={() => supprimer(a)}>
                     <Icone nom="supprimer" taille={14} /> Supprimer

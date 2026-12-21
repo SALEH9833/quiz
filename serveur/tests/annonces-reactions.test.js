@@ -48,6 +48,17 @@ describe('Annonces : j’aime et je n’aime pas', () => {
     assert.deepEqual([body.jaime, body.jaimePas, body.maReaction], [1, 1, 0]);
   });
 
+  it('annonce « information seulement » : 403 pour réagir et commenter, absente des compteurs', async () => {
+    const { body: info } = await admin.post(`${API}/admin/annonces`).send({ titre: 'Maintenance dimanche', reactions: false }).expect(201);
+    assert.equal(info.reactions, false);
+    await invite().put(`${API}/annonces/${info.id}/reaction`).send({ valeur: 1 }).expect(403);
+    await joueur.post(`${API}/annonces/${info.id}/commentaires`).send({ texte: 'Bonjour' }).expect(403);
+    const { body: tous } = await invite().get(`${API}/annonces/interactions`).expect(200);
+    assert.equal(tous.some((x) => x.id === info.id), false);
+    await admin.patch(`${API}/admin/annonces/${info.id}`).send({ reactions: 'non' }).expect(400);
+    await admin.delete(`${API}/admin/annonces/${info.id}`).expect(204);
+  });
+
   it('annonce masquée ou inconnue : 404 ; valeur invalide : 400', async () => {
     await invite().put(`${API}/annonces/${masquee.id}/reaction`).send({ valeur: 1 }).expect(404);
     await joueur.put(`${API}/annonces/${masquee.id}/reaction`).send({ valeur: 1 }).expect(404);

@@ -14,7 +14,7 @@ import { oublierAnnoncesSite } from '../../outils/annonces.js'
 import { preparerImage } from '../../outils/images.js'
 import { formaterDateCourte, pluriel } from '../../outils/format.js'
 
-const VIDE = { titre: '', texte: '', lien: '', bouton: '', image: '', active: true }
+const VIDE = { titre: '', texte: '', lien: '', bouton: '', image: '', active: true, reactions: true }
 
 // Les annonces du site : « À la une » sur l'accueil, et dans les emplacements d'annonce quand aucune régie n'est configurée
 export function Annonces() {
@@ -64,6 +64,7 @@ export function Annonces() {
                 <CarteAnnonce annonce={a} compacte />
                 <div className="liste-annonces-actions">
                   <span className={`badge ${a.active ? 'statut-publie' : 'statut-brouillon'}`}>{a.active ? 'Active' : 'Masquée'}</span>
+                  {!a.reactions && <span className="badge statut-brouillon">Information seulement</span>}
                   <small>Créée le {formaterDateCourte(a.creeLe)}</small>
                   <button type="button" className="bouton bouton-secondaire bouton-petit" disabled={action.envoi} onClick={() => basculer(a)}>
                     <Icone nom={a.active ? 'masque' : 'surveille'} taille={14} /> {a.active ? 'Masquer' : 'Afficher'}
@@ -131,6 +132,12 @@ function Formulaire({ form, setForm, enregistrer, envoi }) {
           <span className="interrupteur-piste" aria-hidden="true" />
           Afficher sur le site
         </label>
+        <label className="interrupteur">
+          <input type="checkbox" role="switch" checked={form.reactions} onChange={changer('reactions')} />
+          <span className="interrupteur-piste" aria-hidden="true" />
+          Permettre j’aime et commentaires
+        </label>
+        {!form.reactions && <small className="aide">Seulement une information : personne ne peut réagir ni commenter.</small>}
         <div className="formulaire-annonce-boutons">
           <button type="submit" className="bouton bouton-pilule bouton-citron" disabled={envoi || image.envoi}>
             <Icone nom="juste" taille={16} /> Enregistrer

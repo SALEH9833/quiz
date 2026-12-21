@@ -13,16 +13,16 @@ before(async () => {
 after(fermerConnexions);
 
 describe('Avis sur le site', () => {
-  it('avec ou sans compte ; publié seulement après validation ; moyenne des avis publiés', async () => {
+  it('avec ou sans compte ; publié tout de suite ; l’administration relit, retire ; moyenne des avis publiés', async () => {
     await joueur.post(`${API}/avis`).send({ note: 5, texte: 'Mes élèves adorent le mode direct.' }).expect(201);
     await invite().post(`${API}/avis`).send({ note: 3, texte: 'Pratique, mais il manque des quiz.', nom: 'Karim' }).expect(201);
-    let { body } = await invite().get(`${API}/avis`).expect(200);
-    assert.deepEqual([body.avis.length, body.nombre], [0, 0]);
 
     const { body: tous } = await admin.get(`${API}/admin/avis`).expect(200);
     assert.equal(tous.length, 2);
-    for (const a of tous) await admin.patch(`${API}/admin/avis/${a.id}`).send({ publie: true }).expect(200);
-    ({ body } = await invite().get(`${API}/avis`).expect(200));
+    assert.ok(tous.every((a) => a.publie && !a.vu));
+    const { body: garde } = await admin.patch(`${API}/admin/avis/${tous[0].id}`).send({}).expect(200);
+    assert.deepEqual([garde.publie, garde.vu], [true, true]);
+    let { body } = await invite().get(`${API}/avis`).expect(200);
     assert.deepEqual([body.nombre, body.moyenne], [2, 4]);
     const karim = body.avis.find((a) => a.auteur === 'Karim');
     assert.equal(karim.roleAuteur, 'VISITEUR');

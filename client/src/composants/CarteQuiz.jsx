@@ -5,7 +5,8 @@ import { Icone } from './Icone.jsx'
 import { formaterDuree, pluriel } from '../outils/format.js'
 
 // rang : la place dans la grille, pour faire apparaître les cartes l'une après l'autre
-export function CarteQuiz({ quiz, rang = 0 }) {
+// sansProf : sur la page du professeur, inutile de répéter son nom
+export function CarteQuiz({ quiz, rang = 0, sansProf = false }) {
   return (
     <Apparition as="article" className="carte carte-quiz carte-dyn" delai={Math.min(rang, 8) * 60}>
       <div className="carte-quiz-haut">
@@ -19,8 +20,8 @@ export function CarteQuiz({ quiz, rang = 0 }) {
       {quiz.description && <p className="description">{quiz.description}</p>}
       <div className="carte-quiz-bas">
         <p className="meta">
-          {pluriel(quiz.nombreQuestions, 'question')} · <Icone nom="chrono" taille={14} /> {formaterDuree(quiz.dureeTotale)}<br />
-          par {quiz.createur}
+          {pluriel(quiz.nombreQuestions, 'question')} · <Icone nom="chrono" taille={14} /> {formaterDuree(quiz.dureeTotale)}
+          {!sansProf && <><br />par <Link to={`/prof/${quiz.createur}`} className="lien-prof">{quiz.createur}</Link></>}
         </p>
         <span className="rond-fleche" aria-hidden="true"><Icone nom="fleche" taille={18} /></span>
       </div>

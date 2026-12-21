@@ -16,6 +16,8 @@ import { DevenirProfesseur } from './pages/DevenirProfesseur.jsx'
 import { PageIntrouvable } from './pages/PageIntrouvable.jsx'
 import { APropos } from './pages/APropos.jsx'
 import { Annonces } from './pages/Annonces.jsx'
+import { Professeurs } from './pages/Professeurs.jsx'
+import { ProfilProf } from './pages/ProfilProf.jsx'
 import { Conditions, Confidentialite } from './pages/Legal.jsx'
 
 // ---------- Chargement à la demande (lazy) ----------
@@ -48,6 +50,8 @@ export const routeur = createBrowserRouter([
       { path: 'quiz/:id', element: <FicheQuiz /> },
       { path: 'annonces', element: <Annonces /> },
       { path: 'classement', element: <Classement /> },
+      { path: 'professeurs', element: <Professeurs /> },
+      { path: 'prof/:pseudo', element: <ProfilProf /> },
       { path: 'connexion', element: <Connexion /> },
       { path: 'inscription', element: <Inscription /> },
       { path: 'devenir-professeur', element: <DevenirProfesseur /> },
@@ -96,6 +100,7 @@ export const routeur = createBrowserRouter([
           { path: 'profil/classes', element: protegee(joueur, 'MesClasses') },
           { path: 'profil/devoirs', element: protegee(joueur, 'MesDevoirs') },
           { path: 'profil/messages', element: protegee(joueur, 'Messages') },
+          { path: 'profil/abonnements', element: protegee(joueur, 'Abonnements') },
         ],
       },
     ],
@@ -114,6 +119,8 @@ export const routeur = createBrowserRouter([
           { path: 'createur/nouveau', element: protegee(createur, 'NouveauQuiz') },
           { path: 'createur/rapports', element: protegee(createur, 'Rapports') },
           { path: 'createur/guide', element: protegee(createur, 'Guide') },
+          { path: 'createur/profil', element: protegee(createur, 'ProfilPublic') },
+          { path: 'createur/abonnements', element: protegee(createur, 'Abonnements') },
           { path: 'createur/categories', element: protegee(createur, 'Categories') },
           { path: 'createur/examens', element: protegee(createur, 'Examens') },
           { path: 'createur/examens/:id', element: protegee(createur, 'Examen') },

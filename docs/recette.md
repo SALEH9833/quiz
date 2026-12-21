@@ -634,3 +634,19 @@ Ceux qui ont fini passent en haut, les exclus en bas. Quand un élève répond, 
 
 Étape 6 : Envoyer un avis : il apparaît tout de suite sur l'accueil. Admin, Avis : il est dans « Nouveaux » avec un compteur dans le menu. « Garder » le fait sortir des nouveaux ; « Retirer de l'accueil » le cache ; « Remettre sur l'accueil » le fait revenir.
 
+## Profils des professeurs et abonnements
+
+Étape 1 : Professeur, « Profil public » : remplir la présentation, la matière, l'établissement et un contact. « Voir ma page » ouvre /prof/son_pseudo avec « Modifier mon profil » au lieu de « S'abonner ».
+
+Étape 2 : Menu « Professeurs » : la liste, la recherche (nom, matière, établissement) et le filtre par matière. Un professeur sans présentation ni quiz public n'y est pas.
+
+Étape 3 : Sur une carte de quiz et sur la fiche d'un quiz, le nom du professeur mène à sa page.
+
+Étape 4 : Sans compte, « S'abonner » mène à la connexion, puis revient sur la page du professeur. Connecté : « Abonné », le compteur monte, et l'interrupteur « Un e-mail à chaque nouveau quiz ».
+
+Étape 5 : Joueur, « Abonnements » : le fil des derniers quiz de ses professeurs, l'interrupteur E-mail et « Ne plus suivre ».
+
+Étape 6 : Le professeur publie un nouveau quiz (après validation) : l'abonné reçoit l'e-mail avec le lien du quiz ; celui qui a coupé les e-mails ne reçoit rien.
+
+Étape 7 : Profil public décoché : la page du professeur répond « introuvable » et il disparaît de la liste.
+

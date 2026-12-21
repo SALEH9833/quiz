@@ -56,6 +56,7 @@ const LIENS = [
   { vers: '/#comment-ca-marche', libelle: 'Comment ça marche', icone: 'aide' },
   { vers: '/#avis', libelle: 'Avis', icone: 'note' },
   { vers: '/classement', libelle: 'Classements', icone: 'trophee' },
+  { vers: '/professeurs', libelle: 'Professeurs', icone: 'examen' },
   { vers: '/a-propos', libelle: 'À propos', icone: 'utilisateur' },
 ]
 
@@ -119,7 +120,7 @@ function BarreSections() {
         {LIENS.filter((l) => l.vers !== '/a-propos').map((l) => (
           <LienNav key={l.vers} lien={l} section={section}><Icone nom={l.icone} taille={16} /> {l.libelle}</LienNav>
         ))}
-        <NavLink to="/rejoindre" className="lien-rejoindre"><Icone nom="direct" taille={16} /> Rejoindre une session</NavLink>
+        <NavLink to="/rejoindre" className="lien-rejoindre" title="Rejoindre une session"><Icone nom="direct" taille={16} /> Rejoindre</NavLink>
       </nav>
     </div>
   )

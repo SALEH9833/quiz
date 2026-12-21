@@ -1720,7 +1720,7 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
   box-shadow: var(--ombre);
 }
 .barre-sections .navigation a {
-  display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.55rem 0.95rem; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.55rem 0.8rem; border-radius: 999px;
   font-weight: 650; font-size: 0.95rem; text-decoration: none; transition: background 0.2s, color 0.2s, transform 0.15s;
 }
 .barre-sections .navigation a:hover { background: var(--fond); text-decoration: none; transform: translateY(-1px); }
@@ -1731,9 +1731,10 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 .barre-sections .navigation a.lien-rejoindre:hover { background: var(--accent); filter: brightness(1.15); }
 /* Une ancre de l'accueil ne passe pas sous la barre du menu */
 #les-quiz, #fonctionnalites, #comment-ca-marche, #auteur, #a-la-une, #avis { scroll-margin-top: 5.5rem; }
-@media (max-width: 1100px) {
+/* Beaucoup de liens : sans icône (sauf « Rejoindre »), pour tenir sur une ligne */
+.barre-sections .navigation a:not(.lien-rejoindre) svg { display: none; }
+@media (max-width: 1320px) {
   .barre-sections .navigation a { padding: 0.5rem 0.7rem; font-size: 0.9rem; }
-  .barre-sections .navigation a svg { display: none; }
 }
 @media (max-width: 1024px) {
   .barre-sections { display: none; }
@@ -2124,4 +2125,48 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 @media (min-width: 641px) and (max-width: 1024px) {
   .barre-onglets { left: 50%; right: auto; bottom: 0.8rem; width: min(560px, calc(100% - 2rem)); transform: translateX(-50%); border: 1px solid var(--bordure); border-radius: 22px; padding-bottom: 0.4rem; }
   .application { padding-bottom: 6rem; }
+}
+
+/* ---------- Professeurs : liste, page publique, abonnements ---------- */
+.lien-prof { position: relative; z-index: 2; font-weight: 700; color: inherit; }
+.page-professeurs .filtres { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.grille-profs { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; margin: 1rem 0 1.5rem; }
+.carte-prof { position: relative; display: flex; gap: 1rem; align-items: flex-start; }
+.carte-prof .avatar, .entete-prof .avatar { flex-shrink: 0; }
+.carte-prof h3 { margin: 0 0 0.2rem; }
+.carte-prof-texte { min-width: 0; display: grid; gap: 0.3rem; }
+.carte-prof-texte .meta { margin: 0; }
+.carte-prof-bio { margin: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; color: var(--texte-doux); }
+.carte-prof-chiffres { display: flex; flex-wrap: wrap; gap: 0.9rem; margin: 0.2rem 0 0; font-weight: 700; color: var(--accent); }
+.carte-prof-chiffres span { display: inline-flex; align-items: center; gap: 0.3rem; }
+.page-prof { display: grid; gap: 1.2rem; }
+.entete-prof { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1.4rem; align-items: start; }
+.entete-prof h1 { margin: 0.1rem 0 0.3rem; font-size: clamp(1.8rem, 4vw, 2.6rem); }
+.entete-prof-texte .meta { margin: 0 0 0.4rem; }
+.entete-prof-bio { margin: 0.4rem 0; white-space: pre-wrap; line-height: 1.55; max-width: 65ch; }
+.entete-prof .avatar-grand { width: 5.5rem; height: 5.5rem; font-size: 2.2rem; }
+.abonnement { display: grid; gap: 0.6rem; justify-items: end; }
+.interrupteur-petit { font-size: 0.88rem; }
+.contact-prof h2 { margin: 0 0 0.8rem; font-size: 1.15rem; }
+.contact-prof-liens { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.page-abonnements-carte > h2 { margin-top: 0; }
+.fil-abonnements ul, .liste-suivis { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; }
+.fil-abonnements li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.1rem 1rem; padding: 0.7rem 0; border-bottom: 1px solid var(--bordure); }
+.fil-abonnements li:last-child { border-bottom: none; }
+.fil-quiz-titre { font-weight: 800; }
+.fil-abonnements .meta { grid-column: 1; }
+.fil-abonnements .badge { grid-row: 1 / span 2; grid-column: 2; align-self: center; }
+.liste-suivis li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 0.8rem; align-items: center; padding: 0.6rem 0; border-bottom: 1px solid var(--bordure); }
+.liste-suivis li:last-child { border-bottom: none; }
+.formulaire-profil { display: grid; gap: 1rem; max-width: 760px; }
+.grille-deux-champs { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.groupe-champs { display: grid; gap: 0.8rem; margin: 0; padding: 1rem; border: 1px solid var(--bordure); border-radius: 16px; }
+.groupe-champs legend { padding: 0 0.4rem; font-weight: 700; color: var(--accent); }
+@media (max-width: 760px) {
+  .entete-prof { grid-template-columns: auto minmax(0, 1fr); }
+  .entete-prof-actions { grid-column: 1 / -1; }
+  .abonnement { justify-items: start; }
+  .grille-deux-champs, .page-professeurs .filtres { grid-template-columns: 1fr; }
+  .liste-suivis li { grid-template-columns: auto minmax(0, 1fr); }
+  .liste-suivis li .interrupteur, .liste-suivis li .bouton { grid-column: 2; justify-self: start; }
 }

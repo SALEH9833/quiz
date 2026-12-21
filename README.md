@@ -8,7 +8,7 @@ Pile technique : React 19 (Vite, React Router), Express 5, PostgreSQL 18, Node.j
 
 ## État du projet
 
-Version v2.5.0, en ligne sur [quiz.salehmahamatsaleh.com](https://quiz.salehmahamatsaleh.com) (351 tests automatiques).
+Version v2.9.2, en ligne sur [quiz.salehmahamatsaleh.com](https://quiz.salehmahamatsaleh.com) (370 tests automatiques).
 E-mails envoyés par Brevo depuis noreply@yummadev.com ; contact : contact@yummadev.com.
 
 Fait : Cahier des charges ([docs/cahier-des-charges](docs/cahier-des-charges/))
@@ -19,6 +19,8 @@ Fait : Version 1 (v1.0.0) : catalogue, parties, examens surveillés, sessions en
 
 Fait : Version 2 (v2.0.0 à v2.5.0) : barème et note sur 20, devoirs à la maison, mode essai, import Moodle, classes, notes de classe, messages, annonces avec réactions, avis, espace élève, barre d'onglets sur téléphone
 
+Fait : Phase 7 (v2.6.0 à v2.9.2) : profils publics des professeurs, abonnements, section Cours, recommandations, quiz privés, examen rendu public, classes de 130 élèves, photos de profil, discussion de classe et messages entre élèves
+
 Fait : Mise en ligne (Render et Neon) : voir [docs/deploiement.md](docs/deploiement.md)
 
 Fait : E-mails avec Brevo et le domaine yummadev.com
@@ -27,7 +29,7 @@ Fait : Mesure d'audience avec Cloudflare Web Analytics
 
 [ ] Recette manuelle complète, avec de vrais téléphones ([docs/recette.md](docs/recette.md))
 
-Prévu ensuite : profils publics des professeurs et section Cours (phase 7), interface en anglais et en arabe (phase 8), publicité et contenus payants (phase 9).
+Prévu ensuite : interface en anglais et en arabe (phase 8), publicité et contenus payants (phase 9), image de partage pour les réseaux sociaux, double authentification de l'administrateur.
 
 ### Versions
 
@@ -41,6 +43,15 @@ Prévu ensuite : profils publics des professeurs et section Cours (phase 7), int
 | v2.3.0 | Espace élève : une seule classe, rôle Élève, arrivée dans son espace à la connexion |
 | v2.4.0 | Réagir et commenter les annonces sans compte, une seule annonce sur l'accueil, section Avis |
 | v2.5.0 | Barre d'onglets sur téléphone et tablette, annonces « information seulement », avis publiés tout de suite |
+| v2.5.1 | Documentation de la version 2 |
+| v2.6.0 | Profils publics des professeurs, page Professeurs, abonnements avec fil et e-mail à chaque nouveau quiz |
+| v2.7.0 | Section Cours : écrire un cours, le ranger par module, lui attacher des quiz ; recherche par cours, module et professeur ; retour vers la page d'avant |
+| v2.8.0 | Recommandations des professeurs, professeurs recommandés, quiz privés, examen rendu public par une copie à valider |
+| v2.8.1 | Classe de 130 élèves sur le même Wi-Fi : limite par personne et non plus par adresse IP, direct allégé |
+| v2.8.2 | Téléphone : menu de l'espace cliquable, barre d'onglets dans l'espace élève |
+| v2.9.0 | Photo de profil envoyée depuis l'appareil, discussion de classe, messages entre élèves avec recherche, blocage et signalements |
+| v2.9.1 | Espace entre les grandes feuilles de l'accueil |
+| v2.9.2 | « Modifier mon profil » réservé au professeur connecté sur sa page ; connexion revérifiée au retour sur l'onglet ; exemples de cours et de fichier Moodle ; documentation à jour |
 
 Chaque fusion dans main reçoit une nouvelle étiquette : une correction augmente le dernier chiffre (v2.5.1), une nouvelle fonction celui du milieu (v2.6.0), un gros changement le premier (v3.0.0).
 
@@ -48,16 +59,21 @@ Chaque fusion dans main reçoit une nouvelle étiquette : une correction augment
 
 | Espace | Ce qu'on y fait |
 | --- | --- |
-| Public | Parcourir et rechercher les quiz, jouer (questions dans un ordre différent pour chacun, chronomètre), voir la correction à la fin, partager son score, classements par quiz et global, annonces du site (réagir et commenter, avec ou sans compte, quand l'annonce le permet), avis sur le site avec une note de 1 à 5 étoiles, mot de passe oublié |
-| Joueur | Historique, profil, examens auxquels un professeur l'a inscrit, ou rejoints avec un code d'invitation |
-| Élève | Un joueur qui a rejoint une classe (une seule). Il arrive dans son espace à la connexion : ma classe, mes devoirs (à faire, rendus, notes), avis du professeur, messages avec le professeur. Seul le professeur peut le retirer de la classe |
+| Public | Parcourir et rechercher les quiz, jouer (questions dans un ordre différent pour chacun, chronomètre), voir la correction à la fin, partager son score, classements par quiz et global, annonces du site (réagir et commenter, avec ou sans compte, quand l'annonce le permet), avis sur le site avec une note de 1 à 5 étoiles, page Professeurs et profil public de chaque professeur (quiz publics, cours, contact, abonnés, recommandations), section Cours (recherche par cours, module, niveau et professeur), mot de passe oublié |
+| Joueur | Historique, profil avec photo envoyée depuis l'appareil, examens auxquels un professeur l'a inscrit, ou rejoints avec un code d'invitation ; s'abonner à un professeur (fil des nouveaux quiz et cours, e-mail si on le veut), le recommander ; messages privés avec n'importe qui (recherche par pseudo), réglage « qui peut m'écrire » (tout le monde ou ma classe), bloquer, signaler un message |
+| Élève | Un joueur qui a rejoint une classe (une seule). Il arrive dans son espace à la connexion : ma classe, mes devoirs (à faire, rendus, notes), avis du professeur, discussion de la classe, messages avec ses camarades et ses professeurs. Seul le professeur peut le retirer de la classe |
 | Session en direct (sans compte) | Rejoindre avec un code, un lien ou un QR code ; salle d'attente avec personnages et réactions ; le test démarre tout seul au lancement ; ensuite, progression de la salle et podium |
 | Créateur | Créer ses quiz (8 types de questions, temps et points par question, ou les mêmes pour toutes) et les soumettre ; importer les questions depuis Excel, CSV, JSON, HTML ou Moodle XML ; essayer son quiz avant de le lancer (mode essai) ; statistiques ; rapports filtrés exportés en CSV, Excel ou PDF, avec les points et la note sur 20 ; ses propres catégories ; examens surveillés, avec code d'invitation ; sessions en direct (appareils autorisés, anti-triche avec 0 à 2 avertissements, +10 s, pause, déroulé piloté, retardataires, podium) ; devoirs à la maison (date limite ou aucune, prolongation pour la classe ou pour un élève) |
-| Professeur et classes | Créer ses classes, inviter avec un code ou importer une liste d'élèves (200 au plus, comptes créés et e-mail d'activation) ; donner un devoir ou un examen à toute la classe ; tableau de notes exportable ; avis à la classe ; messages avec ses élèves et l'administration |
+| Professeur et classes | Créer ses classes, inviter avec un code ou importer une liste d'élèves (200 au plus, comptes créés et e-mail d'activation) ; donner un devoir ou un examen à toute la classe ; tableau de notes exportable ; avis à la classe ; discussion de la classe (la fermer, effacer un message) ; messages avec ses élèves et l'administration |
+| Profil public et cours | Remplir son profil public (présentation, matière, établissement, contact WhatsApp, e-mail ou lien) ; écrire des cours (texte mis en forme, image, module, niveau) et leur attacher ses quiz publics ; rendre un quiz privé ou de nouveau public ; rendre public un examen fermé (une copie, validée par l'administration) ; masquer une recommandation de sa page |
 | Demande de compte professeur | Depuis /devenir-professeur (établissement, matière, message, lien de preuve). Aucun compte n'est créé avant la décision de l'admin. Acceptée, le compte professeur est créé et un e-mail envoie le lien pour choisir son mot de passe ; un joueur garde son compte, qui devient professeur. Un élève ne peut pas faire de demande : l'administration désigne les professeurs |
-| Admin | Valider ou refuser les quiz et les demandes de compte professeur, catégories communes, comptes et rôles (désactiver ou supprimer un compte), liens de nouveau mot de passe, retrait de scores, annonces du site (avec ou sans réactions), relecture des avis (garder, retirer, supprimer), modération des commentaires, journal de sécurité, tableau de bord |
+| Admin | Valider ou refuser les quiz et les demandes de compte professeur, catégories communes, comptes et rôles (désactiver ou supprimer un compte), liens de nouveau mot de passe, retrait de scores, annonces du site (avec ou sans réactions), relecture des avis (garder, retirer, supprimer), modération des commentaires, des cours et des recommandations, signalements de messages (classer, effacer le message), journal de sécurité, tableau de bord |
 
-Téléphone et tablette : une barre d'onglets en bas de l'écran (Accueil, Quiz, Rejoindre, Annonces, Mon espace), cachée pendant une partie.
+Téléphone et tablette : une barre d'onglets en bas de l'écran (Accueil, Quiz, Rejoindre, Cours, Mon espace), cachée pendant une partie.
+
+Grande classe : 130 élèves sur le même Wi-Fi passent sans erreur (limite de 600 requêtes par minute par personne, 3000 par adresse IP), testé en local. Voir docs/deploiement.md.
+
+Exemples à télécharger : [un fichier Moodle XML](client/public/exemples/exemple-moodle.xml) (10 questions sur le modèle OSI, aussi sur le site dans Importer des questions) et [un cours prêt à coller](docs/exemples/exemple-cours-modele-OSI.txt) (titre, résumé, module, niveau, puis le contenu à coller dans Contenu).
 
 Sécurité : déconnexion automatique après 30 minutes sans activité (et au plus tard 12 h après la connexion).
 Sans compte, les commentaires et les avis refusent les liens, et chaque adresse IP a une limite (contre les robots).
@@ -170,4 +186,5 @@ Les fichiers .http du dossier tests restent utiles pour explorer l'API à la mai
 | [docs/api.md](docs/api.md) | Toutes les routes de l'API /api/v1 |
 | [docs/recette.md](docs/recette.md) | La recette manuelle, écran par écran |
 | [docs/deploiement.md](docs/deploiement.md) | Mettre en ligne : Neon (PostgreSQL 18) et Render |
+| [docs/exemples/](docs/exemples/) | Un exemple de cours prêt à coller (le modèle OSI) ; le fichier Moodle XML qui va avec est dans client/public/exemples |
 | [docs/uml/](docs/uml/) | Les diagrammes UML (PlantUML) ; le projet Astah est quiz.asta |

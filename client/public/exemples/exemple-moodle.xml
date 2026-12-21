@@ -1,46 +1,113 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Exemple Moodle XML : 10 questions sur le modèle OSI, à importer dans Quiz (Importer des questions). La dernière (rédaction) n'est pas reprise : elle montre comment un type non pris en charge est signalé. -->
 <quiz>
   <question type="category">
-    <category><text>$course$/top/Réseaux</text></category>
+    <category><text>$course$/top/Réseaux/Modèle OSI</text></category>
   </question>
+
   <question type="multichoice">
-    <name><text>Couche OSI</text></name>
-    <questiontext format="html"><text><![CDATA[<p>Quelle couche du modèle OSI gère le <strong>routage</strong> ?</p>]]></text></questiontext>
-    <generalfeedback format="html"><text><![CDATA[<p>La couche 3 (réseau) choisit le chemin des paquets.</p>]]></text></generalfeedback>
-    <defaultgrade>2.0000000</defaultgrade>
+    <name><text>Nombre de couches</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Combien de couches compte le modèle OSI ?</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>Le modèle OSI a 7 couches, de la couche physique à la couche application.</p>]]></text></generalfeedback>
+    <defaultgrade>1</defaultgrade>
     <single>true</single>
-    <answer fraction="0" format="html"><text>Liaison</text></answer>
-    <answer fraction="100" format="html"><text>Réseau</text></answer>
-    <answer fraction="0" format="html"><text>Transport</text></answer>
+    <answer fraction="0"><text>4</text></answer>
+    <answer fraction="0"><text>5</text></answer>
+    <answer fraction="100"><text>7</text></answer>
+    <answer fraction="0"><text>9</text></answer>
   </question>
+
   <question type="multichoice">
-    <name><text>Protocoles</text></name>
-    <questiontext format="html"><text><![CDATA[<p>Lesquels sont des protocoles de la couche application ?</p>]]></text></questiontext>
-    <defaultgrade>1.5</defaultgrade>
-    <single>false</single>
-    <answer fraction="50"><text>HTTP</text></answer>
-    <answer fraction="50"><text>DNS</text></answer>
-    <answer fraction="-50"><text>IP</text></answer>
+    <name><text>Routage</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Quelle couche choisit le <strong>chemin des paquets</strong> entre les réseaux ?</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>La couche 3 (réseau) utilise les adresses IP pour router les paquets.</p>]]></text></generalfeedback>
+    <defaultgrade>2</defaultgrade>
+    <single>true</single>
+    <answer fraction="0"><text>Liaison de données</text></answer>
+    <answer fraction="100"><text>Réseau</text></answer>
+    <answer fraction="0"><text>Transport</text></answer>
+    <answer fraction="0"><text>Session</text></answer>
   </question>
+
+  <question type="multichoice">
+    <name><text>Matériel</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Un <strong>switch</strong> travaille principalement à quelle couche ?</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>Le switch lit les adresses MAC : couche 2 (liaison de données). Le routeur, lui, est en couche 3.</p>]]></text></generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <single>true</single>
+    <answer fraction="0"><text>Couche 1</text></answer>
+    <answer fraction="100"><text>Couche 2</text></answer>
+    <answer fraction="0"><text>Couche 3</text></answer>
+    <answer fraction="0"><text>Couche 7</text></answer>
+  </question>
+
+  <question type="multichoice">
+    <name><text>Protocoles application</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Lesquels sont des protocoles de la couche <strong>application</strong> ? (plusieurs réponses)</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>HTTP, DNS et SMTP sont en couche 7. IP est en couche 3.</p>]]></text></generalfeedback>
+    <defaultgrade>2</defaultgrade>
+    <single>false</single>
+    <answer fraction="33.33333"><text>HTTP</text></answer>
+    <answer fraction="33.33333"><text>DNS</text></answer>
+    <answer fraction="33.33333"><text>SMTP</text></answer>
+    <answer fraction="-100"><text>IP</text></answer>
+  </question>
+
+  <question type="multichoice">
+    <name><text>Unité de la couche 4</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Comment s'appellent les données à la couche transport ?</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>Couche 4 : segment. Couche 3 : paquet. Couche 2 : trame. Couche 1 : bits.</p>]]></text></generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <single>true</single>
+    <answer fraction="0"><text>Trame</text></answer>
+    <answer fraction="0"><text>Paquet</text></answer>
+    <answer fraction="100"><text>Segment</text></answer>
+    <answer fraction="0"><text>Bit</text></answer>
+  </question>
+
   <question type="truefalse">
-    <name><text>TCP</text></name>
-    <questiontext format="html"><text><![CDATA[<p>TCP garantit l&#39;ordre d&#8217;arrivée des segments.</p>]]></text></questiontext>
+    <name><text>UDP fiable</text></name>
+    <questiontext format="html"><text><![CDATA[<p>UDP garantit que tous les messages arrivent, dans l'ordre.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>Faux : c'est TCP qui est fiable. UDP est plus rapide mais ne vérifie pas l'arrivée.</p>]]></text></generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <answer fraction="0"><text>true</text></answer>
+    <answer fraction="100"><text>false</text></answer>
+  </question>
+
+  <question type="truefalse">
+    <name><text>Chiffrement</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Le chiffrement et la compression font partie de la couche présentation.</p>]]></text></questiontext>
+    <defaultgrade>1</defaultgrade>
     <answer fraction="100"><text>true</text></answer>
     <answer fraction="0"><text>false</text></answer>
   </question>
+
   <question type="shortanswer">
-    <name><text>Port HTTPS</text></name>
-    <questiontext format="html"><text><![CDATA[<p>Quel protocole sécurise HTTP ?</p>]]></text></questiontext>
-    <answer fraction="100"><text>TLS</text></answer>
-    <answer fraction="100"><text>SSL</text></answer>
+    <name><text>Adresse couche 2</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Quel type d'adresse utilise la couche liaison de données ? (un mot)</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>L'adresse MAC, gravée dans la carte réseau.</p>]]></text></generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <answer fraction="100"><text>MAC</text></answer>
+    <answer fraction="100"><text>adresse MAC</text></answer>
   </question>
+
   <question type="numerical">
-    <name><text>Port</text></name>
-    <questiontext format="html"><text><![CDATA[<p>Port par défaut de HTTPS ?</p><pre>curl https://exemple.com</pre>]]></text></questiontext>
+    <name><text>Port HTTPS</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Quel est le port par défaut de HTTPS ?</p><pre>curl https://exemple.com</pre>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>HTTPS utilise le port 443 (HTTP : 80).</p>]]></text></generalfeedback>
+    <defaultgrade>1</defaultgrade>
     <answer fraction="100"><text>443</text><tolerance>0</tolerance></answer>
+  </question>
+
+  <question type="numerical">
+    <name><text>Couche du DNS</text></name>
+    <questiontext format="html"><text><![CDATA[<p>À quelle couche (numéro de 1 à 7) se trouve le protocole DNS ?</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>Le DNS est un protocole de la couche 7 (application).</p>]]></text></generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <answer fraction="100"><text>7</text><tolerance>0</tolerance></answer>
   </question>
   <question type="essay">
     <name><text>Rédaction</text></name>
-    <questiontext format="html"><text><![CDATA[<p>Expliquez le NAT.</p>]]></text></questiontext>
+    <questiontext format="html"><text><![CDATA[<p>Expliquez l'encapsulation en quelques lignes.</p>]]></text></questiontext>
   </question>
 </quiz>

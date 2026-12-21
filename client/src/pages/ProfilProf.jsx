@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useApi } from '../hooks/useApi.js'
 import { useTitre } from '../hooks/useTitre.js'
@@ -14,6 +14,7 @@ import { MessageErreur } from '../composants/MessageErreur.jsx'
 import { Recommandations } from '../composants/Recommandations.jsx'
 import { suivreSouris } from '../outils/souris.js'
 import { pluriel } from '../outils/format.js'
+import { useSession } from '../session/useSession.js'
 
 // La page publique d'un professeur : qui il est, comment le contacter, ses quiz publics, et s'abonner
 export function ProfilProf() {
@@ -21,10 +22,17 @@ export function ProfilProf() {
   const page = useApi(`/profs/${encodeURIComponent(pseudo)}`)
   useTitre(page.donnees?.pseudo ?? 'Professeur')
   const [abonnement, setAbonnement] = useState(null)   // après un clic : { abonne, courriels, abonnes }
+  // Connexion ou déconnexion (ici ou dans un autre onglet) : la page se recharge pour la bonne personne
+  const { utilisateur } = useSession()
+  const qui = utilisateur?.id ?? (utilisateur === undefined ? undefined : null)
+  const { recharger } = page
+  useEffect(() => { if (qui !== undefined) recharger() }, [qui, recharger])
   if (page.chargement && !page.donnees) return <Chargement />
   if (page.erreur) return <MessageErreur erreur={page.erreur} reessayer={page.recharger} />
-  const p = page.donnees
-  if (!p) return null
+  const donnees = page.donnees
+  if (!donnees) return null
+  // « Modifier mon profil » seulement pour le professeur connecté sur sa propre page, jamais pour un visiteur
+  const p = { ...donnees, moi: Boolean(donnees.moi && utilisateur && utilisateur.pseudo === donnees.pseudo) }
   const etat = abonnement ?? { abonne: p.abonne, courriels: p.courriels, abonnes: p.abonnes }
   const contact = p.contact ?? {}
   const aContact = contact.courriel || contact.whatsapp || contact.lien

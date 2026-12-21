@@ -71,15 +71,24 @@ describe('Classes : l’élève rejoint avec le code', () => {
     await autreProf.post(`${API}/classes/invitation/${c.codeInvitation}`).expect(403);
   });
 
-  it('quitte la classe ; le professeur retire un élève', async () => {
-    const c = await creerClasse();
-    await eleve.post(`${API}/classes/invitation/${c.codeInvitation}`).expect(200);
-    await eleve.delete(`${API}/mes-classes/${c.id}`).expect(204);
-    await eleve.delete(`${API}/mes-classes/${c.id}`).expect(404);
-    await eleve.post(`${API}/classes/invitation/${c.codeInvitation}`).expect(200);
-    await prof.delete(`${API}/createur/classes/${c.id}/eleves/${eleveInfos.id}`).expect(204);
-    const { body } = await prof.get(`${API}/createur/classes/${c.id}`).expect(200);
-    assert.equal(body.eleves.length, 0);
+  it('un élève n’a qu’une classe, ne la quitte pas lui-même ; retiré par le professeur, il peut en rejoindre une autre', async () => {
+    const autre = await creerClasse('Autre classe');
+    const r = await eleve.post(`${API}/classes/invitation/${autre.codeInvitation}`).expect(409);
+    assert.equal(r.body.code, 'DEJA_UNE_CLASSE');
+    assert.match(r.body.erreur, /Maths 1/);
+    const { body: moi } = await eleve.get(`${API}/comptes/moi`).expect(200);
+    assert.equal(moi.classe.nom, 'Maths 1');
+    await eleve.delete(`${API}/mes-classes/${moi.classe.id}`).expect(404);            // plus de « quitter »
+    await prof.delete(`${API}/createur/classes/${moi.classe.id}/eleves/${eleveInfos.id}`).expect(204);
+    const { body: sans } = await eleve.get(`${API}/comptes/moi`).expect(200);
+    assert.equal(sans.classe, null);
+    await eleve.post(`${API}/classes/invitation/${autre.codeInvitation}`).expect(200);
+    // Un élève déjà dans une classe n'est pas importé dans une autre
+    const troisieme = await creerClasse();
+    const { body } = await prof.post(`${API}/createur/classes/${troisieme.id}/eleves/import`)
+      .send({ eleves: [{ prenom: 'Joueur', email: eleveInfos.email }] }).expect(200);
+    assert.match(body.erreurs[0].erreur, /déjà dans la classe « Autre classe »/);
+    await prof.delete(`${API}/createur/classes/${autre.id}/eleves/${eleveInfos.id}`).expect(204);
   });
 });
 
@@ -146,5 +155,19 @@ describe('Classes : importer une liste', () => {
     await importer(Array.from({ length: 201 }, (_, i) => ({ prenom: 'Ali', email: `ali${i}@exemple.com` }))).expect(400);
     const { body } = await importer([{ prenom: 'Prof', email: 'createur_2@exemple.com' }]).expect(200);
     assert.equal(body.erreurs.length, 1);
+  });
+});
+
+describe('Classes : un élève désigné professeur', () => {
+  it('l’administration le nomme professeur : il quitte sa classe, et ne demande plus rien', async () => {
+    const { agent: admin } = await creerCompte('ADMIN');
+    const { agent: futur, utilisateur } = await creerCompte('JOUEUR');
+    const c = await creerClasse();
+    await futur.post(`${API}/classes/invitation/${c.codeInvitation}`).expect(200);
+    const r = await futur.post(`${API}/professeurs/demandes`).send({ etablissement: 'EST Safi', matiere: 'Réseaux' });
+    assert.equal(r.status, 403);
+    await admin.patch(`${API}/admin/utilisateurs/${utilisateur.id}`).send({ role: 'CREATEUR' }).expect(200);
+    const { body } = await prof.get(`${API}/createur/classes/${c.id}`).expect(200);
+    assert.equal(body.eleves.length, 0);
   });
 });

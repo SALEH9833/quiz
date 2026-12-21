@@ -1,8 +1,6 @@
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router'
-import { api } from '../../api.js'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { useApi } from '../../hooks/useApi.js'
-import { useEnvoi } from '../../hooks/useEnvoi.js'
 import { Chargement } from '../../composants/Chargement.jsx'
 import { EnTetePage } from '../../composants/EnTetePage.jsx'
 import { EtatVide } from '../../composants/EtatVide.jsx'
@@ -10,57 +8,46 @@ import { Icone } from '../../composants/Icone.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { formaterDateCourte, pluriel } from '../../outils/format.js'
 
-// Les classes de l'élève : celles où un professeur l'a inscrit, ou qu'il a rejointes avec un code
+// La classe de l'élève (il n'en a qu'une). Il ne la quitte pas lui-même : c'est son professeur qui le retire.
+// Sans classe : il entre le code donné par son professeur.
 export function MesClasses() {
   const { donnees, erreur, chargement, recharger } = useApi('/mes-classes')
-  const action = useEnvoi()
   const { state } = useLocation()
   const naviguer = useNavigate()
   const [code, setCode] = useState('')
   const propre = code.toUpperCase().replace(/[^A-Z0-9]/g, '')
-
-  function quitter(c) {
-    if (!window.confirm(`Quitter la classe « ${c.nom} » ? Vous pourrez la rejoindre de nouveau avec son code.`)) return
-    action.envoyer(() => api.supprimer(`/mes-classes/${c.id}`)).then(recharger).catch(() => {})
-  }
+  const classe = donnees?.[0]
 
   return (
     <>
-      <EnTetePage titre="Mes classes" resume="Les classes de vos professeurs et leurs avis. Les devoirs sont dans « Mes devoirs »." />
+      <EnTetePage titre="Ma classe" resume="Votre classe, votre professeur et ses avis. Les devoirs sont dans « Mes devoirs »." />
       {state?.message && <p className="alerte alerte-succes" role="status">{state.message}</p>}
-      <form className="carte carte-ajout-ligne" onSubmit={(e) => { e.preventDefault(); naviguer(`/classe/${propre}`) }}>
-        <span className="icone-tuile"><Icone nom="cle" /></span>
-        <input className="champ-nu" placeholder="Le code de la classe (8 caractères)" aria-label="Code de la classe"
-          value={code} maxLength={12} onChange={(e) => setCode(e.target.value)} autoCapitalize="characters" />
-        <button type="submit" className="bouton bouton-pilule" disabled={propre.length !== 8}>Rejoindre</button>
-      </form>
-      <AvisDeMesClasses />
       {chargement && !donnees && <Chargement />}
-      <MessageErreur erreur={erreur ?? action.erreur} reessayer={erreur ? recharger : undefined} />
-      {donnees?.length === 0 && (
-        <EtatVide icone="utilisateurs" titre="Aucune classe pour l’instant" texte="Entrez le code donné par votre professeur, ou ouvrez son lien d’invitation." />
+      <MessageErreur erreur={erreur} reessayer={recharger} />
+      {donnees && !classe && (
+        <>
+          <form className="carte carte-ajout-ligne" onSubmit={(e) => { e.preventDefault(); naviguer(`/classe/${propre}`) }}>
+            <span className="icone-tuile"><Icone nom="cle" /></span>
+            <input className="champ-nu" placeholder="Le code de votre classe (8 caractères)" aria-label="Code de la classe"
+              value={code} maxLength={12} onChange={(e) => setCode(e.target.value)} autoCapitalize="characters" />
+            <button type="submit" className="bouton bouton-pilule" disabled={propre.length !== 8}>Rejoindre</button>
+          </form>
+          <EtatVide icone="utilisateurs" titre="Pas encore de classe" texte="Entrez le code donné par votre professeur, ou ouvrez son lien d’invitation. Vous deviendrez alors élève de sa classe." />
+        </>
       )}
-      {donnees?.length > 0 && (
-        <ul className="grille-cartes grille-cartes-larges">
-          {donnees.map((c) => (
-            <li key={c.id} className="carte-element">
-              <div className="carte-element-haut">
-                <span className="icone-tuile"><Icone nom="utilisateurs" /></span>
-                <div className="carte-element-titre">
-                  <strong>{c.nom}</strong>
-                  <small>Professeur : {c.professeur} · depuis le {formaterDateCourte(c.ajouteLe)}</small>
-                </div>
-              </div>
-              <div className="carte-element-meta"><span>{pluriel(c.nombreEleves, 'élève')}</span></div>
-              <div className="carte-actions">
-                <button type="button" className="bouton bouton-secondaire bouton-petit pousse-droite" disabled={action.envoi} onClick={() => quitter(c)}>
-                  Quitter la classe
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
+      {classe && (
+        <section className="carte carte-ma-classe">
+          <span className="icone-tuile icone-tuile-grande"><Icone nom="utilisateurs" taille={28} /></span>
+          <div>
+            <p className="sur-titre">Ma classe</p>
+            <h2>{classe.nom}</h2>
+            <p>Professeur : <strong>{classe.professeur}</strong> · {pluriel(classe.nombreEleves, 'élève')} · depuis le {formaterDateCourte(classe.ajouteLe)}</p>
+            <p className="aide">Pour changer de classe, demandez à votre professeur de vous retirer de celle-ci.</p>
+          </div>
+          <Link to="/profil/messages" className="bouton bouton-secondaire bouton-petit"><Icone nom="courriel" taille={15} /> Écrire au professeur</Link>
+        </section>
       )}
+      <AvisDeMesClasses />
     </>
   )
 }
@@ -71,7 +58,7 @@ function AvisDeMesClasses() {
   if (!donnees?.length) return null
   return (
     <section className="carte avis-classes">
-      <h2 className="titre-carte"><Icone nom="annonce" taille={18} /> Avis de vos professeurs</h2>
+      <h2 className="titre-carte"><Icone nom="annonce" taille={18} /> Avis de votre professeur</h2>
       <ul>
         {donnees.map((a) => (
           <li key={a.id} className={a.nouveau ? 'avis-nouveau' : ''}>

@@ -595,3 +595,17 @@ Ceux qui ont fini passent en haut, les exclus en bas. Quand un élève répond, 
 Étape 3 : « commentaires » ouvre la liste et le champ ; publier un commentaire ; une corbeille apparaît sur le sien seulement. Un professeur ou l'administration a un badge à côté de son nom.
 
 Étape 4 : Administrateur : une corbeille sur tous les commentaires (modération).
+
+## Espace élève
+
+Étape 1 : Un joueur se connecte : il arrive dans son espace (Tableau de bord), pas sur l'accueil du site. S'il venait d'un lien précis (invitation à une classe), il y retourne.
+
+Étape 2 : Il rejoint une classe avec le code : il devient élève. En bas de la barre latérale : « Élève · ISIR 2026 » au lieu de « Joueur » ; « Mon compte » affiche le même rôle. Le menu « Ma classe » montre sa classe et son professeur, avec « Écrire au professeur ».
+
+Étape 3 : Un élève n'a qu'une classe : avec le code d'une autre classe, le message dit qu'il est déjà dans « ISIR 2026 » et qu'il doit demander à son professeur de le retirer. Il n'y a plus de bouton « Quitter la classe ».
+
+Étape 4 : Un élève ne voit plus « Compte professeur » (ni dans son espace, ni dans le pied de page) ; la page /devenir-professeur lui explique que l'administration désigne les professeurs.
+
+Étape 5 : Le professeur retire l'élève de sa classe : il redevient « Joueur », et peut rejoindre une autre classe. Un élève déjà dans une classe, importé dans une autre, apparaît en erreur dans le bilan de l'import.
+
+Étape 6 : L'administrateur le nomme professeur (Utilisateurs) : il sort de sa classe et arrive dans l'espace professeur.

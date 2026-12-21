@@ -261,9 +261,8 @@ GET /sessions/participant/direct renvoie rattrapage (question, rang, tempsRestan
 | POST | /createur/classes/:id/eleves/:eleveId/activation | Professeur | Renvoie le lien d'activation d'un compte pas encore activé |
 | DELETE | /createur/classes/:id/eleves/:eleveId | Professeur | Retire l'élève de la classe (son compte reste) |
 | GET | /classes/invitation/:code | Public | Nom de la classe, professeur, nombre d'élèves |
-| POST | /classes/invitation/:code | Élève connecté | Rejoint la classe ; 403 pour un compte professeur |
+| POST | /classes/invitation/:code | Élève connecté | Rejoint la classe ; 403 pour un compte professeur ; 409 DEJA_UNE_CLASSE s'il est déjà dans une autre classe (un élève n'a qu'une classe ; seul le professeur le retire) |
 | GET | /mes-classes | Élève connecté | Ses classes |
-| DELETE | /mes-classes/:id | Élève connecté | Quitter une classe |
 | POST | /createur/sessions (devoir de classe) | Professeur | { quizId, devoir: true, echeance, classeId } : le devoir est réservé aux élèves de la classe (connectés) ; chacun y a sa ligne dès le départ ; entrer avec le code sans compte : 403 DEVOIR_DE_CLASSE |
 | GET | /createur/classes/:id/notes | Professeur | Le tableau de notes : les devoirs de la classe et, pour chaque élève, ses points (rendu, exclu) |
 | POST | /createur/examens/:id/classe | Professeur | { classeId } : inscrit à l'examen tous les élèves de la classe (prévenus par e-mail) ; { inscrits } |
@@ -293,3 +292,5 @@ GET /sessions/participant/direct renvoie rattrapage (question, rang, tempsRestan
 | PUT | /annonces/:id/reaction | Connecté | { valeur } : 1 (j'aime), -1 (je n'aime pas) ou 0 (retirer) ; une réaction par personne |
 | POST | /annonces/:id/commentaires | Connecté | { texte } (2 à 1000 caractères) ; 10 commentaires par 10 minutes |
 | DELETE | /annonces/:id/commentaires/:commentaireId | Connecté | L'auteur efface le sien ; l'administration efface n'importe lequel (modération) |
+
+Note : GET /comptes/moi renvoie aussi `classe` ({ id, nom, professeur }) pour un élève, null sinon. Un élève ne peut pas déposer de demande de compte professeur (403 COMPTE_ELEVE) ; un administrateur qui le nomme professeur le retire de sa classe.

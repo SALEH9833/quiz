@@ -77,7 +77,12 @@ export async function listerPartiesDuJoueur(joueurId) {
 // Pour la session : l'utilisateur et la date du dernier changement de mot de passe par réinitialisation
 export async function trouverPourSession(id) {
   const { rows } = await requete(
-    `SELECT ${COLONNES_PUBLIQUES}, mot_de_passe_change_le FROM utilisateur WHERE id = $1`,
+    `SELECT ${COLONNES_PUBLIQUES}, mot_de_passe_change_le,
+            -- L'élève : sa classe (il n'en a qu'une) ; null pour un joueur sans classe
+            (SELECT json_build_object('id', c.id, 'nom', c.nom, 'professeur', p.pseudo)
+             FROM classe_eleve ce JOIN classe c ON c.id = ce.classe_id JOIN utilisateur p ON p.id = c.professeur_id
+             WHERE ce.eleve_id = utilisateur.id) AS classe
+     FROM utilisateur WHERE id = $1`,
     [id]
   );
   return rows[0] ?? null;

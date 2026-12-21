@@ -5,8 +5,13 @@ export const accueilEspace = (u) => (u.role === 'ADMIN' ? '/admin' : '/createur'
 
 const PAGES_ESPACE = /^\/(admin|createur|compte)(\/|$)/
 
-// Où envoyer quelqu'un qui vient de se connecter : l'équipe va toujours dans son espace
+// Un joueur inscrit dans une classe (il n'en a qu'une) est un élève : même compte, mais un autre espace
+export const estEleve = (u) => Boolean(u?.classe)
+export const libelleRole = (u) => (u.role === 'ADMIN' ? 'Administrateur' : u.role === 'CREATEUR' ? 'Professeur' : estEleve(u) ? `Élève · ${u.classe.nom}` : 'Joueur')
+
+// Où envoyer quelqu'un qui vient de se connecter : chacun dans son espace d'abord
+// (sauf s'il venait d'une page précise, comme une invitation à une classe)
 export function destinationApresConnexion(u, retour) {
-  if (!estEquipe(u)) return retour
+  if (!estEquipe(u)) return retour && retour !== '/' ? retour : '/profil'
   return PAGES_ESPACE.test(retour) ? retour : accueilEspace(u)
 }

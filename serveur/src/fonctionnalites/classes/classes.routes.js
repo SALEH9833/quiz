@@ -72,7 +72,3 @@ routesClasses.get('/mes-classes', exigerRole('JOUEUR', 'CREATEUR', 'ADMIN'), asy
 routesClasses.get('/mes-devoirs', exigerRole('JOUEUR', 'CREATEUR', 'ADMIN'), async (req, res) => {
   res.json(await service.mesDevoirs(req.utilisateur));
 });
-routesClasses.delete('/mes-classes/:id', exigerRole('JOUEUR', 'CREATEUR', 'ADMIN'), async (req, res) => {
-  await service.quitter(req.utilisateur, req.params.id);
-  res.status(204).end();
-});

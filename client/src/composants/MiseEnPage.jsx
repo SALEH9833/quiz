@@ -53,6 +53,7 @@ const LIENS = [
   { vers: '/#les-quiz', libelle: 'Les quiz', icone: 'quiz' },
   { vers: '/#fonctionnalites', libelle: 'Fonctionnalités', icone: 'etoile' },
   { vers: '/#comment-ca-marche', libelle: 'Comment ça marche', icone: 'aide' },
+  { vers: '/#avis', libelle: 'Avis', icone: 'note' },
   { vers: '/classement', libelle: 'Classements', icone: 'trophee' },
   { vers: '/a-propos', libelle: 'À propos', icone: 'utilisateur' },
 ]

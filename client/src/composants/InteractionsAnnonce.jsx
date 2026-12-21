@@ -1,13 +1,14 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
 import { api } from '../api.js'
 import { useEnvoi } from '../hooks/useEnvoi.js'
 import { useSession } from '../session/useSession.js'
 import { Icone } from './Icone.jsx'
 import { MessageErreur } from './MessageErreur.jsx'
+import { garderNomVisiteur, lireNomVisiteur } from '../outils/visiteur.js'
 
 const DATE = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-const ROLES = { CREATEUR: 'Professeur', ADMIN: 'Équipe' }
+const ROLES = { CREATEUR: ['Professeur', 'statut-publie'], ADMIN: ['Équipe', 'statut-publie'], VISITEUR: ['Sans compte', 'statut-brouillon'] }
+
 
 // Sous une annonce : j'aime, je n'aime pas, et les commentaires (ouverts au clic)
 export function InteractionsAnnonce({ annonceId, compteurs }) {
@@ -16,6 +17,7 @@ export function InteractionsAnnonce({ annonceId, compteurs }) {
   const [etat, setEtat] = useState(null)              // détail chargé (après un clic) : compteurs + commentaires
   const [ouvert, setOuvert] = useState(false)
   const [texte, setTexte] = useState('')
+  const [nom, setNom] = useState(lireNomVisiteur)
   const vu = etat ?? { jaime: compteurs?.jaime ?? 0, jaimePas: compteurs?.jaimePas ?? 0, maReaction: compteurs?.maReaction ?? 0 }
   const nombreCommentaires = etat ? etat.commentaires.length : compteurs?.commentaires ?? 0
 
@@ -28,7 +30,9 @@ export function InteractionsAnnonce({ annonceId, compteurs }) {
   }
   function commenter(e) {
     e.preventDefault()
-    action.envoyer(() => api.post(`/annonces/${annonceId}/commentaires`, { texte })).then((r) => { setEtat(r); setTexte('') }).catch(() => {})
+    const corps = utilisateur ? { texte } : { texte, nom: nom.trim() || undefined }
+    if (!utilisateur) garderNomVisiteur(nom)
+    action.envoyer(() => api.post(`/annonces/${annonceId}/commentaires`, corps)).then((r) => { setEtat(r); setTexte('') }).catch(() => {})
   }
   const effacer = (c) => {
     if (!window.confirm('Effacer ce commentaire ?')) return
@@ -39,9 +43,9 @@ export function InteractionsAnnonce({ annonceId, compteurs }) {
   return (
     <div className="interactions-annonce">
       <div className="barre-reactions">
-        <BoutonReaction connecte={Boolean(utilisateur)} actif={vu.maReaction === 1} occupe={action.envoi} reagir={() => reagir(1)}
+        <BoutonReaction actif={vu.maReaction === 1} occupe={action.envoi} reagir={() => reagir(1)}
           icone="jaime" libelle="J’aime" nombre={vu.jaime} />
-        <BoutonReaction connecte={Boolean(utilisateur)} actif={vu.maReaction === -1} occupe={action.envoi} reagir={() => reagir(-1)}
+        <BoutonReaction actif={vu.maReaction === -1} occupe={action.envoi} reagir={() => reagir(-1)}
           icone="jaimePas" libelle="Je n’aime pas" nombre={vu.jaimePas} />
         <button type="button" className={`bouton-reaction${ouvert ? ' actif' : ''}`} aria-expanded={ouvert} onClick={basculer}>
           <Icone nom="commentaire" taille={16} /> <span>{nombreCommentaires}</span> commentaire{nombreCommentaires > 1 ? 's' : ''}
@@ -55,7 +59,7 @@ export function InteractionsAnnonce({ annonceId, compteurs }) {
             {etat?.commentaires.map((c) => (
               <li key={c.id}>
                 <p className="commentaire-entete">
-                  <strong>{c.auteur}</strong>{ROLES[c.roleAuteur] && <span className="badge statut-publie">{ROLES[c.roleAuteur]}</span>}
+                  <strong dir="auto">{c.auteur}</strong>{ROLES[c.roleAuteur] && <span className={`badge ${ROLES[c.roleAuteur][1]}`}>{ROLES[c.roleAuteur][0]}</span>}
                   <small>{DATE.format(new Date(c.creeLe))}</small>
                   {c.supprimable && (
                     <button type="button" className="bouton-icone" aria-label="Effacer ce commentaire" onClick={() => effacer(c)}><Icone nom="supprimer" taille={14} /></button>
@@ -65,25 +69,25 @@ export function InteractionsAnnonce({ annonceId, compteurs }) {
               </li>
             ))}
           </ul>
-          {utilisateur ? (
-            <form className="commentaire-saisie" onSubmit={commenter}>
-              <textarea rows={2} maxLength={1000} placeholder="Votre commentaire…" aria-label="Votre commentaire" value={texte} onChange={(e) => setTexte(e.target.value)} />
-              <button type="submit" className="bouton bouton-pilule bouton-petit" disabled={action.envoi || texte.trim().length < 2}>Publier</button>
-            </form>
-          ) : <p className="aide"><Link to="/connexion?retour=%2Fannonces">Connectez-vous</Link> pour réagir et commenter.</p>}
+          <form className="commentaire-saisie" onSubmit={commenter}>
+            {!utilisateur && (
+              <input type="text" maxLength={40} placeholder="Votre nom (facultatif)" aria-label="Votre nom (facultatif)" autoComplete="nickname"
+                value={nom} onChange={(e) => setNom(e.target.value)} />
+            )}
+            <textarea rows={2} maxLength={1000} placeholder="Votre commentaire…" aria-label="Votre commentaire" value={texte} onChange={(e) => setTexte(e.target.value)} />
+            <button type="submit" className="bouton bouton-pilule bouton-petit" disabled={action.envoi || texte.trim().length < 2}>Publier</button>
+          </form>
         </div>
       )}
     </div>
   )
 }
 
-// Sans compte, le bouton mène à la connexion (on revient ensuite sur les annonces)
-function BoutonReaction({ connecte, actif, occupe, reagir, icone, libelle, nombre }) {
-  const contenu = <><Icone nom={icone} taille={16} /> <span>{nombre}</span><span className="visuellement-cache"> {libelle}</span></>
-  if (!connecte) return <Link to="/connexion?retour=%2Fannonces" className="bouton-reaction" title={`${libelle} : connectez-vous`}>{contenu}</Link>
+// Avec ou sans compte : un visiteur est reconnu par un cookie, sa réaction reste la sienne
+function BoutonReaction({ actif, occupe, reagir, icone, libelle, nombre }) {
   return (
     <button type="button" className={`bouton-reaction${actif ? ' actif' : ''}`} aria-pressed={actif} disabled={occupe} onClick={reagir} title={libelle}>
-      {contenu}
+      <Icone nom={icone} taille={16} /> <span>{nombre}</span><span className="visuellement-cache"> {libelle}</span>
     </button>
   )
 }

@@ -48,7 +48,7 @@ npm start applique d'abord les migrations qui manquent, puis lance le serveur.
 | URL_SITE | l'adresse du site, ex. https://quiz-xxxx.onrender.com (sans / à la fin) |
 | INACTIVITE_MINUTES | facultatif : déconnexion après ce temps sans activité (30 par défaut) |
 | BREVO_CLE_API | facultatif : la clé API Brevo pour envoyer de vrais e-mails (voir plus bas) |
-| COURRIEL_EXPEDITEUR | facultatif : Quiz <noreply@votre-domaine.com>, une adresse validée chez Brevo |
+| COURRIEL_EXPEDITEUR | facultatif : YümmaDev Quiz <noreply@yummadev.com>, une adresse validée chez Brevo |
 
 Étape 4 : Create Web Service. Le premier déploiement prend quelques minutes ; les journaux (Logs) doivent finir par :
 ✔ 001_creer_tables … puis API sur … (base : migration …) avec la dernière migration.
@@ -98,19 +98,21 @@ journaux du serveur. Pour les envoyer vraiment, avec l'offre gratuite de Brevo (
 
 Étape 1 : Créer un compte sur brevo.com.
 
-Étape 2 : Senders, domains & dedicated IPs → Domains → Add a domain : votre domaine (ex. salehmahamatsaleh.com).
+Étape 2 : Senders, domains & dedicated IPs → Domains → Add a domain : votre domaine (ici yummadev.com).
 Brevo donne des enregistrements DNS (TXT pour le code Brevo, DKIM, DMARC) : les ajouter dans Cloudflare → DNS
 (proxy désactivé, nuage gris), puis cliquer Verify chez Brevo.
 
 Étape 3 : SMTP & API → API Keys → Generate a new API key : copier la clé (xkeysib-…), elle ne s'affiche qu'une fois.
 
-Étape 4 : Sur Render, Environment : BREVO_CLE_API = la clé, COURRIEL_EXPEDITEUR = Quiz <noreply@salehmahamatsaleh.com>.
+Étape 4 : Sur Render, Environment : BREVO_CLE_API = la clé, COURRIEL_EXPEDITEUR = YümmaDev Quiz <noreply@yummadev.com> (l'expéditeur doit être vérifié chez Brevo).
 Le service redémarre.
 
 Étape 5 : Tester : « Mot de passe oublié » avec votre propre adresse. Si rien n'arrive, regarder les journaux Render :
 la raison du refus de Brevo y est écrite.
 
 Un e-mail qui ne part pas ne bloque jamais l'action (l'élève est inscrit, le lien reste valable).
+
+Adresse de contact : dans Cloudflare, Email, Email Routing, contact@yummadev.com est renvoyée vers la boîte Gmail. Garder un seul enregistrement _dmarc dans le DNS.
 
 ## Annonces (facultatif)
 

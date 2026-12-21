@@ -171,14 +171,14 @@ la progression de la salle jusqu'au podium. Les parties de session n'entrent pas
 Personnages : le nombre avatar (0 à 9999) décrit un personnage dessiné côté client (composants/Personnage.jsx) :
 couleur, forme, yeux, bouche, accessoire, soit 1 728 combinaisons. Le serveur en tire un au hasard à l'entrée (migration 006).
 
-Images (BF-C03) : pour l'instant, une adresse https:// uniquement ; le téléversement de fichiers viendra plus tard.
+Images (BF-C03) : une adresse https:// ou une image envoyée sur le site (voir plus bas, POST /createur/images).
 
 ## État d'avancement
 
 Mot de passe oublié : le lien est construit avec URL_SITE (jamais avec l'en-tête Host de la requête). Sans service d'envoi
 configuré, l'e-mail s'affiche dans la console du serveur.
 
-API V1 complète : toutes les routes ci-dessus sont faites et couvertes par les tests automatiques (npm test).
+API complète en version 2.5.0 : toutes les routes de ce fichier sont faites et couvertes par les tests automatiques (351 tests, npm test). Le préfixe reste /api/v1 : les routes de la V2 se sont ajoutées sans casser celles de la V1.
 
 ### Invitations aux examens
 
@@ -236,7 +236,7 @@ POST /createur/images (créateur) : le corps est l'image elle-même (Content-Typ
 
 GET /annonces : les annonces actives (10 au plus), pour tout le monde.
 
-GET /admin/annonces, POST /admin/annonces, PATCH /admin/annonces/:id, DELETE /admin/annonces/:id : administration seulement. Champs : titre (3 à 80), texte (280 au plus), lien (https://... ou une page du site commençant par /), bouton (30 au plus), image (une image envoyée sur le site), active (vrai ou faux). 30 annonces au plus.
+GET /admin/annonces, POST /admin/annonces, PATCH /admin/annonces/:id, DELETE /admin/annonces/:id : administration seulement. Champs : titre (3 à 80), texte (280 au plus), lien (https://... ou une page du site commençant par /), bouton (30 au plus), image (une image envoyée sur le site), active (vrai ou faux), reactions (vrai par défaut : j'aime et commentaires permis ; faux : seulement une information). 30 annonces au plus.
 
 ## Arriver après le lancement
 
@@ -283,14 +283,35 @@ GET /sessions/participant/direct renvoie rattrapage (question, rang, tempsRestan
 | DELETE | /createur/classes/:id/avis/:avisId | Professeur | Supprimer un avis |
 | GET | /mes-avis | Élève connecté | Les avis de ses classes (nouveau = pas encore vu), puis tout devient vu |
 
-## Annonces : réactions et commentaires
+## Annonces : réactions et commentaires (avec ou sans compte)
+
+Un visiteur sans compte est reconnu par le cookie « visiteur » (un identifiant tiré au hasard, httpOnly, un an). Il garde ainsi sa réaction et peut effacer ses propres commentaires.
+Une annonce dont le champ reactions vaut false est seulement une information : réagir ou commenter répond 403, et elle n'apparaît pas dans /annonces/interactions.
 
 | Méthode | Route | Qui | Rôle |
 | --- | --- | --- | --- |
-| GET | /annonces/interactions | Public | Pour chaque annonce active : j'aime, je n'aime pas, nombre de commentaires, et la réaction de la personne connectée |
-| GET | /annonces/:id/interactions | Public | Les compteurs et les commentaires d'une annonce (supprimable : le sien, ou tous pour l'administration) |
-| PUT | /annonces/:id/reaction | Connecté | { valeur } : 1 (j'aime), -1 (je n'aime pas) ou 0 (retirer) ; une réaction par personne |
-| POST | /annonces/:id/commentaires | Connecté | { texte } (2 à 1000 caractères) ; 10 commentaires par 10 minutes |
-| DELETE | /annonces/:id/commentaires/:commentaireId | Connecté | L'auteur efface le sien ; l'administration efface n'importe lequel (modération) |
+| GET | /annonces/interactions | Public | Pour chaque annonce active qui permet les réactions : j'aime, je n'aime pas, nombre de commentaires, et la réaction de la personne (compte ou cookie visiteur) |
+| GET | /annonces/:id/interactions | Public | Les compteurs et les commentaires d'une annonce ; roleAuteur vaut VISITEUR pour un commentaire sans compte ; supprimable : le sien, ou tous pour l'administration |
+| PUT | /annonces/:id/reaction | Public | { valeur } : 1 (j'aime), -1 (je n'aime pas) ou 0 (retirer) ; une réaction par compte ou par visiteur ; 60 par 10 minutes (par compte, ou par adresse IP sans compte) |
+| POST | /annonces/:id/commentaires | Public | { texte, nom? } (texte de 2 à 1000 caractères ; nom de 2 à 40, « Visiteur » par défaut, seulement sans compte) ; sans compte, un texte avec un lien répond 400 ; 10 commentaires par 10 minutes |
+| DELETE | /annonces/:id/commentaires/:commentaireId | Public | L'auteur (compte ou visiteur) efface le sien ; l'administration efface n'importe lequel (modération) |
 
-Note : GET /comptes/moi renvoie aussi `classe` ({ id, nom, professeur }) pour un élève, null sinon. Un élève ne peut pas déposer de demande de compte professeur (403 COMPTE_ELEVE) ; un administrateur qui le nomme professeur le retire de sa classe.
+## Avis sur le site, fonctionnalites/avis
+
+Un avis est publié tout de suite sur l'accueil. L'administration relit les nouveaux, les garde, les retire ou les supprime.
+
+| Méthode | Route | Qui | Rôle |
+| --- | --- | --- | --- |
+| GET | /avis | Public | Les 12 derniers avis publiés, leur nombre et la note moyenne : { avis, nombre, moyenne } |
+| POST | /avis | Public | { note, texte, nom? } : note entière de 1 à 5, texte de 5 à 500 caractères, nom comme pour un commentaire ; sans compte, pas de lien ; 3 avis par heure (par compte, ou par adresse IP) |
+| GET | /admin/avis | Admin | Tous les avis, les nouveaux (vu = false) d'abord, avec l'e-mail de l'auteur s'il a un compte |
+| PATCH | /admin/avis/:id | Admin | { publie? } : true remet sur l'accueil, false retire ; sans champ, garde l'avis tel quel ; dans tous les cas l'avis devient vu |
+| DELETE | /admin/avis/:id | Admin | Supprime l'avis |
+
+## Espace élève
+
+GET /comptes/moi renvoie aussi classe ({ id, nom, professeur }) pour un élève, null sinon. Un élève ne peut pas déposer de demande de compte professeur (403 COMPTE_ELEVE) ; un administrateur qui le nomme professeur le retire de sa classe.
+
+## Journal de sécurité
+
+GET /admin/securite (Admin) : les derniers événements (connexions échouées, limites atteintes, accès refusés, sondes), ?type= pour filtrer.

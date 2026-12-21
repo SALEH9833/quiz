@@ -1,0 +1,61 @@
+@startuml
+title CU - Classes, devoirs et messages (version 2)
+left to right direction
+
+actor "Professeur" as Prof
+actor "Joueur" as Joueur
+actor "Élève" as Eleve
+actor "Administrateur" as Admin
+Eleve --|> Joueur
+
+rectangle "Application Quiz" {
+  usecase "Créer une classe" as K01
+  usecase "Inviter avec un code" as K02
+  usecase "Importer une liste d'élèves\n(200 au plus)" as K03
+  usecase "Créer les comptes manquants\net envoyer le lien d'activation" as K03b
+  usecase "Retirer un élève" as K04
+  usecase "Donner un devoir à la classe" as K05
+  usecase "Inscrire la classe à un examen" as K06
+  usecase "Consulter et exporter\nle tableau de notes" as K07
+  usecase "Publier un avis à la classe" as K08
+  usecase "Écrire un message" as M01
+  usecase "Lire ses messages" as M02
+
+  usecase "Rejoindre une classe\navec le code" as E01
+  usecase "Vérifier : une seule classe" as E01b
+  usecase "Voir sa classe et son professeur" as E02
+  usecase "Faire ses devoirs" as E03
+  usecase "Voir ses notes" as E04
+  usecase "Lire les avis de la classe" as E05
+}
+
+Prof -- K01
+Prof -- K03
+Prof -- K04
+Prof -- K05
+Prof -- K06
+Prof -- K07
+Prof -- K08
+Prof -- M01
+Prof -- M02
+K02 .> K01 : <<extend>>
+K03 .> K03b : <<include>>
+
+Joueur -- E01
+E01 .> E01b : <<include>>
+Eleve -- E02
+Eleve -- E03
+Eleve -- E04
+Eleve -- E05
+Eleve -- M01
+Eleve -- M02
+Admin -- M01
+Admin -- M02
+
+note right of M01
+  Élève vers son professeur ;
+  professeur vers ses élèves et l'administration ;
+  administration vers les professeurs.
+  Jamais d'élève à élève.
+end note
+@enduml

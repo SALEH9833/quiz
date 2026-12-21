@@ -40,6 +40,11 @@ rectangle "Application Quiz" {
   usecase "Accepter ou refuser\nle retour d'un élève exclu" as L12
   usecase "Projeter la question en direct,\nla correction et le top 5" as L13
   usecase "Afficher la réponse ou passer\nà la question suivante" as L14
+  usecase "Régler les points d'une question\nou de toutes (note sur 20)" as C15
+  usecase "Essayer son quiz\n(mode essai)" as C16
+  usecase "Importer un fichier Moodle XML" as C17
+  usecase "Donner un devoir à la maison\n(date limite ou aucune)" as D01
+  usecase "Prolonger la date limite\n(classe ou un élève)" as D02
 }
 
 Createur -- C01
@@ -77,4 +82,9 @@ X04 .> X03 : <<extend>>
 L01 .> L02 : <<include>>
 L04 .> L07 : <<include>>
 L08 .> L07 : <<extend>>
+C15 .> C02 : <<extend>>
+C17 .> C14 : <<extend>>
+Createur -- C16
+Createur -- D01
+D02 .> D01 : <<extend>>
 @enduml

@@ -1,0 +1,45 @@
+@startuml
+title Séquence - Devoir de classe, de la création à la note
+autonumber
+
+actor "Professeur" as Prof
+actor "Élève" as Eleve
+participant "Client React" as Client
+participant "API Express" as API
+database "PostgreSQL" as BD
+
+Prof -> Client : Sessions, « À la maison », choisit la classe et la date limite
+Client -> API : POST /createur/sessions { quizId, devoir: true, echeance, classeId }
+API -> BD : INSERT session (devoir, echeance, classe_id)
+API -> BD : INSERT participant pour chaque élève de la classe (eleve_id)
+API --> Client : 201 { code }
+
+Eleve -> Client : Mes devoirs
+Client -> API : GET /mes-devoirs
+API -> BD : devoirs de sa classe, statut, date limite (la sienne si prolongée)
+API --> Client : A_FAIRE, EN_COURS, RENDU, MANQUE ou EXCLU
+
+Eleve -> Client : « Faire le devoir »
+Client -> API : POST /mes-devoirs/:id/ouvrir
+API -> BD : vérifie la classe et la date limite GREATEST(session, participant)
+alt date limite dépassée
+  API --> Client : 409 DELAI_DEPASSE
+else dans les temps
+  API --> Client : cookie participant + code
+  Client -> API : POST /sessions/participant/commencer
+  loop chaque question
+    Client -> API : POST /parties/:id/reponses
+    API -> BD : INSERT reponse_jouee (correcte, points)
+  end
+end
+
+opt élève malade ou absent
+  Prof -> API : PUT /createur/sessions/:id/participants/:pid/echeance
+  API -> BD : participant.echeance
+end
+
+Prof -> Client : Classe, onglet Notes
+Client -> API : GET /createur/classes/:id/notes
+API -> BD : pour chaque élève et chaque devoir, somme des barèmes des questions justes
+API --> Client : tableau (points et note sur 20), export CSV
+@enduml

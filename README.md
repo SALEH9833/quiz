@@ -8,39 +8,59 @@ Pile technique : React 19 (Vite, React Router), Express 5, PostgreSQL 18, Node.j
 
 ## État du projet
 
-Version v1.0.0, en ligne sur [quiz.salehmahamatsaleh.com](https://quiz.salehmahamatsaleh.com) (238 tests).
-Prévu ensuite : établissements, classes et messagerie.
+Version v2.5.0, en ligne sur [quiz.salehmahamatsaleh.com](https://quiz.salehmahamatsaleh.com) (351 tests automatiques).
+E-mails envoyés par Brevo depuis noreply@yummadev.com ; contact : contact@yummadev.com.
 
 Fait : Cahier des charges ([docs/cahier-des-charges](docs/cahier-des-charges/))
 
 Fait : Diagrammes UML : cas d'utilisation, classes, séquence, états-transitions, modèle relationnel ([docs/uml](docs/uml/))
 
-Fait : Architecture et mise en place du projet
+Fait : Version 1 (v1.0.0) : catalogue, parties, examens surveillés, sessions en direct, administration
 
-Fait : Développement de la v1.0.0 et tests automatiques (238 tests, GitHub Actions)
-
-[ ] Recette manuelle complète, avec de vrais téléphones ([docs/recette.md](docs/recette.md))
+Fait : Version 2 (v2.0.0 à v2.5.0) : barème et note sur 20, devoirs à la maison, mode essai, import Moodle, classes, notes de classe, messages, annonces avec réactions, avis, espace élève, barre d'onglets sur téléphone
 
 Fait : Mise en ligne (Render et Neon) : voir [docs/deploiement.md](docs/deploiement.md)
 
-[ ] Brancher Brevo pour les e-mails (guide dans docs/deploiement.md)
-
-Fait : Étiquette et release v1.0.0 sur GitHub
+Fait : E-mails avec Brevo et le domaine yummadev.com
 
 Fait : Mesure d'audience avec Cloudflare Web Analytics
+
+[ ] Recette manuelle complète, avec de vrais téléphones ([docs/recette.md](docs/recette.md))
+
+Prévu ensuite : profils publics des professeurs et section Cours (phase 7), interface en anglais et en arabe (phase 8), publicité et contenus payants (phase 9).
+
+### Versions
+
+| Version | Contenu |
+| --- | --- |
+| v1.0.0 | La première version complète, en ligne |
+| v2.0.0 | Barème par question et note sur 20, devoir à la maison avec date limite et prolongation, mode essai du professeur, import Moodle XML, classes avec import d'élèves, devoirs et tableau de notes de classe |
+| v2.1.0 | Messages entre élève, professeur et administration ; avis du professeur à sa classe |
+| v2.1.1 | Menu de l'accueil : plus rien d'allumé en bas de la page |
+| v2.2.0 | Annonces : j'aime, je n'aime pas et commentaires modérés |
+| v2.3.0 | Espace élève : une seule classe, rôle Élève, arrivée dans son espace à la connexion |
+| v2.4.0 | Réagir et commenter les annonces sans compte, une seule annonce sur l'accueil, section Avis |
+| v2.5.0 | Barre d'onglets sur téléphone et tablette, annonces « information seulement », avis publiés tout de suite |
+
+Chaque fusion dans main reçoit une nouvelle étiquette : une correction augmente le dernier chiffre (v2.5.1), une nouvelle fonction celui du milieu (v2.6.0), un gros changement le premier (v3.0.0).
 
 ## Fonctionnalités
 
 | Espace | Ce qu'on y fait |
 | --- | --- |
-| Public | Parcourir et rechercher les quiz, jouer (questions dans un ordre différent pour chacun, chronomètre), voir la correction à la fin, partager son score, classements par quiz et global, mot de passe oublié |
+| Public | Parcourir et rechercher les quiz, jouer (questions dans un ordre différent pour chacun, chronomètre), voir la correction à la fin, partager son score, classements par quiz et global, annonces du site (réagir et commenter, avec ou sans compte, quand l'annonce le permet), avis sur le site avec une note de 1 à 5 étoiles, mot de passe oublié |
 | Joueur | Historique, profil, examens auxquels un professeur l'a inscrit, ou rejoints avec un code d'invitation |
+| Élève | Un joueur qui a rejoint une classe (une seule). Il arrive dans son espace à la connexion : ma classe, mes devoirs (à faire, rendus, notes), avis du professeur, messages avec le professeur. Seul le professeur peut le retirer de la classe |
 | Session en direct (sans compte) | Rejoindre avec un code, un lien ou un QR code ; salle d'attente avec personnages et réactions ; le test démarre tout seul au lancement ; ensuite, progression de la salle et podium |
-| Créateur | Créer ses quiz (ou importer les questions depuis Excel / CSV) et les soumettre ; statistiques ; rapports filtrés (catégorie, type, période) exportés en CSV, Excel ou PDF ; ses propres catégories ; examens surveillés, avec code d'invitation ; sessions en direct (appareils autorisés modifiables, anti-triche avec 0 à 2 avertissements, retrait et doublons avant le début, connectés en direct, +10 s, pause, demandes de retour, podium, tricheurs, historique) |
-| Professeur | Demander un compte professeur depuis /devenir-professeur (établissement, matière, message, lien de preuve). Aucun compte n'est créé avant la décision de l'admin. Acceptée, le compte professeur est créé et un e-mail envoie le lien pour confirmer que c'est bien lui et choisir son mot de passe ; un joueur garde son compte, qui devient professeur |
-| Admin | Valider ou refuser les quiz et les demandes de compte professeur, catégories communes, comptes et rôles (désactiver ou supprimer un compte), liens de nouveau mot de passe, retrait de scores, tableau de bord |
+| Créateur | Créer ses quiz (8 types de questions, temps et points par question, ou les mêmes pour toutes) et les soumettre ; importer les questions depuis Excel, CSV, JSON, HTML ou Moodle XML ; essayer son quiz avant de le lancer (mode essai) ; statistiques ; rapports filtrés exportés en CSV, Excel ou PDF, avec les points et la note sur 20 ; ses propres catégories ; examens surveillés, avec code d'invitation ; sessions en direct (appareils autorisés, anti-triche avec 0 à 2 avertissements, +10 s, pause, déroulé piloté, retardataires, podium) ; devoirs à la maison (date limite ou aucune, prolongation pour la classe ou pour un élève) |
+| Professeur et classes | Créer ses classes, inviter avec un code ou importer une liste d'élèves (200 au plus, comptes créés et e-mail d'activation) ; donner un devoir ou un examen à toute la classe ; tableau de notes exportable ; avis à la classe ; messages avec ses élèves et l'administration |
+| Demande de compte professeur | Depuis /devenir-professeur (établissement, matière, message, lien de preuve). Aucun compte n'est créé avant la décision de l'admin. Acceptée, le compte professeur est créé et un e-mail envoie le lien pour choisir son mot de passe ; un joueur garde son compte, qui devient professeur. Un élève ne peut pas faire de demande : l'administration désigne les professeurs |
+| Admin | Valider ou refuser les quiz et les demandes de compte professeur, catégories communes, comptes et rôles (désactiver ou supprimer un compte), liens de nouveau mot de passe, retrait de scores, annonces du site (avec ou sans réactions), relecture des avis (garder, retirer, supprimer), modération des commentaires, journal de sécurité, tableau de bord |
+
+Téléphone et tablette : une barre d'onglets en bas de l'écran (Accueil, Quiz, Rejoindre, Annonces, Mon espace), cachée pendant une partie.
 
 Sécurité : déconnexion automatique après 30 minutes sans activité (et au plus tard 12 h après la connexion).
+Sans compte, les commentaires et les avis refusent les liens, et chaque adresse IP a une limite (contre les robots).
 
 Sécurité du code : Dependabot propose les mises à jour des dépendances et CodeQL analyse le code à chaque pull request.
 Pour signaler une faille : voir [SECURITY.md](SECURITY.md) ou /.well-known/security.txt sur le site.
@@ -92,9 +112,12 @@ Le pas-à-pas Render + Neon : [docs/deploiement.md](docs/deploiement.md).
 
 ## Mettre la base à jour
 
-Après un git pull qui ajoute un fichier dans serveur/migrations/ (actuellement 001 à 013) :
+Après un git pull qui ajoute un fichier dans serveur/migrations/ (actuellement 001 à 035) :
 
     npm run migrer -w serveur   # applique seulement les migrations qui manquent (table « migration »)
+
+En production, rien à faire : npm start applique les migrations qui manquent avant de lancer le site.
+Chaque migration se termine par INSERT INTO migration (version) VALUES ('NNN_nom'); sinon elle serait rejouée.
 
 ## Données de démonstration
 
@@ -143,7 +166,7 @@ Les fichiers .http du dossier tests restent utiles pour explorer l'API à la mai
 
 | Fichier | Contenu |
 | --- | --- |
-| [docs/cahier-des-charges/](docs/cahier-des-charges/) | Cahier des charges (LaTeX et PDF) : besoins, règles de gestion, état de la V1 |
+| [docs/cahier-des-charges/](docs/cahier-des-charges/) | Cahier des charges (LaTeX et PDF) : besoins, règles de gestion, état de la V1 et de la V2 |
 | [docs/api.md](docs/api.md) | Toutes les routes de l'API /api/v1 |
 | [docs/recette.md](docs/recette.md) | La recette manuelle, écran par écran |
 | [docs/deploiement.md](docs/deploiement.md) | Mettre en ligne : Neon (PostgreSQL 18) et Render |

@@ -23,6 +23,13 @@ rectangle "Application Quiz" {
   usecase "Renvoyer le lien d'activation" as A10b
   usecase "Refuser une demande" as A10c
   usecase "Supprimer un compte" as A11
+  usecase "Écrire les annonces du site" as A12
+  usecase "Permettre ou non\nles réactions" as A12b
+  usecase "Modérer les commentaires" as A13
+  usecase "Relire les avis\n(garder, retirer, supprimer)" as A14
+  usecase "Consulter le journal de sécurité" as A15
+  usecase "Écrire aux professeurs" as A16
+  usecase "Nommer un élève professeur\n(il quitte sa classe)" as A17
 }
 
 Admin -- A01a
@@ -43,4 +50,11 @@ A10b .> A10 : <<extend>>
 A10c .> A10 : <<extend>>
 A10c .> Motif : <<include>>
 A11 .> A04 : <<extend>>
+Admin -- A12
+Admin -- A13
+Admin -- A14
+Admin -- A15
+Admin -- A16
+A12b .> A12 : <<extend>>
+A17 .> A04b : <<extend>>
 @enduml

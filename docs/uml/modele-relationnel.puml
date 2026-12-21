@@ -1,5 +1,5 @@
 @startuml
-title Modèle relationnel - Application Quiz (migrations 001 à 015)
+title Modèle relationnel - Application Quiz (migrations 001 à 035)
 hide circle
 skinparam linetype ortho
 
@@ -14,6 +14,7 @@ entity utilisateur {
   * actif : boolean = true
   * cree_le : timestamptz
   mot_de_passe_change_le : timestamptz (008)
+  .. élève = une ligne dans classe_eleve (rôle JOUEUR) ..
 }
 
 entity categorie {
@@ -77,11 +78,14 @@ entity question {
   * quiz_id : uuid <<FK, CASCADE>>
   * ordre : int
   * enonce : text
-  * type : QCM_UNIQUE | VRAI_FAUX | QCM_MULTIPLE
+  * type : QCM_UNIQUE | VRAI_FAUX | QCM_MULTIPLE | REPONSE_COURTE
+    | NUMERIQUE | ORDRE | TROUS | SONDAGE (016 à 019)
   image : text
   extrait_code : text
   explication : text
   * temps : smallint = 30 (5 à 300 s, 015)
+  marge : numeric (écart accepté, NUMERIQUE, 017)
+  * bareme : numeric(5,2) = 1 (points de la question, 026)
   .. UNIQUE (quiz_id, ordre), ordre sans trou (014) ..
 }
 
@@ -91,6 +95,7 @@ entity reponse {
   * question_id : uuid <<FK, CASCADE>>
   * texte : text
   * est_correcte : boolean
+  rang : smallint (place dans le bon ordre, ORDRE, 018)
 }
 
 entity examen_eleve {
@@ -124,7 +129,13 @@ entity session {
   direct_phase : QUESTION | CORRECTION | CLASSEMENT (015)
   direct_debut : timestamptz (015)
   direct_fin : timestamptz (015)
-  .. (004, 009, 011, 014, 015) ..
+  * direct_pilote : boolean = false (020)
+  * retardataires : boolean = false (021)
+  direct_chrono : smallint (NULL = sans chrono, 022)
+  * devoir : boolean = false (devoir à la maison, 027)
+  echeance : timestamptz (date limite, NULL = aucune, 027)
+  classe_id : uuid <<FK, SET NULL>> (devoir de classe, 030)
+  .. (004, 009, 011, 014, 015, 020 à 022, 027, 030) ..
 }
 
 entity participant {
@@ -142,7 +153,11 @@ entity participant {
   retour_demande_le : timestamptz (011)
   retour_decision : ACCEPTE | REFUSE (011)
   * reprise_autorisee : boolean = false (011)
-  .. (005, 006, 009, 011) ..
+  acces : EN_ATTENTE | REFUSE (arrivé après le lancement, 024)
+  acces_demande_le : timestamptz (024)
+  echeance : timestamptz (prolongation pour cet élève, 027)
+  eleve_id : uuid <<FK, CASCADE>> (compte de l'élève, devoir de classe, 030)
+  .. (005, 006, 009, 011, 024, 027, 030) ..
 }
 
 entity partie {
@@ -161,6 +176,8 @@ entity partie {
   * commencee_le : timestamptz
   terminee_le : timestamptz
   exclue_le : timestamptz (003)
+  rattrapage_question : uuid (retardataire, 024)
+  * essai : boolean = false (mode essai du professeur, 028)
 }
 
 entity incident {
@@ -180,14 +197,134 @@ entity reponse_jouee {
   * partie_id : uuid <<FK, CASCADE>>
   * question_id : uuid <<FK>>
   * temps_restant : int
-  * correcte : boolean
+  correcte : boolean (NULL = sondage)
   * points : int
+  texte_saisi : varchar(700) (réponse tapée, 016)
+  * repondue_le : timestamptz (020)
   .. UNIQUE (partie_id, question_id) ..
 }
 
 entity reponse_choisie {
   * reponse_jouee_id : uuid <<PK, FK, CASCADE>>
   * reponse_id : uuid <<PK, FK>>
+  position : smallint (ordre donné par l'élève, 018)
+}
+
+entity image {
+  * id : uuid <<PK>> = uuidv7()
+  --
+  * createur_id : uuid <<FK, CASCADE>>
+  * type : image/png | image/jpeg | image/webp
+  * donnees : bytea (1 Mo au plus)
+  * cree_le : timestamptz
+  .. (021) ..
+}
+
+entity journal_securite {
+  * id : bigint <<PK>>
+  --
+  * type : CONNEXION_ECHOUEE | LIMITE | ACCES_REFUSE | SONDE
+  ip : varchar(45)
+  methode : varchar(10)
+  chemin : varchar(200)
+  detail : varchar(200)
+  * survenu_le : timestamptz
+  .. (025) ..
+}
+
+entity classe {
+  * id : uuid <<PK>> = uuidv7()
+  --
+  * professeur_id : uuid <<FK, CASCADE>>
+  * nom : varchar(60) (unique par professeur)
+  code_invitation : char(8) <<UNIQUE>>
+  * cree_le : timestamptz
+  .. (029) ..
+}
+
+entity classe_eleve {
+  * classe_id : uuid <<PK, FK, CASCADE>>
+  * eleve_id : uuid <<PK, FK, CASCADE>>
+  --
+  prenom : varchar(50)
+  nom : varchar(50)
+  * compte_cree : boolean = false (compte créé par l'import)
+  * ajoute_le : timestamptz
+  * avis_vus_le : timestamptz (031)
+  .. UNIQUE (eleve_id) : une seule classe par élève (033) ..
+}
+
+entity avis_classe {
+  * id : uuid <<PK>> = uuidv7()
+  --
+  * classe_id : uuid <<FK, CASCADE>>
+  * auteur_id : uuid <<FK, CASCADE>>
+  * titre : varchar(120)
+  * texte : varchar(2000)
+  * cree_le : timestamptz
+  .. (031) ..
+}
+
+entity message {
+  * id : uuid <<PK>> = uuidv7()
+  --
+  * expediteur_id : uuid <<FK, CASCADE>>
+  * destinataire_id : uuid <<FK, CASCADE>>
+  * texte : varchar(2000)
+  * envoye_le : timestamptz
+  lu_le : timestamptz
+  .. (031) ..
+}
+
+entity annonce {
+  * id : uuid <<PK>> = uuidv7()
+  --
+  * titre : varchar(80)
+  * texte : varchar(280)
+  lien : varchar(500)
+  bouton : varchar(30)
+  image : varchar(80)
+  * active : boolean = true
+  * reactions : boolean = true (faux = information seulement, 035)
+  * cree_le : timestamptz
+  .. (023, 035) ..
+}
+
+entity reaction_annonce {
+  * annonce_id : uuid <<FK, CASCADE>>
+  utilisateur_id : uuid <<FK, CASCADE>>
+  visiteur : uuid (cookie, sans compte, 034)
+  * valeur : -1 | 1
+  * le : timestamptz
+  .. un seul des deux : utilisateur_id ou visiteur ..
+  .. UNIQUE (annonce_id, utilisateur_id), UNIQUE (annonce_id, visiteur) ..
+  .. (032, 034) ..
+}
+
+entity commentaire_annonce {
+  * id : uuid <<PK>> = uuidv7()
+  --
+  * annonce_id : uuid <<FK, CASCADE>>
+  auteur_id : uuid <<FK, CASCADE>>
+  visiteur : uuid (034)
+  nom : varchar(40) (nom choisi sans compte, 034)
+  * texte : varchar(1000)
+  * cree_le : timestamptz
+  .. un seul des deux : auteur_id ou visiteur (032, 034) ..
+}
+
+entity avis {
+  * id : uuid <<PK>> = uuidv7()
+  --
+  * note : smallint (1 à 5)
+  * texte : varchar(500)
+  auteur_id : uuid <<FK, CASCADE>>
+  visiteur : uuid
+  nom : varchar(40)
+  * publie : boolean = true (035)
+  * vu : boolean = false (relu par l'admin, 035)
+  * cree_le : timestamptz
+  .. un seul des deux : auteur_id ou visiteur (034, 035) ..
 }
 
 utilisateur ||--o{ quiz : crée
@@ -212,4 +349,19 @@ reponse ||--o{ reponse_choisie : est choisie
 utilisateur ||--o{ reinitialisation : demande
 utilisateur |o--o{ demande_professeur : compte créé
 utilisateur |o--o{ demande_professeur : traite
+utilisateur ||--o{ image : envoie
+utilisateur ||--o{ classe : enseigne
+classe ||--o{ classe_eleve : regroupe
+utilisateur ||--o| classe_eleve : est élève
+classe ||--o{ avis_classe : reçoit
+utilisateur ||--o{ avis_classe : publie
+utilisateur ||--o{ message : envoie
+utilisateur ||--o{ message : reçoit
+classe |o--o{ session : devoir de classe
+utilisateur |o--o{ participant : élève du devoir
+annonce ||--o{ reaction_annonce : reçoit
+annonce ||--o{ commentaire_annonce : reçoit
+utilisateur |o--o{ reaction_annonce : réagit
+utilisateur |o--o{ commentaire_annonce : commente
+utilisateur |o--o{ avis : donne
 @enduml

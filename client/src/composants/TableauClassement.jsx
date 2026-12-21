@@ -1,4 +1,5 @@
 import { formaterDuree } from '../outils/format.js'
+import { Avatar } from './Avatar.jsx'
 
 const MEDAILLES = { 1: '🥇', 2: '🥈', 3: '🥉' }
 
@@ -21,7 +22,7 @@ export function TableauClassement({ lignes, derniereColonne }) {
         {lignes.map((l) => (
           <tr key={l.pseudo}>
             <td><span aria-hidden="true">{MEDAILLES[l.rang] ?? ''}</span> {l.rang}</td>
-            <td>{l.pseudo}</td>
+            <td><span className="cellule-joueur"><Avatar utilisateur={l} /> {l.pseudo}</span></td>
             <td className="nombre">{l.score}</td>
             <td className="nombre">{derniereColonne === 'duree' ? formaterDuree(l.dureeSecondes) : l.quizJoues}</td>
           </tr>

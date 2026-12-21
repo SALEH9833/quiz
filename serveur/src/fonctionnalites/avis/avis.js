@@ -22,7 +22,7 @@ const limiteAvis = rateLimit({
   message: { erreur: 'Vous avez déjà envoyé plusieurs avis, merci ! Réessayez plus tard.' },
 });
 
-const AUTEUR = `coalesce(u.pseudo, a.nom, 'Visiteur') AS auteur, CASE WHEN u.id IS NULL THEN 'VISITEUR' ELSE u.role END AS role_auteur`;
+const AUTEUR = `coalesce(u.pseudo, a.nom, 'Visiteur') AS auteur, u.avatar AS avatar_auteur, CASE WHEN u.id IS NULL THEN 'VISITEUR' ELSE u.role END AS role_auteur`;
 
 export const routesAvis = Router();
 

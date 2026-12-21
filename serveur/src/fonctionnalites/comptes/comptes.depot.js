@@ -2,7 +2,7 @@ import { requete, transaction } from '../../db.js';
 import { pointsObtenus, pointsTotal } from '../bareme.js';
 
 // Jamais le haché du mot de passe dans ce qui sort de la base, sauf pour la connexion
-const COLONNES_PUBLIQUES = 'id, pseudo, email, role, avatar, actif, cree_le';
+const COLONNES_PUBLIQUES = 'id, pseudo, email, role, avatar, actif, cree_le, messages_de';
 
 export async function creerUtilisateur({ pseudo, email, motDePasseHache }) {
   const { rows } = await requete(
@@ -42,6 +42,7 @@ const COLONNES_MODIFIABLES = {
   pseudo: 'pseudo',
   email: 'email',
   avatar: 'avatar',
+  messagesDe: 'messages_de',
   motDePasseHache: 'mot_de_passe_hache',
 };
 

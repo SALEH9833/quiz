@@ -48,7 +48,7 @@ async function interactions(annonceId, req) {
       [annonceId, q.utilisateurId, q.visiteur]
     ),
     requete(
-      `SELECT c.id, c.texte, c.cree_le, coalesce(u.pseudo, c.nom, 'Visiteur') AS auteur,
+      `SELECT c.id, c.texte, c.cree_le, coalesce(u.pseudo, c.nom, 'Visiteur') AS auteur, u.avatar AS avatar_auteur,
               CASE WHEN u.id IS NULL THEN 'VISITEUR' ELSE u.role END AS role_auteur,
               (c.auteur_id = $2 OR c.visiteur = $3 OR $4) IS TRUE AS supprimable
        FROM commentaire_annonce c LEFT JOIN utilisateur u ON u.id = c.auteur_id

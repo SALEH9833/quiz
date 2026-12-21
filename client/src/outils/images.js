@@ -32,3 +32,31 @@ export async function preparerImage(fichier) {
   }
   throw new Error('Image impossible à réduire sous 1 Mo')
 }
+
+// La photo de profil : recadrée au centre en carré de 320 px (assez pour un rond net sur téléphone)
+export async function preparerPhoto(fichier) {
+  if (!/^image\//.test(fichier.type) && !/\.(png|jpe?g|webp|gif|heic|heif|avif|bmp)$/i.test(fichier.name)) {
+    throw new Error('Choisissez une photo (JPEG, PNG ou WebP)')
+  }
+  if (fichier.size > 25 * 1024 * 1024) throw new Error('Photo trop lourde (25 Mo au plus)')
+  let bitmap
+  try {
+    bitmap = await createImageBitmap(fichier)
+  } catch {
+    throw new Error('Ce navigateur ne sait pas lire cette photo : essayez en JPEG ou PNG')
+  }
+  const cote = Math.min(bitmap.width, bitmap.height)
+  const canvas = document.createElement('canvas')
+  canvas.width = 320
+  canvas.height = 320
+  const ctx = canvas.getContext('2d')
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, 320, 320)
+  ctx.drawImage(bitmap, (bitmap.width - cote) / 2, (bitmap.height - cote) / 2, cote, cote, 0, 0, 320, 320)
+  bitmap.close?.()
+  for (const [type, qualite] of [['image/webp', 0.85], ['image/jpeg', 0.85]]) {
+    const blob = await versBlob(canvas, type, qualite)
+    if (blob && blob.type === type) return blob
+  }
+  throw new Error('Photo impossible à préparer')
+}

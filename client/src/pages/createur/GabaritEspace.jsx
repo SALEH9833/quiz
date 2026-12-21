@@ -48,6 +48,7 @@ function Administration() {
   const aValider = useApi('/admin/quiz?statut=SOUMIS')
   const demandes = useApi('/admin/demandes-professeur')
   const avis = useApi('/admin/avis')
+  const signalements = useApi('/admin/signalements')
   return (
     <Groupe titre="Administration">
       <Lien to="/admin" icone="tableau" fin>Tableau de bord</Lien>
@@ -57,6 +58,7 @@ function Administration() {
       <Lien to="/admin/parties" icone="liste">Scores</Lien>
       <Lien to="/admin/annonces" icone="annonce">Annonces</Lien>
       <Lien to="/admin/avis" icone="note" compteur={avis.donnees?.filter((a) => !a.vu).length}>Avis</Lien>
+      <Lien to="/admin/signalements" icone="alerte" compteur={signalements.donnees?.filter((s) => !s.traite).length}>Signalements</Lien>
       <Lien to="/admin/securite" icone="bouclier">Sécurité</Lien>
     </Groupe>
   )

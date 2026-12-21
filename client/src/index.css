@@ -2010,7 +2010,7 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 .carte-devoir-a-faire { border-color: var(--citron); }
 
 /* ---------- Messagerie ---------- */
-.messagerie { display: grid; grid-template-columns: minmax(15rem, 20rem) 1fr; gap: 1rem; align-items: start; }
+.messagerie { display: grid; grid-template-columns: minmax(15rem, 20rem) minmax(0, 1fr); gap: 1rem; align-items: start; }
 .messagerie-liste { display: grid; gap: 0.6rem; padding: 0.8rem; max-height: 70vh; overflow: auto; }
 .messagerie-liste ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
 .nouveau-message { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.6rem; border: 1px dashed var(--bordure); border-radius: 12px; }
@@ -2032,10 +2032,10 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 .bulle p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .bulle small { display: block; margin-top: 0.2rem; font-size: 0.72rem; opacity: 0.7; }
 .fil-saisie { display: flex; gap: 0.6rem; align-items: flex-end; }
-.fil-saisie textarea { flex: 1; resize: vertical; min-height: 2.8rem; padding: 0.6rem 0.8rem; border: 1px solid var(--bordure); border-radius: 14px; font: inherit; }
+.fil-saisie textarea { flex: 1; min-width: 0; resize: vertical; min-height: 2.8rem; padding: 0.6rem 0.8rem; border: 1px solid var(--bordure); border-radius: 14px; font: inherit; }
 .messagerie-vide { margin: 0.4rem; }
 @media (max-width: 760px) {
-  .messagerie { grid-template-columns: 1fr; }
+  .messagerie { grid-template-columns: minmax(0, 1fr); }
   .messagerie.conversation-ouverte .messagerie-liste { display: none; }
   .messagerie:not(.conversation-ouverte) .messagerie-fil { display: none; }
   .fil-retour { display: inline-grid; }
@@ -2265,3 +2265,25 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 }
 
 .espace.menu-ouvert .barre-onglets { display: none; }
+
+/* ---------- Photos de profil partout, messagerie avec discussions de classe ---------- */
+.avatar { object-fit: cover; flex-shrink: 0; }
+.cellule-joueur { display: inline-flex; align-items: center; gap: 0.5rem; }
+.cellule-joueur .avatar, .commentaire-entete .avatar, .avis-auteur .avatar, .ma-classe-prof .avatar, .bulle-auteur .avatar { width: 1.7rem; height: 1.7rem; font-size: 0.8rem; }
+.ma-classe-prof { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+.photo-profil { display: flex; flex-wrap: wrap; align-items: center; gap: 1.2rem; }
+.photo-profil-actions { display: grid; gap: 0.6rem; justify-items: start; flex: 1 1 200px; }
+.photo-profil-actions label.bouton { cursor: pointer; }
+.nouvelle-discussion { width: 100%; justify-content: center; margin-bottom: 0.6rem; }
+.messagerie-titre { margin: 0.8rem 0 0.3rem; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--texte-doux); }
+.conversation .avatar { width: 2.4rem; height: 2.4rem; }
+.conversation-groupe { display: grid; place-items: center; background: var(--citron); color: var(--accent); }
+.fil-entete { display: flex; align-items: center; gap: 0.6rem; }
+.fil-entete .avatar, .fil-entete .conversation-avatar { width: 2.2rem; height: 2.2rem; }
+.fil-entete-nom { flex: 1; min-width: 0; }
+.bulle-auteur { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.25rem; font-size: 0.85rem; }
+.bulle.effacee p { font-style: italic; color: var(--texte-doux); }
+.lien-signaler { margin-left: 0.6rem; font-size: 0.75rem; text-decoration: underline; }
+.recherche-contact { display: grid; gap: 0.6rem; align-content: start; }
+.liste-contacts { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; }
+.message-signale { margin: 0.4rem 0; padding: 0.7rem 0.9rem; border-left: 4px solid var(--erreur); background: var(--fond-2); border-radius: 0 10px 10px 0; white-space: pre-wrap; }

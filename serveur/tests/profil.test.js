@@ -14,12 +14,22 @@ describe('Modifier son profil (BF-P11)', () => {
     await modifier(invite(), { pseudo: 'nouveau' }).expect(401);
   });
 
-  it('pseudo et avatar sans mot de passe', async () => {
+  it('pseudo, photo envoyée depuis l’appareil, qui peut m’écrire : sans mot de passe', async () => {
     const { agent } = await creerCompte();
-    const res = await modifier(agent, { pseudo: 'nouveau_pseudo', avatar: 'https://exemple.com/a.png' }).expect(200);
+    const res = await modifier(agent, { pseudo: 'nouveau_pseudo', messagesDe: 'CLASSE' }).expect(200);
     assert.equal(res.body.pseudo, 'nouveau_pseudo');
-    assert.equal(res.body.avatar, 'https://exemple.com/a.png');
+    assert.equal(res.body.messagesDe, 'CLASSE');
     assert.equal(res.body.motDePasseHache, undefined);
+
+    const png = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8cfc0f01f0005000201a3e2bf2e0000000049454e44ae426082', 'hex');
+    const { body: photo } = await agent.post(`${API}/comptes/moi/photo`).set('Content-Type', 'image/png').send(png).expect(201);
+    assert.match(photo.avatar, /^\/api\/v1\/images\//);
+    await agent.get(photo.avatar.replace('/api/v1', API)).expect(200);
+    const { body: autre } = await agent.post(`${API}/comptes/moi/photo`).set('Content-Type', 'image/png').send(png).expect(201);
+    await agent.get(photo.avatar.replace('/api/v1', API)).expect(404);        // l'ancienne photo est effacée
+    await agent.post(`${API}/comptes/moi/photo`).set('Content-Type', 'image/png').send(Buffer.from('pas une image')).expect(400);
+    assert.notEqual(autre.avatar, photo.avatar);
+    await modifier(agent, { avatar: 'https://exemple.com/a.png' }).expect(400);
 
     const retire = await modifier(agent, { avatar: null }).expect(200);
     assert.equal(retire.body.avatar, null);
@@ -31,6 +41,7 @@ describe('Modifier son profil (BF-P11)', () => {
     ['champ inconnu seulement', { role: 'ADMIN' }],
     ['pseudo invalide', { pseudo: 'a b' }],
     ['avatar en http://', { avatar: 'http://exemple.com/a.png' }],
+    ['qui peut m’écrire inconnu', { messagesDe: 'PERSONNE' }],
     ['avatar javascript:', { avatar: 'javascript:alert(1)' }],
     ['e-mail invalide', { email: 'pas-un-email', motDePasseActuel: MOT_DE_PASSE }],
     ['nouveau mot de passe trop court', { nouveauMotDePasse: 'court', motDePasseActuel: MOT_DE_PASSE }],

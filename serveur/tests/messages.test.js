@@ -29,9 +29,9 @@ before(async () => {
 after(fermerConnexions);
 
 describe('Messages', () => {
-  it('chacun a ses contacts : l’élève ses professeurs, le professeur ses élèves et l’administration', async () => {
+  it('chacun a ses contacts : l’élève ses professeurs et sa classe, le professeur ses élèves et l’administration', async () => {
     const { body: duEleve } = await eleve.get(`${API}/messages/contacts`).expect(200);
-    assert.deepEqual(duEleve.map((c) => c.id), [profInfos.id]);
+    assert.deepEqual(new Set(duEleve.map((c) => c.id)), new Set([profInfos.id, autreEleveInfos.id]));
     const { body: duProf } = await prof.get(`${API}/messages/contacts`).expect(200);
     assert.deepEqual(new Set(duProf.map((c) => c.id)), new Set([eleveInfos.id, autreEleveInfos.id, adminInfos.id]));
     const { body: deLAdmin } = await admin.get(`${API}/messages/contacts`).expect(200);
@@ -59,12 +59,48 @@ describe('Messages', () => {
     assert.equal(filEleve.messages.at(-1).deMoi, false);
   });
 
-  it('pas de message entre élèves, ni à un professeur qui n’est pas le sien', async () => {
-    await eleve.post(`${API}/messages/${autreEleveInfos.id}`).send({ texte: 'Salut' }).expect(404);
-    await eleve.post(`${API}/messages/${autreProfInfos.id}`).send({ texte: 'Bonjour' }).expect(404);
-    await eleve.get(`${API}/messages/${autreProfInfos.id}`).expect(404);
+  it('entre élèves et à tout le monde (recherche) ; « ma classe seulement » ; jamais à soi-même', async () => {
+    await eleve.post(`${API}/messages/${autreEleveInfos.id}`).send({ texte: 'Salut, tu as fini le devoir ?' }).expect(201);
     await eleve.post(`${API}/messages/${eleveInfos.id}`).send({ texte: 'Moi' }).expect(404);
-    await invite().get(`${API}/messages`).expect(401);
+    const { body: trouves } = await eleve.get(`${API}/messages/recherche?q=${autreProfInfos.pseudo.slice(0, 4)}`).expect(200);
+    assert.ok(trouves.some((u) => u.id === autreProfInfos.id));
+    assert.ok(trouves.every((u) => u.email === undefined));
+    const { body: rien } = await eleve.get(`${API}/messages/recherche?q=a`).expect(200);
+    assert.deepEqual(rien, []);
+    // Un professeur qui n'accepte que ses classes : introuvable et injoignable pour un inconnu
+    await autreProf.patch(`${API}/comptes/moi`).send({ messagesDe: 'CLASSE' }).expect(200);
+    const { body: apres } = await eleve.get(`${API}/messages/recherche?q=${autreProfInfos.pseudo}`).expect(200);
+    assert.equal(apres.some((u) => u.id === autreProfInfos.id), false);
+    await eleve.post(`${API}/messages/${autreProfInfos.id}`).send({ texte: 'Bonjour' }).expect(404);
+    await autreProf.patch(`${API}/comptes/moi`).send({ messagesDe: 'TOUS' }).expect(200);
+    await eleve.post(`${API}/messages/${autreProfInfos.id}`).send({ texte: 'Bonjour' }).expect(201);
+  });
+
+  it('bloquer : plus aucun message dans les deux sens, plus dans la recherche ; débloquer', async () => {
+    await autreEleve.put(`${API}/messages/${eleveInfos.id}/blocage`).expect(200);
+    await eleve.post(`${API}/messages/${autreEleveInfos.id}`).send({ texte: 'Tu es là ?' }).expect(404);
+    await autreEleve.post(`${API}/messages/${eleveInfos.id}`).send({ texte: 'Non' }).expect(404);
+    const { body: fil } = await autreEleve.get(`${API}/messages/${eleveInfos.id}`).expect(200);
+    assert.deepEqual([fil.bloque, fil.peutRepondre], [true, false]);
+    const { body: trouves } = await eleve.get(`${API}/messages/recherche?q=${autreEleveInfos.pseudo}`).expect(200);
+    assert.equal(trouves.length, 0);
+    await eleve.put(`${API}/messages/${adminInfos.id}/blocage`).expect(409);
+    await autreEleve.delete(`${API}/messages/${eleveInfos.id}/blocage`).expect(200);
+    await eleve.post(`${API}/messages/${autreEleveInfos.id}`).send({ texte: 'Tu es là ?' }).expect(201);
+  });
+
+  it('signaler un message reçu ; l’administration le traite et l’efface', async () => {
+    const { body: fil } = await autreEleve.get(`${API}/messages/${eleveInfos.id}`).expect(200);
+    const recu = fil.messages.find((m) => !m.deMoi);
+    await eleve.post(`${API}/signalements`).send({ messageId: recu.id, motif: 'Spam' }).expect(404);     // pas à lui
+    await autreEleve.post(`${API}/signalements`).send({ messageId: recu.id, motif: 'x' }).expect(400);
+    await autreEleve.post(`${API}/signalements`).send({ messageId: recu.id, motif: 'Il insiste trop' }).expect(201);
+    await eleve.get(`${API}/admin/signalements`).expect(403);
+    const { body: liste } = await admin.get(`${API}/admin/signalements`).expect(200);
+    assert.deepEqual([liste.length, liste[0].auteur, liste[0].type, liste[0].traite], [1, eleveInfos.pseudo, 'PRIVE', false]);
+    await admin.patch(`${API}/admin/signalements/${liste[0].id}`).send({ effacerMessage: true }).expect(200);
+    const { body: apres } = await autreEleve.get(`${API}/messages/${eleveInfos.id}`).expect(200);
+    assert.match(apres.messages.find((m) => m.id === recu.id).texte, /effacé/);
   });
 
   it('le professeur écrit à l’administration ; l’administrateur peut lui répondre', async () => {
@@ -105,3 +141,39 @@ describe('Avis à une classe', () => {
     await eleve.post(`${API}/createur/classes/${classe.id}/avis`).send({ titre: 'Moi', texte: 'Élève' }).expect(403);
   });
 });
+
+describe('Discussion de classe', () => {
+  it('les élèves et le professeur écrivent ; non lus ; un inconnu n’y a pas accès', async () => {
+    await eleve.post(`${API}/discussions/${classe.id}`).send({ texte: 'Qui a compris l’exercice 2 ?' }).expect(201);
+    await prof.post(`${API}/discussions/${classe.id}`).send({ texte: 'On le corrige demain.' }).expect(201);
+    const { body: compteurs } = await autreEleve.get(`${API}/messages/compteurs`).expect(200);
+    assert.ok(compteurs.messages >= 2);
+    const { body: liste } = await autreEleve.get(`${API}/discussions`).expect(200);
+    assert.deepEqual([liste.length, liste[0].nonLus, liste[0].prof], [1, 2, false]);
+    const { body: fil } = await autreEleve.get(`${API}/discussions/${classe.id}`).expect(200);
+    assert.deepEqual(fil.messages.map((m) => m.roleAuteur), ['JOUEUR', 'CREATEUR']);
+    const { body: lu } = await autreEleve.get(`${API}/discussions`).expect(200);
+    assert.equal(lu[0].nonLus, 0);
+    await autreProf.get(`${API}/discussions/${classe.id}`).expect(404);
+    await autreProf.post(`${API}/discussions/${classe.id}`).send({ texte: 'Intrus' }).expect(404);
+    await eleve.post(`${API}/discussions/${classe.id}`).send({ texte: ' ' }).expect(400);
+  });
+
+  it('le professeur ferme la discussion et efface un message ; chacun efface le sien ; signaler', async () => {
+    const { body: fil } = await prof.get(`${API}/discussions/${classe.id}`).expect(200);
+    const duEleve = fil.messages.find((m) => m.roleAuteur === 'JOUEUR');
+    await autreEleve.delete(`${API}/discussions/${classe.id}/messages/${duEleve.id}`).expect(404);
+    await autreEleve.post(`${API}/signalements`).send({ messageClasseId: duEleve.id, motif: 'Hors sujet' }).expect(201);
+    await prof.delete(`${API}/discussions/${classe.id}/messages/${duEleve.id}`).expect(204);
+    const { body: apres } = await eleve.get(`${API}/discussions/${classe.id}`).expect(200);
+    assert.deepEqual([apres.messages[0].efface, apres.messages[0].texte], [true, null]);
+    await eleve.patch(`${API}/createur/classes/${classe.id}/discussion`).send({ ouverte: false }).expect(403);
+    await prof.patch(`${API}/createur/classes/${classe.id}/discussion`).send({ ouverte: false }).expect(200);
+    await eleve.post(`${API}/discussions/${classe.id}`).send({ texte: 'Allô ?' }).expect(409);
+    await prof.post(`${API}/discussions/${classe.id}`).send({ texte: 'Discussion fermée pendant l’examen.' }).expect(201);
+    await prof.patch(`${API}/createur/classes/${classe.id}/discussion`).send({ ouverte: true }).expect(200);
+    const { body: m } = await eleve.post(`${API}/discussions/${classe.id}`).send({ texte: 'Merci !' }).expect(201);
+    await eleve.delete(`${API}/discussions/${classe.id}/messages/${m.id}`).expect(204);
+  });
+});
+

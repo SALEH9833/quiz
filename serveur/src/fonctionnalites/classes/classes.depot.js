@@ -32,7 +32,7 @@ export async function trouverClasse(id, professeurId) {
 // Les élèves : pseudo, e-mail (le professeur gère sa classe), nom importé, compte activé ou non
 export async function elevesDeLaClasse(classeId) {
   const { rows } = await requete(
-    `SELECT u.id, u.pseudo, u.email, u.actif, ce.prenom, ce.nom, ce.ajoute_le, ce.compte_cree,
+    `SELECT u.id, u.pseudo, u.avatar, u.email, u.actif, ce.prenom, ce.nom, ce.ajoute_le, ce.compte_cree,
             NOT ce.compte_cree OR u.mot_de_passe_change_le IS NOT NULL AS active
      FROM classe_eleve ce JOIN utilisateur u ON u.id = ce.eleve_id
      WHERE ce.classe_id = $1
@@ -140,7 +140,7 @@ export async function rejoindre(classeId, eleveId) {
 
 export async function mesClasses(eleveId) {
   const { rows } = await requete(
-    `SELECT c.id, c.nom, u.pseudo AS professeur, ce.ajoute_le,
+    `SELECT c.id, c.nom, u.pseudo AS professeur, u.avatar AS avatar_professeur, ce.ajoute_le,
             (SELECT count(*)::int FROM classe_eleve WHERE classe_id = c.id) AS nombre_eleves
      FROM classe_eleve ce JOIN classe c ON c.id = ce.classe_id JOIN utilisateur u ON u.id = c.professeur_id
      WHERE ce.eleve_id = $1 ORDER BY ce.ajoute_le DESC`,

@@ -4,12 +4,17 @@ import { useEnvoi } from '../hooks/useEnvoi.js'
 import { useSession } from '../session/useSession.js'
 import { Champ } from './Champ.jsx'
 import { MessageErreur } from './MessageErreur.jsx'
+import { Avatar } from './Avatar.jsx'
+import { Icone } from './Icone.jsx'
+import { preparerPhoto } from '../outils/images.js'
 
 // Les trois formulaires du compte, partagés par le profil joueur et la page « Mon compte » de l'équipe
 export function FormulairesCompte() {
   return (
     <div className="grille-formulaires">
+      <FormulairePhoto />
       <FormulaireInfos />
+      <FormulaireMessages />
       <FormulaireEmail />
       <FormulaireMotDePasse />
     </div>
@@ -18,13 +23,13 @@ export function FormulairesCompte() {
 
 // Un petit formulaire de profil : envoie, met à jour la session, affiche « Enregistré »
 function useModifierProfil() {
-  const { connecter } = useSession()
+  const { actualiser } = useSession()
   const envoi = useEnvoi()
   const [succes, setSucces] = useState('')
   async function modifier(corps, message) {
     setSucces('')
-    const u = await envoi.envoyer(() => api.patch('/comptes/moi', corps))
-    connecter(u)
+    await envoi.envoyer(() => api.patch('/comptes/moi', corps))
+    await actualiser()             // relit tout le compte (sa classe comprise)
     setSucces(message)
   }
   return { ...envoi, modifier, succes }
@@ -34,31 +39,87 @@ function Succes({ texte }) {
   return texte ? <p className="alerte alerte-succes" role="status">{texte}</p> : null
 }
 
+// La photo de profil : choisie sur l'appareil, recadrée en carré, visible partout à côté du pseudo
+function FormulairePhoto() {
+  const { utilisateur, actualiser } = useSession()
+  const action = useEnvoi()
+  const [succes, setSucces] = useState('')
+  async function choisir(e) {
+    const fichier = e.target.files?.[0]
+    e.target.value = ''
+    if (!fichier) return
+    setSucces('')
+    try {
+      await action.envoyer(async () => api.post('/comptes/moi/photo', await preparerPhoto(fichier)))
+      await actualiser()
+      setSucces('Photo enregistrée')
+    } catch { /* l'erreur s'affiche */ }
+  }
+  function retirer() {
+    setSucces('')
+    action.envoyer(() => api.supprimer('/comptes/moi/photo')).then(actualiser).then(() => setSucces('Photo retirée')).catch(() => {})
+  }
+  return (
+    <div className="carte formulaire formulaire-photo">
+      <h3>Photo de profil</h3>
+      <MessageErreur erreur={action.erreur} />
+      <Succes texte={succes} />
+      <div className="photo-profil">
+        <Avatar utilisateur={utilisateur} grand />
+        <div className="photo-profil-actions">
+          <label className="bouton bouton-pilule bouton-citron">
+            <Icone nom="image" taille={16} /> {action.envoi ? 'Envoi…' : utilisateur.avatar ? 'Changer la photo' : 'Choisir une photo'}
+            <input type="file" accept="image/*" hidden disabled={action.envoi} onChange={choisir} />
+          </label>
+          {utilisateur.avatar && <button type="button" className="bouton bouton-pilule bouton-secondaire" disabled={action.envoi} onClick={retirer}>Retirer</button>}
+          <small className="aide">Depuis votre téléphone ou votre ordinateur. Elle s’affiche à côté de votre pseudo : classements, messages, commentaires, classe.</small>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function FormulaireInfos() {
   const { utilisateur } = useSession()
   const [pseudo, setPseudo] = useState(utilisateur.pseudo)
-  const [avatar, setAvatar] = useState(utilisateur.avatar ?? '')
   const { modifier, envoi, erreur, succes } = useModifierProfil()
 
   function soumettre(e) {
     e.preventDefault()
-    const corps = {}
-    if (pseudo !== utilisateur.pseudo) corps.pseudo = pseudo
-    if (avatar.trim() !== (utilisateur.avatar ?? '')) corps.avatar = avatar.trim() || null
-    if (Object.keys(corps).length === 0) return
-    modifier(corps, 'Profil enregistré').catch(() => {})
+    if (pseudo === utilisateur.pseudo) return
+    modifier({ pseudo }, 'Pseudo enregistré').catch(() => {})
   }
 
   return (
     <form className="carte formulaire" onSubmit={soumettre}>
-      <h3>Pseudo et avatar</h3>
+      <h3>Pseudo</h3>
       <MessageErreur erreur={erreur} />
       <Succes texte={succes} />
       <Champ label="Pseudo" required minLength={3} maxLength={30} pattern="[A-Za-z0-9_]{3,30}" aide="Lettres, chiffres ou _." value={pseudo} onChange={(e) => setPseudo(e.target.value)} />
-      <Champ label="Avatar (adresse d’une image)" type="url" placeholder="https://…" maxLength={500}
-        aide="Une adresse https://. Laissez vide pour retirer l’avatar." value={avatar} onChange={(e) => setAvatar(e.target.value)} />
       <button type="submit" className="bouton bouton-pilule" disabled={envoi}>Enregistrer</button>
     </form>
+  )
+}
+
+// Qui peut m'écrire en message privé
+function FormulaireMessages() {
+  const { utilisateur } = useSession()
+  const { modifier, envoi, erreur, succes } = useModifierProfil()
+  const choisir = (e) => modifier({ messagesDe: e.target.value }, 'Réglage enregistré').catch(() => {})
+  return (
+    <div className="carte formulaire">
+      <h3>Qui peut m’écrire ?</h3>
+      <MessageErreur erreur={erreur} />
+      <Succes texte={succes} />
+      <label className="champ">
+        <span>Messages privés</span>
+        <select value={utilisateur.messagesDe ?? 'TOUS'} disabled={envoi} onChange={choisir}>
+          <option value="TOUS">Tout le monde</option>
+          <option value="CLASSE">Seulement ma classe et mes professeurs</option>
+        </select>
+      </label>
+      <small className="aide">Vous pouvez aussi bloquer quelqu’un depuis la conversation. L’administration peut toujours vous écrire.</small>
+    </div>
   )
 }
 

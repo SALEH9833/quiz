@@ -5,6 +5,7 @@ import { useSession } from '../session/useSession.js'
 import { Icone } from './Icone.jsx'
 import { MessageErreur } from './MessageErreur.jsx'
 import { garderNomVisiteur, lireNomVisiteur } from '../outils/visiteur.js'
+import { Avatar } from './Avatar.jsx'
 
 const DATE = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const ROLES = { CREATEUR: ['Professeur', 'statut-publie'], ADMIN: ['Équipe', 'statut-publie'], VISITEUR: ['Sans compte', 'statut-brouillon'] }
@@ -59,6 +60,7 @@ export function InteractionsAnnonce({ annonceId, compteurs }) {
             {etat?.commentaires.map((c) => (
               <li key={c.id}>
                 <p className="commentaire-entete">
+                  {c.roleAuteur !== 'VISITEUR' && <Avatar utilisateur={{ pseudo: c.auteur, avatar: c.avatarAuteur }} />}
                   <strong dir="auto">{c.auteur}</strong>{ROLES[c.roleAuteur] && <span className={`badge ${ROLES[c.roleAuteur][1]}`}>{ROLES[c.roleAuteur][0]}</span>}
                   <small>{DATE.format(new Date(c.creeLe))}</small>
                   {c.supprimable && (

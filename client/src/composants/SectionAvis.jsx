@@ -8,6 +8,7 @@ import { Icone } from './Icone.jsx'
 import { MessageErreur } from './MessageErreur.jsx'
 import { garderNomVisiteur, lireNomVisiteur } from '../outils/visiteur.js'
 import { pluriel } from '../outils/format.js'
+import { Avatar } from './Avatar.jsx'
 
 const DATE = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' })
 const ROLES = { CREATEUR: 'Professeur', ADMIN: 'Équipe' }
@@ -48,6 +49,7 @@ export function SectionAvis() {
               <Etoiles note={a.note} />
               <p className="avis-texte" dir="auto">{a.texte}</p>
               <p className="avis-auteur">
+                {a.roleAuteur !== 'VISITEUR' && <Avatar utilisateur={{ pseudo: a.auteur, avatar: a.avatarAuteur }} />}
                 <strong dir="auto">{a.auteur}</strong>
                 {ROLES[a.roleAuteur] && <span className="badge statut-publie">{ROLES[a.roleAuteur]}</span>}
                 <small>{DATE.format(new Date(a.creeLe))}</small>

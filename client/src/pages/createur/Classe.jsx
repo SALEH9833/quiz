@@ -13,6 +13,7 @@ import { analyserEleves, MAX_ELEVES, telechargerModeleEleves } from '../../outil
 import { formaterDateCourte, pluriel } from '../../outils/format.js'
 import { copierTexte } from '../../outils/pressePapiers.js'
 import { formaterPoints, noteSur20 } from '../../outils/note.js'
+import { Avatar } from '../../composants/Avatar.jsx'
 
 // Une classe : le code à donner, ajouter des élèves (un par un ou une liste), la liste des élèves
 export function Classe() {
@@ -47,6 +48,7 @@ export function Classe() {
       <LienRetour to="/createur/classes">Mes classes</LienRetour>
       <EnTetePage titre={classe.nom} surTitre="Classe" resume={`${pluriel(eleves.length, 'élève')}${enAttente ? ` · ${enAttente} compte${enAttente > 1 ? 's' : ''} pas encore activé${enAttente > 1 ? 's' : ''}` : ''}`}>
         <Link to={`/createur/sessions?classe=${id}`} className="bouton bouton-citron bouton-petit"><Icone nom="accueil" taille={15} /> Donner un devoir</Link>
+        <Link to={`/createur/messages?classe=${id}`} className="bouton bouton-secondaire bouton-petit"><Icone nom="utilisateurs" taille={15} /> Discussion</Link>
         <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={renommer}><Icone nom="modifier" taille={15} /> Renommer</button>
         <button type="button" className="bouton bouton-danger bouton-petit" onClick={supprimer}><Icone nom="supprimer" taille={15} /> Supprimer</button>
       </EnTetePage>
@@ -77,7 +79,7 @@ export function Classe() {
                   {eleves.map((e) => (
                     <tr key={e.id}>
                       <td><strong>{[e.prenom, e.nom].filter(Boolean).join(' ') || e.pseudo}</strong><small className="cellule-sous">depuis le {formaterDateCourte(e.ajouteLe)}</small></td>
-                      <td>{e.pseudo}</td>
+                      <td><span className="cellule-joueur"><Avatar utilisateur={e} /> {e.pseudo}</span></td>
                       <td className="cellule-email">{e.email}</td>
                       <td>{e.active
                         ? <span className="badge statut-publie">Activé</span>

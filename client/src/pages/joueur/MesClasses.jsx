@@ -7,6 +7,7 @@ import { EtatVide } from '../../composants/EtatVide.jsx'
 import { Icone } from '../../composants/Icone.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { formaterDateCourte, pluriel } from '../../outils/format.js'
+import { Avatar } from '../../composants/Avatar.jsx'
 
 // La classe de l'élève (il n'en a qu'une). Il ne la quitte pas lui-même : c'est son professeur qui le retire.
 // Sans classe : il entre le code donné par son professeur.
@@ -41,10 +42,13 @@ export function MesClasses() {
           <div>
             <p className="sur-titre">Ma classe</p>
             <h2>{classe.nom}</h2>
-            <p>Professeur : <strong>{classe.professeur}</strong> · {pluriel(classe.nombreEleves, 'élève')} · depuis le {formaterDateCourte(classe.ajouteLe)}</p>
+            <p className="ma-classe-prof">Professeur : <Avatar utilisateur={{ pseudo: classe.professeur, avatar: classe.avatarProfesseur }} /> <strong>{classe.professeur}</strong> · {pluriel(classe.nombreEleves, 'élève')} · depuis le {formaterDateCourte(classe.ajouteLe)}</p>
             <p className="aide">Pour changer de classe, demandez à votre professeur de vous retirer de celle-ci.</p>
           </div>
-          <Link to="/profil/messages" className="bouton bouton-secondaire bouton-petit"><Icone nom="courriel" taille={15} /> Écrire au professeur</Link>
+          <div className="carte-actions">
+            <Link to={`/profil/messages?classe=${classe.id}`} className="bouton bouton-citron bouton-petit"><Icone nom="utilisateurs" taille={15} /> Discussion de la classe</Link>
+            <Link to="/profil/messages" className="bouton bouton-secondaire bouton-petit"><Icone nom="courriel" taille={15} /> Écrire à quelqu’un</Link>
+          </div>
         </section>
       )}
       <AvisDeMesClasses />

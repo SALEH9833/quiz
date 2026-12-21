@@ -33,7 +33,8 @@ export async function fil(utilisateur, partenaireId) {
   // Rien en commun et jamais écrit : cette personne « n'existe pas » pour lui (anti-IDOR)
   const peut = p.actif && await depot.peutEcrire(utilisateur, partenaireId);
   if (messages.length === 0 && !peut) throw new ErreurApi(404, 'Conversation introuvable');
-  return { partenaire: { id: p.id, pseudo: p.pseudo, role: p.role }, peutRepondre: peut, messages };
+  const { parMoi } = await depot.bloque(utilisateur.id, partenaireId);
+  return { partenaire: { id: p.id, pseudo: p.pseudo, role: p.role, avatar: p.avatar }, peutRepondre: peut, bloque: parMoi, messages };
 }
 
 export async function envoyer(utilisateur, partenaireId, { texte: contenu } = {}) {
@@ -53,6 +54,24 @@ export async function envoyer(utilisateur, partenaireId, { texte: contenu } = {}
     }).catch(() => {});
   }
   return message;
+}
+
+// Chercher à qui écrire : 2 caractères au moins
+export async function rechercher(utilisateur, q) {
+  const motif = typeof q === 'string' ? q.trim() : '';
+  if (motif.length < 2) return [];
+  if (motif.length > 30) throw new ErreurApi(400, 'Recherche : 30 caractères au plus');
+  return depot.rechercher(utilisateur, motif);
+}
+
+// Bloquer (ou débloquer) quelqu'un : il ne peut plus nous écrire, nous non plus ; ses messages ne comptent plus
+export async function bloquer(utilisateur, id, oui) {
+  identifiant(id, 'Personne');
+  const p = await depot.partenaire(id);
+  if (!p || p.id === utilisateur.id) throw new ErreurApi(404, 'Personne introuvable');
+  if (oui && p.role === 'ADMIN') throw new ErreurApi(409, 'On ne bloque pas l’administration : signalez plutôt le message');
+  await depot.bloquer(utilisateur.id, id, oui);
+  return { bloque: oui };
 }
 
 export async function compteurs(utilisateur) {

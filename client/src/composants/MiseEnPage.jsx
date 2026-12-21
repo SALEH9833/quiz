@@ -56,7 +56,7 @@ const LIENS = [
   { vers: '/#comment-ca-marche', libelle: 'Comment ça marche', icone: 'aide' },
   { vers: '/#avis', libelle: 'Avis', icone: 'note' },
   { vers: '/classement', libelle: 'Classements', icone: 'trophee' },
-  { vers: '/professeurs', libelle: 'Professeurs', icone: 'examen' },
+  { vers: '/cours', libelle: 'Cours', icone: 'guide' },
   { vers: '/a-propos', libelle: 'À propos', icone: 'utilisateur' },
 ]
 
@@ -297,7 +297,7 @@ function BarreOnglets() {
       <NavLink to="/rejoindre" className="onglet onglet-central" aria-label="Rejoindre une session">
         <span className="onglet-rond"><Icone nom="direct" taille={24} /></span><span>Rejoindre</span>
       </NavLink>
-      <NavLink to="/annonces" className={({ isActive }) => classe(isActive)}><Icone nom="annonce" taille={22} /><span>Annonces</span></NavLink>
+      <NavLink to="/cours" className={({ isActive }) => classe(isActive || pathname.startsWith('/prof/'))}><Icone nom="guide" taille={22} /><span>Cours</span></NavLink>
       <Link to={espace} className={classe(pathname.startsWith('/profil') || pathname === '/connexion')}>
         <Icone nom={utilisateur ? 'compte' : 'utilisateur'} taille={22} /><span>{utilisateur ? 'Mon espace' : 'Connexion'}</span>
       </Link>

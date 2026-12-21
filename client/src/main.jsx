@@ -7,8 +7,10 @@ import { BandeauReseau } from './composants/BandeauReseau.jsx'
 import { SessionProvider } from './session/SessionProvider.jsx'
 import './index.css'
 import { annoncerOnglet } from './outils/onglets.js'
+import { suivreNavigation } from './outils/historique.js'
 
 annoncerOnglet()   // pendant un examen, l'ouverture d'un autre onglet du site est un écart
+suivreNavigation(routeur)   // le retour ramène à la page d'avant, au même endroit
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

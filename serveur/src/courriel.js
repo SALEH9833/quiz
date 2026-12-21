@@ -6,6 +6,8 @@ import { config } from './config.js';
 // - Les tests lisent la boîte de test.
 // Un e-mail qui ne part pas ne bloque jamais l'action (on le note dans les journaux du serveur).
 export const boiteDeTest = [];
+// Au plus 200 e-mails aux abonnés par quiz ou cours publié (l'offre gratuite de Brevo en envoie 300 par jour)
+export const COURRIELS_MAX = 200;
 
 const ECHAPPER = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const echapper = (t) => String(t).replace(/[&<>"']/g, (c) => ECHAPPER[c]);

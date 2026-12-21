@@ -326,6 +326,25 @@ Un professeur visible : compte actif, rôle CREATEUR ou ADMIN, profil public. La
 
 Quand un quiz public passe à l'état publié, ses abonnés qui le veulent reçoivent un e-mail (200 au plus par quiz, l'offre gratuite de Brevo en envoie 300 par jour). Un e-mail raté ne bloque pas la publication.
 
+## Cours, fonctionnalites/cours
+
+Un cours visible de tous : publié, pas masqué par l'administration, d'un professeur actif. Son contenu est du texte avec une mise en forme simple (## titre, - liste, 1. liste, > à retenir, deux étoiles de chaque côté pour le gras, trois accents graves pour du code), rendue sans HTML par le client.
+
+| Méthode | Route | Qui | Rôle |
+| --- | --- | --- | --- |
+| GET | /cours | Public | ?q= (titre, résumé, module ou professeur), ?module= (sans tenir compte des majuscules), ?niveau=, ?prof= (pseudo), ?page= (12 par page) |
+| GET | /cours/modules | Public | Les modules, avec le nombre de cours et de professeurs |
+| GET | /cours/:id | Public | Le cours, son contenu et ses quiz publics ; un brouillon ou un cours masqué : 404, sauf pour son auteur (auteur = true) et l'administration (moderation = true) |
+| GET | /createur/cours | Professeur | Ses cours (brouillons, publiés, masqués) |
+| GET | /createur/cours/modules | Professeur | Les modules déjà utilisés (suggestions) |
+| GET | /createur/cours/:id | Professeur | Son cours, avec quizIds |
+| POST | /createur/cours | Professeur | { titre (3 à 120), resume? (300), module (2 à 100), niveau?, image? (image envoyée sur le site), contenu (30 000 au plus), publie?, quizIds? (20 au plus, ses quiz publics publiés) } ; publier demande 50 caractères de contenu |
+| PUT | /createur/cours/:id | Professeur | Les mêmes champs ; à la première publication, ses abonnés reçoivent un e-mail |
+| DELETE | /createur/cours/:id | Professeur | Supprime son cours |
+| PATCH | /admin/cours/:id | Admin | { masque } : masquer ou remettre un cours |
+
+GET /profs/:pseudo renvoie aussi ses cours ; GET /profs donne cours (leur nombre) ; GET /mes-abonnements mélange quiz et cours dans le fil (type QUIZ ou COURS).
+
 ## Espace élève
 
 GET /comptes/moi renvoie aussi classe ({ id, nom, professeur }) pour un élève, null sinon. Un élève ne peut pas déposer de demande de compte professeur (403 COMPTE_ELEVE) ; un administrateur qui le nomme professeur le retire de sa classe.

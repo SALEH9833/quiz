@@ -22,6 +22,7 @@ export function GabaritEspace() {
         <LienMessages key={`m${pathname}${search}`} />
         <Lien to="/createur/categories" icone="etiquette">Catégories</Lien>
         <Lien to="/createur/rapports" icone="rapport">Rapports</Lien>
+        <Lien to="/createur/cours" icone="guide">Mes cours</Lien>
         <Lien to="/createur/profil" icone="utilisateur">Profil public</Lien>
         <Lien to="/createur/abonnements" icone="utilisateurs">Abonnements</Lien>
         <Lien to="/createur/guide" icone="guide">Guide du professeur</Lien>

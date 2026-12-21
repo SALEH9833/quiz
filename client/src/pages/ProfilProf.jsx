@@ -4,6 +4,7 @@ import { useApi } from '../hooks/useApi.js'
 import { useTitre } from '../hooks/useTitre.js'
 import { Avatar } from '../composants/Avatar.jsx'
 import { BoutonAbonnement } from '../composants/BoutonAbonnement.jsx'
+import { CarteCours } from '../composants/CarteCours.jsx'
 import { CarteQuiz } from '../composants/CarteQuiz.jsx'
 import { Chargement } from '../composants/Chargement.jsx'
 import { EtatVide } from '../composants/EtatVide.jsx'
@@ -29,7 +30,7 @@ export function ProfilProf() {
 
   return (
     <section className="page-prof">
-      <LienRetour to="/professeurs">Tous les professeurs</LienRetour>
+      <LienRetour to="/cours?vue=profs">Professeurs</LienRetour>
       <header className="carte entete-prof">
         <Avatar utilisateur={p} grand />
         <div className="entete-prof-texte">
@@ -40,6 +41,7 @@ export function ProfilProf() {
           <p className="carte-prof-chiffres">
             <span><Icone nom="utilisateurs" taille={15} /> {pluriel(etat.abonnes, 'abonné')}</span>
             <span><Icone nom="quiz" taille={15} /> {pluriel(p.quiz.length, 'quiz publié', 'quiz publiés')}</span>
+            {p.cours.length > 0 && <span><Icone nom="guide" taille={15} /> {pluriel(p.cours.length, 'cours', 'cours')}</span>}
           </p>
         </div>
         <div className="entete-prof-actions">
@@ -64,6 +66,17 @@ export function ProfilProf() {
                 <Icone nom="site" taille={15} /> {new URL(contact.lien).hostname}
               </a>
             )}
+          </div>
+        </section>
+      )}
+
+      {p.cours.length > 0 && (
+        <section className="feuille" aria-labelledby="titre-cours-prof">
+          <div className="feuille-entete">
+            <h2 className="feuille-titre" id="titre-cours-prof">Ses cours</h2>
+          </div>
+          <div className="grille" onPointerMove={suivreSouris}>
+            {p.cours.map((c, i) => <CarteCours key={c.id} cours={c} rang={i} sansProf />)}
           </div>
         </section>
       )}

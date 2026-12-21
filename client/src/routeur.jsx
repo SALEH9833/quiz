@@ -16,7 +16,8 @@ import { DevenirProfesseur } from './pages/DevenirProfesseur.jsx'
 import { PageIntrouvable } from './pages/PageIntrouvable.jsx'
 import { APropos } from './pages/APropos.jsx'
 import { Annonces } from './pages/Annonces.jsx'
-import { Professeurs } from './pages/Professeurs.jsx'
+import { Cours } from './pages/Cours.jsx'
+import { CoursDetail } from './pages/CoursDetail.jsx'
 import { ProfilProf } from './pages/ProfilProf.jsx'
 import { Conditions, Confidentialite } from './pages/Legal.jsx'
 
@@ -50,7 +51,9 @@ export const routeur = createBrowserRouter([
       { path: 'quiz/:id', element: <FicheQuiz /> },
       { path: 'annonces', element: <Annonces /> },
       { path: 'classement', element: <Classement /> },
-      { path: 'professeurs', element: <Professeurs /> },
+      { path: 'cours', element: <Cours /> },
+      { path: 'cours/:id', element: <CoursDetail /> },
+      { path: 'professeurs', element: <Navigate to="/cours?vue=profs" replace /> },
       { path: 'prof/:pseudo', element: <ProfilProf /> },
       { path: 'connexion', element: <Connexion /> },
       { path: 'inscription', element: <Inscription /> },
@@ -120,6 +123,8 @@ export const routeur = createBrowserRouter([
           { path: 'createur/rapports', element: protegee(createur, 'Rapports') },
           { path: 'createur/guide', element: protegee(createur, 'Guide') },
           { path: 'createur/profil', element: protegee(createur, 'ProfilPublic') },
+          { path: 'createur/cours', element: protegee(createur, 'MesCours') },
+          { path: 'createur/cours/:id', element: protegee(createur, 'EditeurCours') },
           { path: 'createur/abonnements', element: protegee(createur, 'Abonnements') },
           { path: 'createur/categories', element: protegee(createur, 'Categories') },
           { path: 'createur/examens', element: protegee(createur, 'Examens') },

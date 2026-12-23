@@ -92,13 +92,13 @@ describe('Visibilité des quiz', () => {
     await prof.put(`${API}/createur/quiz/${examen.id}/visibilite`).send({ prive: false }).expect(409);
     await autreProf.post(`${API}/createur/examens/${examen.id}/rendre-public`).expect(404);
     const { body } = await prof.post(`${API}/createur/examens/${examen.id}/rendre-public`).expect(201);
-    assert.equal(body.statut, 'SOUMIS');
+    assert.equal(body.statut, 'PUBLIE');                // vérifiée puis publiée tout de suite
+    assert.deepEqual(body.problemes, []);
     await prof.post(`${API}/createur/examens/${examen.id}/rendre-public`).expect(409);
     const { body: copie } = await prof.get(`${API}/createur/quiz/${body.quizId}`).expect(200);
     assert.equal(copie.mode, 'PUBLIC');
     assert.equal(copie.questions.length, examen.questions.length);
     assert.deepEqual(copie.questions.map((q) => q.reponses.length), examen.questions.map((q) => q.reponses.length));
-    await admin.patch(`${API}/admin/quiz/${body.quizId}`).send({ decision: 'valider' }).expect(200);
     await invite().get(`${API}/quiz/${body.quizId}`).expect(200);
     const { rows: [ex] } = await requete('SELECT statut, mode FROM quiz WHERE id = $1', [examen.id]);
     assert.deepEqual([ex.statut, ex.mode], ['ARCHIVE', 'EXAMEN']);

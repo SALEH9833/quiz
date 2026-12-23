@@ -13,14 +13,13 @@ import { EtatVide } from '../../composants/EtatVide.jsx'
 
 const FILTRES = [
   { valeur: 'TOUS', libelle: 'Tous' },
-  { valeur: 'BROUILLON', libelle: 'Brouillons' },
-  { valeur: 'SOUMIS', libelle: 'En attente' },
-  { valeur: 'REFUSE', libelle: 'Refusés' },
+  { valeur: 'BROUILLON', libelle: 'Brouillons privés' },
+  { valeur: 'REFUSE', libelle: 'Retirés' },
   { valeur: 'PUBLIE', libelle: 'Publiés' },
   { valeur: 'ARCHIVE', libelle: 'Archivés' },
 ]
 
-// BF-C04 : la liste de mes quiz, avec leur statut et le motif d'un refus
+// BF-C04 : la liste de mes quiz, avec leur statut et le motif d'un retrait
 export function MesQuiz() {
   const { donnees, erreur, chargement, recharger } = useApi('/createur/quiz')
   const [filtre, setFiltre] = useState('TOUS')
@@ -28,7 +27,7 @@ export function MesQuiz() {
   return (
     <section>
       <EnTetePage titre="Mes quiz"
-        resume="Créez un quiz, ajoutez au moins 5 questions, puis soumettez-le : un administrateur le valide avant publication.">
+        resume="Créez un quiz : il reste un brouillon privé, déjà utilisable en classe. Avec au moins 5 questions, publiez-le quand vous voulez, après une vérification automatique.">
         <Link to="/createur/nouveau" className="bouton bouton-pilule"><Icone nom="plus" taille={16} /> Nouveau quiz</Link>
       </EnTetePage>
 
@@ -63,7 +62,7 @@ export function MesQuiz() {
                   <span>{pluriel(q.nombreQuestions, 'question')}</span>
                 </div>
                 {q.statut === 'REFUSE' && q.motifRefus && (
-                  <p className="alerte alerte-erreur"><span><strong>Motif du refus :</strong> {q.motifRefus}</span></p>
+                  <p className="alerte alerte-erreur"><span><strong>Retiré par l’administration :</strong> {q.motifRefus}</span></p>
                 )}
                 <div className="carte-actions">
                   <Link to={`/createur/quiz/${q.id}`} className="bouton bouton-petit">

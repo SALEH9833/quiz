@@ -6,12 +6,13 @@ import * as depot from './quiz.depot.js';
 import { listerPartiesFiltrees } from '../admin/admin.depot.js';
 import { lireFiltres } from '../parties/filtres.js';
 import { decouper } from '../../trous.js';
+import { verifierQuiz } from './verification.js';
+import { prevenirAbonnes } from '../profils/profils.js';
 
 const NIVEAUX = ['FACILE', 'MOYEN', 'DIFFICILE'];
 const MODES = ['PUBLIC', 'EXAMEN'];
 const TYPES = ['QCM_UNIQUE', 'VRAI_FAUX', 'QCM_MULTIPLE', 'REPONSE_COURTE', 'NUMERIQUE', 'ORDRE', 'TROUS', 'SONDAGE'];
 const MODIFIABLES = ['BROUILLON', 'REFUSE'];   // RG-04
-const MINIMUM_QUESTIONS = 5;                     // RG-03
 
 // ---------- Validation ----------
 
@@ -359,20 +360,31 @@ export async function supprimerQuestion(utilisateur, questionId) {            //
   if (!supprimee) throw new ErreurApi(404, 'Question introuvable ou quiz non modifiable');
 }
 
-export async function soumettre(utilisateur, id) {                            // BF-C04, RG-03
+// Publier : le quiz devient public tout de suite, sans validation de l'administration (BF-C04, RG-02, RG-03).
+// Le système vérifie d'abord qu'il est prêt (verification.js) ; sinon, rien ne change et le professeur
+// reçoit la liste de ce qu'il faut corriger. Avant cela, le brouillon reste privé et sert déjà en classe.
+export async function publier(utilisateur, id) {
   const quiz = await quizDuCreateur(id, utilisateur);
   if (quiz.mode === 'EXAMEN') {
-    throw new ErreurApi(409, 'Un examen ne passe pas par la validation : ouvrez-le depuis sa page');
+    throw new ErreurApi(409, 'Un examen ne se publie pas : ouvrez-le depuis sa page, puis rendez-le public une fois fermé');
   }
-  if (quiz.statut !== 'BROUILLON') {
-    throw new ErreurApi(409, 'Seul un brouillon peut être soumis (RG-01)');
+  if (!MODIFIABLES.includes(quiz.statut)) {
+    throw new ErreurApi(409, quiz.statut === 'PUBLIE' ? 'Ce quiz est déjà publié' : 'Seul un brouillon peut être publié (RG-01)');
   }
-  const nombre = await depot.compterQuestions(id);
-  if (nombre < MINIMUM_QUESTIONS) {
-    throw new ErreurApi(409,
-      `Il faut au moins ${MINIMUM_QUESTIONS} questions pour soumettre (${nombre} pour l'instant, RG-03)`);
+  const problemes = await verifierQuiz(quiz);
+  if (problemes.length) {
+    throw new ErreurApi(409, `Le quiz n’est pas encore prêt : ${problemes.join(' ')}`, 'VERIFICATION');
   }
-  return depot.changerStatut(id, 'SOUMIS');
+  const publie = await depot.publierQuiz(id);
+  if (!publie) throw new ErreurApi(409, 'Le quiz a changé entre-temps : rechargez la page');
+  prevenirAbonnes(id).catch((err) => console.error('Abonnés non prévenus :', err.message));
+  return publie;
+}
+
+// Ce que la vérification trouverait, sans rien publier (pour l'afficher avant le bouton « Publier »)
+export async function verifier(utilisateur, id) {
+  const quiz = await quizDuCreateur(id, utilisateur);
+  return { problemes: await verifierQuiz(quiz) };
 }
 
 export async function modifierQuestion(utilisateur, questionId, donnees) {         // BF-C02

@@ -1,0 +1,37 @@
+@startuml
+title Séquence - Publier un quiz, puis le modérer (BF-C04, BF-A01, RG-01 à RG-03)
+autonumber
+
+actor "Professeur" as P
+actor "Administrateur" as A
+participant "React\n(navigateur)" as R
+participant "Express\n(API)" as E
+database "PostgreSQL" as DB
+
+P -> R : ouvre son brouillon
+R -> E : GET /api/v1/createur/quiz/{id}/verification
+E -> DB : SELECT quiz, questions, réponses, images
+E -> E : vérification automatique\n(5 questions, bonnes réponses, doublons, langage)
+E --> R : 200 { problemes: [...] }
+R -> P : liste à corriger, ou « prêt »
+
+P -> R : « Publier »
+R -> E : POST /api/v1/createur/quiz/{id}/publier
+E -> E : vérifie le JWT, le rôle et que le quiz est à lui
+E -> E : refait la vérification
+alt il reste un problème
+  E --> R : 409 { code: VERIFICATION, erreur: liste }
+else tout est bon
+  E -> DB : UPDATE quiz SET statut = 'PUBLIE',\nmode = 'PUBLIC', publie_le = maintenant
+  E -> E : prévient les abonnés par e-mail (sans attendre)
+  E --> R : 200 { statut: PUBLIE }
+end
+R -> P : affiche le nouveau statut
+
+== Plus tard, si le quiz ne va pas ==
+A -> R : « Quiz publiés », puis « Retirer avec un motif »
+R -> E : PATCH /api/v1/admin/quiz/{id}\n{ decision: retirer, motif }
+E -> DB : UPDATE quiz SET statut = 'REFUSE', motif_refus = motif
+E -> E : e-mail au professeur avec le motif
+E --> R : 200 { statut: REFUSE }
+@enduml

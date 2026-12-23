@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { DndContext, KeyboardSensor, PointerSensor, TouchSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -6,7 +6,6 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '../../api.js'
 import { useApi } from '../../hooks/useApi.js'
 import { useEnvoi } from '../../hooks/useEnvoi.js'
-import { useSession } from '../../session/useSession.js'
 import { BadgeStatut } from '../../composants/BadgeStatut.jsx'
 import { Chargement } from '../../composants/Chargement.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
@@ -24,13 +23,12 @@ import { dureesAvec } from '../../outils/duree.js'
 import { formaterDuree } from '../../outils/format.js'
 import { formaterPoints, lirePoints } from '../../outils/note.js'
 
-// BF-C01 à BF-C04 : modifier un quiz, gérer ses questions, le soumettre
+// BF-C01 à BF-C04 : modifier un quiz, gérer ses questions, le publier (après la vérification automatique)
 export function EditeurQuiz() {
   const { id } = useParams()
   const naviguer = useNavigate()
-  const { utilisateur } = useSession()
   const { donnees: quiz, erreur, chargement, recharger } = useApi(`/createur/quiz/${id}`)
-  const action = useEnvoi()              // erreurs des boutons (supprimer, monter, soumettre…)
+  const action = useEnvoi()              // erreurs des boutons (supprimer, monter, publier…)
   const [edition, setEdition] = useState(null)   // null, 'nouvelle', 'import' ou l'id de la question modifiée
   const [importees, setImportees] = useState(0)
   const [ordreLocal, setOrdreLocal] = useState(null)   // le nouvel ordre affiché tout de suite, avant la réponse du serveur
@@ -103,38 +101,23 @@ export function EditeurQuiz() {
       {quiz.statut === 'PUBLIE' && quiz.mode !== 'EXAMEN' && <Visibilite quiz={quiz} agir={agir} envoi={action.envoi} />}
       <MessageErreur erreur={action.erreur} />
 
-      {quiz.statut === 'BROUILLON' && (
+      {modifiable && quiz.mode === 'EXAMEN' && (
         <div className="carte carte-progression">
           <div className="progression-texte">
-            <strong>{questions.length} / {MINIMUM_QUESTIONS} questions minimum</strong>
-            <span>
-              {manque > 0
-                ? `Encore ${manque} question${manque > 1 ? 's' : ''} avant de pouvoir soumettre.`
-                : 'Prêt à être soumis. Pendant la validation, le quiz ne sera plus modifiable.'}
-            </span>
-            <span className="progression-barre"><span style={{ width: `${Math.min(100, (questions.length / MINIMUM_QUESTIONS) * 100)}%` }} /></span>
+            <strong>{questions.length} question{questions.length > 1 ? 's' : ''}</strong>
+            <span>Un examen reste privé : vous l’ouvrez à vos élèves depuis sa page.</span>
           </div>
-          {quiz.mode === 'EXAMEN' ? (
-            <div className="actions-gauche">
-              <Link to={`/createur/examens/${id}`} className="bouton bouton-pilule">
-                <Icone nom="examen" taille={16} /> Élèves et ouverture de l’examen
-              </Link>
-            </div>
-          ) : (
           <div className="actions-gauche">
-            <button type="button" className="bouton bouton-pilule" disabled={manque > 0 || action.envoi || edition !== null}
-              onClick={() => agir(() => api.post(`/createur/quiz/${id}/soumettre`), { confirmation: 'Soumettre ce quiz à validation ?' })}>
-              Soumettre à validation
-            </button>
-            {utilisateur.role === 'ADMIN' && (
-              <button type="button" className="bouton bouton-pilule bouton-secondaire" disabled={manque > 0 || action.envoi || edition !== null}
-                onClick={() => agir(() => api.patch(`/admin/quiz/${id}`, { decision: 'publier' }), { confirmation: 'Publier directement ce quiz ?' })}>
-                Publier directement
-              </button>
-            )}
+            <Link to={`/createur/examens/${id}`} className="bouton bouton-pilule">
+              <Icone nom="examen" taille={16} /> Élèves et ouverture de l’examen
+            </Link>
           </div>
-          )}
         </div>
+      )}
+      {modifiable && quiz.mode !== 'EXAMEN' && (
+        <Publication quiz={quiz} questions={questions}
+          manque={manque} occupe={action.envoi || edition !== null}
+          publier={() => agir(() => api.post(`/createur/quiz/${id}/publier`), { confirmation: 'Publier ce quiz ? Il sera visible par tout le monde (catalogue, classements, votre page). Ses questions ne seront plus modifiables.' })} />
       )}
 
       {modifiable && (
@@ -231,7 +214,7 @@ export function EditeurQuiz() {
       {edition === 'nouvelle' && <div className="carte-pleine-largeur"><EditeurQuestion enregistrer={enregistrerQuestion} annuler={() => setEdition(null)} /></div>}
 
       {quiz.statut === 'REFUSE' && (
-        <p className="alerte alerte-info">Modifiez le quiz pour tenir compte du motif : il redeviendra un brouillon, que vous pourrez soumettre à nouveau.</p>
+        <p className="alerte alerte-info">Corrigez le quiz en tenant compte du motif, puis publiez-le à nouveau : la vérification se refait d’elle-même.</p>
       )}
 
       {modifiable && (
@@ -245,8 +228,47 @@ export function EditeurQuiz() {
   )
 }
 
+// Avant la publication : le brouillon est privé (il sert déjà en classe) ; la liste de ce que la vérification
+// automatique demande encore, puis le bouton « Publier », qui rend le quiz public tout de suite.
+function Publication({ quiz, questions, manque, occupe, publier }) {
+  const verification = useApi(`/createur/quiz/${quiz.id}/verification`)
+  // Chaque fois que le quiz change (question ajoutée, modifiée, titre…), la vérification se refait
+  const { recharger } = verification
+  const premier = useRef(true)
+  useEffect(() => {
+    if (premier.current) { premier.current = false; return }
+    recharger()
+  }, [quiz, recharger])
+  const problemes = verification.donnees?.problemes
+  const pret = problemes?.length === 0
+  return (
+    <div className="carte carte-progression carte-publication">
+      <div className="progression-texte">
+        <strong>Brouillon privé · {questions.length} / {MINIMUM_QUESTIONS} questions minimum</strong>
+        <span>
+          Personne ne le voit encore, mais vous l’utilisez déjà en classe (sessions en direct, devoirs).
+          {manque > 0 ? ` Encore ${manque} question${manque > 1 ? 's' : ''} avant de pouvoir le publier.` : ' Publiez-le quand vous voulez : il deviendra public tout de suite.'}
+        </span>
+        <span className="progression-barre"><span style={{ width: `${Math.min(100, (questions.length / MINIMUM_QUESTIONS) * 100)}%` }} /></span>
+        {problemes?.length > 0 && (
+          <details className="verification" open={manque === 0}>
+            <summary>À corriger avant de publier ({problemes.length})</summary>
+            <ul>{problemes.map((p) => <li key={p}>{p}</li>)}</ul>
+          </details>
+        )}
+        {pret && <span className="verification-ok"><Icone nom="juste" taille={15} /> Vérification réussie : le quiz est prêt.</span>}
+      </div>
+      <div className="actions-gauche">
+        <button type="button" className="bouton bouton-pilule bouton-citron" disabled={!pret || occupe} onClick={publier}>
+          <Icone nom="site" taille={16} /> Publier
+        </button>
+      </div>
+    </div>
+  )
+}
+
 // Public : dans le catalogue, les classements, la page du professeur et les cours.
-// Privé : seulement pour vos classes (sessions, devoirs). On passe de l'un à l'autre sans nouvelle validation.
+// Privé : seulement pour vos classes (sessions, devoirs). On passe de l'un à l'autre sans nouvelle vérification.
 function Visibilite({ quiz, agir, envoi }) {
   const prive = quiz.mode === 'PRIVE'
   return (
@@ -277,10 +299,7 @@ function Bandeau({ quiz }) {
     )
   }
   if (quiz.statut === 'REFUSE') {
-    return <p className="alerte alerte-erreur"><span><strong>Refusé :</strong> {quiz.motifRefus}</span></p>
-  }
-  if (quiz.statut === 'SOUMIS') {
-    return <p className="alerte alerte-info">En attente de validation par un administrateur : le quiz n’est plus modifiable pour l’instant.</p>
+    return <p className="alerte alerte-erreur"><span><strong>Retiré par l’administration :</strong> {quiz.motifRefus}</span></p>
   }
   if (quiz.statut === 'PUBLIE') {
     return (

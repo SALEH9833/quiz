@@ -2,17 +2,17 @@ import { nombreEnAttente } from '../professeurs/professeurs.service.js';
 import { ErreurApi } from '../../middlewares/erreurs.js';
 import * as depot from './admin.depot.js';
 import { lireFiltres } from '../parties/filtres.js';
-import { prevenirAbonnes } from '../profils/profils.js';
+import { envoyerCourriel } from '../../courriel.js';
+import { config } from '../../config.js';
 import { listerQuestionsAvecReponses } from '../quiz/quiz.depot.js';
 
 const STATUTS = ['BROUILLON', 'SOUMIS', 'PUBLIE', 'REFUSE', 'ARCHIVE'];
-const MINIMUM_QUESTIONS = 5;
 
-// Le diagramme d'états-transitions (docs/uml/etats-quiz.puml), traduit en code
+// Le diagramme d'états-transitions (docs/uml/etats-quiz.puml), traduit en code.
+// Depuis la v2.10.0, le professeur publie lui-même (après la vérification automatique) : l'administration
+// ne valide plus rien avant, elle modère après coup.
 const TRANSITIONS = {
-  valider:   { de: ['SOUMIS'],    vers: 'PUBLIE' },
-  refuser:   { de: ['SOUMIS'],    vers: 'REFUSE' },
-  publier:   { de: ['BROUILLON'], vers: 'PUBLIE' },     // RG-05 : ses propres quiz seulement
+  retirer:   { de: ['PUBLIE'],    vers: 'REFUSE' },      // retiré du public, avec un motif envoyé au professeur
   depublier: { de: ['PUBLIE'],    vers: 'BROUILLON' },
   archiver:  { de: ['PUBLIE'],    vers: 'ARCHIVE' },
 };
@@ -41,31 +41,36 @@ export async function deciderQuiz(admin, id, { decision, motif } = {}) {      //
   const quiz = await depot.trouverQuiz(id);
   if (!quiz) throw new ErreurApi(404, 'Quiz introuvable');
 
-  if (decision === 'publier' && quiz.createur_id !== admin.id) {
-    throw new ErreurApi(403, 'Publication directe réservée à vos propres quiz (RG-05)');
-  }
+  if (quiz.mode === 'EXAMEN') throw new ErreurApi(409, 'Un examen reste à son professeur');
   if (!transition.de.includes(quiz.statut)) {
     throw new ErreurApi(409, `Impossible de « ${decision} » un quiz ${quiz.statut} (RG-01)`);
   }
-  if (transition.vers === 'PUBLIE' && quiz.nombre_questions < MINIMUM_QUESTIONS) {
-    throw new ErreurApi(409, `Il faut au moins ${MINIMUM_QUESTIONS} questions (RG-03)`);
-  }
 
   let motifPropre = null;
-  if (decision === 'refuser') {
+  if (decision === 'retirer') {
     if (typeof motif !== 'string' || motif.trim().length < 5 || motif.trim().length > 500) {
-      throw new ErreurApi(400, 'Un refus exige un motif de 5 à 500 caractères (BF-A01)');
+      throw new ErreurApi(400, 'Retirer un quiz exige un motif de 5 à 500 caractères (BF-A01)');
     }
     motifPropre = motif.trim();
   }
 
   const misAJour = await depot.changerStatut(id, transition.de, transition.vers, motifPropre);
   if (!misAJour) throw new ErreurApi(409, 'Le quiz a changé entre-temps : rechargez la page');
-  // Un nouveau quiz public : ses abonnés le reçoivent par e-mail (sans attendre, un échec ne bloque rien)
-  if (transition.vers === 'PUBLIE' && quiz.statut !== 'PUBLIE') {
-    prevenirAbonnes(id).catch((err) => console.error('Abonnés non prévenus :', err.message));
+  // Le professeur apprend pourquoi son quiz n'est plus public (sans attendre, un échec ne bloque rien)
+  if (decision === 'retirer' && quiz.createur_id !== admin.id) {
+    prevenirRetrait(quiz, motifPropre).catch((err) => console.error('Professeur non prévenu :', err.message));
   }
   return misAJour;
+}
+
+async function prevenirRetrait(quiz, motif) {
+  const auteur = await depot.auteurDuQuiz(quiz.id);
+  if (!auteur?.actif) return;
+  await envoyerCourriel({
+    a: auteur.email,
+    sujet: `Votre quiz « ${quiz.titre} » a été retiré du public`,
+    texte: `Bonjour ${auteur.pseudo},\n\nL'administration a retiré votre quiz « ${quiz.titre} » du catalogue.\n\nMotif : ${motif}\n\nVous pouvez le corriger puis le publier à nouveau : ${config.urlSite}/createur/quiz/${quiz.id}`,
+  });
 }
 
 // ---------- Catégories (BF-A03) ----------
@@ -161,7 +166,7 @@ export async function tableauDeBord() {
 
   return {
     utilisateurs: { total: Object.values(parRole).reduce((a, b) => a + b, 0), actifs, parRole },
-    quiz: { total: Object.values(parStatut).reduce((a, b) => a + b, 0), aValider: parStatut.SOUMIS, parStatut },
+    quiz: { total: Object.values(parStatut).reduce((a, b) => a + b, 0), retires: parStatut.REFUSE, parStatut },
     parties,
     demandesProfesseur,
   };

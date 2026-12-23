@@ -60,7 +60,8 @@ Toutes ces routes exigent le rôle CREATEUR ou ADMIN (sinon 403). Un quiz qui n'
 | PUT | /createur/quiz/:id/questions/reglage | Auteur | { temps?, bareme? } : le même temps et/ou les mêmes points pour toutes les questions ; quiz modifiable | BF-C02 |
 | DELETE | /createur/questions/:id | Auteur | Les questions suivantes sont renumérotées (1, 2, 3... sans trou) | BF-C02 |
 | PUT | /createur/quiz/:id/ordre | Auteur | { questionIds } : toutes les questions, dans le nouvel ordre | BF-C02 |
-| POST | /createur/quiz/:id/soumettre | Auteur |  | BF-C04, RG-03 |
+| GET | /createur/quiz/:id/verification | Auteur | { problemes: [...] } : ce que la vérification automatique demande encore (liste vide : prêt à publier) | BF-C04, RG-03 |
+| POST | /createur/quiz/:id/publier | Auteur | Publie tout de suite (statut PUBLIE, mode PUBLIC), sans administration, si la vérification passe ; sinon 409 code VERIFICATION avec la liste. L'ancienne adresse /soumettre fait la même chose | BF-C04, RG-02, RG-03 |
 | GET | /createur/quiz/:id/statistiques | Auteur |  | BF-C05 |
 | GET | /createur/quiz/:id/parties | Auteur | ?type=&du=&au= facultatifs : les parties terminées du quiz (rapport) | BF-C05 |
 | GET | /createur/parties | Créateur | filtres facultatifs : ?categorieId= (un identifiant ou sans), ?type= (QUIZ, EXAMEN, SESSION), ?du= et ?au= (AAAA-MM-JJ, inclus) : les parties de SES quiz seulement (export) ; chaque partie a son type | BF-C05 |
@@ -77,11 +78,12 @@ Toutes ces routes exigent le rôle ADMIN.
 
 | Méthode | Route | Corps / paramètres | Besoin |
 | --- | --- | --- | --- |
-| GET | /admin/quiz | ?statut=SOUMIS | BF-A01 |
+| GET | /admin/quiz | ?statut=PUBLIE (BROUILLON, REFUSE, ARCHIVE) ; sans les examens ; mode PUBLIC ou PRIVE | BF-A01 |
 | GET | /admin/quiz/:id |  | BF-A01 |
-| PATCH | /admin/quiz/:id | { decision: valider \| refuser \| publier \| depublier \| archiver, motif? } | BF-A01, BF-A02, RG-01, RG-05 |
+| PATCH | /admin/quiz/:id | { decision: retirer (motif de 5 à 500 caractères, envoyé au professeur par e-mail) \| depublier \| archiver } ; seulement un quiz publié | BF-A01, BF-A02, RG-01 |
 | POST | /admin/categories | { nom } | BF-A03 |
 | DELETE | /admin/categories/:id | : ses quiz passent dans « Sans catégorie » | BF-A03 |
+| POST | /admin/utilisateurs | { pseudo, email, role: JOUEUR \| CREATEUR \| ADMIN } : crée le compte sans mot de passe, envoie le lien d'activation (7 jours) et le rend : 201 { utilisateur, lien, expireLe } ; 409 si le pseudo ou l'e-mail existe | BF-A04 |
 | GET | /admin/utilisateurs | ?role=&q=&page= (20 par page ; q cherche dans le pseudo et l'e-mail) | BF-A04 |
 | DELETE | /admin/utilisateurs/:id | Admin | Supprime le compte et ses parties ; 409 pour son propre compte ou pour un auteur de quiz (à désactiver plutôt) | BF-A04 |
 | PATCH | /admin/utilisateurs/:id | { role?, actif? } (409 sur son propre compte) | BF-A04, RG-17 |
@@ -364,7 +366,7 @@ Un quiz a trois modes : PUBLIC, EXAMEN et PRIVE. Un quiz privé est publié mais
 | Méthode | Route | Qui | Rôle |
 | --- | --- | --- | --- |
 | PUT | /createur/quiz/:id/visibilite | Professeur | { prive } : un quiz publié devient privé, ou redevient public sans nouvelle validation ; 409 pour un examen ou un quiz non publié |
-| POST | /createur/examens/:id/rendre-public | Professeur | Un examen fermé : crée une copie publique (questions et réponses), SOUMIS à la validation (publiée tout de suite pour un administrateur) ; { quizId, statut } ; 409 si l'examen n'est pas fermé ou a déjà sa copie (DEJA_PUBLIC). GET /createur/quiz donne copieDe |
+| POST | /createur/examens/:id/rendre-public | Professeur | Un examen fermé : crée une copie (questions et réponses), publiée tout de suite si la vérification automatique passe, sinon laissée en brouillon ; { quizId, statut, problemes } ; 409 si l'examen n'est pas fermé ou a déjà sa copie (DEJA_PUBLIC). GET /createur/quiz donne copieDe |
 
 ## Photo de profil et discussions entre élèves
 

@@ -1,23 +1,22 @@
 @startuml
-title États-transitions - Quiz public (mode PUBLIC, RG-01 à RG-05)
+title États-transitions - Quiz (RG-01 à RG-05, publication directe depuis la v2.10.0)
 
-[*] --> BROUILLON : créer (créateur)
+[*] --> BROUILLON : créer (professeur)
 
-BROUILLON --> SOUMIS : soumettre\n[au moins 5 questions] (RG-03)
-BROUILLON --> PUBLIE : publier directement\n[auteur = admin] (RG-05)
+BROUILLON --> PUBLIE : publier\n[vérification automatique réussie] (RG-03)
 BROUILLON --> [*] : supprimer
 
-SOUMIS --> PUBLIE : valider (admin)
-SOUMIS --> REFUSE : refuser(motif) (admin)
-
-REFUSE --> BROUILLON : modifier (créateur)
-
-PUBLIE --> BROUILLON : dépublier (admin)
+PUBLIE --> REFUSE : retirer(motif) (admin, e-mail au professeur)
+PUBLIE --> BROUILLON : remettre en brouillon (admin)
 PUBLIE --> ARCHIVE : archiver (admin)
+
+REFUSE --> BROUILLON : modifier (professeur)
+REFUSE --> PUBLIE : publier\n[vérification automatique réussie]
 
 ARCHIVE --> [*]
 
-BROUILLON : modifiable par son créateur (RG-04)
-REFUSE : motif visible par le créateur
-PUBLIE : visible et jouable (RG-02)
+BROUILLON : privé, modifiable par son professeur (RG-04)
+BROUILLON : déjà utilisable en classe (sessions, devoirs)
+REFUSE : retiré du public, motif visible par le professeur
+PUBLIE : public, ou privé au choix du professeur (RG-55)
 @enduml

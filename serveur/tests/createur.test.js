@@ -117,23 +117,48 @@ describe('Questions (BF-C02, RG-06 à RG-08)', () => {
   });
 });
 
-describe('Soumission et cycle de vie (RG-01, RG-03, RG-04)', () => {
-  it('409 : soumettre avec moins de 5 questions', async () => {
+describe('Publication directe et vérification automatique (RG-01 à RG-04)', () => {
+  it('409 : publier avec moins de 5 questions ; la vérification dit quoi corriger', async () => {
     const quiz = await creerBrouillon(createur, { questions: QUESTIONS.slice(0, 4) });
-    const res = await createur.post(`${API}/createur/quiz/${quiz.id}/soumettre`).expect(409);
-    assert.match(res.body.erreur, /RG-03/);
+    const { body: verif } = await createur.get(`${API}/createur/quiz/${quiz.id}/verification`).expect(200);
+    assert.ok(verif.problemes.some((p) => /au moins 5 questions/.test(p)));
+    const res = await createur.post(`${API}/createur/quiz/${quiz.id}/publier`).expect(409);
+    assert.equal(res.body.code, 'VERIFICATION');
+    assert.match(res.body.erreur, /au moins 5 questions/);
   });
 
-  it('soumis : plus modifiable, ni supprimable, ni re-soumettable', async () => {
+  it('refuse un langage inapproprié ou des énoncés en double', async () => {
+    const grossier = await creerBrouillon(createur, {
+      titre: 'Quiz de merdeux',
+      questions: [...QUESTIONS.slice(0, 4), { ...QUESTIONS[0] }],
+    });
+    const { body } = await createur.post(`${API}/createur/quiz/${grossier.id}/publier`).expect(409);
+    assert.match(body.erreur, /langage inapproprié/);
+    assert.match(body.erreur, /même énoncé que la question 1/);
+    // « conception » ou « technique » ne sont pas des insultes : on compare mot par mot
+    const propre = await creerBrouillon(createur, { titre: 'Conception et technique', description: 'Une analyse détaillée' });
+    await createur.post(`${API}/createur/quiz/${propre.id}/publier`).expect(200);
+  });
+
+  it('publié tout de suite, sans administration : public, jouable, plus modifiable', async () => {
     const quiz = await creerBrouillon(createur);
-    const res = await createur.post(`${API}/createur/quiz/${quiz.id}/soumettre`).expect(200);
-    assert.equal(res.body.statut, 'SOUMIS');
+    const res = await createur.post(`${API}/createur/quiz/${quiz.id}/publier`).expect(200);
+    assert.equal(res.body.statut, 'PUBLIE');
+    assert.equal(res.body.mode, 'PUBLIC');
+    assert.ok(res.body.publieLe);
+    await createur.get(`${API}/quiz/${quiz.id}`).expect(200);
 
     await createur.patch(`${API}/createur/quiz/${quiz.id}`).send({ titre: 'Trop tard' }).expect(409);
     await createur.post(`${API}/createur/quiz/${quiz.id}/questions`).send(QUESTIONS[0]).expect(409);
     await createur.delete(`${API}/createur/questions/${quiz.questions[0].id}`).expect(404);
     await createur.delete(`${API}/createur/quiz/${quiz.id}`).expect(409);
-    await createur.post(`${API}/createur/quiz/${quiz.id}/soumettre`).expect(409);
+    await createur.post(`${API}/createur/quiz/${quiz.id}/publier`).expect(409);
+  });
+
+  it('l’ancienne adresse « soumettre » publie aussi, après la même vérification', async () => {
+    const quiz = await creerBrouillon(createur);
+    const res = await createur.post(`${API}/createur/quiz/${quiz.id}/soumettre`).expect(200);
+    assert.equal(res.body.statut, 'PUBLIE');
   });
 
   it('supprimer un brouillon : 204, puis 404', async () => {

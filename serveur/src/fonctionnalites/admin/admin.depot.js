@@ -7,14 +7,14 @@ const COLONNES_QUIZ = `id, createur_id, categorie_id, titre, description, niveau
 
 export async function listerQuiz(statut) {
   const { rows } = await requete(
-    `SELECT q.id, q.titre, q.niveau, q.statut, q.cree_le, q.publie_le, q.categorie_id,
+    `SELECT q.id, q.titre, q.niveau, q.statut, q.mode, q.cree_le, q.publie_le, q.categorie_id,
             u.pseudo AS createur, COALESCE(c.nom, 'Sans catégorie') AS categorie,
             (SELECT count(*)::int FROM question WHERE quiz_id = q.id) AS nombre_questions
      FROM quiz q
      JOIN utilisateur u ON u.id = q.createur_id
      LEFT JOIN categorie c ON c.id = q.categorie_id
-     WHERE $1::varchar IS NULL OR q.statut = $1
-     ORDER BY q.cree_le`,
+     WHERE ($1::varchar IS NULL OR q.statut = $1) AND q.mode <> 'EXAMEN'
+     ORDER BY COALESCE(q.publie_le, q.cree_le) DESC`,
     [statut]
   );
   return rows;
@@ -45,6 +45,14 @@ export async function changerStatut(id, statutsAutorises, nouveauStatut, motif) 
   );
   return rows[0] ?? null;
 }
+export async function auteurDuQuiz(quizId) {
+  const { rows } = await requete(
+    'SELECT u.pseudo, u.email, u.actif FROM quiz q JOIN utilisateur u ON u.id = q.createur_id WHERE q.id = $1',
+    [quizId]
+  );
+  return rows[0] ?? null;
+}
+
 // ---------- Catégories (BF-A03) ----------
 
 export async function creerCategorie(nom) {

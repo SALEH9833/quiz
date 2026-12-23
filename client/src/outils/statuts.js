@@ -1,9 +1,9 @@
 // Les statuts d'un quiz (diagramme d'états docs/uml/etats-quiz.puml), pour l'affichage
 export const STATUTS = {
-  BROUILLON: { libelle: 'Brouillon', classe: 'statut-brouillon' },
-  SOUMIS: { libelle: 'En attente de validation', classe: 'statut-soumis' },
+  BROUILLON: { libelle: 'Brouillon privé', classe: 'statut-brouillon' },
+  SOUMIS: { libelle: 'Brouillon privé', classe: 'statut-brouillon' },   // ancien statut (avant la publication directe)
   PUBLIE: { libelle: 'Publié', classe: 'statut-publie' },
-  REFUSE: { libelle: 'Refusé', classe: 'statut-refuse' },
+  REFUSE: { libelle: 'Retiré par l’administration', classe: 'statut-refuse' },
   ARCHIVE: { libelle: 'Archivé', classe: 'statut-archive' },
 }
 

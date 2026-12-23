@@ -219,7 +219,7 @@ function InscrireClasse({ examenId, agir, envoi }) {
   )
 }
 
-// Un examen fermé peut devenir un quiz public : une copie, soumise à validation (l'examen et ses notes restent)
+// Un examen fermé peut devenir un quiz public : une copie, publiée tout de suite si la vérification passe (l'examen et ses notes restent)
 function RendrePublic({ examenId }) {
   const naviguer = useNavigate()
   const mesQuiz = useApi('/createur/quiz')
@@ -228,7 +228,7 @@ function RendrePublic({ examenId }) {
   if (!mesQuiz.donnees) return null
   if (copie) return <Link to={`/createur/quiz/${copie.id}`} className="bouton bouton-pilule bouton-secondaire"><Icone nom="site" taille={16} /> Sa version publique</Link>
   function rendrePublic() {
-    if (!window.confirm('Rendre cet examen public ? Une copie (questions et réponses) est envoyée à la validation de l’administration ; l’examen et ses résultats ne changent pas.')) return
+    if (!window.confirm('Rendre cet examen public ? Une copie (questions et réponses) est publiée tout de suite si la vérification automatique passe, sinon elle reste en brouillon pour que vous la corrigiez ; l’examen et ses résultats ne changent pas.')) return
     action.envoyer(() => api.post(`/createur/examens/${examenId}/rendre-public`)).then((r) => naviguer(`/createur/quiz/${r.quizId}`)).catch(() => {})
   }
   return (

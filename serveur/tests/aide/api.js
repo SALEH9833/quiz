@@ -84,11 +84,12 @@ export async function creerBrouillon(createur, { questions = QUESTIONS, temps = 
   return quiz;
 }
 
-// Brouillon → soumis → validé par un admin : le quiz est jouable
+// Brouillon → publié par son professeur (après la vérification automatique) : le quiz est jouable.
+// admin : gardé pour les anciens appels, il ne sert plus (plus de validation par l'administration)
+// eslint-disable-next-line no-unused-vars
 export async function creerQuizPublie(createur, admin, options) {
   const quiz = await creerBrouillon(createur, options);
-  await createur.post(`${API}/createur/quiz/${quiz.id}/soumettre`).expect(200);
-  await admin.patch(`${API}/admin/quiz/${quiz.id}`).send({ decision: 'valider' }).expect(200);
+  await createur.post(`${API}/createur/quiz/${quiz.id}/publier`).expect(200);
   return quiz;
 }
 

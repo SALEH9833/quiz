@@ -213,7 +213,7 @@ describe('Tableau de bord (BF-A05)', () => {
     assert.deepEqual(Object.keys(body.quiz.parStatut).sort(), ['ARCHIVE', 'BROUILLON', 'PUBLIE', 'REFUSE', 'SOUMIS']);
     assert.equal(body.quiz.parStatut.REFUSE, 0);
     assert.ok(body.quiz.parStatut.BROUILLON >= 1);
-    assert.equal(body.quiz.aValider, body.quiz.parStatut.SOUMIS);
+    assert.equal(body.quiz.retires, body.quiz.parStatut.REFUSE);
 
     const { rows: [p] } = await requete('SELECT count(*)::int AS n FROM partie');
     assert.equal(body.parties.total, p.n);

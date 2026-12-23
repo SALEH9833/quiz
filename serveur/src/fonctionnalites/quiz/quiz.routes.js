@@ -79,8 +79,15 @@ createur.delete('/questions/:id', async (req, res) => {
   await service.supprimerQuestion(req.utilisateur, req.params.id);
   res.status(204).end();
 });
+createur.post('/quiz/:id/publier', async (req, res) => {
+  res.json(await service.publier(req.utilisateur, req.params.id));
+});
+createur.get('/quiz/:id/verification', async (req, res) => {
+  res.json(await service.verifier(req.utilisateur, req.params.id));
+});
+// Ancienne adresse (« soumettre à validation ») : elle publie aussi, après la même vérification
 createur.post('/quiz/:id/soumettre', async (req, res) => {
-  res.json(await service.soumettre(req.utilisateur, req.params.id));
+  res.json(await service.publier(req.utilisateur, req.params.id));
 });
 
 routesQuiz.use('/createur', createur);

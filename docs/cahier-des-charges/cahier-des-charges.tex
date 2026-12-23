@@ -1,4 +1,4 @@
-% Cahier des charges de l'application de quiz, version 5 du document (application en ligne, v2.9.2)
+% Cahier des charges de l'application de quiz, version 6 du document (application en ligne, v2.10.0)
 % Compiler : pdflatex cahier-des-charges.tex (deux fois, pour la table des matières)
 \documentclass[11pt,a4paper]{article}
 
@@ -34,7 +34,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small\color{marrondoux}Cahier des charges --- application de quiz}
-\fancyhead[R]{\small\color{marrondoux}Version 5 du document --- 21 décembre 2026}
+\fancyhead[R]{\small\color{marrondoux}Version 6 du document --- 22 décembre 2026}
 \fancyfoot[C]{\small\thepage}
 \renewcommand{\headrulewidth}{0.3pt}
 
@@ -79,9 +79,9 @@
   \begin{tabular}{rl}
     \textbf{Auteur} & Saleh \\
     \textbf{Dépôt} & \url{https://github.com/SALEH9833/quiz} \\
-    \textbf{Version du document} & 5 --- 21 décembre 2026 \\
-    \textbf{Versions précédentes} & 4 --- 21 décembre (v2.5.0) ; 3 --- 14 décembre ; 2 --- 9 décembre ; 1 --- 8 décembre 2026 \\
-    \textbf{Application} & version 2.9.2, en ligne \\
+    \textbf{Version du document} & 6 --- 22 décembre 2026 \\
+    \textbf{Versions précédentes} & 5 --- 21 décembre (v2.9.2) ; 4 --- 21 décembre (v2.5.0) ; 3 --- 14 décembre ; 2 --- 9 décembre ; 1 --- 8 décembre 2026 \\
+    \textbf{Application} & version 2.10.0, en ligne \\
     \textbf{Adresse} & \url{https://quiz.salehmahamatsaleh.com} \\
     \textbf{Marque} & YümmaDev (\url{https://yummadev.com}) \\
     \textbf{Contact} & contact@yummadev.com \\
@@ -96,6 +96,8 @@
     avis sur le site et barre d'onglets sur téléphone. La version 5 ajoute la phase 7 (v2.6.0 à v2.9.2) :
     profils publics des professeurs, abonnements, section Cours, recommandations, quiz privés,
     examen rendu public, classes de 130 élèves, photos de profil, discussion de classe et messages entre élèves.
+    La version 6 ajoute la publication directe : le professeur publie lui-même après une vérification
+    automatique, l'administration modère après coup et peut créer des comptes.
   \end{minipage}
 \end{titlepage}
 \pagecolor{white}
@@ -158,7 +160,7 @@ Le participant est à part : il n'a pas de compte et n'existe que le temps d'une
   Joueur & Visiteur inscrit & Tout ce que fait l'invité, plus : historique de ses parties, entrée au classement, profil avec photo, examens auxquels un professeur l'a inscrit, abonnements et recommandations de professeurs, messages privés. \\
   Élève\vdeux & Joueur inscrit dans une classe (une seule) & Tout ce que fait le joueur, plus : sa classe et son professeur, ses devoirs et ses notes, les avis de la classe, la discussion de la classe, des messages avec ses camarades et ses professeurs. Il arrive dans son espace à la connexion. \\
   Créateur (professeur) & Compte créé quand l'admin accepte une demande de compte professeur, ou joueur promu par l'admin & Créer ses quiz et les soumettre ; régler le temps et les points de chaque question ; importer des questions ; essayer son quiz ; statistiques et rapports ; examens surveillés ; sessions en direct ; devoirs à la maison ; ses classes, leurs notes, leurs messages et leur discussion ; ses catégories personnelles ; son profil public et ses cours. \\
-  Administrateur & Propriétaire de l'application & Tout ce que fait le créateur, plus : valider ou refuser les quiz, traiter les demandes de compte professeur, gérer les catégories communes et les comptes (jusqu'à la suppression), retirer un score, créer un lien de nouveau mot de passe, écrire les annonces du site, modérer les commentaires, les avis, les cours et les recommandations, traiter les messages signalés, lire le journal de sécurité. \\
+  Administrateur & Propriétaire de l'application & Tout ce que fait le créateur, plus : relire les quiz publiés et retirer ceux qui ne vont pas, créer des comptes, traiter les demandes de compte professeur, gérer les catégories communes et les comptes (jusqu'à la suppression), retirer un score, créer un lien de nouveau mot de passe, écrire les annonces du site, modérer les commentaires, les avis, les cours et les recommandations, traiter les messages signalés, lire le journal de sécurité. \\
   \bottomrule
 \end{longtable}
 
@@ -168,7 +170,7 @@ Le participant est à part : il n'a pas de compte et n'existe que le temps d'une
 
 Les 22 besoins d'origine gardent leur code ; 25 besoins se sont ajoutés pendant la version 1 (\nouveau)
 et 32 pendant la version 2 (\vdeux), dont 12 avec la phase 7 (v2.6.0 à v2.9.2). Chacun est un cas d'utilisation dans les diagrammes (\code{docs/uml}).
-La colonne État donne l'état dans la version 2.9.2 : \fait{} ou \partiel{} (la partie restante est prévue plus tard).
+La colonne État donne l'état dans la version 2.10.0 : \fait{} ou \partiel{} (la partie restante est prévue plus tard).
 
 \needspace{8\baselineskip}
 \subsection{Espace public (invité et joueur)}
@@ -233,7 +235,7 @@ La colonne État donne l'état dans la version 2.9.2 : \fait{} ou \partiel{} (la
   BF-C01 & Créer un quiz : titre, description, catégorie, niveau (le temps se règle question par question, BF-C13) & Créateur & \fait \\
   BF-C02 & Ajouter, modifier, supprimer et réordonner les questions et leurs réponses ; réordonner par boutons ou par glisser-déposer (souris, doigt, clavier) & Créateur & \fait \\
   BF-C03 & Joindre une image ou un extrait de code à une question : image par adresse \code{https://} ou envoyée depuis l'appareil (PNG, JPEG, WebP, 1 Mo au plus) & Créateur & \fait \\
-  BF-C04 & Soumettre un quiz à validation, voir son statut et le motif d'un refus & Créateur & \fait \\
+  BF-C04 & Publier un quiz soi-même, après une vérification automatique (sans validation de l'administration) ; voir son statut et le motif d'un retrait & Créateur & \fait \\
   BF-C05 & Voir les statistiques de ses quiz : parties jouées, score moyen, taux de réussite par question & Créateur & \fait \\
   \codenouveau{BF-C06} & Catégories personnelles : en créer, renommer et supprimer les siennes ; utiliser aussi les catégories communes & Créateur & \fait \\
   \codenouveau{BF-C07} & Rapports : la liste des joueurs de ses quiz, triable et filtrable par catégorie, exportée en CSV, Excel ou PDF & Créateur & \fait \\
@@ -255,7 +257,7 @@ La colonne État donne l'état dans la version 2.9.2 : \fait{} ou \partiel{} (la
   \codevdeux{BF-C23} & Publier un avis à toute la classe (et par e-mail si on le veut) ; échanger des messages avec ses élèves et avec l'administration & Créateur & \fait \\
   \codevdeux{BF-C24} & Remplir son profil public : présentation, matière, établissement, contact montré (e-mail, WhatsApp, lien) ; choisir si son profil est public ; masquer une recommandation de sa page & Créateur & \fait \\
   \codevdeux{BF-C25} & Écrire des cours : titre, résumé, module, niveau, image, texte mis en forme avec aperçu ; leur attacher jusqu'à 20 de ses quiz publics ; les publier ou les retirer & Créateur & \fait \\
-  \codevdeux{BF-C26} & Rendre un quiz publié privé (utilisable seulement en classe) ou de nouveau public ; rendre public un examen fermé par une copie soumise à validation & Créateur & \fait \\
+  \codevdeux{BF-C26} & Rendre un quiz publié privé (utilisable seulement en classe) ou de nouveau public ; rendre public un examen fermé par une copie, publiée si la vérification passe & Créateur & \fait \\
   \codevdeux{BF-C27} & Modérer la discussion de chacune de ses classes : la fermer ou la rouvrir, effacer un message & Créateur & \fait \\
 \end{besoins}
 
@@ -263,10 +265,10 @@ La colonne État donne l'état dans la version 2.9.2 : \fait{} ou \partiel{} (la
 \subsection{Espace administrateur}
 
 \begin{besoins}
-  BF-A01 & Valider ou refuser un quiz soumis, avec un motif & Admin & \fait \\
-  BF-A02 & Publier, dépublier ou archiver un quiz & Admin & \fait \\
+  BF-A01 & Relire les quiz publiés et retirer un quiz du public, avec un motif envoyé au professeur & Admin & \fait \\
+  BF-A02 & Remettre un quiz en brouillon ou l'archiver & Admin & \fait \\
   BF-A03 & Gérer les catégories communes, et renommer ou supprimer n'importe quelle catégorie (ses quiz passent dans « Sans catégorie ») & Admin & \fait \\
-  BF-A04 & Gérer les utilisateurs : changer le rôle, désactiver ou supprimer un compte & Admin & \fait \\
+  BF-A04 & Gérer les utilisateurs : créer un compte (élève, professeur ou administrateur, avec un e-mail d'activation), changer le rôle, désactiver ou supprimer un compte & Admin & \fait \\
   BF-A05 & Voir un tableau de bord : nombre de parties, de joueurs, quiz les plus joués & Admin & \fait \\
   BF-A06 & Retirer un score frauduleux du classement & Admin & \fait \\
   \codenouveau{BF-A07} & Exporter les scores d'une catégorie, tous créateurs confondus & Admin & \fait \\
@@ -289,11 +291,11 @@ Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se s
 
 \subsection*{Quiz}
 \begin{itemize}
-  \item \textbf{RG-01} Un quiz passe par les états brouillon \(\rightarrow\) soumis \(\rightarrow\) publié ou refusé ; un quiz publié peut être dépublié ou archivé ; un quiz refusé revient en brouillon.
-  \item \textbf{RG-02} Seul un quiz publié est visible et jouable par le public.
-  \item \textbf{RG-03} Un quiz doit avoir au moins 5 questions pour être soumis.
+  \item \textbf{RG-01} Un quiz passe par les états brouillon \(\rightarrow\) publié ; l'administration peut retirer un quiz publié (avec un motif), le remettre en brouillon ou l'archiver ; un quiz retiré, une fois corrigé, peut être publié de nouveau. Depuis la v2.10.0, l'état « soumis » n'existe plus.
+  \item \textbf{RG-02} Seul un quiz publié (et public) est visible et jouable par le public. Un brouillon reste privé : seul son professeur le voit, et il s'en sert déjà en classe (sessions, devoirs).
+  \item \textbf{RG-03} Avant de publier, le système vérifie le quiz : titre d'au moins 3 caractères, au moins 5 questions dont une notée, énoncés non vides et sans doublon, au moins 2 réponses et une bonne réponse pour les QCM et le vrai ou faux, pas de réponse vide ni en double, images toujours présentes, pas de langage grossier (français, anglais, arabe). S'il reste un problème, rien n'est publié et le professeur en reçoit la liste.
   \item \textbf{RG-04} Un créateur ne modifie que ses propres quiz, et seulement à l'état brouillon ou refusé.
-  \item \textbf{RG-05} Le quiz d'un administrateur peut être publié sans validation.
+  \item \textbf{RG-05} Professeurs et administrateurs publient de la même façon, sans validation : la vérification automatique remplace la relecture préalable.
 \end{itemize}
 
 \subsection*{Questions}
@@ -351,8 +353,8 @@ Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se s
 \begin{itemize}
   \item \textbf{RG-53} Seul un professeur (ou administrateur) actif, au profil public, a une page publique ; la liste des professeurs ne montre que ceux qui ont une présentation, un quiz public ou un cours. Son e-mail de compte n'y apparaît jamais, seulement le contact qu'il choisit. « Modifier mon profil » n'apparaît qu'au professeur connecté sur sa propre page.
   \item \textbf{RG-54} On ne s'abonne pas à soi-même, ni ne se recommande soi-même. Une recommandation par personne et par professeur (10 à 500 caractères) ; le professeur peut la masquer sur sa page, l'administration la supprimer.
-  \item \textbf{RG-55} Un quiz privé est publié mais n'apparaît ni dans le catalogue, ni dans les classements, ni sur la page du professeur, ni dans les cours ; il reste utilisable en classe. Il redevient public sans nouvelle validation.
-  \item \textbf{RG-56} Un examen fermé peut être rendu public une seule fois : une copie (questions et réponses) est créée et soumise à la validation de l'administration, l'examen lui-même ne change pas.
+  \item \textbf{RG-55} Un quiz privé est publié mais n'apparaît ni dans le catalogue, ni dans les classements, ni sur la page du professeur, ni dans les cours ; il reste utilisable en classe. Il redevient public sans nouvelle vérification.
+  \item \textbf{RG-56} Un examen fermé peut être rendu public une seule fois : une copie (questions et réponses) est créée et publiée tout de suite si la vérification automatique passe, sinon elle reste en brouillon à corriger ; l'examen lui-même ne change pas.
   \item \textbf{RG-57} Un cours a un titre, un module, un niveau et un texte de 30\,000 caractères au plus ; on ne lui attache que ses propres quiz publics publiés (20 au plus). Le professeur le publie lui-même ; l'administration peut le masquer.
   \item \textbf{RG-58} Grande classe : les limites de requêtes comptent par personne (session, participant ou partie), 600 par minute, et non plus par adresse IP (3000 par minute pour toute une IP), pour qu'une classe entière sur le même Wi-Fi ne soit pas bloquée.
 \end{itemize}
@@ -401,7 +403,7 @@ Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se s
   BNF-05 Adaptabilité & Utilisable sur téléphone, tablette et ordinateur ; barre d'onglets en bas de l'écran sur téléphone et tablette, qui respecte la zone de l'iPhone & Dès 360 px de large \\
   BNF-06 Accessibilité & Jouable au clavier, contrastes suffisants, animations réduites si le système le demande & Niveau WCAG AA visé \\
   BNF-07 Langue & Interface en français & Arabe et anglais prévus en phase 8 \\
-  BNF-08 Qualité & Tests automatiques (node:test et Supertest) sur le score, les droits, les examens, les sessions, le déroulé en direct & 370 tests ; tous verts avant chaque fusion \\
+  BNF-08 Qualité & Tests automatiques (node:test et Supertest) sur le score, les droits, les examens, les sessions, le déroulé en direct & 376 tests ; tous verts avant chaque fusion \\
   \codenouveau{BNF-09} Temps réel & Les écrans de session se mettent à jour seuls & Toutes les 1 à 2 s ; chaque seconde en direct \\
   \codenouveau{BNF-10} Vie privée & Un participant de session ne donne que son nom ; l'e-mail n'apparaît dans aucun lien ni aucun export public & Aucun compte exigé pour rejoindre \\
   \codenouveau{BNF-11} Sécurité continue & Analyse CodeQL obligatoire avant chaque fusion, Dependabot, signalement privé des failles (\code{SECURITY.md}, \code{/.well-known/security.txt}), test d'intrusion de l'application & Test d'intrusion du 13 décembre 2026 : 1 faille moyenne et 3 faibles corrigées, contre-testées \\
@@ -430,10 +432,10 @@ Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se s
 \begin{itemize}
   \item Code rangé par fonctionnalité : comptes, quiz, parties, examens, sessions, classes, messages, annonces, avis, profils, cours, admin. Une mise à jour touche un seul dossier.
   \item Serveur en trois couches : routes (HTTP), services (règles de gestion), dépôts (SQL).
-  \item Base modifiée uniquement par des migrations numérotées (\code{001} à \code{039}), chacune enregistrée dans la table \code{migration}, appliquées par \code{npm run migrer} et à chaque démarrage du serveur en ligne.
+  \item Base modifiée uniquement par des migrations numérotées (\code{001} à \code{040}), chacune enregistrée dans la table \code{migration}, appliquées par \code{npm run migrer} et à chaque démarrage du serveur en ligne.
   \item API versionnée (\code{/api/v1/...}), documentée dans \code{docs/api.md}.
   \item Tests et analyse CodeQL lancés par GitHub Actions à chaque pull request, sur une base PostgreSQL 18 jetable ; on ne fusionne que si tout est vert.
-  \item Versions sémantiques : chaque fusion reçoit une nouvelle étiquette (correction : \code{v2.5.1} ; nouvelle fonction : \code{v2.6.0} ; gros changement : \code{v3.0.0}). Version actuelle : 2.9.2.
+  \item Versions sémantiques : chaque fusion reçoit une nouvelle étiquette (correction : \code{v2.5.1} ; nouvelle fonction : \code{v2.6.0} ; gros changement : \code{v3.0.0}). Version actuelle : 2.10.0.
 \end{itemize}
 
 % =====================================================================
@@ -472,9 +474,9 @@ d'accueillir une classe de 130 élèves (BNF-14). Sur 79 besoins, 78 sont faits 
   \textbf{Diagramme} & \textbf{État} \\ \midrule
   Cas d'utilisation : espace public, créateur, administrateur, classes et messages (V2) & \fait \\
   Diagramme de classes & \fait \\
-  Séquence : jouer une question, valider un quiz, examen surveillé, session en direct, déroulé en direct, demande de compte professeur, devoir de classe (V2) & \fait \\
+  Séquence : jouer une question, publier un quiz, examen surveillé, session en direct, déroulé en direct, demande de compte professeur, devoir de classe (V2) & \fait \\
   États-transitions : quiz, partie, examen, session & \fait \\
-  Modèle relationnel (tables PostgreSQL, migrations 001 à 039) & \fait \\
+  Modèle relationnel (tables PostgreSQL, migrations 001 à 040) & \fait \\
   \bottomrule
 \end{longtable}
 
@@ -488,7 +490,7 @@ d'accueillir une classe de 130 élèves (BNF-14). Sur 79 besoins, 78 sont faits 
   Données de démonstration (\code{npm run semer}) & \fait \\
   Recette manuelle complète, avec de vrais téléphones & à faire \\
   Application en ligne (Render, Neon, Cloudflare), avec l'envoi d'e-mails (Brevo) & \fait \\
-  Étiquettes \code{v1.0.0}, puis \code{v2.0.0} à \code{v2.9.2} & \fait \\
+  Étiquettes \code{v1.0.0}, puis \code{v2.0.0} à \code{v2.10.0} & \fait \\
   Exemples pour les professeurs : un cours prêt à coller et un fichier Moodle XML (\code{docs/exemples}) & \fait \\
   Rapport de test d'intrusion (avec captures, avant et après correction) & \fait \\
   Vidéo de présentation de l'application & \fait \\

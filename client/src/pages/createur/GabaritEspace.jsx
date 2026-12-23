@@ -11,7 +11,7 @@ export function GabaritEspace() {
   const admin = utilisateur.role === 'ADMIN'
   return (
     <GabaritLateral accueil={accueilEspace(utilisateur)} lienCompte="/compte" lienSite>
-      {/* key : le compteur « à valider » se recharge à chaque changement de page */}
+      {/* key : les compteurs (demandes, avis, signalements) se rechargent à chaque changement de page */}
       {admin && <Administration key={pathname} />}
       <Groupe titre="Création">
         <Lien to="/createur" icone="quiz" fin>Mes quiz</Lien>
@@ -45,14 +45,13 @@ function LienExamens() {
 }
 
 function Administration() {
-  const aValider = useApi('/admin/quiz?statut=SOUMIS')
   const demandes = useApi('/admin/demandes-professeur')
   const avis = useApi('/admin/avis')
   const signalements = useApi('/admin/signalements')
   return (
     <Groupe titre="Administration">
       <Lien to="/admin" icone="tableau" fin>Tableau de bord</Lien>
-      <Lien to="/admin/quiz" icone="bouclier" compteur={aValider.donnees?.length}>Quiz à valider</Lien>
+      <Lien to="/admin/quiz" icone="bouclier">Quiz publiés</Lien>
       <Lien to="/admin/demandes" icone="verifie" compteur={demandes.donnees?.length}>Demandes prof</Lien>
       <Lien to="/admin/utilisateurs" icone="utilisateurs">Utilisateurs</Lien>
       <Lien to="/admin/parties" icone="liste">Scores</Lien>

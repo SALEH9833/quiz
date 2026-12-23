@@ -68,22 +68,21 @@ async function main() {
         .send({ temps: def.temps, ...question }), 201, 'Question'));
     }
 
+    // Le professeur publie lui-même (vérification automatique) ; l'administration retire ou archive ensuite
     const statut = def.statut ?? 'PUBLIE';
-    if (statut === 'BROUILLON') continue;
-    attendu(await createur.post(`${API}/createur/quiz/${quiz.id}/soumettre`), 200, 'Soumission');
-    if (statut === 'SOUMIS') continue;
+    if (statut === 'BROUILLON' || statut === 'SOUMIS') continue;
+    attendu(await createur.post(`${API}/createur/quiz/${quiz.id}/publier`), 200, `Publication de « ${def.titre} »`);
     if (statut === 'REFUSE') {
-      attendu(await admin.patch(`${API}/admin/quiz/${quiz.id}`).send({ decision: 'refuser', motif: def.motif }), 200, 'Refus');
+      attendu(await admin.patch(`${API}/admin/quiz/${quiz.id}`).send({ decision: 'retirer', motif: def.motif }), 200, 'Retrait');
       continue;
     }
-    attendu(await admin.patch(`${API}/admin/quiz/${quiz.id}`).send({ decision: 'valider' }), 200, 'Validation');
     if (statut === 'ARCHIVE') {
       attendu(await admin.patch(`${API}/admin/quiz/${quiz.id}`).send({ decision: 'archiver' }), 200, 'Archivage');
       continue;
     }
     publies.push(quiz);
   }
-  console.log(`✔ ${QUIZ.length} quiz (${publies.length} publiés, 1 soumis, 1 refusé, 1 brouillon, 1 archivé)`);
+  console.log(`✔ ${QUIZ.length} quiz (${publies.length} publiés, 2 brouillons privés, 1 retiré, 1 archivé)`);
 
   // ---------- Parties ----------
   // Chaque joueur répond juste avec une probabilité égale à son « niveau » ; tirage déterministe

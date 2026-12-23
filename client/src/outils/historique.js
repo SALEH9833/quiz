@@ -79,7 +79,7 @@ const NOMS = [
   [/^\/createur\/examens\/?$/, 'Examens'],
   [/^\/createur\/sessions\/?$/, 'Sessions'],
   [/^\/createur\/classes\/?$/, 'Mes classes'],
-  [/^\/admin\/quiz\/?$/, 'Quiz à valider'],
+  [/^\/admin\/quiz\/?$/, 'Quiz publiés'],
   [/^\/profil\/?$/, 'Mon espace'],
 ]
 export function nomDePage(adresseComplete) {

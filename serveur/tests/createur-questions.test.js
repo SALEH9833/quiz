@@ -64,9 +64,9 @@ describe('Modifier une question (BF-C02)', () => {
     await createur.patch(`${API}/createur/questions/abc`).send(nouvelle).expect(400);
   });
 
-  it('409 si le quiz est soumis (RG-04)', async () => {
+  it('409 si le quiz est publié (RG-04)', async () => {
     const quiz = await creerBrouillon(createur);
-    await createur.post(`${API}/createur/quiz/${quiz.id}/soumettre`).expect(200);
+    await createur.post(`${API}/createur/quiz/${quiz.id}/publier`).expect(200);
     await createur.patch(`${API}/createur/questions/${quiz.questions[0].id}`).send(nouvelle).expect(409);
   });
 });
@@ -96,7 +96,7 @@ describe('Temps de chaque question', () => {
     }
     await createur.post(`${API}/createur/quiz/${quiz.id}/questions`).send({ ...QUESTIONS[0], temps: 4 }).expect(400);
     await autreCreateur.put(`${API}/createur/questions/${id}/temps`).send({ temps: 20 }).expect(404);
-    await createur.post(`${API}/createur/quiz/${quiz.id}/soumettre`).expect(200);
+    await createur.post(`${API}/createur/quiz/${quiz.id}/publier`).expect(200);
     await createur.put(`${API}/createur/questions/${id}/temps`).send({ temps: 20 }).expect(404);
   });
 });
@@ -137,11 +137,11 @@ describe('Réordonner les questions (BF-C02)', () => {
     await ordonner('a,b').expect(400);
   });
 
-  it("404 sur le quiz d'un autre, 409 si soumis", async () => {
+  it("404 sur le quiz d'un autre, 409 si publié", async () => {
     const quiz = await creerBrouillon(createur);
     const ids = quiz.questions.map((q) => q.id).reverse();
     await autreCreateur.put(`${API}/createur/quiz/${quiz.id}/ordre`).send({ questionIds: ids }).expect(404);
-    await createur.post(`${API}/createur/quiz/${quiz.id}/soumettre`).expect(200);
+    await createur.post(`${API}/createur/quiz/${quiz.id}/publier`).expect(200);
     await createur.put(`${API}/createur/quiz/${quiz.id}/ordre`).send({ questionIds: ids }).expect(409);
   });
 });

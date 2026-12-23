@@ -11,35 +11,34 @@ import { formaterDateCourte, pluriel } from '../../outils/format.js'
 import { EtatVide } from '../../composants/EtatVide.jsx'
 
 const FILTRES = [
-  { valeur: 'SOUMIS', libelle: 'À valider' },
   { valeur: 'PUBLIE', libelle: 'Publiés' },
-  { valeur: 'REFUSE', libelle: 'Refusés' },
+  { valeur: 'REFUSE', libelle: 'Retirés' },
   { valeur: 'BROUILLON', libelle: 'Brouillons' },
   { valeur: 'ARCHIVE', libelle: 'Archivés' },
   { valeur: 'TOUS', libelle: 'Tous' },
 ]
 
-// BF-A01, BF-A02 : par défaut, les quiz à valider
+// BF-A01, BF-A02 : les professeurs publient eux-mêmes (après la vérification automatique) ;
+// l'administration relit après coup les quiz publiés et retire, avec un motif, ceux qui ne vont pas.
 export function AdminQuiz() {
   const [url, setUrl] = useSearchParams()
-  const statut = url.get('statut') ?? 'SOUMIS'
+  const statut = url.get('statut') ?? 'PUBLIE'
   const { donnees, erreur, chargement, recharger } = useApi(`/admin/quiz${parametres({ statut: statut === 'TOUS' ? '' : statut })}`)
 
   return (
     <>
-      <EnTetePage titre="Quiz à valider"
-        resume={statut === 'SOUMIS' ? 'Relisez les quiz soumis par les créateurs, puis validez-les ou refusez-les avec un motif.' : 'Tous les quiz du site, filtrés par statut.'} />
+      <EnTetePage titre="Quiz"
+        resume="Les professeurs publient eux-mêmes leurs quiz, après une vérification automatique (nombre de questions, bonnes réponses, langage). Relisez les quiz publiés et retirez ceux qui ne vont pas, avec un motif envoyé au professeur." />
       <div className="barre-outils">
         <Segments libelle="Filtrer par statut" valeur={statut} options={FILTRES}
-          changer={(s) => setUrl(s === 'SOUMIS' ? {} : { statut: s })} />
+          changer={(s) => setUrl(s === 'PUBLIE' ? {} : { statut: s })} />
         {donnees && <span className="liste-compte">{pluriel(donnees.length, 'quiz')}</span>}
       </div>
 
       {chargement && <Chargement />}
       <MessageErreur erreur={erreur} reessayer={recharger} />
       {donnees?.length === 0 && (
-        <EtatVide icone="bouclier" titre={statut === 'SOUMIS' ? 'Rien à valider' : 'Aucun quiz'}
-          texte={statut === 'SOUMIS' ? 'Les quiz soumis par les créateurs apparaîtront ici.' : 'Aucun quiz n’a ce statut.'} />
+        <EtatVide icone="bouclier" titre="Aucun quiz" texte="Aucun quiz n’a ce statut." />
       )}
       {donnees?.length > 0 && (
         <ul className="grille-cartes">
@@ -54,13 +53,14 @@ export function AdminQuiz() {
               </div>
               <div className="carte-element-meta">
                 <BadgeStatut statut={q.statut} />
+                {q.statut === 'PUBLIE' && <span>{q.mode === 'PRIVE' ? 'Privé' : 'Public'}</span>}
                 <span>{q.categorie}</span>
                 <span>{pluriel(q.nombreQuestions, 'question')}</span>
-                <span>{formaterDateCourte(q.creeLe)}</span>
+                <span>{formaterDateCourte(q.publieLe ?? q.creeLe)}</span>
               </div>
               <div className="carte-actions">
                 <Link to={`/admin/quiz/${q.id}`} className="bouton bouton-petit">
-                  {q.statut === 'SOUMIS' ? 'Relire' : 'Ouvrir'} <Icone nom="fleche" taille={16} />
+                  Relire <Icone nom="fleche" taille={16} />
                 </Link>
               </div>
             </li>

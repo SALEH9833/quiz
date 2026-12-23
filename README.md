@@ -8,7 +8,7 @@ Pile technique : React 19 (Vite, React Router), Express 5, PostgreSQL 18, Node.j
 
 ## État du projet
 
-Version v2.9.2, en ligne sur [quiz.salehmahamatsaleh.com](https://quiz.salehmahamatsaleh.com) (370 tests automatiques).
+Version v2.10.0, en ligne sur [quiz.salehmahamatsaleh.com](https://quiz.salehmahamatsaleh.com) (376 tests automatiques).
 E-mails envoyés par Brevo depuis noreply@yummadev.com ; contact : contact@yummadev.com.
 
 Fait : Cahier des charges ([docs/cahier-des-charges](docs/cahier-des-charges/))
@@ -19,7 +19,7 @@ Fait : Version 1 (v1.0.0) : catalogue, parties, examens surveillés, sessions en
 
 Fait : Version 2 (v2.0.0 à v2.5.0) : barème et note sur 20, devoirs à la maison, mode essai, import Moodle, classes, notes de classe, messages, annonces avec réactions, avis, espace élève, barre d'onglets sur téléphone
 
-Fait : Phase 7 (v2.6.0 à v2.9.2) : profils publics des professeurs, abonnements, section Cours, recommandations, quiz privés, examen rendu public, classes de 130 élèves, photos de profil, discussion de classe et messages entre élèves
+Fait : Phase 7 (v2.6.0 à v2.10.0) : profils publics des professeurs, abonnements, section Cours, recommandations, quiz privés, examen rendu public, classes de 130 élèves, photos de profil, discussion de classe et messages entre élèves, publication directe des quiz (vérification automatique, sans validation de l'administration)
 
 Fait : Mise en ligne (Render et Neon) : voir [docs/deploiement.md](docs/deploiement.md)
 
@@ -52,6 +52,8 @@ Prévu ensuite : interface en anglais et en arabe (phase 8), publicité et conte
 | v2.9.0 | Photo de profil envoyée depuis l'appareil, discussion de classe, messages entre élèves avec recherche, blocage et signalements |
 | v2.9.1 | Espace entre les grandes feuilles de l'accueil |
 | v2.9.2 | « Modifier mon profil » réservé au professeur connecté sur sa page ; connexion revérifiée au retour sur l'onglet ; exemples de cours et de fichier Moodle ; documentation à jour |
+| v2.9.3 | Nouvelle discussion : la liste des contacts défile dans sa carte, titre selon le compte ; cases à cocher qui ne rétrécissent plus |
+| v2.10.0 | Publication directe : le professeur publie lui-même après une vérification automatique, sans validation de l'administration ; l'administration retire un quiz avec un motif et crée des comptes |
 
 Chaque fusion dans main reçoit une nouvelle étiquette : une correction augmente le dernier chiffre (v2.5.1), une nouvelle fonction celui du milieu (v2.6.0), un gros changement le premier (v3.0.0).
 
@@ -63,11 +65,11 @@ Chaque fusion dans main reçoit une nouvelle étiquette : une correction augment
 | Joueur | Historique, profil avec photo envoyée depuis l'appareil, examens auxquels un professeur l'a inscrit, ou rejoints avec un code d'invitation ; s'abonner à un professeur (fil des nouveaux quiz et cours, e-mail si on le veut), le recommander ; messages privés avec n'importe qui (recherche par pseudo), réglage « qui peut m'écrire » (tout le monde ou ma classe), bloquer, signaler un message |
 | Élève | Un joueur qui a rejoint une classe (une seule). Il arrive dans son espace à la connexion : ma classe, mes devoirs (à faire, rendus, notes), avis du professeur, discussion de la classe, messages avec ses camarades et ses professeurs. Seul le professeur peut le retirer de la classe |
 | Session en direct (sans compte) | Rejoindre avec un code, un lien ou un QR code ; salle d'attente avec personnages et réactions ; le test démarre tout seul au lancement ; ensuite, progression de la salle et podium |
-| Créateur | Créer ses quiz (8 types de questions, temps et points par question, ou les mêmes pour toutes) et les soumettre ; importer les questions depuis Excel, CSV, JSON, HTML ou Moodle XML ; essayer son quiz avant de le lancer (mode essai) ; statistiques ; rapports filtrés exportés en CSV, Excel ou PDF, avec les points et la note sur 20 ; ses propres catégories ; examens surveillés, avec code d'invitation ; sessions en direct (appareils autorisés, anti-triche avec 0 à 2 avertissements, +10 s, pause, déroulé piloté, retardataires, podium) ; devoirs à la maison (date limite ou aucune, prolongation pour la classe ou pour un élève) |
+| Créateur | Créer ses quiz (8 types de questions, temps et points par question, ou les mêmes pour toutes) et les publier soi-même après une vérification automatique (un brouillon reste privé et sert déjà en classe) ; importer les questions depuis Excel, CSV, JSON, HTML ou Moodle XML ; essayer son quiz avant de le lancer (mode essai) ; statistiques ; rapports filtrés exportés en CSV, Excel ou PDF, avec les points et la note sur 20 ; ses propres catégories ; examens surveillés, avec code d'invitation ; sessions en direct (appareils autorisés, anti-triche avec 0 à 2 avertissements, +10 s, pause, déroulé piloté, retardataires, podium) ; devoirs à la maison (date limite ou aucune, prolongation pour la classe ou pour un élève) |
 | Professeur et classes | Créer ses classes, inviter avec un code ou importer une liste d'élèves (200 au plus, comptes créés et e-mail d'activation) ; donner un devoir ou un examen à toute la classe ; tableau de notes exportable ; avis à la classe ; discussion de la classe (la fermer, effacer un message) ; messages avec ses élèves et l'administration |
-| Profil public et cours | Remplir son profil public (présentation, matière, établissement, contact WhatsApp, e-mail ou lien) ; écrire des cours (texte mis en forme, image, module, niveau) et leur attacher ses quiz publics ; rendre un quiz privé ou de nouveau public ; rendre public un examen fermé (une copie, validée par l'administration) ; masquer une recommandation de sa page |
+| Profil public et cours | Remplir son profil public (présentation, matière, établissement, contact WhatsApp, e-mail ou lien) ; écrire des cours (texte mis en forme, image, module, niveau) et leur attacher ses quiz publics ; rendre un quiz privé ou de nouveau public ; rendre public un examen fermé (une copie, publiée si la vérification passe) ; masquer une recommandation de sa page |
 | Demande de compte professeur | Depuis /devenir-professeur (établissement, matière, message, lien de preuve). Aucun compte n'est créé avant la décision de l'admin. Acceptée, le compte professeur est créé et un e-mail envoie le lien pour choisir son mot de passe ; un joueur garde son compte, qui devient professeur. Un élève ne peut pas faire de demande : l'administration désigne les professeurs |
-| Admin | Valider ou refuser les quiz et les demandes de compte professeur, catégories communes, comptes et rôles (désactiver ou supprimer un compte), liens de nouveau mot de passe, retrait de scores, annonces du site (avec ou sans réactions), relecture des avis (garder, retirer, supprimer), modération des commentaires, des cours et des recommandations, signalements de messages (classer, effacer le message), journal de sécurité, tableau de bord |
+| Admin | Relire les quiz publiés et retirer ceux qui ne vont pas (motif envoyé au professeur), traiter les demandes de compte professeur, créer un compte (élève, professeur ou administrateur, avec e-mail d'activation), catégories communes, comptes et rôles (désactiver ou supprimer un compte), liens de nouveau mot de passe, retrait de scores, annonces du site (avec ou sans réactions), relecture des avis (garder, retirer, supprimer), modération des commentaires, des cours et des recommandations, signalements de messages (classer, effacer le message), journal de sécurité, tableau de bord |
 
 Téléphone et tablette : une barre d'onglets en bas de l'écran (Accueil, Quiz, Rejoindre, Cours, Mon espace), cachée pendant une partie.
 

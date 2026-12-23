@@ -17,9 +17,7 @@ export function TableauDeBord() {
   if (erreur) return <MessageErreur erreur={erreur} reessayer={recharger} />
 
   const aujourdhui = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())
-  const resume = t.quiz.aValider > 0
-    ? `${aujourdhui}. ${t.quiz.aValider} quiz attend${t.quiz.aValider > 1 ? 'ent' : ''} votre validation.`
-    : `${aujourdhui}. Aucun quiz en attente : tout est à jour.`
+  const resume = `${aujourdhui}. Les professeurs publient eux-mêmes leurs quiz : relisez-les dans « Quiz publiés ».`
 
   const chiffres = [
     ['Comptes', t.utilisateurs.total, `${t.utilisateurs.actifs} actifs`],
@@ -30,7 +28,6 @@ export function TableauDeBord() {
 
   const aTraiter = [
     t.demandesProfesseur > 0 && { lien: '/admin/demandes', icone: 'verifie', titre: `${t.demandesProfesseur} demande${t.demandesProfesseur > 1 ? 's' : ''} de compte professeur`, detail: 'Accepter ou refuser avec un motif' },
-    t.quiz.aValider > 0 && { lien: '/admin/quiz', icone: 'bouclier', titre: `${t.quiz.aValider} quiz à valider`, detail: 'Relire, puis valider ou refuser avec un motif' },
     t.parties.retirees > 0 && { lien: '/admin/parties', icone: 'liste', titre: `${t.parties.retirees} score${t.parties.retirees > 1 ? 's' : ''} retiré${t.parties.retirees > 1 ? 's' : ''} du classement`, detail: 'À revoir si besoin' },
     { lien: '/admin/utilisateurs', icone: 'utilisateurs', titre: `${t.utilisateurs.parRole.CREATEUR} créateur${t.utilisateurs.parRole.CREATEUR > 1 ? 's' : ''}`, detail: 'Gérer les rôles et les comptes' },
   ].filter(Boolean)

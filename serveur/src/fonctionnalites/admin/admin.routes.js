@@ -30,6 +30,9 @@ admin.delete('/categories/:id', async (req, res) => {
 admin.post('/utilisateurs/:id/reinitialisation', async (req, res) => {
   res.status(201).json(await comptes.lienAdmin(req.params.id));
 });
+admin.post('/utilisateurs', async (req, res) => {
+  res.status(201).json(await comptes.creerCompteParAdmin(req.utilisateur, req.body ?? {}));
+});
 admin.get('/utilisateurs', async (req, res) => {
   res.json(await service.listerUtilisateurs(req.query));
 });

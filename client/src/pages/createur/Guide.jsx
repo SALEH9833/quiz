@@ -77,7 +77,7 @@ export function Guide() {
           <li>Menu <Link to="/createur/nouveau">Nouveau quiz</Link> : titre, catégorie, niveau, puis « Créer et ajouter des questions ».</li>
           <li>« Ajouter une question », puis choisissez le <strong>type</strong> en haut du formulaire.</li>
           <li>Remplissez l’énoncé et les réponses selon le type (voir plus bas), le temps (30 s par défaut) et, si vous voulez, une explication, du code ou une image.</li>
-          <li>« Enregistrer la question ». Il faut au moins 5 questions pour soumettre un quiz public ; une session en direct marche même avec un brouillon.</li>
+          <li>« Enregistrer la question ». Un brouillon reste privé et sert déjà en classe (sessions, devoirs) ; avec au moins 5 questions, « Publier » le rend public tout de suite, après une vérification automatique.</li>
         </ol>
         <p>Plus rapide : préparez vos questions dans Excel (ou CSV, HTML, JSON) puis, dans le quiz, « Importer ». Chaque exemple ci-dessous se télécharge dans les 4 formats et s’importe tel quel.</p>
         <Telechargements titre="tous les types" questions={TOUS_LES_EXEMPLES} />

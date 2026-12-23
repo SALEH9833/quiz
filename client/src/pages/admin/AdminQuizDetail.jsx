@@ -3,7 +3,6 @@ import { Link, useParams } from 'react-router'
 import { api } from '../../api.js'
 import { useApi } from '../../hooks/useApi.js'
 import { useEnvoi } from '../../hooks/useEnvoi.js'
-import { useSession } from '../../session/useSession.js'
 import { BadgeNiveau } from '../../composants/BadgeNiveau.jsx'
 import { BadgeStatut } from '../../composants/BadgeStatut.jsx'
 import { Chargement } from '../../composants/Chargement.jsx'
@@ -18,17 +17,14 @@ import { formaterNombre } from '../../outils/nombre.js'
 import { variantes } from '../../outils/trous.js'
 
 const MESSAGES = {
-  valider: 'Quiz validé : il est publié.',
-  refuser: 'Quiz refusé : le créateur verra le motif.',
-  publier: 'Quiz publié.',
+  retirer: 'Quiz retiré du public : le professeur a reçu le motif par e-mail et peut le corriger.',
   depublier: 'Quiz dépublié : il redevient un brouillon.',
   archiver: 'Quiz archivé.',
 }
 
-// BF-A01, BF-A02 : relire un quiz en entier (bonnes réponses comprises) et décider
+// BF-A01, BF-A02 : relire un quiz en entier (bonnes réponses comprises) et, s'il ne va pas, le retirer
 export function AdminQuizDetail() {
   const { id } = useParams()
-  const { utilisateur } = useSession()
   const { donnees: quiz, erreur, chargement, recharger } = useApi(`/admin/quiz/${id}`)
   const categories = useApi('/createur/categories')       // l'admin les voit toutes
   const action = useEnvoi()
@@ -36,10 +32,10 @@ export function AdminQuizDetail() {
   const [refus, setRefus] = useState(null)        // null = formulaire fermé, sinon le texte du motif
 
   if (!quiz && chargement) return <Chargement />
-  if (erreur) return <><LienRetour to="/admin/quiz">Quiz à valider</LienRetour><MessageErreur erreur={erreur} /></>
+  if (erreur) return <><LienRetour to="/admin/quiz">Quiz</LienRetour><MessageErreur erreur={erreur} /></>
 
   function decider(decision, motif) {
-    const confirmations = { archiver: 'Archiver ce quiz ? Il disparaîtra du catalogue.', depublier: 'Dépublier ce quiz ?' }
+    const confirmations = { archiver: 'Archiver ce quiz ? Il disparaîtra du catalogue.', depublier: 'Remettre ce quiz en brouillon ? Il disparaîtra du catalogue, sans motif envoyé.' }
     if (confirmations[decision] && !window.confirm(confirmations[decision])) return
     setSucces('')
     action.envoyer(() => api.patch(`/admin/quiz/${id}`, { decision, motif }))
@@ -50,47 +46,41 @@ export function AdminQuizDetail() {
   const categorie = quiz.categorieId ? categories.donnees?.categories.find((c) => c.id === quiz.categorieId)?.nom : 'Sans catégorie'
   return (
     <div>
-      <LienRetour to="/admin/quiz">Quiz à valider</LienRetour>
-      <EnTetePage titre={quiz.titre} surTitre="Relecture">
+      <LienRetour to="/admin/quiz">Quiz</LienRetour>
+      <EnTetePage titre={quiz.titre} surTitre="Modération">
         <BadgeStatut statut={quiz.statut} />
       </EnTetePage>
       <p className="meta">
         {categorie} · <BadgeNiveau niveau={quiz.niveau} /> · {pluriel(quiz.nombreQuestions, 'question')} · {formaterDuree(quiz.dureeTotale)} au total
       </p>
       {quiz.description && <p>{quiz.description}</p>}
-      {quiz.statut === 'REFUSE' && <p className="alerte alerte-erreur"><span><strong>Motif du refus :</strong> {quiz.motifRefus}</span></p>}
+      {quiz.statut === 'REFUSE' && <p className="alerte alerte-erreur"><span><strong>Retiré par l’administration :</strong> {quiz.motifRefus}</span></p>}
 
       <MessageErreur erreur={action.erreur} />
       {succes && <p className="alerte alerte-succes" role="status">{succes}</p>}
 
       <div className="carte decisions">
-        {quiz.statut === 'SOUMIS' && refus === null && (
-          <div className="actions-gauche">
-            <button type="button" className="bouton" disabled={action.envoi} onClick={() => decider('valider')}>Valider et publier</button>
-            <button type="button" className="bouton bouton-secondaire danger" disabled={action.envoi} onClick={() => setRefus('')}>Refuser…</button>
-          </div>
-        )}
         {refus !== null && (
-          <form className="formulaire" onSubmit={(e) => { e.preventDefault(); decider('refuser', refus) }}>
-            <ZoneTexte label="Motif du refus (montré au créateur)" required minLength={5} maxLength={500} autoFocus
-              aide="De 5 à 500 caractères. Dites précisément quoi corriger." value={refus} onChange={(e) => setRefus(e.target.value)} />
+          <form className="formulaire" onSubmit={(e) => { e.preventDefault(); decider('retirer', refus) }}>
+            <ZoneTexte label="Motif du retrait (envoyé au professeur)" required minLength={5} maxLength={500} autoFocus
+              aide="De 5 à 500 caractères. Dites précisément quoi corriger : il pourra republier une fois corrigé." value={refus} onChange={(e) => setRefus(e.target.value)} />
             <div className="actions-gauche">
-              <button type="submit" className="bouton" disabled={action.envoi}>Confirmer le refus</button>
+              <button type="submit" className="bouton" disabled={action.envoi}>Retirer le quiz</button>
               <button type="button" className="bouton bouton-secondaire" onClick={() => setRefus(null)}>Annuler</button>
             </div>
           </form>
         )}
-        {quiz.statut === 'PUBLIE' && (
+        {quiz.statut === 'PUBLIE' && refus === null && (
           <div className="actions-gauche">
             <Link to={`/quiz/${quiz.id}`}>Fiche publique</Link>
-            <button type="button" className="bouton bouton-secondaire" disabled={action.envoi} onClick={() => decider('depublier')}>Dépublier</button>
-            <button type="button" className="bouton bouton-secondaire danger" disabled={action.envoi} onClick={() => decider('archiver')}>Archiver</button>
+            <button type="button" className="bouton bouton-secondaire danger" disabled={action.envoi} onClick={() => setRefus('')}>Retirer avec un motif…</button>
+            <button type="button" className="bouton bouton-secondaire" disabled={action.envoi} onClick={() => decider('depublier')}>Remettre en brouillon</button>
+            <button type="button" className="bouton bouton-secondaire" disabled={action.envoi} onClick={() => decider('archiver')}>Archiver</button>
           </div>
         )}
-        {quiz.statut === 'BROUILLON' && (quiz.createurId === utilisateur.id ? (
-          <button type="button" className="bouton" disabled={action.envoi} onClick={() => decider('publier')}>Publier directement</button>
-        ) : <p>Brouillon : en cours d’écriture par son créateur.</p>)}
-        {['REFUSE', 'ARCHIVE'].includes(quiz.statut) && <p>Aucune décision possible dans cet état.</p>}
+        {quiz.statut === 'BROUILLON' && <p>Brouillon privé : son professeur le publiera quand il sera prêt.</p>}
+        {quiz.statut === 'REFUSE' && <p>Retiré : le professeur peut le corriger puis le publier à nouveau.</p>}
+        {quiz.statut === 'ARCHIVE' && <p>Archivé : il n’apparaît plus nulle part.</p>}
       </div>
 
       <h3>Questions</h3>

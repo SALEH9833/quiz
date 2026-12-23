@@ -232,6 +232,17 @@ export async function changerStatut(id, statut) {
   return rows[0];
 }
 
+// Publier : public tout de suite (le motif d'un ancien retrait s'efface)
+export async function publierQuiz(id) {
+  const { rows } = await requete(
+    `UPDATE quiz SET statut = 'PUBLIE', mode = 'PUBLIC', publie_le = now(), motif_refus = NULL
+     WHERE id = $1 AND statut IN ('BROUILLON', 'REFUSE') AND mode <> 'EXAMEN'
+     RETURNING ${COLONNES_QUIZ}`,
+    [id]
+  );
+  return rows[0] ?? null;
+}
+
 // ---------- Catalogue public (BF-P01 à BF-P03) ----------
 
 const COLONNES_PUBLIQUES = `q.id, q.titre, q.description, q.niveau, q.publie_le,

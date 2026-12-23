@@ -10,9 +10,9 @@ rectangle "Application Quiz" {
   usecase "Créer un quiz\n(public ou examen)" as C01
   usecase "Gérer les questions" as C02
   usecase "Joindre une image ou du code" as C03
-  usecase "Soumettre un quiz public" as C04
-  usecase "Vérifier le nombre de questions" as RG03
-  usecase "Voir le statut et le motif" as C04b
+  usecase "Publier un quiz\n(sans validation)" as C04
+  usecase "Vérification automatique\n(questions, réponses, langage)" as RG03
+  usecase "Voir le statut et le motif d'un retrait" as C04b
   usecase "Consulter les rapports\n(cartes triables)" as C05
   usecase "Exporter (CSV, Excel, PDF)\npar quiz ou par catégorie" as C07
 

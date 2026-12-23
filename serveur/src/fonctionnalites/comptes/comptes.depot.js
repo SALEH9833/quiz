@@ -4,12 +4,12 @@ import { pointsObtenus, pointsTotal } from '../bareme.js';
 // Jamais le haché du mot de passe dans ce qui sort de la base, sauf pour la connexion
 const COLONNES_PUBLIQUES = 'id, pseudo, email, role, avatar, actif, cree_le, messages_de';
 
-export async function creerUtilisateur({ pseudo, email, motDePasseHache }) {
+export async function creerUtilisateur({ pseudo, email, motDePasseHache, role = 'JOUEUR' }) {
   const { rows } = await requete(
-    `INSERT INTO utilisateur (pseudo, email, mot_de_passe_hache)
-     VALUES ($1, $2, $3)
+    `INSERT INTO utilisateur (pseudo, email, mot_de_passe_hache, role)
+     VALUES ($1, $2, $3, $4)
      RETURNING ${COLONNES_PUBLIQUES}`,
-    [pseudo, email, motDePasseHache]
+    [pseudo, email, motDePasseHache, role]
   );
   return rows[0];
 }

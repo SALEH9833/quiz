@@ -24,7 +24,7 @@ Astuce : une fenêtre de navigation privée par compte, pour en avoir plusieurs 
 
 ## 1. Invité (non connecté)
 
-[ ] Le catalogue affiche 6 quiz (pas le brouillon, le soumis, le refusé ni l'archivé)
+[ ] Le catalogue n'affiche que les quiz publiés (pas les brouillons privés, le retiré ni l'archivé)
 
 [ ] Filtres catégorie et niveau, recherche (« javascript », « JAVASCRIPT ») ; l'URL change
 
@@ -82,7 +82,7 @@ Astuce : une fenêtre de navigation privée par compte, pour en avoir plusieurs 
 
 [ ] Mes quiz : 10 quiz, statuts en couleur, motif du refus de « Suites numériques »
 
-[ ] Nouveau quiz → éditeur ; « Soumettre » grisé, « Encore 5 questions… »
+[ ] Nouveau quiz → éditeur ; « Brouillon privé », « Publier » grisé, « Encore 5 questions… » et la liste « À corriger avant de publier »
 
 [ ] QCM multiple avec une seule bonne réponse cochée → message avant l'envoi
 
@@ -90,9 +90,11 @@ Astuce : une fenêtre de navigation privée par compte, pour en avoir plusieurs 
 
 [ ] Ajouter 5 questions (avec du code et une explication), réordonner ↑ ↓, modifier, supprimer
 
-[ ] Soumettre → lecture seule, « En attente de validation »
+[ ] Publier → public tout de suite (catalogue), lecture seule ; un mot grossier dans le titre ou deux énoncés identiques → publication refusée avec la liste
 
-[ ] « Suites numériques » (refusé) : modifier le titre → redevient Brouillon → soumettre
+[ ] En admin, Quiz publiés → Retirer avec un motif → le professeur reçoit l'e-mail ; il corrige puis publie à nouveau
+
+[ ] En admin, Utilisateurs → Créer un compte (professeur) → e-mail d'activation et lien affiché
 
 [ ] Statistiques d'un quiz publié : chiffres + taux de réussite par question
 
@@ -100,15 +102,13 @@ Astuce : une fenêtre de navigation privée par compte, pour en avoir plusieurs 
 
 ## 4. Administration (admin@exemple.com)
 
-[ ] Tableau de bord : bandeau « quiz en attente de validation »
+[ ] Tableau de bord : plus de quiz « à valider », les professeurs publient eux-mêmes
 
-[ ] Relire « Git au quotidien » : bonnes réponses visibles
+[ ] Quiz publiés → relire un quiz : bonnes réponses visibles
 
-[ ] Refuser sans motif → impossible ; avec motif → le créateur le voit dans « Mes quiz »
+[ ] Retirer sans motif → impossible ; avec motif → le professeur reçoit l'e-mail et le voit dans « Mes quiz »
 
-[ ] Valider → apparaît dans le catalogue public
-
-[ ] Dépublier → disparaît du catalogue ; archiver un autre quiz
+[ ] Remettre en brouillon → disparaît du catalogue ; archiver un autre quiz
 
 [ ] Utilisateurs : recherche « ya », filtre par rôle
 

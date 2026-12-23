@@ -8,7 +8,7 @@ import { Icone } from '../../composants/Icone.jsx'
 import { NIVEAUX } from '../../outils/format.js'
 
 const MODES = [
-  { valeur: 'PUBLIC', libelle: 'Quiz public', icone: 'quiz', aide: 'Dans le catalogue et les classements, après validation par un administrateur.' },
+  { valeur: 'PUBLIC', libelle: 'Quiz', icone: 'quiz', aide: 'Privé tant que c’est un brouillon (déjà utilisable en classe) ; vous le publiez quand vous voulez, après une vérification automatique.' },
   { valeur: 'EXAMEN', libelle: 'Examen privé', icone: 'examen', aide: 'Pour les élèves que vous choisissez, en plein écran surveillé. Vous l’ouvrez vous-même.' },
 ]
 

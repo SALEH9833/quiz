@@ -21,7 +21,7 @@ const ROLES = [
 ]
 const FILTRES = [{ valeur: '', libelle: 'Tous' }, { valeur: 'JOUEUR', libelle: 'Joueurs' }, { valeur: 'CREATEUR', libelle: 'Créateurs' }, { valeur: 'ADMIN', libelle: 'Admins' }]
 
-// BF-A04 : promouvoir un joueur en créateur, désactiver un compte (RG-17)
+// BF-A04 : créer un compte, promouvoir un joueur en créateur, désactiver un compte (RG-17)
 export function Utilisateurs() {
   const { utilisateur: moi } = useSession()
   const [recherche, setRecherche] = useState('')
@@ -30,13 +30,14 @@ export function Utilisateurs() {
   const q = useDelai(recherche.trim(), 300)
   const liste = useApi(`/admin/utilisateurs${parametres({ q, role, page: page > 1 ? page : '' })}`)
   const action = useEnvoi()
-  const [lien, setLien] = useState(null)          // { pour, lien, expireLe, copie }
+  const [lien, setLien] = useState(null)          // { titre, lien, expireLe, copie }
+  const [creation, setCreation] = useState(false)
 
   // Mot de passe oublié : l'admin crée un lien (24 h, usage unique) et le transmet lui-même à la personne
   function lienReinitialisation(u) {
     if (!window.confirm(`Créer un lien de réinitialisation du mot de passe pour ${u.pseudo} ? Ses sessions ouvertes seront déconnectées quand il l’utilisera.`)) return
     action.envoyer(() => api.post(`/admin/utilisateurs/${u.id}/reinitialisation`))
-      .then((r) => setLien({ pour: u.pseudo, ...r, copie: false })).catch(() => {})
+      .then((r) => setLien({ titre: `Lien de réinitialisation pour ${u.pseudo}`, ...r, copie: false })).catch(() => {})
   }
   function copierLien() {
     copierTexte(lien.lien).then(() => setLien({ ...lien, copie: true })).catch(() => {})
@@ -58,7 +59,13 @@ export function Utilisateurs() {
 
   return (
     <>
-      <EnTetePage titre="Utilisateurs" resume="Changez le rôle d’un compte, désactivez-le, supprimez-le, ou créez un lien pour qu’il choisisse un nouveau mot de passe." />
+      <EnTetePage titre="Utilisateurs" resume="Créez un compte (élève, professeur ou administrateur), changez le rôle d’un compte, désactivez-le, supprimez-le, ou créez un lien pour qu’il choisisse un nouveau mot de passe.">
+        {!creation && <button type="button" className="bouton bouton-pilule bouton-citron" onClick={() => { setCreation(true); setLien(null) }}>Créer un compte</button>}
+      </EnTetePage>
+      {creation && (
+        <NouveauCompte fermer={() => setCreation(false)}
+          cree={(r) => { setCreation(false); setLien({ titre: `Compte ${r.utilisateur.pseudo} créé : un e-mail d’activation lui a été envoyé`, lien: r.lien, expireLe: r.expireLe, copie: false }); liste.recharger() }} />
+      )}
       <div className="barre-outils">
         <ChampRecherche valeur={recherche} placeholder="Pseudo ou e-mail" changer={(v) => { setRecherche(v); setPage(1) }} />
         <Segments libelle="Filtrer par rôle" valeur={role} options={FILTRES} changer={(r) => { setRole(r); setPage(1) }} />
@@ -67,7 +74,7 @@ export function Utilisateurs() {
 
       {lien && (
         <div className="carte lien-reinit" role="status">
-          <strong>Lien de réinitialisation pour {lien.pour}</strong>
+          <strong>{lien.titre}</strong>
           <span className="aide">Valable jusqu’au {new Date(lien.expireLe).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}, une seule fois. Transmettez-le à la personne, à elle seule.</span>
           <div className="lien-reinit-ligne">
             <input readOnly value={lien.lien} aria-label="Lien de réinitialisation" onFocus={(e) => e.target.select()} />
@@ -127,5 +134,47 @@ export function Utilisateurs() {
         </>
       )}
     </>
+  )
+}
+
+// Un compte créé par l'administration : la personne reçoit un e-mail pour choisir son mot de passe (7 jours).
+// Le lien est aussi montré ici, si l'e-mail n'arrive pas.
+function NouveauCompte({ fermer, cree }) {
+  const [champs, setChamps] = useState({ pseudo: '', email: '', role: 'CREATEUR' })
+  const { envoyer, envoi, erreur } = useEnvoi()
+  const changer = (nom) => (e) => setChamps({ ...champs, [nom]: e.target.value })
+  function soumettre(e) {
+    e.preventDefault()
+    envoyer(() => api.post('/admin/utilisateurs', champs)).then(cree).catch(() => {})
+  }
+  return (
+    <form className="carte formulaire nouveau-compte" onSubmit={soumettre}>
+      <h2>Nouveau compte</h2>
+      <div className="formulaire-grille">
+        <label className="champ">
+          <span>Pseudo</span>
+          <input required minLength={3} maxLength={30} pattern="[A-Za-z0-9_]+" value={champs.pseudo} onChange={changer('pseudo')} autoFocus />
+          <small className="aide">3 à 30 caractères : lettres, chiffres ou _</small>
+        </label>
+        <label className="champ">
+          <span>Adresse e-mail</span>
+          <input type="email" required maxLength={255} value={champs.email} onChange={changer('email')} />
+        </label>
+        <label className="champ">
+          <span>Rôle</span>
+          <select value={champs.role} onChange={changer('role')}>
+            <option value="CREATEUR">Professeur</option>
+            <option value="JOUEUR">Élève ou joueur</option>
+            <option value="ADMIN">Administrateur</option>
+          </select>
+        </label>
+      </div>
+      <p className="aide">Personne ne connaît le mot de passe : la personne reçoit un e-mail pour activer son compte et choisir le sien (lien valable 7 jours).</p>
+      <MessageErreur erreur={erreur} />
+      <div className="actions-gauche">
+        <button type="submit" className="bouton bouton-pilule" disabled={envoi}>Créer le compte</button>
+        <button type="button" className="bouton bouton-pilule bouton-secondaire" onClick={fermer}>Annuler</button>
+      </div>
+    </form>
   )
 }

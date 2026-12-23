@@ -187,3 +187,24 @@ export async function reinitialiser({ jeton, nouveauMotDePasse } = {}) {
   const id = await depot.utiliserReinitialisation(empreinte(jeton), hache);
   if (!id) throw new ErreurApi(400, 'Lien invalide ou expiré : demandez-en un nouveau', 'LIEN_INVALIDE');
 }
+
+// ---------- Compte créé par l'administration ----------
+// L'admin donne un pseudo, une adresse et un rôle. Personne ne connaît le mot de passe : la personne reçoit
+// un lien (7 jours, une fois) pour choisir le sien. Le lien est aussi rendu à l'admin, s'il veut le transmettre.
+const ROLES_CREABLES = ['JOUEUR', 'CREATEUR', 'ADMIN'];
+export async function creerCompteParAdmin(admin, { pseudo, email, role = 'JOUEUR' } = {}) {
+  validerPseudo(pseudo);
+  validerEmail(email);
+  if (!ROLES_CREABLES.includes(role)) throw new ErreurApi(400, `Rôle : ${ROLES_CREABLES.join(', ')}`);
+  const compte = await depot.creerUtilisateur({
+    pseudo: pseudo.trim(), email: email.trim().toLowerCase(), motDePasseHache: await hacheInutilisable(), role,
+  }).catch(doublon);
+  const { lien, expireLe } = await (role === 'JOUEUR' ? lienBienvenue(compte.id) : lienActivation(compte.id));
+  const quoi = { JOUEUR: 'un compte', CREATEUR: 'un compte professeur', ADMIN: 'un compte administrateur' }[role];
+  await envoyerCourriel({
+    a: compte.email,
+    sujet: `Votre ${quoi.replace('un ', '')} sur ${config.urlSite.replace(/^https?:\/\//, '')}`,
+    texte: `Bonjour ${compte.pseudo},\n\nL'administration (${admin.pseudo}) vous a créé ${quoi}.\n\nPour l'activer et choisir votre mot de passe, ouvrez ce lien (valable ${DUREE_ACTIVATION_JOURS} jours, une seule fois) :\n${lien}\n\nVotre pseudo : ${compte.pseudo}\nVotre identifiant de connexion : cette adresse e-mail.\n\nSi vous ne vous attendiez pas à ce message, ignorez-le.`,
+  });
+  return { utilisateur: compte, lien, expireLe };
+}

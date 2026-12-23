@@ -7,13 +7,14 @@ actor "Administrateur" as Admin
 Admin --|> Createur
 
 rectangle "Application Quiz" {
-  usecase "Valider un quiz" as A01a
-  usecase "Refuser un quiz" as A01b
+  usecase "Relire les quiz publiés" as A01a
+  usecase "Retirer un quiz du public" as A01b
   usecase "Saisir un motif" as Motif
-  usecase "Publier, dépublier ou archiver un quiz" as A02
+  usecase "Remettre en brouillon\nou archiver un quiz" as A02
   usecase "Renommer ou supprimer\nn'importe quelle catégorie" as A03
   usecase "Gérer les utilisateurs" as A04
   usecase "Changer le rôle d'un compte" as A04b
+  usecase "Créer un compte\n(e-mail d'activation)" as A04c
   usecase "Voir le tableau de bord" as A05
   usecase "Retirer un score frauduleux" as A06
   usecase "Exporter les scores\nd'une catégorie (tous créateurs)" as A07
@@ -44,6 +45,8 @@ Admin -- A10
 
 A01b .> Motif : <<include>>
 A04b .> A04 : <<extend>>
+A04c .> A04 : <<extend>>
+A01b .> A01a : <<extend>>
 A09 .> A04 : <<extend>>
 A10a .> A10 : <<extend>>
 A10b .> A10 : <<extend>>

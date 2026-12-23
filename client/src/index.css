@@ -2298,3 +2298,13 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 
 /* Une case à cocher ne rétrécit jamais, même devant un texte sur deux lignes */
 input[type='checkbox'], input[type='radio'] { flex-shrink: 0; }
+
+/* Publication directe : ce que la vérification automatique demande encore, puis « Publier » */
+.carte-publication .verification { margin-top: 0.4rem; }
+.carte-publication .verification summary { cursor: pointer; font-weight: 750; color: var(--brique); }
+.carte-publication .verification ul { margin: 0.4rem 0 0; padding-left: 1.2rem; display: grid; gap: 0.2rem; font-size: 0.92rem; }
+.verification-ok { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 700; color: var(--accent); }
+
+/* Créer un compte (administration) */
+.nouveau-compte .formulaire-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.8rem 1rem; }
+.nouveau-compte h2 { margin: 0 0 0.6rem; font-size: 1.15rem; }

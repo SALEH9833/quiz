@@ -92,7 +92,7 @@ describe('Réponse courte : jouer', () => {
     const { agent, partieId, resultats } = await jouer(textes);
     const par = Object.fromEntries(resultats.map((r) => [r.enonce, r]));
     assert.equal(par[COURTES[0].enonce].correcte, false);
-    assert.deepEqual(par[COURTES[0].enonce].reponsesAcceptees, ['Context', 'Contexte']);
+    assert.deepEqual([...par[COURTES[0].enonce].reponsesAcceptees].sort(), ['Context', 'Contexte']);
     for (const q of COURTES.slice(1)) {
       assert.equal(par[q.enonce].correcte, true, q.enonce);
       assert.ok(par[q.enonce].points > 100);

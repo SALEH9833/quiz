@@ -22,6 +22,7 @@ import { variantes } from '../../outils/trous.js'
 import { dureesAvec } from '../../outils/duree.js'
 import { formaterDuree } from '../../outils/format.js'
 import { formaterPoints, lirePoints } from '../../outils/note.js'
+import { ImageReponse, TexteMath } from '../../composants/TexteMath.jsx'
 
 // BF-C01 à BF-C04 : modifier un quiz, gérer ses questions, le publier (après la vérification automatique)
 export function EditeurQuiz() {
@@ -329,7 +330,7 @@ function CarteQuestion({ question: q, numero, total, actions, occupe, monter, de
         aria-label={actions ? `Question ${numero} : ${q.enonce}. Espace pour la déplacer.` : undefined}>
         <span className="icone-tuile numero-question">{numero}</span>
         <div className="carte-element-titre">
-          <strong dir="auto">{q.enonce}</strong>
+          <TexteMath as="strong" dir="auto" texte={q.enonce} />
           <small>{TYPES_QUESTION.find((t) => t.valeur === q.type)?.libelle}</small>
         </div>
         {actions && <Icone nom="poignee" taille={18} className="icone-poignee" />}
@@ -338,7 +339,7 @@ function CarteQuestion({ question: q, numero, total, actions, occupe, monter, de
       <ul className="correction-reponses">
         {q.reponses.map((r, j) => (
           <li key={r.id} className={r.estCorrecte ? 'est-correcte' : ''}>
-            <span className="lettre-mini">{q.type === 'ORDRE' || q.type === 'TROUS' ? j + 1 : 'ABCDEF'[j]}</span>{q.type === 'NUMERIQUE' ? formaterNombre(r.texte, q.marge) : q.type === 'TROUS' ? variantes(r.texte) : r.texte}
+            <span className="lettre-mini">{q.type === 'ORDRE' || q.type === 'TROUS' ? j + 1 : 'ABCDEF'[j]}</span><ImageReponse src={r.image} />{q.type === 'NUMERIQUE' ? formaterNombre(r.texte, q.marge) : q.type === 'TROUS' ? variantes(r.texte) : <TexteMath texte={r.texte} />}
             {r.estCorrecte && <Icone nom="juste" taille={16} className="icone-juste" />}
           </li>
         ))}

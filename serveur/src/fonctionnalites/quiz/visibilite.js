@@ -64,8 +64,8 @@ prof.post('/examens/:id/rendre-public', async (req, res) => {
       [examen.id, nouveau.id]
     );
     await client.query(
-      `INSERT INTO reponse (question_id, texte, est_correcte, rang)
-       SELECT nq.id, r.texte, r.est_correcte, r.rang
+      `INSERT INTO reponse (question_id, texte, est_correcte, rang, image)
+       SELECT nq.id, r.texte, r.est_correcte, r.rang, r.image
        FROM question aq JOIN reponse r ON r.question_id = aq.id
        JOIN question nq ON nq.quiz_id = $2 AND nq.ordre = aq.ordre
        WHERE aq.quiz_id = $1 ORDER BY aq.ordre, r.id`,

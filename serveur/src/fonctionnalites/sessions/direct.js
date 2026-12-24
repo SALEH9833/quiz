@@ -167,7 +167,7 @@ export async function etat(sessionId, { pourHote = false, partieId = null } = {}
   const devoile = phase !== 'QUESTION';
 
   const { rows: reponses } = await requete(
-    `SELECT r.id, r.texte, r.est_correcte,
+    `SELECT r.id, r.texte, r.image, r.est_correcte,
             (SELECT count(*)::int FROM reponse_choisie rc
                JOIN reponse_jouee rj ON rj.id = rc.reponse_jouee_id
                JOIN partie p ON p.id = rj.partie_id
@@ -212,6 +212,7 @@ export async function etat(sessionId, { pourHote = false, partieId = null } = {}
         : s.type === 'ORDRE' && !devoile ? melanger(reponses, `${sessionId}:${s.question_id}`) : reponses).map((r) => ({
         id: r.id,
         texte: r.texte,
+        image: r.image,
         ...(devoile ? { estCorrecte: r.est_correcte, choisiePar: r.choisie_par } : {}),
       })),
     },

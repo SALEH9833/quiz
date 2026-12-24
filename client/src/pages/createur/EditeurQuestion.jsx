@@ -13,8 +13,11 @@ import { api } from '../../api.js'
 import { idUnique } from '../../outils/id.js'
 import { formaterDuree } from '../../outils/format.js'
 import { formaterPoints, lirePoints } from '../../outils/note.js'
+import { TexteMath } from '../../composants/TexteMath.jsx'
 
-const nouvelleReponse = (texte = '', estCorrecte = false) => ({ cle: idUnique(), texte, estCorrecte })
+const nouvelleReponse = (texte = '', estCorrecte = false, image = null) => ({ cle: idUnique(), texte, estCorrecte, image })
+// Une image par réponse : QCM et sondage (« choisissez le bon schéma »)
+const AVEC_IMAGES = ['QCM_UNIQUE', 'QCM_MULTIPLE', 'SONDAGE']
 const VRAI_FAUX = () => [nouvelleReponse('Vrai', true), nouvelleReponse('Faux')]
 
 // Les règles RG-06 à RG-08, vérifiées AVANT l'envoi pour un message immédiat (le serveur revérifie)
@@ -30,7 +33,8 @@ function verifier({ type, reponses, marge, enonce }) {
     return null
   }
   const bonnes = reponses.filter((r) => r.estCorrecte).length
-  if (reponses.some((r) => !r.texte.trim())) return 'Chaque réponse doit avoir un texte.'
+  const images = AVEC_IMAGES.includes(type)
+  if (reponses.some((r) => !r.texte.trim() && !(images && r.image))) return images ? 'Chaque réponse doit avoir un texte ou une image.' : 'Chaque réponse doit avoir un texte.'
   if (type === 'SONDAGE') return reponses.length >= 2 && reponses.length <= 6 ? null : 'Il faut de 2 à 6 choix.'
   if (type === 'ORDRE') return reponses.length >= 2 && reponses.length <= 6 ? null : 'Il faut de 2 à 6 éléments à ranger.'
   if (type === 'REPONSE_COURTE') return reponses.length >= 1 && reponses.length <= 6 ? null : 'Il faut de 1 à 6 réponses acceptées.'
@@ -52,7 +56,7 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
   const [temps, setTemps] = useState(question?.temps ?? 30)          // secondes pour répondre, 30 par défaut
   const [points, setPoints] = useState(formaterPoints(question?.bareme ?? 1))   // le barème : 1 point par défaut
   const [reponses, setReponses] = useState(() =>
-    question ? question.reponses.map((r) => nouvelleReponse(r.texte, r.estCorrecte)) : [nouvelleReponse(), nouvelleReponse(), nouvelleReponse()]
+    question ? question.reponses.map((r) => nouvelleReponse(r.texte, r.estCorrecte, r.image ?? null)) : [nouvelleReponse(), nouvelleReponse(), nouvelleReponse()]
   )
   const [marge, setMarge] = useState(question?.marge ? String(question.marge).replace('.', ',') : '')
   const [erreurLocale, setErreurLocale] = useState(null)
@@ -103,7 +107,9 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
       explication: explication.trim() || null,
       temps: Number(temps),
       ...(bareme !== null ? { bareme } : {}),
-      reponses: type === 'TROUS' ? [] : reponses.map(({ texte, estCorrecte }) => ({ texte, estCorrecte: type === 'SONDAGE' ? false : estCorrecte })),
+      reponses: type === 'TROUS' ? [] : reponses.map(({ texte, estCorrecte, image: imageReponse }) => ({
+        texte, estCorrecte: type === 'SONDAGE' ? false : estCorrecte, image: AVEC_IMAGES.includes(type) ? imageReponse : null,
+      })),
       ...(type === 'NUMERIQUE' ? { marge: marge.trim() === '' ? 0 : marge } : {}),
     }
     envoyer(() => enregistrer(corps)).catch(() => {})
@@ -143,6 +149,12 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
       <ZoneTexte label={trous ? 'Texte, avec les mots à trouver entre crochets' : 'Énoncé'} required maxLength={1000}
         placeholder={trous ? 'HTTPS utilise le port [443] et HTTP le port [80].' : undefined}
         value={enonce} onChange={(e) => setEnonce(e.target.value)} />
+      {!trous && (
+        <p className="aide">{'Formules mathématiques : écrivez-les entre deux $, par exemple $x^2 + 1$ ou $\\frac{a}{b}$ ; entre $$ … $$ pour une formule seule sur sa ligne. Elles marchent aussi dans les réponses et l’explication.'}</p>
+      )}
+      {!trous && /\$/.test(enonce) && (
+        <div className="apercu-formule"><span className="etiquette-champ">Aperçu</span><TexteMath as="p" dir="auto" texte={enonce} /></div>
+      )}
       {trous && (
         <p className="aide">Chaque mot entre crochets devient un trou ({compterTrous(enonce)} pour l’instant, 6 au plus).
           Plusieurs réponses acceptées : séparez-les par une barre, ex. [Context|Contexte]. Majuscules, accents et ponctuation autour ne comptent pas.</p>
@@ -194,6 +206,9 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
               aria-label={`Texte de la réponse ${i + 1}`}
               onChange={(e) => modifierReponse(r.cle, { texte: e.target.value })}
             />
+            {AVEC_IMAGES.includes(type) && (
+              <ImageDeReponse numero={i + 1} image={r.image} changer={(url) => modifierReponse(r.cle, { image: url })} />
+            )}
             {ordre && (
               <>
                 <button type="button" className="bouton-icone" disabled={i === 0} aria-label={`Monter l’élément ${i + 1}`}
@@ -291,5 +306,45 @@ function ChoixImage({ image, changer }) {
       )}
       <small className="aide">Photo ou capture : elle est réduite avant l’envoi (1 Mo au plus). Les réponses restent au choix : une ou plusieurs bonnes.</small>
     </div>
+  )
+}
+
+// L'image d'une réponse : envoyée depuis l'appareil seulement (réduite avant l'envoi), en petite vignette
+function ImageDeReponse({ numero, image, changer }) {
+  const id = useId()
+  const [envoi, setEnvoi] = useState(false)
+  const [erreur, setErreur] = useState(null)
+  async function choisir(e) {
+    const fichier = e.target.files?.[0]
+    e.target.value = ''
+    if (!fichier) return
+    setEnvoi(true)
+    setErreur(null)
+    try {
+      const { url } = await api.post('/createur/images', await preparerImage(fichier))
+      changer(url)
+    } catch (err) {
+      setErreur(err.message)
+    } finally {
+      setEnvoi(false)
+    }
+  }
+  return (
+    <span className="image-de-reponse">
+      {image ? (
+        <>
+          <img src={image} alt={`Image de la réponse ${numero}`} />
+          <button type="button" className="bouton-icone" aria-label={`Retirer l’image de la réponse ${numero}`} onClick={() => changer(null)}>
+            <Icone nom="supprimer" taille={14} />
+          </button>
+        </>
+      ) : (
+        <label htmlFor={id} className="bouton-icone" title="Ajouter une image à cette réponse" aria-label={`Ajouter une image à la réponse ${numero}`}>
+          {envoi ? '…' : <Icone nom="image" taille={16} />}
+        </label>
+      )}
+      <input id={id} className="visuellement-cache" type="file" accept="image/*" disabled={envoi} onChange={choisir} />
+      {erreur && <span role="alert" className="erreur-mini">{erreur}</span>}
+    </span>
   )
 }

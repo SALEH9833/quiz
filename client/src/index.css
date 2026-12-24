@@ -2308,3 +2308,21 @@ input[type='checkbox'], input[type='radio'] { flex-shrink: 0; }
 /* Créer un compte (administration) */
 .nouveau-compte .formulaire-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.8rem 1rem; }
 .nouveau-compte h2 { margin: 0 0 0.6rem; font-size: 1.15rem; }
+
+/* ---------- Formules mathématiques (KaTeX) et images des réponses ---------- */
+.formule .katex { font-size: 1.08em; }
+.formule-bloc { display: block; margin: 0.4rem 0; overflow-x: auto; overflow-y: hidden; }
+.formule-attente { font-size: 0.9em; }
+.apercu-formule { margin: -0.3rem 0 0.6rem; padding: 0.6rem 0.8rem; border: 1px dashed var(--bordure); border-radius: 10px; background: var(--fond-2); }
+.apercu-formule p { margin: 0.2rem 0 0; }
+
+.image-reponse { display: block; width: 100%; max-height: 150px; object-fit: contain; border-radius: 8px; background: #fff; margin: 0 0 0.35rem; }
+.reponses-images { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; }
+.reponses-images .case-reponse { flex-direction: column; align-items: stretch; text-align: center; }
+.reponses-images .case-reponse .lettre { align-self: flex-start; }
+.correction-reponses .image-reponse, .direct-texte .image-reponse { max-height: 90px; max-width: 160px; }
+.image-de-reponse { display: inline-flex; align-items: center; gap: 0.25rem; flex-shrink: 0; }
+.image-de-reponse img { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; border: 1px solid var(--bordure); }
+.image-de-reponse label.bouton-icone { cursor: pointer; }
+.erreur-mini { color: var(--erreur); font-size: 0.75rem; }
+@media (max-width: 480px) { .reponses-images { gap: 0.5rem; } .image-reponse { max-height: 110px; } }

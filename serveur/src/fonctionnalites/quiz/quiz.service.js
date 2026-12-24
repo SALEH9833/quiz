@@ -76,6 +76,20 @@ function baremeQuestion(b, optionnel = false) {
   return n;
 }
 
+// Une image pour une réponse (QCM et sondage) : seulement une image envoyée sur l'application.
+// Avec une image, le texte devient facultatif (« Schéma A » ou rien du tout).
+const AVEC_IMAGES = ['QCM_UNIQUE', 'QCM_MULTIPLE', 'SONDAGE'];
+function imageReponse(r, nom) {
+  const image = texte(r?.image, `L'image de ${nom}`, { max: 80, optionnel: true });
+  if (image && !URL_IMAGE.test(image)) throw new ErreurApi(400, `L'image de ${nom} doit être une image envoyée depuis l'appareil`);
+  return image;
+}
+function choix(r, nom, avecImage, max = 300) {
+  const image = avecImage ? imageReponse(r, nom) : null;
+  const t = texte(r?.texte, nom, { max, optionnel: Boolean(image) }) ?? '';
+  return { texte: t, image };
+}
+
 function validerQuestion(d) {
   if (!TYPES.includes(d.type)) throw new ErreurApi(400, `Type : ${TYPES.join(', ')}`);
   const question = {
@@ -118,7 +132,7 @@ function validerQuestion(d) {
   // Sondage : des choix, aucun n'est « bon » (hors score)
   if (question.type === 'SONDAGE') {
     if (d.reponses.length < 2 || d.reponses.length > 6) throw new ErreurApi(400, 'Sondage : de 2 à 6 choix');
-    question.reponses = d.reponses.map((r, i) => ({ texte: texte(r?.texte, `Le choix ${i + 1}`, { max: 300 }), estCorrecte: false }));
+    question.reponses = d.reponses.map((r, i) => ({ ...choix(r, `le choix ${i + 1}`, true), estCorrecte: false }));
     return question;
   }
 
@@ -138,7 +152,7 @@ function validerQuestion(d) {
   // Réponse courte : les réponses sont les mots ACCEPTÉS (toutes correctes), de 1 à 6
   const courte = question.type === 'REPONSE_COURTE';
   const reponses = d.reponses.map((r, i) => ({
-    texte: texte(r?.texte, `La réponse ${i + 1}`, { max: courte ? LONGUEUR_MAX : 300 }),
+    ...choix(r, `la réponse ${i + 1}`, AVEC_IMAGES.includes(question.type), courte ? LONGUEUR_MAX : 300),
     estCorrecte: courte ? true : r?.estCorrecte === true,
   }));
   const bonnes = reponses.filter((r) => r.estCorrecte).length;

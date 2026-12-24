@@ -10,6 +10,7 @@ import { formaterNombre } from '../outils/nombre.js'
 import { RangerOrdre } from './RangerOrdre.jsx'
 import { SaisieTrous } from './SaisieTrous.jsx'
 import { motsTapes, variantes } from '../outils/trous.js'
+import { ImageReponse, TexteMath } from './TexteMath.jsx'
 
 const RAFRAICHISSEMENT = 1000      // en direct, l'écran suit la salle chaque seconde
 const LETTRES = 'ABCDEF'
@@ -145,7 +146,7 @@ export function JeuDirect({ partieId, pause: pauseClasse, surFin, surErreur, sur
           <Classement lignes={vue.classement ?? []} monRang={vue.monRang} score={vue.moi?.score ?? 0} derniere={vue.derniere} />
         ) : (
           <>
-            <h1 className="plateau-question" dir="auto">{trous && phase === 'QUESTION' && !repondu ? 'Complétez le texte' : question.enonce}</h1>
+            <h1 className="plateau-question" dir="auto">{trous && phase === 'QUESTION' && !repondu ? 'Complétez le texte' : <TexteMath texte={question.enonce} />}</h1>
             {trous && phase === 'QUESTION' && !repondu && (
               <SaisieTrous key={question.id} enonce={question.enonce} mots={mots} changer={setMots} bloque={envoi || pause} valider={() => repondre([])} />
             )}
@@ -169,7 +170,7 @@ export function JeuDirect({ partieId, pause: pauseClasse, surFin, surErreur, sur
               <p className="direct-ma-saisie">Le bon ordre{vue.moi?.choix?.length ? ' (vert : à la bonne place chez vous)' : ''} :</p>
             )}
 
-            <div className="plateau-reponses">
+            <div className={`plateau-reponses${question.reponses.some((r) => r.image) ? ' reponses-images' : ''}`}>
               {(!ordre || phase === 'CORRECTION') && question.reponses.map((r, i) => {
                 const choisie = mesChoix.includes(r.id)
                 const etat = trous ? (mesChoix.includes(r.id) ? ' est-juste' : ' est-fausse')
@@ -186,7 +187,8 @@ export function JeuDirect({ partieId, pause: pauseClasse, surFin, surErreur, sur
                       ? setChoix((c) => (c.includes(r.id) ? c.filter((x) => x !== r.id) : [...c, r.id]))
                       : repondre([r.id]))}>
                     <span className="lettre">{ordre || trous ? i + 1 : sondage ? LETTRES[i] : phase === 'CORRECTION' && r.estCorrecte ? <Icone nom="juste" taille={16} /> : LETTRES[i]}</span>
-                    <span dir="auto" className="texte-reponse">{numerique ? formaterNombre(r.texte, question.marge) : trous ? variantes(r.texte) : r.texte}</span>
+                    <ImageReponse src={r.image} />
+                    {(r.texte || numerique) && <span dir="auto" className="texte-reponse">{numerique ? formaterNombre(r.texte, question.marge) : trous ? variantes(r.texte) : <TexteMath texte={r.texte} />}</span>}
                     {trous && <em className="direct-mon-mot">vous : {mesMots[i] || '…'}</em>}
                     {phase === 'CORRECTION' && !ordre && <span className="choisie-par" title="Élèves qui ont choisi cette réponse">{r.choisiePar}</span>}
                   </button>
@@ -207,7 +209,7 @@ export function JeuDirect({ partieId, pause: pauseClasse, surFin, surErreur, sur
                 ? 'La correction s’affiche quand toute la classe a répondu ou quand le professeur la montre'
                 : 'La correction s’affiche quand le temps est écoulé ou que toute la classe a répondu'} ({vue.repondus} / {vue.actifs}).</p>
             )}
-            {phase === 'CORRECTION' && question.explication && <p className="direct-explication" dir="auto">{question.explication}</p>}
+            {phase === 'CORRECTION' && question.explication && <TexteMath as="p" className="direct-explication" dir="auto" texte={question.explication} />}
           </>
         )}
       </article>

@@ -65,10 +65,11 @@ export async function verifierQuiz(quiz) {
       if (q.type !== 'QCM_MULTIPLE' && reponses.filter((r) => r.estCorrecte).length > 1) {
         problemes.push(`Question ${n} : une seule bonne réponse est attendue.`);
       }
-      const textes = reponses.map((r) => sansAccents((r.texte ?? '').trim()));
-      if (new Set(textes).size !== textes.length) problemes.push(`Question ${n} : deux réponses sont identiques.`);
+      // Deux réponses identiques : même texte et même image (deux images différentes sans texte, c'est permis)
+      const formes = reponses.map((r) => `${sansAccents((r.texte ?? '').trim())}|${r.image ?? ''}`);
+      if (new Set(formes).size !== formes.length) problemes.push(`Question ${n} : deux réponses sont identiques.`);
     }
-    if (reponses.some((r) => (r.texte ?? '').trim() === '')) problemes.push(`Question ${n} : une réponse est vide.`);
+    if (reponses.some((r) => (r.texte ?? '').trim() === '' && !r.image)) problemes.push(`Question ${n} : une réponse est vide.`);
   });
 
   // Le langage : titre, description, énoncés, réponses, explications
@@ -85,15 +86,16 @@ export async function verifierQuiz(quiz) {
   }
 
   // Les images envoyées doivent toujours exister
-  const images = questions.map((q) => q.image).filter((url) => typeof url === 'string' && url.startsWith('/api/v1/images/'));
+  const envoyee = (url) => typeof url === 'string' && url.startsWith('/api/v1/images/');
+  const images = questions.flatMap((q) => [q.image, ...(q.reponses ?? []).map((r) => r.image)]).filter(envoyee);
   if (images.length) {
     const ids = images.map((url) => url.split('/').pop());
     const { rows } = await requete('SELECT id::text FROM image WHERE id::text = ANY($1)', [ids]);
     const presentes = new Set(rows.map((r) => r.id));
+    const absente = (url) => envoyee(url) && !presentes.has(url.split('/').pop());
     questions.forEach((q, i) => {
-      if (typeof q.image === 'string' && q.image.startsWith('/api/v1/images/') && !presentes.has(q.image.split('/').pop())) {
-        problemes.push(`Question ${i + 1} : l’image n’existe plus, choisissez-la de nouveau.`);
-      }
+      if (absente(q.image)) problemes.push(`Question ${i + 1} : l’image n’existe plus, choisissez-la de nouveau.`);
+      if ((q.reponses ?? []).some((r) => absente(r.image))) problemes.push(`Question ${i + 1} : l’image d’une réponse n’existe plus.`);
     });
   }
   return problemes;

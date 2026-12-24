@@ -55,7 +55,7 @@ export async function questionSuivante(quizId, partieId, c = base) {
             (SELECT count(*)::int + 1 FROM reponse_jouee WHERE partie_id = $2) AS position,
             -- Réponse courte et numérique : les réponses acceptées ne partent JAMAIS vers le joueur
             CASE WHEN q.type IN ('REPONSE_COURTE', 'NUMERIQUE', 'TROUS') THEN '[]'::json ELSE
-            (SELECT json_agg(json_build_object('id', r.id, 'texte', r.texte, 'rang', r.rang)
+            (SELECT json_agg(json_build_object('id', r.id, 'texte', r.texte, 'image', r.image, 'rang', r.rang)
                              ORDER BY CASE WHEN (SELECT melange FROM reglage) THEN random() END, r.rang NULLS LAST, r.id)
                FROM reponse r WHERE r.question_id = q.id) END AS reponses
      FROM question q
@@ -73,7 +73,7 @@ export async function questionSuivante(quizId, partieId, c = base) {
     question.reponses = melanger([...question.reponses].sort((a, b) => a.rang - b.rang), partieId);
   }
   // Le rang (le bon ordre) ne part jamais vers le joueur
-  question.reponses = question.reponses.map(({ id, texte }) => ({ id, texte }));
+  question.reponses = question.reponses.map(({ id, texte, image }) => ({ id, texte, ...(image ? { image } : {}) }));
   return question;
 }
 
@@ -108,7 +108,7 @@ export async function chargerPartie(id, c = base, { verrouiller = false } = {}) 
 export async function correction(questionId, c = base) {
   const { rows } = await c.query(
     `SELECT q.explication, q.marge::float8 AS marge,
-            json_agg(json_build_object('id', r.id, 'texte', r.texte, 'est_correcte', r.est_correcte) ORDER BY r.rang NULLS LAST, r.id) AS reponses
+            json_agg(json_build_object('id', r.id, 'texte', r.texte, 'image', r.image, 'est_correcte', r.est_correcte) ORDER BY r.rang NULLS LAST, r.id) AS reponses
      FROM question q
      JOIN reponse r ON r.question_id = q.id
      WHERE q.id = $1
@@ -155,7 +155,7 @@ export async function detailPartie(partieId) {
   const { rows } = await requete(
     `SELECT q.ordre, q.enonce, q.type, q.explication, q.marge::float8 AS marge, q.bareme::float8 AS bareme, rj.correcte, rj.points, rj.temps_restant, rj.texte_saisi,
             (SELECT json_agg(json_build_object(
-                      'id', r.id, 'texte', r.texte, 'estCorrecte', r.est_correcte,
+                      'id', r.id, 'texte', r.texte, 'image', r.image, 'estCorrecte', r.est_correcte,
                       'choisie', EXISTS (SELECT 1 FROM reponse_choisie rc
                                          WHERE rc.reponse_jouee_id = rj.id AND rc.reponse_id = r.id),
                       'position', (SELECT rc.position FROM reponse_choisie rc

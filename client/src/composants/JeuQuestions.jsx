@@ -6,6 +6,7 @@ import { MessageErreur } from './MessageErreur.jsx'
 import { estTapee } from '../outils/statuts.js'
 import { RangerOrdre } from './RangerOrdre.jsx'
 import { SaisieTrous } from './SaisieTrous.jsx'
+import { ImageReponse, TexteMath } from './TexteMath.jsx'
 
 // Le plateau de jeu : une question, son chrono, ses réponses. Sert au quiz ET à l'examen.
 // Jamais de correction pendant la partie (un voisin pourrait lire l'écran) : elle est sur la page de résultat.
@@ -135,7 +136,7 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
         </div>
         <Chrono fin={fin} total={duree} />
 
-        <h1 className="plateau-question" dir="auto">{trous ? 'Complétez le texte' : question.enonce}</h1>
+        <h1 className="plateau-question" dir="auto">{trous ? 'Complétez le texte' : <TexteMath texte={question.enonce} />}</h1>
         {question.extraitCode && <pre className="code code-sombre"><code>{question.extraitCode}</code></pre>}
         {question.image && <img className="illustration" src={question.image} alt="" />}
         {multiple && <p className="consigne">Plusieurs bonnes réponses : sélectionnez-les toutes, puis validez.</p>}
@@ -153,7 +154,7 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
             bloque={envoi || pause} valider={() => repondre(ordreActuel)} />
         )}
 
-        <div className="plateau-reponses">
+        <div className={`plateau-reponses${question.reponses.some((r) => r.image) ? ' reponses-images' : ''}`}>
           {!ordre && question.reponses.map((r, i) => {
             const cochee = choix.includes(r.id)
             return (
@@ -166,7 +167,8 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
                 onClick={() => (multiple ? basculer(r.id) : repondre([r.id]))}
               >
                 <span className="lettre">{multiple && cochee ? <Icone nom="juste" taille={16} /> : 'ABCDEF'[i]}</span>
-                <span dir="auto" className="texte-reponse">{r.texte}</span>
+                <ImageReponse src={r.image} />
+                {r.texte && <TexteMath dir="auto" className="texte-reponse" texte={r.texte} />}
               </button>
             )
           })}

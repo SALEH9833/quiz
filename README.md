@@ -8,7 +8,7 @@ Pile technique : React 19 (Vite, React Router), Express 5, PostgreSQL 18, Node.j
 
 ## État du projet
 
-Version v2.10.0, en ligne sur [quiz.salehmahamatsaleh.com](https://quiz.salehmahamatsaleh.com) (376 tests automatiques).
+Version v2.11.0, en ligne sur [quiz.salehmahamatsaleh.com](https://quiz.salehmahamatsaleh.com) (379 tests automatiques).
 E-mails envoyés par Brevo depuis noreply@yummadev.com ; contact : contact@yummadev.com.
 
 Fait : Cahier des charges ([docs/cahier-des-charges](docs/cahier-des-charges/))
@@ -54,6 +54,7 @@ Prévu ensuite : interface en anglais et en arabe (phase 8), publicité et conte
 | v2.9.2 | « Modifier mon profil » réservé au professeur connecté sur sa page ; connexion revérifiée au retour sur l'onglet ; exemples de cours et de fichier Moodle ; documentation à jour |
 | v2.9.3 | Nouvelle discussion : la liste des contacts défile dans sa carte, titre selon le compte ; cases à cocher qui ne rétrécissent plus |
 | v2.10.0 | Publication directe : le professeur publie lui-même après une vérification automatique, sans validation de l'administration ; l'administration retire un quiz avec un motif et crée des comptes |
+| v2.11.0 | Formules mathématiques (LaTeX, affichées par KaTeX) dans les énoncés, les réponses et les explications ; une image par réponse pour les QCM et les sondages |
 
 Chaque fusion dans main reçoit une nouvelle étiquette : une correction augmente le dernier chiffre (v2.5.1), une nouvelle fonction celui du milieu (v2.6.0), un gros changement le premier (v3.0.0).
 

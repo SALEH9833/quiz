@@ -15,6 +15,7 @@ import { EnTetePage } from '../../composants/EnTetePage.jsx'
 import { Icone } from '../../composants/Icone.jsx'
 import { formaterNombre } from '../../outils/nombre.js'
 import { variantes } from '../../outils/trous.js'
+import { ImageReponse, TexteMath } from '../../composants/TexteMath.jsx'
 
 const MESSAGES = {
   retirer: 'Quiz retiré du public : le professeur a reçu le motif par e-mail et peut le corriger.',
@@ -88,15 +89,15 @@ export function AdminQuizDetail() {
         {quiz.questions.map((q) => (
           <li key={q.id} className="carte apercu-question">
             <span className="meta">Question {q.ordre} · {TYPES_QUESTION.find((t) => t.valeur === q.type)?.libelle}</span>
-            <p className="apercu-enonce" dir="auto">{q.enonce}</p>
+            <TexteMath as="p" className="apercu-enonce" dir="auto" texte={q.enonce} />
             {q.extraitCode && <pre className="code"><code>{q.extraitCode}</code></pre>}
             {q.image && <img className="illustration" src={q.image} alt="" referrerPolicy="no-referrer" />}
             <ul className="correction-reponses">
               {q.reponses.map((r, i) => (
-                <li key={r.id} className={r.estCorrecte ? 'est-correcte' : ''}><span className="lettre-mini">{q.type === 'ORDRE' || q.type === 'TROUS' ? i + 1 : 'ABCDEF'[i]}</span>{q.type === 'NUMERIQUE' ? formaterNombre(r.texte, q.marge) : q.type === 'TROUS' ? variantes(r.texte) : r.texte}{r.estCorrecte && <Icone nom="juste" taille={16} className="icone-juste" />}</li>
+                <li key={r.id} className={r.estCorrecte ? 'est-correcte' : ''}><span className="lettre-mini">{q.type === 'ORDRE' || q.type === 'TROUS' ? i + 1 : 'ABCDEF'[i]}</span><ImageReponse src={r.image} />{q.type === 'NUMERIQUE' ? formaterNombre(r.texte, q.marge) : q.type === 'TROUS' ? variantes(r.texte) : <TexteMath texte={r.texte} />}{r.estCorrecte && <Icone nom="juste" taille={16} className="icone-juste" />}</li>
               ))}
             </ul>
-            {q.explication ? <p className="retour-explication" dir="auto">{q.explication}</p> : <p className="aide">Pas d’explication.</p>}
+            {q.explication ? <TexteMath as="p" className="retour-explication" dir="auto" texte={q.explication} /> : <p className="aide">Pas d’explication.</p>}
           </li>
         ))}
       </ol>

@@ -16,6 +16,7 @@ import { copierTexte } from '../outils/pressePapiers.js'
 import { Note } from '../composants/Note.jsx'
 import { texteNote } from '../outils/note.js'
 import { BandeauEssai } from './Partie.jsx'
+import { ImageReponse, TexteMath } from '../composants/TexteMath.jsx'
 
 // BF-P06 : la correction complète, seulement une fois la partie terminée
 export function Resultat() {
@@ -102,7 +103,7 @@ export function Resultat() {
               </span>
               <span className="correction-points">{q.correcte === null ? 'Sondage' : q.correcte ? `+${q.points} pts` : '0 pts'}</span>
             </p>
-            <p className="correction-enonce" dir="auto">{q.enonce}</p>
+            <TexteMath as="p" className="correction-enonce" dir="auto" texte={q.enonce} />
             {q.type === 'TROUS' && <TrousEleve reponses={q.reponses} mots={motsTapes(q.texteSaisi)} />}
             {estTapee(q.type) && (
               <p className={`correction-saisie ${q.correcte ? 'est-correcte' : 'choisie-fausse'}`}>
@@ -117,12 +118,12 @@ export function Resultat() {
               {q.reponses.map((rep, i) => (
                 <li key={rep.id} className={rep.estCorrecte ? 'est-correcte' : rep.choisie ? (q.type === 'SONDAGE' ? 'choisie' : 'choisie-fausse') : ''}>
                   <span className="lettre-mini">{q.type === 'ORDRE' ? i + 1 : estTapee(q.type) ? <Icone nom="juste" taille={12} /> : 'ABCDEF'[i]}</span>
-                  <span dir="auto" className="texte-reponse">{q.type === 'NUMERIQUE' ? formaterNombre(rep.texte, q.marge) : rep.texte}</span>
+                  <span dir="auto" className="texte-reponse"><ImageReponse src={rep.image} />{q.type === 'NUMERIQUE' ? formaterNombre(rep.texte, q.marge) : <TexteMath texte={rep.texte} />}</span>
                   {rep.choisie && !estTapee(q.type) && q.type !== 'ORDRE' && <em>votre choix</em>}
                 </li>
               ))}
             </ul>}
-            {q.explication && <p className="retour-explication" dir="auto">{q.explication}</p>}
+            {q.explication && <TexteMath as="p" className="retour-explication" dir="auto" texte={q.explication} />}
           </li>
         ))}
       </ol>

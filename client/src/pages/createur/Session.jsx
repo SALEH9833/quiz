@@ -15,7 +15,7 @@ import { ChoixChrono } from '../../composants/ChoixChrono.jsx'
 import { QuestionDirect } from './QuestionDirect.jsx'
 import { SuiviDevoir } from './SuiviDevoir.jsx'
 import { etapesDirect } from '../../outils/etapesDirect.js'
-import { ORDRES, derouleDe } from '../../outils/deroule.js'
+import { ORDRES, derouleDe, reglagesDeroule } from '../../outils/deroule.js'
 import { ChoixAppareils } from '../../composants/ChoixAppareils.jsx'
 import { LIBELLES_APPAREILS, listeAppareils } from '../../outils/appareil.js'
 import { exporterCsv, exporterExcel, exporterPdf } from '../../outils/export.js'
@@ -146,6 +146,7 @@ function Direct({ session, direct, participants, connectes, agir, envoi, voir })
                   : 'Exclusion immédiate'}</span>
               )}
               {session.ordreAleatoire === false && <span><Icone nom="direct" taille={16} /> En direct, même question pour tous{session.pilote ? ', vous pilotez' : ''}</span>}
+              {session.sansCorrection && <span><Icone nom="masque" taille={16} /> Sans correction : l’élève ne voit ni juste/faux, ni ses points</span>}
             </span>
           </div>
           <img className="session-qr" src={qr} alt={`QR code pour rejoindre : ${lien}`} />
@@ -285,7 +286,7 @@ function Direct({ session, direct, participants, connectes, agir, envoi, voir })
             {ORDRES.map((x) => (
               <label key={x.valeur} className={`choix-mode-option${derouleDe(session) === x.valeur ? ' actif' : ''}`}>
                 <input type="radio" name="deroule-salle" disabled={envoi} checked={derouleDe(session) === x.valeur}
-                  onChange={() => agir(() => api.patch(`/createur/sessions/${session.id}`, { ordreAleatoire: x.valeur === 'RYTHME', pilote: x.valeur === 'PILOTE' }))} />
+                  onChange={() => agir(() => api.patch(`/createur/sessions/${session.id}`, reglagesDeroule(x.valeur)))} />
                 <span className="icone-tuile"><Icone nom={x.icone} /></span>
                 <span><strong>{x.libelle}</strong><small>{x.aide}</small></span>
               </label>

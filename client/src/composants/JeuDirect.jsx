@@ -18,7 +18,7 @@ const LETTRES = 'ABCDEF'
 // Session en direct (« même ordre pour tous ») : toute la classe est sur la même question.
 // QUESTION : on répond (une fois) ; CORRECTION : la bonne réponse et ses points ; CLASSEMENT : le top 5.
 // Le serveur décide de tout (chrono, fin de la question, passage à la suivante) : la page ne fait que suivre.
-export function JeuDirect({ partieId, pause: pauseClasse, surFin, surErreur, surRattrapage }) {
+export function JeuDirect({ partieId, imageQuiz = null, pause: pauseClasse, surFin, surErreur, surRattrapage }) {
   const [vueClasse, setVue] = useState(null)
   const [rattrapage, setRattrapage] = useState(null)   // arrivé en retard : la question déjà passée qu'il joue
   const [score, setScore] = useState(0)
@@ -146,13 +146,15 @@ export function JeuDirect({ partieId, pause: pauseClasse, surFin, surErreur, sur
           <Classement lignes={vue.classement ?? []} monRang={vue.monRang} score={vue.moi?.score ?? 0} derniere={vue.derniere} />
         ) : (
           <>
+            {/* En haut les images (celle de tout le quiz, puis celle de la question), ensuite l'énoncé, puis les réponses */}
+            {imageQuiz && <img className="illustration illustration-quiz" src={imageQuiz} alt="" />}
+            {question.image && <img className="illustration" src={question.image} alt="" />}
             <h1 className="plateau-question" dir="auto">{trous && phase === 'QUESTION' && !repondu ? 'Complétez le texte' : <TexteMath texte={question.enonce} />}</h1>
             {trous && phase === 'QUESTION' && !repondu && (
               <SaisieTrous key={question.id} enonce={question.enonce} mots={mots} changer={setMots} bloque={envoi || pause} valider={() => repondre([])} />
             )}
             {sondage && phase === 'QUESTION' && !repondu && <p className="consigne">Sondage : pas de bonne réponse, donnez votre avis.</p>}
             {question.extraitCode && <pre className="code code-sombre"><code>{question.extraitCode}</code></pre>}
-            {question.image && <img className="illustration" src={question.image} alt="" />}
             {phase === 'QUESTION' && multiple && !repondu && <p className="consigne">Plusieurs bonnes réponses : sélectionnez-les toutes, puis validez.</p>}
 
             {courte && phase === 'QUESTION' && !repondu && (
@@ -181,11 +183,11 @@ export function JeuDirect({ partieId, pause: pauseClasse, surFin, surErreur, sur
                   : choisie ? ' allumee' : ''
                 return (
                   <button key={r.id} type="button" className={`case-reponse${etat}`}
-                    aria-pressed={multiple && phase === 'QUESTION' ? choisie : undefined}
+                    aria-pressed={phase === 'QUESTION' && !ordre && !trous ? choisie : undefined}
                     disabled={phase !== 'QUESTION' || repondu || envoi || pause}
                     onClick={() => (multiple
                       ? setChoix((c) => (c.includes(r.id) ? c.filter((x) => x !== r.id) : [...c, r.id]))
-                      : repondre([r.id]))}>
+                      : setChoix([r.id]))}>
                     <span className="lettre">{ordre || trous ? i + 1 : sondage ? LETTRES[i] : phase === 'CORRECTION' && r.estCorrecte ? <Icone nom="juste" taille={16} /> : LETTRES[i]}</span>
                     <ImageReponse src={r.image} />
                     {(r.texte || numerique) && <span dir="auto" className="texte-reponse">{numerique ? formaterNombre(r.texte, question.marge) : trous ? variantes(r.texte) : <TexteMath texte={r.texte} />}</span>}
@@ -196,7 +198,7 @@ export function JeuDirect({ partieId, pause: pauseClasse, surFin, surErreur, sur
               })}
             </div>
 
-            {phase === 'QUESTION' && multiple && !repondu && (
+            {phase === 'QUESTION' && !ordre && !courte && !trous && !repondu && (
               <button type="button" className="bouton bouton-pilule bouton-citron bouton-valider" disabled={envoi || pause || choix.length === 0} onClick={() => repondre(choix)}>
                 Valider ma réponse
               </button>

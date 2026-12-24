@@ -1,6 +1,7 @@
 // Réponse courte : l'élève tape un mot, comparé aux réponses acceptées par le professeur.
 // On ne tient compte ni des majuscules, ni des accents, ni des espaces en trop,
-// ni de la ponctuation ou des guillemets autour (« Context. » = "context"), ni des voyelles courtes arabes.
+// ni de la ponctuation ou des guillemets autour (« Context. » = "context"), ni des voyelles courtes arabes ;
+// pour un nombre, la virgule décimale vaut le point (0,667 = 0.667).
 export const LONGUEUR_MAX = 100;
 
 // Les chiffres arabes (٠١٢…) et persans (۰۱۲…) deviennent 0, 1, 2…
@@ -18,6 +19,7 @@ export function normaliser(texte) {
     .replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ٱ/g, 'ا')
     .toLowerCase()
     .replace(/\s+/g, ' ')
+    .replace(/(\d)[,٫](?=\d)/g, '$1.')            // 0,667 = 0.667 : virgule ou point décimal, c'est pareil
     .trim()
     .replace(/^["'`«»“”‘’\s]+|["'`«»“”‘’.,;:!?؟،؛\s]+$/g, '');
 }

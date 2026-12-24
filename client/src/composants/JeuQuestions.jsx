@@ -15,7 +15,9 @@ import { ImageReponse, TexteMath } from './TexteMath.jsx'
 // recalage (sessions) : { position, fin, tempsRestant, cle } reçu du serveur toutes les 3 s : le professeur a pu
 // ajouter du temps, ou le téléphone s'est mis en veille : on recale le chrono sur le serveur.
 // pause (sessions) : le professeur a arrêté le chrono : rien ne part tout seul, les réponses attendent
-export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErreur, examen = false, recalage = null, pause = false }) {
+// sansCorrection (session « chacun à son rythme, sans correction ») : comme examen, sans le badge « Surveillé »
+// Une réponse n'est jamais envoyée au premier clic : l'élève choisit (il peut changer d'avis), puis valide.
+export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErreur, examen = false, sansCorrection = false, surveille = examen && !sansCorrection, recalage = null, pause = false }) {
   const { quiz } = depart
   const [question, setQuestion] = useState(depart.question)
   // Le chrono : le moment où le temps est écoulé (d'après le serveur), quand on l'a fixé, et la durée
@@ -32,7 +34,7 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
   const duree = recale ? Math.max(chrono.duree, recalage.tempsRestant) : chrono.duree
   const [reseau, setReseau] = useState(false)          // connexion perdue : on réessaie tout seul
   const [score, setScore] = useState(depart.score ?? 0)
-  const [choix, setChoix] = useState([])               // réponses cochées (QCM multiple)
+  const [choix, setChoix] = useState([])               // réponses choisies (une seule, ou plusieurs en QCM multiple)
   const [saisie, setSaisie] = useState('')             // le mot tapé (réponse courte)
   const [mots, setMots] = useState([])                 // un mot par trou (texte à trous)
   const [envoi, setEnvoi] = useState(false)
@@ -113,7 +115,9 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
   const ordre = question.type === 'ORDRE'
   const trous = question.type === 'TROUS'
   const ordreActuel = choix.length ? choix : question.reponses.map((r) => r.id)
+  const aChoisir = !ordre && !courte && !trous           // QCM, vrai/faux, sondage : choisir puis valider
   function basculer(id) {
+    if (!multiple) { setChoix([id]); return }            // choix unique : un autre clic remplace le choix
     setChoix((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]))
   }
 
@@ -125,8 +129,9 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
       <article className="plateau plateau-partie">
         <div className="plateau-haut">
           <span className="plateau-etape">{quiz.titre} · Question {question.position} / {question.nombreQuestions}</span>
-          {examen
+          {surveille
             ? <span className="plateau-score plateau-surveille"><Icone nom="surveille" taille={14} /> Surveillé</span>
+            : examen || sansCorrection ? null
             : <span className="plateau-score">{score} <small>pts</small></span>}
         </div>
         <div className="plateau-progression" aria-hidden="true">
@@ -136,9 +141,11 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
         </div>
         <Chrono fin={fin} total={duree} />
 
+        {/* En haut les images (celle de tout le quiz, puis celle de la question), ensuite l'énoncé, puis les réponses */}
+        {quiz.image && <img className="illustration illustration-quiz" src={quiz.image} alt="" />}
+        {question.image && <img className="illustration" src={question.image} alt="" />}
         <h1 className="plateau-question" dir="auto">{trous ? 'Complétez le texte' : <TexteMath texte={question.enonce} />}</h1>
         {question.extraitCode && <pre className="code code-sombre"><code>{question.extraitCode}</code></pre>}
-        {question.image && <img className="illustration" src={question.image} alt="" />}
         {multiple && <p className="consigne">Plusieurs bonnes réponses : sélectionnez-les toutes, puis validez.</p>}
         {question.type === 'SONDAGE' && <p className="consigne">Sondage : pas de bonne réponse, donnez votre avis (hors score).</p>}
         {trous && (
@@ -162,11 +169,11 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
                 key={r.id}
                 type="button"
                 className={`case-reponse${cochee ? ' allumee' : ''}`}
-                aria-pressed={multiple ? cochee : undefined}
+                aria-pressed={cochee}
                 disabled={envoi || pause}
-                onClick={() => (multiple ? basculer(r.id) : repondre([r.id]))}
+                onClick={() => basculer(r.id)}
               >
-                <span className="lettre">{multiple && cochee ? <Icone nom="juste" taille={16} /> : 'ABCDEF'[i]}</span>
+                <span className="lettre">{cochee ? <Icone nom="juste" taille={16} /> : 'ABCDEF'[i]}</span>
                 <ImageReponse src={r.image} />
                 {r.texte && <TexteMath dir="auto" className="texte-reponse" texte={r.texte} />}
               </button>
@@ -174,7 +181,7 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
           })}
         </div>
 
-        {multiple && (
+        {aChoisir && (
           <button type="button" className="bouton bouton-pilule bouton-citron bouton-valider" disabled={envoi || pause || choix.length === 0} onClick={() => repondre(choix)}>
             Valider ma réponse
           </button>

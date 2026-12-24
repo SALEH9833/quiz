@@ -52,7 +52,7 @@ function echeanceValide(echeance, nom = 'echeance') {
   return d;
 }
 
-export async function lancer(utilisateur, { quizId, surveillee = false, appareils = APPAREILS, avertissements = 0, ordreAleatoire = true, pilote = false, chrono = CHRONO_PAR_DEFAUT, retardataires = false, devoir = false, echeance = null, classeId = null } = {}) {
+export async function lancer(utilisateur, { quizId, surveillee = false, appareils = APPAREILS, avertissements = 0, ordreAleatoire = true, pilote = false, sansCorrection = false, chrono = CHRONO_PAR_DEFAUT, retardataires = false, devoir = false, echeance = null, classeId = null } = {}) {
   chronoValide(chrono);
   if (typeof devoir !== 'boolean') throw new ErreurApi(400, 'devoir : true ou false');
   const limite = devoir ? echeanceValide(echeance) : null;
@@ -68,6 +68,7 @@ export async function lancer(utilisateur, { quizId, surveillee = false, appareil
   if (typeof surveillee !== 'boolean') throw new ErreurApi(400, 'surveillee : true ou false');
   if (typeof ordreAleatoire !== 'boolean') throw new ErreurApi(400, 'ordreAleatoire : true ou false');
   if (typeof pilote !== 'boolean') throw new ErreurApi(400, 'pilote : true ou false');
+  if (typeof sansCorrection !== 'boolean') throw new ErreurApi(400, 'sansCorrection : true ou false');
   if (typeof retardataires !== 'boolean') throw new ErreurApi(400, 'retardataires : true ou false');
   if (!Number.isInteger(avertissements) || avertissements < 0 || avertissements > 2) {
     throw new ErreurApi(400, 'avertissements : 0, 1 ou 2');
@@ -84,6 +85,7 @@ export async function lancer(utilisateur, { quizId, surveillee = false, appareil
       return await depot.creerSession({
         quizId, hoteId: utilisateur.id, code, surveillee, appareils: choisis, avertissements: surveillee ? avertissements : 0, ordreAleatoire,
         pilote: !ordreAleatoire && pilote, chrono, retardataires, devoir, echeance: limite, classeId,
+        sansCorrection: ordreAleatoire && sansCorrection,           // chacun à son rythme, sans correction
       });
     } catch (err) {
       if (err.code !== '23505') throw err;
@@ -161,7 +163,7 @@ export async function ajouterTemps(utilisateur, id, { secondes = 10 } = {}) {
 // Avant le lancement, le professeur peut encore changer les appareils et le déroulé, sans revenir en arrière
 // Les retardataires (entrer après le lancement) : modifiable à tout moment tant que la session est ouverte
 // Le chrono des questions pilotées : modifiable pendant le test aussi (il compte dès la question suivante)
-export async function modifier(utilisateur, id, { appareils, ordreAleatoire, pilote, chrono, retardataires } = {}) {
+export async function modifier(utilisateur, id, { appareils, ordreAleatoire, pilote, sansCorrection, chrono, retardataires } = {}) {
   const session = await maSession(utilisateur, id);
   const reponse = {};
   if (chrono !== undefined) {
@@ -176,23 +178,26 @@ export async function modifier(utilisateur, id, { appareils, ordreAleatoire, pil
   }
   // D'abord vérifier ce qui est envoyé (400), ensuite si c'est encore possible (409)
   const choisis = appareils !== undefined ? appareilsChoisis(appareils) : null;
-  if ((ordreAleatoire !== undefined && typeof ordreAleatoire !== 'boolean') || (pilote !== undefined && typeof pilote !== 'boolean')) {
-    throw new ErreurApi(400, 'ordreAleatoire et pilote : true ou false');
+  if ((ordreAleatoire !== undefined && typeof ordreAleatoire !== 'boolean') || (pilote !== undefined && typeof pilote !== 'boolean')
+      || (sansCorrection !== undefined && typeof sansCorrection !== 'boolean')) {
+    throw new ErreurApi(400, 'ordreAleatoire, pilote et sansCorrection : true ou false');
   }
-  const avantLancement = appareils !== undefined || ordreAleatoire !== undefined || pilote !== undefined;
+  const changeDeroule = ordreAleatoire !== undefined || pilote !== undefined || sansCorrection !== undefined;
+  const avantLancement = appareils !== undefined || changeDeroule;
   if (avantLancement && (session.lancee_le || !session.ouverte)) throw new ErreurApi(409, 'Le test est déjà lancé', 'DEJA_LANCE');
   if (choisis) {
     if (!(await depot.changerAppareils(id, choisis))) throw new ErreurApi(409, 'Le test est déjà lancé', 'DEJA_LANCE');
     reponse.appareils = choisis;
   }
-  if (ordreAleatoire !== undefined || pilote !== undefined) {
+  if (changeDeroule) {
     const aleatoire = ordreAleatoire ?? session.ordre_aleatoire;
     const pil = pilote ?? session.pilote;
+    const sans = aleatoire && (sansCorrection ?? session.sans_correction);
     if (typeof aleatoire !== 'boolean' || typeof pil !== 'boolean') throw new ErreurApi(400, 'ordreAleatoire et pilote : true ou false');
-    if (!(await depot.changerDeroule(id, aleatoire, !aleatoire && pil))) throw new ErreurApi(409, 'Le test est déjà lancé', 'DEJA_LANCE');
-    Object.assign(reponse, { ordreAleatoire: aleatoire, pilote: !aleatoire && pil });
+    if (!(await depot.changerDeroule(id, aleatoire, !aleatoire && pil, sans))) throw new ErreurApi(409, 'Le test est déjà lancé', 'DEJA_LANCE');
+    Object.assign(reponse, { ordreAleatoire: aleatoire, pilote: !aleatoire && pil, sansCorrection: sans });
   }
-  if (Object.keys(reponse).length === 0) throw new ErreurApi(400, 'Rien à modifier : appareils, ordreAleatoire, pilote, chrono ou retardataires');
+  if (Object.keys(reponse).length === 0) throw new ErreurApi(400, 'Rien à modifier : appareils, ordreAleatoire, pilote, sansCorrection, chrono ou retardataires');
   return reponse;
 }
 

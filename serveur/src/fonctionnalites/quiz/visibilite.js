@@ -50,8 +50,8 @@ prof.post('/examens/:id/rendre-public', async (req, res) => {
   if (examen.copie) throw new ErreurApi(409, 'Cet examen a déjà sa version publique : retrouvez-la dans « Mes quiz »', 'DEJA_PUBLIC');
   const copie = await transaction(async (client) => {
     const { rows: [nouveau] } = await client.query(
-      `INSERT INTO quiz (createur_id, categorie_id, titre, description, niveau, mode, statut, publie_le, copie_de)
-       SELECT createur_id, categorie_id, titre, description, niveau, 'PUBLIC', 'BROUILLON', NULL, id
+      `INSERT INTO quiz (createur_id, categorie_id, titre, description, niveau, image, mode, statut, publie_le, copie_de)
+       SELECT createur_id, categorie_id, titre, description, niveau, image, 'PUBLIC', 'BROUILLON', NULL, id
        FROM quiz WHERE id = $1 AND createur_id = $2
        RETURNING id, statut`,
       [examen.id, req.utilisateur.id]

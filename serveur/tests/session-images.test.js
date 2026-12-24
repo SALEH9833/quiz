@@ -27,7 +27,7 @@ describe('Salle d’attente', () => {
   it('le déroulé se change dans la salle, plus après le lancement', async () => {
     const s = await ouvrir({});
     const { body } = await prof.patch(`${API}/createur/sessions/${s.id}`).send({ ordreAleatoire: false, pilote: true }).expect(200);
-    assert.deepEqual(body, { ordreAleatoire: false, pilote: true });
+    assert.deepEqual(body, { ordreAleatoire: false, pilote: true, sansCorrection: false });
     let { body: lu } = await prof.get(`${API}/createur/sessions/${s.id}`).expect(200);
     assert.deepEqual([lu.session.ordreAleatoire, lu.session.pilote], [false, true]);
     // À son rythme : « piloté » n'a pas de sens, il est remis à faux

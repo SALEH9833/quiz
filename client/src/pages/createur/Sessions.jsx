@@ -1,4 +1,4 @@
-import { CHRONO_PAR_DEFAUT, ORDRES } from '../../outils/deroule.js'
+import { CHRONO_PAR_DEFAUT, ORDRES, reglagesDeroule } from '../../outils/deroule.js'
 import { ChoixChrono } from '../../composants/ChoixChrono.jsx'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
@@ -67,6 +67,7 @@ export function Sessions() {
                   {s.surveillee && <span><Icone nom="surveille" taille={14} /> {s.avertissements ? `exclusion après ${pluriel(s.avertissements, 'avertissement')}` : 'exclusion immédiate'}</span>}
                   {s.devoir && <span><Icone nom="accueil" taille={14} /> devoir{s.classe ? ` de la classe ${s.classe}` : ''} {s.echeance ? `jusqu’au ${formaterEcheance(s.echeance)}` : 'sans date limite'}</span>}
                   {s.ordreAleatoire === false && <span><Icone nom="direct" taille={14} /> en direct{s.pilote ? ', piloté' : ''}</span>}
+                  {s.sansCorrection && <span><Icone nom="masque" taille={14} /> sans correction</span>}
                   <span className="appareils-mini">{s.appareils.map((a) => <Icone key={a} nom={a} taille={15} />)}</span>
                 </div>
                 <div className="carte-actions">
@@ -127,7 +128,7 @@ function Lancement({ quizInitial, classeInitiale }) {
     const commun = { quizId, appareils, surveillee: choix.surveillee, avertissements: choix.avertissements }
     const corps = devoir
       ? { ...commun, devoir: true, echeance: sansLimite ? null : depuisChamp(limite), ...(pourClasse ? { classeId: pourClasse } : {}) }
-      : { ...commun, ordreAleatoire: deroule === 'RYTHME', pilote: deroule === 'PILOTE', ...(deroule === 'PILOTE' ? { chrono } : {}) }
+      : { ...commun, ...reglagesDeroule(deroule), ...(deroule === 'PILOTE' ? { chrono } : {}) }
     action.envoyer(() => api.post('/createur/sessions', corps))
       .then((s) => naviguer(`/createur/sessions/${s.id}`)).catch(() => {})
   }

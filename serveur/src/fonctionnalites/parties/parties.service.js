@@ -45,8 +45,9 @@ async function surveillerExamen(partie, clePartie) {
   }
 }
 
+// L'image commune du quiz (s'il en a une) accompagne son titre : le joueur la voit au-dessus de chaque question
 function infosQuiz(partie) {
-  return { id: partie.quiz_id, titre: partie.titre };
+  return { id: partie.quiz_id, titre: partie.titre, ...(partie.image ? { image: partie.image } : {}) };
 }
 
 function restant(temps, ecoule) {
@@ -88,12 +89,12 @@ function lancer(quiz, joueurId, session = {}) {
     }, c);
     // Session en direct : la question en cours est celle de toute la salle. Arrivé en retard :
     // il rattrape d'abord les questions déjà passées (voir direct.rattrapage)
-    if (quiz.direct) return { partieId, quiz: { id: quiz.id, titre: quiz.titre }, direct: true };
+    if (quiz.direct) return { partieId, quiz: infosQuiz({ quiz_id: quiz.id, ...quiz }), direct: true };
     const question = await depot.questionSuivante(quizId, partieId, c);
     await depot.marquerQuestionEnvoyee(partieId, c);                           // le chrono démarre ICI
     return {
       partieId,
-      quiz: { id: quiz.id, titre: quiz.titre },
+      quiz: infosQuiz({ quiz_id: quiz.id, ...quiz }),
       question,
       tempsRestant: question.temps,                                            // chaque question a son temps
     };
@@ -518,7 +519,7 @@ export function typeAppareil(userAgent = '', annonce) {
 // Ce qu'un participant voit de la session (jamais rien sur les autres, sauf leurs noms)
 function infos(s) {
   return {
-    code: s.code, titre: s.titre, hote: s.hote, examen: s.examen,
+    code: s.code, titre: s.titre, hote: s.hote, examen: s.examen, sansCorrection: Boolean(s.sans_correction),
     nombreQuestions: s.nombre_questions, dureeTotale: s.duree_totale, direct: s.ordre_aleatoire === false,
     surveillee: s.surveillee, appareils: s.appareils, lancee: Boolean(s.lancee_le),
     // Après le lancement : on entre en demandant l'accès au professeur (sauf retardataires acceptés d'office)
@@ -691,7 +692,7 @@ export async function commencerSession(utilisateur, participantId, clePartie) {
   }
 
   const partie = await lancer(
-    { id: p.quiz_id, titre: p.titre, direct: p.ordre_aleatoire === false },
+    { id: p.quiz_id, titre: p.titre, image: p.image, direct: p.ordre_aleatoire === false },
     utilisateur?.id ?? null,
     { sessionId: p.session_id, participant: p.nom, appareil: p.appareil },
   );

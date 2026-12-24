@@ -214,11 +214,11 @@ function Salle() {
       {pouls.annonce && <p className="annonce-temps" role="status"><Icone nom="chrono" taille={18} /> +{pouls.annonce} s ajoutées par le professeur</p>}
       {pouls.horsLigne && <p className="alerte alerte-info" role="status">Connexion perdue : on se reconnecte… Restez sur cette page.</p>}
       {partie.direct ? (
-        <JeuDirect key={partie.partieId} partieId={partie.partieId} pause={pouls.pause} surRattrapage={setRattrape}
+        <JeuDirect key={partie.partieId} partieId={partie.partieId} imageQuiz={partie.quiz?.image} pause={pouls.pause} surRattrapage={setRattrape}
           surFin={() => { finie.current = true; setEtape('suivi'); quitterPleinEcran() }}
           surErreur={surErreurJeu} />
       ) : (
-        <JeuQuestions key={partie.partieId} examen={session.examen} partieId={partie.partieId} depart={partie} recalage={pouls.recalage} pause={pouls.pause}
+        <JeuQuestions key={partie.partieId} examen={session.examen} sansCorrection={session.sansCorrection} surveille={session.surveillee || (session.examen && !session.sansCorrection)} partieId={partie.partieId} depart={partie} recalage={pouls.recalage} pause={pouls.pause}
           surFin={() => { finie.current = true; setEtape('suivi'); quitterPleinEcran() }}
           surErreur={surErreurJeu} />
       )}

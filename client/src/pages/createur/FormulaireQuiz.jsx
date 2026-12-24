@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
+import { api } from '../../api.js'
+import { preparerImage } from '../../outils/images.js'
 import { useApi } from '../../hooks/useApi.js'
 import { useEnvoi } from '../../hooks/useEnvoi.js'
 import { Champ } from '../../composants/Champ.jsx'
@@ -22,6 +24,7 @@ export function FormulaireQuiz({ quiz, enregistrer, libelle }) {
     niveau: quiz?.niveau ?? 'FACILE',
     categorieId: quiz?.categorieId ?? '',
     mode: quiz?.mode ?? 'PUBLIC',
+    image: quiz?.image ?? null,
   })
   const { envoyer, envoi, erreur } = useEnvoi()
   const [enregistre, setEnregistre] = useState(false)
@@ -55,6 +58,7 @@ export function FormulaireQuiz({ quiz, enregistrer, libelle }) {
       </fieldset>
       <Champ label="Titre" required minLength={3} maxLength={120} value={form.titre} onChange={changer('titre')} />
       <ZoneTexte label="Description (facultative)" maxLength={1000} value={form.description} onChange={changer('description')} />
+      <ImageDuQuiz image={form.image} changer={(image) => { setEnregistre(false); setForm({ ...form, image }) }} />
       <div className="champs-ligne">
         <div className="champ">
           <label htmlFor="categorie">Catégorie</label>
@@ -79,5 +83,49 @@ export function FormulaireQuiz({ quiz, enregistrer, libelle }) {
       </div>
       <button type="submit" className="bouton" disabled={envoi}>{envoi ? 'Enregistrement…' : libelle}</button>
     </form>
+  )
+}
+
+// L'image commune à tout le quiz (schéma, carte, texte à lire…) : ajoutée une seule fois, l'élève la voit
+// au-dessus de chaque question. Envoyée depuis l'appareil (réduite avant l'envoi).
+function ImageDuQuiz({ image, changer }) {
+  const id = useId()
+  const [envoi, setEnvoi] = useState(false)
+  const [erreur, setErreur] = useState(null)
+
+  async function choisir(e) {
+    const fichier = e.target.files?.[0]
+    e.target.value = ''
+    if (!fichier) return
+    setErreur(null)
+    setEnvoi(true)
+    try {
+      const { url } = await api.post('/createur/images', await preparerImage(fichier))
+      changer(url)
+    } catch (err) {
+      setErreur(err)
+    } finally {
+      setEnvoi(false)
+    }
+  }
+
+  return (
+    <div className="champ choix-image">
+      <span className="etiquette-champ">Image pour tout le quiz (facultative)</span>
+      {image && (
+        <div className="apercu-image">
+          <img src={image} alt="Aperçu de l’image du quiz" />
+          <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={() => changer(null)}>
+            <Icone nom="supprimer" taille={14} /> Retirer l’image
+          </button>
+        </div>
+      )}
+      <MessageErreur erreur={erreur} />
+      <label className="bouton bouton-secondaire bouton-petit bouton-fichier" htmlFor={id} aria-disabled={envoi}>
+        <Icone nom="image" taille={16} /> {envoi ? 'Envoi…' : image ? 'Changer d’image' : 'Envoyer une image depuis l’appareil'}
+      </label>
+      <input id={id} className="visuellement-cache" type="file" accept="image/*" disabled={envoi} onChange={choisir} />
+      <small className="aide">Ajoutée une seule fois, elle s’affiche en haut de chaque question (un schéma, une carte, un texte à lire…). Pensez à enregistrer.</small>
+    </div>
   )
 }

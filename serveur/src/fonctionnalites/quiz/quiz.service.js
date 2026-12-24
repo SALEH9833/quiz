@@ -47,6 +47,12 @@ function validerQuiz(d, partiel = false) {
     else if (typeof d.categorieId !== 'string' || !UUID.test(d.categorieId)) throw new ErreurApi(400, 'Catégorie inconnue');
     else champs.categorieId = d.categorieId;
   }
+  // L'image commune à tout le quiz (au-dessus de chaque question) : une image envoyée, ou null pour la retirer
+  if (d.image !== undefined) {
+    if (d.image === null || d.image === '') champs.image = null;
+    else if (typeof d.image !== 'string' || !URL_IMAGE.test(d.image)) throw new ErreurApi(400, "L'image du quiz doit être une image envoyée depuis l'appareil");
+    else champs.image = d.image;
+  }
   if (d.mode !== undefined) {
     if (!MODES.includes(d.mode)) throw new ErreurApi(400, `Mode : ${MODES.join(' ou ')}`);
     champs.mode = d.mode;

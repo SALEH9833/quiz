@@ -1,7 +1,7 @@
 import { requete, transaction } from '../../db.js';
 
 // duree_totale : la somme des temps de ses questions (chaque question a son temps)
-const COLONNES_QUIZ = `id, createur_id, categorie_id, titre, description, niveau,
+const COLONNES_QUIZ = `id, createur_id, categorie_id, titre, description, niveau, image,
   statut, motif_refus, cree_le, publie_le, mode,
   (SELECT COALESCE(sum(temps), 0)::int FROM question WHERE quiz_id = quiz.id) AS duree_totale`;
 
@@ -84,12 +84,12 @@ export async function supprimerCategorie(id, creePar) {
   return rows[0] ?? null;
 }
 
-export async function creerQuiz({ createurId, categorieId, titre, description, niveau, mode = 'PUBLIC' }) {
+export async function creerQuiz({ createurId, categorieId, titre, description, niveau, mode = 'PUBLIC', image = null }) {
   const { rows } = await requete(
-    `INSERT INTO quiz (createur_id, categorie_id, titre, description, niveau, mode)
-     VALUES ($1, $2, $3, $4, $5, $6)
+    `INSERT INTO quiz (createur_id, categorie_id, titre, description, niveau, mode, image)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
      RETURNING ${COLONNES_QUIZ}`,
-    [createurId, categorieId, titre, description, niveau, mode]
+    [createurId, categorieId, titre, description, niveau, mode, image]
   );
   return rows[0];
 }
@@ -133,7 +133,7 @@ export async function listerQuestionsAvecReponses(quizId) {
 }
 
 // Un champ non fourni (undefined → NULL) garde sa valeur grâce à COALESCE
-export async function modifierQuiz(id, { categorieId, titre, description, niveau, mode }) {
+export async function modifierQuiz(id, { categorieId, titre, description, niveau, mode, image }) {
   const { rows } = await requete(
     `UPDATE quiz SET
        categorie_id       = CASE WHEN $7 THEN NULL ELSE COALESCE($2, categorie_id) END,
@@ -141,10 +141,11 @@ export async function modifierQuiz(id, { categorieId, titre, description, niveau
        description        = COALESCE($4, description),
        niveau             = COALESCE($5, niveau),
        mode               = COALESCE($6, mode),
+       image              = CASE WHEN $8 THEN $9 ELSE image END,
        statut             = 'BROUILLON'      -- un quiz refusé puis modifié redevient brouillon (RG-01)
      WHERE id = $1
      RETURNING ${COLONNES_QUIZ}`,
-    [id, categorieId, titre, description, niveau, mode, categorieId === null]
+    [id, categorieId, titre, description, niveau, mode, categorieId === null, image !== undefined, image ?? null]
   );
   return rows[0];
 }

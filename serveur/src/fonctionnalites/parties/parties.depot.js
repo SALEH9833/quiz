@@ -7,7 +7,7 @@ const base = { query: requete };
 
 export async function trouverQuizJouable(id) {
   const { rows } = await requete(
-    `SELECT id, titre FROM quiz WHERE id = $1 AND statut = 'PUBLIE' AND mode = 'PUBLIC'`,
+    `SELECT id, titre, image FROM quiz WHERE id = $1 AND statut = 'PUBLIE' AND mode = 'PUBLIC'`,
     [id]
   );
   return rows[0] ?? null;
@@ -16,7 +16,7 @@ export async function trouverQuizJouable(id) {
 // Le quiz d'un professeur, pour l'essayer : quel que soit son statut ou son mode, s'il a au moins une question
 export async function quizAEssayer(id, createurId) {
   const { rows } = await requete(
-    `SELECT id, titre FROM quiz WHERE id = $1 AND createur_id = $2 AND EXISTS (SELECT 1 FROM question WHERE quiz_id = quiz.id)`,
+    `SELECT id, titre, image FROM quiz WHERE id = $1 AND createur_id = $2 AND EXISTS (SELECT 1 FROM question WHERE quiz_id = quiz.id)`,
     [id, createurId]
   );
   return rows[0] ?? null;
@@ -85,9 +85,10 @@ export async function marquerQuestionEnvoyee(partieId, c = base) {
 export async function chargerPartie(id, c = base, { verrouiller = false } = {}) {
   const { rows } = await c.query(
     `SELECT p.id, p.quiz_id, p.joueur_id, p.score, p.duree_secondes, p.jeton_partage, p.terminee_le,
-            p.exclue_le, p.session_id, z.titre, p.essai,
+            p.exclue_le, p.session_id, z.titre, z.image, p.essai,
             -- Un essai d'examen se joue comme un quiz : correction visible, sans surveillance
-            CASE WHEN p.essai THEN 'PUBLIC' ELSE z.mode END AS mode, s.ordre_aleatoire = false AS direct,
+            -- Session « sans correction » : comme un examen, l'élève ne voit ni juste/faux ni ses points pendant le quiz
+            CASE WHEN p.essai THEN 'PUBLIC' WHEN s.sans_correction THEN 'EXAMEN' ELSE z.mode END AS mode, s.ordre_aleatoire = false AS direct,
             (NOT p.essai AND (z.mode = 'EXAMEN' OR COALESCE(s.surveillee, false))) AS surveillee,
             s.avertissements, s.en_pause_le IS NOT NULL AS en_pause,
             (SELECT retour_decision FROM participant WHERE partie_id = p.id) AS retour_decision,
@@ -267,7 +268,7 @@ export async function noterAlerte(partieId, type, c = base) {
 // Un examen ouvert que cet élève a le droit de passer, avec ses parties déjà commencées
 export async function examenDeLEleve(quizId, eleveId, c = base) {
   const { rows: [examen] } = await c.query(
-    `SELECT z.id, z.titre, z.statut, e.tentatives
+    `SELECT z.id, z.titre, z.image, z.statut, e.tentatives
      FROM quiz z JOIN examen_eleve e ON e.quiz_id = z.id AND e.eleve_id = $2
      WHERE z.id = $1 AND z.mode = 'EXAMEN'`,
     [quizId, eleveId]
@@ -284,11 +285,11 @@ export async function examenDeLEleve(quizId, eleveId, c = base) {
 
 export async function trouverSessionOuverte(code) {
   const { rows } = await requete(
-    `SELECT s.id, s.code, s.surveillee, s.appareils, s.lancee_le, s.retardataires, s.ordre_aleatoire, z.id AS quiz_id, z.titre,
+    `SELECT s.id, s.code, s.surveillee, s.appareils, s.lancee_le, s.retardataires, s.ordre_aleatoire, s.sans_correction, z.id AS quiz_id, z.titre,
             s.devoir, s.echeance, COALESCE(s.devoir AND s.echeance < now(), false) AS delai_depasse,
             s.classe_id, (SELECT nom FROM classe WHERE id = s.classe_id) AS classe,
             (SELECT COALESCE(sum(temps), 0)::int FROM question WHERE quiz_id = z.id) AS duree_totale,
-            z.mode = 'EXAMEN' AS examen, u.pseudo AS hote,
+            (z.mode = 'EXAMEN' OR s.sans_correction) AS examen, u.pseudo AS hote,
             (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions
      FROM session s JOIN quiz z ON z.id = s.quiz_id JOIN utilisateur u ON u.id = s.hote_id
      WHERE s.code = $1 AND s.ouverte`,
@@ -321,7 +322,7 @@ export async function chargerParticipant(id) {
             pa.retour_demande_le, pa.retour_decision, pa.reprise_autorisee, s.hote_vu_le, pa.acces, s.retardataires,
             s.devoir, CASE WHEN s.devoir AND s.echeance IS NOT NULL THEN GREATEST(s.echeance, pa.echeance) END AS echeance, COALESCE(CASE WHEN s.devoir AND s.echeance IS NOT NULL THEN GREATEST(s.echeance, pa.echeance) END < now(), false) AS delai_depasse,
             s.classe_id, (SELECT nom FROM classe WHERE id = s.classe_id) AS classe,
-            s.ordre_aleatoire, z.titre, z.mode = 'EXAMEN' AS examen, u.pseudo AS hote,
+            s.ordre_aleatoire, s.sans_correction, z.titre, z.image, (z.mode = 'EXAMEN' OR s.sans_correction) AS examen, u.pseudo AS hote,
             (SELECT COALESCE(sum(temps), 0)::int FROM question WHERE quiz_id = z.id) AS duree_totale,
             (SELECT count(*)::int FROM question WHERE quiz_id = z.id) AS nombre_questions,
             pt.terminee_le, pt.exclue_le, pt.score,

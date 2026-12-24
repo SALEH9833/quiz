@@ -48,7 +48,7 @@ Toutes ces routes exigent le rôle CREATEUR ou ADMIN (sinon 403). Un quiz qui n'
 | Méthode | Route | Accès | Corps / paramètres | Besoin |
 | --- | --- | --- | --- | --- |
 | GET | /createur/quiz | Créateur |  | BF-C04 |
-| POST | /createur/quiz | Créateur | { titre, description?, niveau, categorieId } : le temps se règle question par question ; la réponse donne dureeTotale (la somme des temps) | BF-C01 |
+| POST | /createur/quiz | Créateur | { titre, description?, niveau, categorieId, image? } (image : une adresse /api/v1/images/..., commune à tout le quiz, null pour la retirer) : le temps se règle question par question ; la réponse donne dureeTotale (la somme des temps) | BF-C01 |
 | GET | /createur/quiz/:id | Auteur |  | BF-C01, BF-C02 |
 | PATCH | /createur/quiz/:id | Auteur | mêmes champs, tous facultatifs | BF-C01, RG-04 |
 | DELETE | /createur/quiz/:id | Auteur | (brouillon uniquement) | RG-01 |
@@ -229,7 +229,7 @@ GET /createur/sessions/:id : chaque participant a derniereReponse { correcte (tr
 
 ## Salle, reprise et images
 
-PATCH /createur/sessions/:id : appareils, ordreAleatoire et pilote jusqu'au lancement (409 après) ; retardataires (booléen) tant que la session est ouverte.
+PATCH /createur/sessions/:id : appareils, ordreAleatoire, pilote et sansCorrection jusqu'au lancement (409 après) ; retardataires (booléen) tant que la session est ouverte.
 Une fois le test lancé, POST /sessions/:code/participants répond 409 DEJA_LANCE, sauf si la session accepte les retardataires.
 POST /createur/sessions/:id/participants/:participantId/reprise : le professeur autorise un élève à reprendre (connexion perdue ou exclusion). Rouvrir le test ne compte pas comme un écart ; un exclu revient où il en était.
 POST /createur/images (créateur) : le corps est l'image elle-même (Content-Type image/png, image/jpeg ou image/webp, 1 Mo au plus, format vérifié sur les premiers octets). Réponse 201 { url }. GET /images/:id la sert à tous. Le champ image d'une question accepte https:// ou cette adresse.
@@ -394,3 +394,10 @@ GET /comptes/moi renvoie aussi classe ({ id, nom, professeur }) pour un élève,
 ## Journal de sécurité
 
 GET /admin/securite (Admin) : les derniers événements (connexions échouées, limites atteintes, accès refusés, sondes), ?type= pour filtrer.
+
+## Déroulé sans correction, image du quiz, choix puis validation (v2.12.0)
+
+POST /createur/sessions accepte sansCorrection (booléen, false par défaut), utile seulement avec ordreAleatoire = true : chacun avance à son rythme et, comme pour un examen, POST /parties/:id/reponses ne renvoie que questionSuivante, tempsRestant et terminee (ni correcte, ni points, ni score) ; GET /parties/:id/resultat donne le score sans la correction. La session renvoie sansCorrection, et examen vaut true. Le professeur voit tout dans le suivi.
+Le quiz a un champ image (facultatif) : renvoyé dans quiz.image au départ de la partie, en la reprenant et dans la session du professeur. L'élève le voit au-dessus de chaque question, avant l'image de la question, l'énoncé puis les réponses.
+Côté élève, une réponse QCM, vrai/faux ou sondage n'est envoyée qu'après le bouton Valider (un autre clic change le choix).
+Réponse tapée (courte, numérique, trous) : la virgule décimale vaut le point (0,667 = 0.667).

@@ -57,9 +57,11 @@ export function QuestionDirect({ direct, session, agir, envoi, actions = true })
         </div>
       ) : (
         <>
+          {/* Les images d'abord (celle de tout le quiz, puis celle de la question), ensuite l'énoncé et les réponses */}
+          {session?.image && <img className="illustration illustration-quiz" src={session.image} alt="" />}
+          {question.image && <img className="illustration" src={question.image} alt="" />}
           <TexteMath as="h2" className="direct-enonce" dir="auto" texte={question.enonce} />
           {question.extraitCode && <pre className="code"><code>{question.extraitCode}</code></pre>}
-          {question.image && <img className="illustration" src={question.image} alt="" />}
           {question.type === 'TROUS' && !devoile && (
             <p className="direct-consigne-courte">Les élèves complètent les trous sur leur téléphone.</p>
           )}

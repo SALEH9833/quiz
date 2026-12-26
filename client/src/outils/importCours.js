@@ -54,9 +54,17 @@ export function decouperEnChapitres(texteBrut) {
   if (infos.titre) titre = infos.titre
 
   // Quelle ligne ouvre un chapitre ? On ignore ce qui est dans un bloc de code
+  // (ni dans une boîte « ::: » : un commentaire Python « # … » dans un terminal n'est pas un titre de chapitre)
   const dansCode = []
   let code = false
-  for (const l of lignes) { if (/^```/.test(l.trim())) code = !code; dansCode.push(code) }
+  let boite = false
+  for (const l of lignes) {
+    const t = l.trim()
+    if (/^```/.test(t)) code = !code
+    else if (!code && !boite && /^:::\s*[a-zA-Zéèà]+/.test(t)) boite = true
+    else if (!code && boite && /^:::\s*$/.test(t)) { dansCode.push(true); boite = false; continue }
+    dansCode.push(code || boite)
+  }
   const indices = (test) => lignes.map((l, i) => (!dansCode[i] && test(l) ? i : -1)).filter((i) => i >= 0)
   let coupures = indices((l) => /^#\s+\S/.test(l))
   let niveauTitre = 1

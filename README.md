@@ -8,7 +8,7 @@ Pile technique : React 19 (Vite, React Router), Express 5, PostgreSQL 18, Node.j
 
 ## État du projet
 
-Version v2.17.0, en ligne sur [quiz.salehmahamatsaleh.com](https://quiz.salehmahamatsaleh.com) (393 tests automatiques).
+Version v2.17.1, en ligne sur [quiz.salehmahamatsaleh.com](https://quiz.salehmahamatsaleh.com) (393 tests automatiques).
 E-mails envoyés par Brevo depuis noreply@yummadev.com ; contact : contact@yummadev.com.
 
 Fait : Cahier des charges ([docs/cahier-des-charges](docs/cahier-des-charges/))
@@ -55,6 +55,7 @@ Prévu ensuite : interface en anglais et en arabe (phase 8), publicité et conte
 | v2.9.2 | « Modifier mon profil » réservé au professeur connecté sur sa page ; connexion revérifiée au retour sur l'onglet ; exemples de cours et de fichier Moodle ; documentation à jour |
 | v2.9.3 | Nouvelle discussion : la liste des contacts défile dans sa carte, titre selon le compte ; cases à cocher qui ne rétrécissent plus |
 | v2.10.0 | Publication directe : le professeur publie lui-même après une vérification automatique, sans validation de l'administration ; l'administration retire un quiz avec un motif et crée des comptes |
+| v2.17.1 | Correctifs des cours : une ligne « ::: » seule ne bloque plus la page ; un commentaire « # … » dans un terminal ou une boîte n'est plus pris pour un titre de chapitre à l'import |
 | v2.17.0 | Cours façon W3Schools : un petit test corrigé tout de suite après chaque partie (choix ou texte à trous, explication, réessayer, voir la réponse) ; progression « tests réussis » par chapitre et dans le parcours ; 64 tests ajoutés aux sept cours prêts à importer ; boutons « Test à choix » et « Test à compléter » dans l'éditeur ; lien Cours dans le pied de page |
 | v2.16.0 | Sept cours complets en chapitres prêts à importer (HTML et CSS, JavaScript, Python, SQL, réseaux, cybersécurité, suites numériques), dans le guide et les données de démonstration ; l'import lit le titre, le résumé, le domaine, le module et le niveau de chaque chapitre ; catégories communes Programmation et Bases de données ; cahier des charges version 7 et diagrammes UML des cours et des terminaux |
 | v2.15.0 | Terminaux d'entraînement dans les cours : JavaScript, Python (Pyodide), SQL (SQLite) et HTML/CSS, exécutés dans le navigateur de l'élève, dans un cadre isolé avec sa propre politique de sécurité et arrêtés au bout de 10 secondes ; résultat attendu facultatif (« Bravo ») et base SQL cachée ; boutons pour insérer un terminal dans un chapitre |

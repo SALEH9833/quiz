@@ -38,6 +38,8 @@ export const config = Object.freeze({
   // Annonces (facultatif) : l'identifiant éditeur « ca-pub-… ». Sans lui, aucune annonce et pas d'ads.txt
   annonces: /^ca-pub-\d{10,20}$/.test(process.env.ADSENSE_CLIENT ?? '') ? process.env.ADSENSE_CLIENT : null,
   courrielExpediteur: expediteur(process.env.COURRIEL_EXPEDITEUR),
+  // En production, l'administration exige la double authentification (ADMIN_2FA=facultatif pour la désactiver)
+  admin2faObligatoire: process.env.NODE_ENV === 'production' ? process.env.ADMIN_2FA !== 'facultatif' : process.env.ADMIN_2FA === 'obligatoire',
   // Limites de débit coupées pour les tests et le remplissage de démo, JAMAIS en production
   sansLimites: process.env.NODE_ENV !== 'production'
     && (process.env.NODE_ENV === 'test' || process.env.QUIZ_SANS_LIMITES === '1'),

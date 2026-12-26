@@ -427,3 +427,13 @@ Dans le texte d'un chapitre, :::question (la question sur la même ligne ou en d
 ## Erreurs fréquentes d'un quiz (v2.18.0)
 
 GET /createur/quiz/:id/statistiques renvoie en plus, pour chaque question : type, ratees (réponses fausses), sansReponse (rien choisi ni écrit avant la fin du chrono), choix [{ id, texte, image, correcte, choisie }] pour les QCM, vrai/faux et sondages, et erreursSaisies [{ texte, nombre }] (les 5 mauvaises réponses tapées les plus fréquentes, sans tenir compte des majuscules ni des espaces autour) pour les réponses courtes, numériques et textes à trous. Les essais du professeur ne comptent pas.
+
+## Double authentification (v2.19.0)
+
+POST /comptes/connexion : si le compte a la double authentification, la réponse est { deuxFacteurs: true, jeton } sans cookie de session ; le jeton vaut 5 minutes.
+POST /comptes/connexion/code { jeton, code } : code à 6 chiffres de l'application, ou code de secours (xxxxx-xxxxx, usage unique) ; pose le cookie de session. 401 CODE_FAUX ou JETON_EXPIRE. 5 codes faux par quart d'heure au plus.
+POST /comptes/moi/deux-facteurs/preparer : { secret, adresse } (adresse otpauth:// pour le QR code) ; 409 si déjà active.
+POST /comptes/moi/deux-facteurs/activer { code } : { codesSecours } (8 codes, montrés une seule fois).
+POST /comptes/moi/deux-facteurs/desactiver { motDePasse, code } : 204. POST /comptes/moi/deux-facteurs/codes-secours { motDePasse, code } : de nouveaux codes, les anciens ne valent plus.
+GET /comptes/moi renvoie deuxFacteursActif. En production, toutes les routes /admin répondent 403 DEUX_FACTEURS_REQUIS tant que l'administrateur ne l'a pas activée (ADMIN_2FA=facultatif dans l'environnement pour ne pas l'exiger).
+La clé est chiffrée en base (AES-256-GCM, clé tirée de JWT_SECRET) : changer JWT_SECRET oblige chaque compte à réactiver la double authentification. Téléphone et codes de secours perdus : dans la base, UPDATE utilisateur SET deux_facteurs_actif = false, deux_facteurs_secret = NULL, deux_facteurs_secours = '{}' WHERE email = '…';

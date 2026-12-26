@@ -2,7 +2,7 @@ import { requete, transaction } from '../../db.js';
 import { pointsObtenus, pointsTotal } from '../bareme.js';
 
 // Jamais le haché du mot de passe dans ce qui sort de la base, sauf pour la connexion
-const COLONNES_PUBLIQUES = 'id, pseudo, email, role, avatar, actif, cree_le, messages_de';
+const COLONNES_PUBLIQUES = 'id, pseudo, email, role, avatar, actif, cree_le, messages_de, deux_facteurs_actif';
 
 export async function creerUtilisateur({ pseudo, email, motDePasseHache, role = 'JOUEUR' }) {
   const { rows } = await requete(
@@ -119,4 +119,65 @@ export async function utiliserReinitialisation(empreinte, motDePasseHache) {
     );
     return lien.utilisateur_id;
   });
+}
+
+// ---------- Double authentification ----------
+
+export async function deuxFacteurs(id) {
+  const { rows } = await requete(
+    `SELECT id, email, actif, deux_facteurs_secret, deux_facteurs_actif, deux_facteurs_dernier_pas, deux_facteurs_secours
+     FROM utilisateur WHERE id = $1`,
+    [id]
+  );
+  return rows[0] ?? null;
+}
+
+// Préparer : une nouvelle clé, pas encore active (tant que le premier code n'a pas été donné)
+export async function preparerDeuxFacteurs(id, secretChiffre) {
+  await requete(
+    `UPDATE utilisateur SET deux_facteurs_secret = $2, deux_facteurs_dernier_pas = NULL
+     WHERE id = $1 AND NOT deux_facteurs_actif`,
+    [id, secretChiffre]
+  );
+}
+
+export async function activerDeuxFacteurs(id, pas, empreintes) {
+  const { rowCount } = await requete(
+    `UPDATE utilisateur SET deux_facteurs_actif = true, deux_facteurs_dernier_pas = $2, deux_facteurs_secours = $3
+     WHERE id = $1 AND NOT deux_facteurs_actif AND deux_facteurs_secret IS NOT NULL`,
+    [id, pas, empreintes]
+  );
+  return rowCount > 0;
+}
+
+export async function desactiverDeuxFacteurs(id) {
+  await requete(
+    `UPDATE utilisateur SET deux_facteurs_actif = false, deux_facteurs_secret = NULL, deux_facteurs_dernier_pas = NULL,
+            deux_facteurs_secours = '{}' WHERE id = $1`,
+    [id]
+  );
+}
+
+// Un code accepté : on retient son pas, sauf si un autre appel l'a déjà utilisé (deux requêtes en même temps)
+export async function retenirPas(id, pas) {
+  const { rowCount } = await requete(
+    `UPDATE utilisateur SET deux_facteurs_dernier_pas = $2
+     WHERE id = $1 AND (deux_facteurs_dernier_pas IS NULL OR deux_facteurs_dernier_pas < $2)`,
+    [id, pas]
+  );
+  return rowCount > 0;
+}
+
+// Un code de secours sert une seule fois : on le retire de la liste (et seulement s'il y est encore)
+export async function utiliserSecours(id, empreinte) {
+  const { rowCount } = await requete(
+    `UPDATE utilisateur SET deux_facteurs_secours = array_remove(deux_facteurs_secours, $2)
+     WHERE id = $1 AND $2 = ANY (deux_facteurs_secours)`,
+    [id, empreinte]
+  );
+  return rowCount > 0;
+}
+
+export async function remplacerSecours(id, empreintes) {
+  await requete('UPDATE utilisateur SET deux_facteurs_secours = $2 WHERE id = $1 AND deux_facteurs_actif', [id, empreintes]);
 }

@@ -48,8 +48,40 @@ routesComptes.post('/comptes/inscription', limiteInscription, async (req, res) =
 
 routesComptes.post('/comptes/connexion', limiteConnexionsParIp, limiteConnexion, async (req, res) => {
   const utilisateur = await service.connecter(req.body ?? {});
+  if (utilisateur.deuxFacteurs) return res.json(utilisateur);      // il faut encore le code : pas de session
   res.cookie(NOM_COOKIE, service.creerJeton(utilisateur), cookieSession());
   res.json(utilisateur);
+});
+
+// Double authentification : 5 codes faux par quart d'heure et par adresse, au plus
+const limiteCodes = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  skipSuccessfulRequests: true,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  skip: () => config.sansLimites,
+  message: { erreur: 'Trop de codes faux, réessayez dans 15 minutes' },
+});
+
+routesComptes.post('/comptes/connexion/code', limiteConnexionsParIp, limiteCodes, async (req, res) => {
+  const utilisateur = await service.connecterAvecCode(req.body ?? {});
+  res.cookie(NOM_COOKIE, service.creerJeton(utilisateur), cookieSession());
+  res.json(utilisateur);
+});
+
+routesComptes.post('/comptes/moi/deux-facteurs/preparer', exigerConnexion, async (req, res) => {
+  res.json(await service.preparerDeuxFacteurs(req.utilisateur));
+});
+routesComptes.post('/comptes/moi/deux-facteurs/activer', exigerConnexion, limiteCodes, async (req, res) => {
+  res.json(await service.activerDeuxFacteurs(req.utilisateur, req.body ?? {}));
+});
+routesComptes.post('/comptes/moi/deux-facteurs/desactiver', exigerConnexion, limiteCodes, async (req, res) => {
+  await service.desactiverDeuxFacteurs(req.utilisateur, req.body ?? {});
+  res.status(204).end();
+});
+routesComptes.post('/comptes/moi/deux-facteurs/codes-secours', exigerConnexion, limiteCodes, async (req, res) => {
+  res.json(await service.nouveauxCodesSecours(req.utilisateur, req.body ?? {}));
 });
 
 routesComptes.post('/comptes/mot-de-passe-oublie', limiteEssais, async (req, res) => {

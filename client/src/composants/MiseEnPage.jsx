@@ -47,12 +47,12 @@ export function MiseEnPage() {
   )
 }
 
-// Le menu : l'accueil, les cours juste à côté, puis les parties de l'accueil (ancres) et les autres pages
+// Le menu : Accueil, Cours, Les quiz côte à côte, puis les autres parties de l'accueil (ancres) et les autres pages
 const LIENS = [
   { vers: '/', libelle: 'Accueil', icone: 'accueil', fin: true },
   { vers: '/cours', libelle: 'Cours', icone: 'guide' },
-  { vers: '/annonces', libelle: 'Annonces', icone: 'annonce' },
   { vers: '/#les-quiz', libelle: 'Les quiz', icone: 'quiz' },
+  { vers: '/annonces', libelle: 'Annonces', icone: 'annonce' },
   { vers: '/#fonctionnalites', libelle: 'Fonctionnalités', icone: 'etoile' },
   { vers: '/#comment-ca-marche', libelle: 'Comment ça marche', icone: 'aide' },
   { vers: '/#avis', libelle: 'Avis', icone: 'note' },

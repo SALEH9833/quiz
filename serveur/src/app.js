@@ -56,6 +56,7 @@ app.use(helmet({                              // en-têtes de sécurité
 }));
 // L'import de questions (Excel, CSV) : jusqu'à 200 questions d'un coup, donc un corps plus gros autorisé
 app.use(/^\/api\/v1\/createur\/quiz\/[^/]+\/questions\/import$/, express.json({ limit: '2mb' }));
+app.use(/^\/api\/v1\/createur\/cours(\/[^/]+)?$/, express.json({ limit: '1mb' }));   // un cours et ses chapitres
 app.use(express.json({ limit: '100kb' }));    // refuse les corps de requête trop gros
 app.use(cookieParser());                      // lit les cookies (dont la session)
 app.use(reponsesEnCamelCase);                // toutes les réponses JSON sont en camelCase

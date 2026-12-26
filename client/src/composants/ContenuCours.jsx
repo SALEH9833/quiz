@@ -4,8 +4,10 @@
 //   > citation ou remarque
 //   ``` puis le code sur plusieurs lignes, puis ```
 //   **gras**, `code`, et les adresses https://… deviennent des liens
+//   :::exercice (titre facultatif) … ::: une boîte ; aussi :::solution (cachée, à déplier), :::astuce, :::attention
 // Tout est rendu en éléments React : jamais de HTML tapé par quelqu'un n'arrive dans la page.
 import { lireBlocs } from '../outils/texteCours.js'
+import { Icone } from './Icone.jsx'
 
 const EN_LIGNE = /(\*\*[^*\n]+\*\*|`[^`\n]+`|https?:\/\/[^\s<>()"']+[^\s<>()"'.,;:!?])/g
 
@@ -20,25 +22,62 @@ function enLigne(texte, cle) {
   })
 }
 
+// Les boîtes : leur nom affiché et leur icône
+const BOITES = {
+  exercice: { libelle: 'Exercice', icone: 'modifier' },
+  solution: { libelle: 'Voir la solution', icone: 'verifie' },
+  astuce: { libelle: 'Astuce', icone: 'eclair' },
+  attention: { libelle: 'Attention', icone: 'alerte' },
+}
+
 export function ContenuCours({ texte }) {
-  let n = 0
   return (
     <div className="contenu-cours" dir="auto">
+      <Blocs texte={texte} ancres />
+    </div>
+  )
+}
+
+function Boite({ b }) {
+  const genre = BOITES[b.genre] ? b.genre : 'astuce'
+  const { libelle, icone } = BOITES[genre]
+  const titre = b.titre ? `${libelle} : ${b.titre}` : libelle
+  if (genre === 'solution') {
+    return (
+      <details className="boite boite-solution">
+        <summary><Icone nom={icone} taille={16} /> {enLigne(titre, 's')}</summary>
+        <div className="boite-texte"><Blocs texte={b.texte} /></div>
+      </details>
+    )
+  }
+  return (
+    <aside className={`boite boite-${genre}`}>
+      <p className="boite-titre"><Icone nom={icone} taille={16} /> {enLigne(titre, 't')}</p>
+      <div className="boite-texte"><Blocs texte={b.texte} /></div>
+    </aside>
+  )
+}
+
+function Blocs({ texte, ancres = false }) {
+  let n = 0
+  return (
+    <>
       {lireBlocs(texte).map((b, i) => {
         const k = `b${i}`
         switch (b.type) {
           case 'titre': {
             const Balise = `h${b.niveau + 1}`
-            const id = b.niveau <= 2 ? `partie-${++n}` : undefined
+            const id = ancres && b.niveau <= 2 ? `partie-${++n}` : undefined   // pas d'ancre dans une boîte
             return <Balise key={k} id={id}>{enLigne(b.texte, k)}</Balise>
           }
           case 'ul': return <ul key={k}>{b.elements.map((e, j) => <li key={j}>{enLigne(e, `${k}-${j}`)}</li>)}</ul>
           case 'ol': return <ol key={k}>{b.elements.map((e, j) => <li key={j}>{enLigne(e, `${k}-${j}`)}</li>)}</ol>
           case 'citation': return <blockquote key={k}>{enLigne(b.texte, k)}</blockquote>
           case 'code': return <pre key={k} dir="ltr"><code>{b.texte}</code></pre>
+          case 'boite': return <Boite key={k} b={b} />
           default: return <p key={k}>{enLigne(b.texte, k)}</p>
         }
       })}
-    </div>
+    </>
   )
 }

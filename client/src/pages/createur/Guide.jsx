@@ -3,6 +3,7 @@ import { EnTetePage } from '../../composants/EnTetePage.jsx'
 import { Icone } from '../../composants/Icone.jsx'
 import { exporterQuestions } from '../../outils/importQuestions.js'
 import { EXEMPLES, TOUS_LES_EXEMPLES } from '../../outils/exemplesGuide.js'
+import { telechargerExempleCours } from '../../outils/exempleCours.js'
 
 const FORMATS = [['xlsx', 'Excel'], ['csv', 'CSV'], ['html', 'HTML'], ['json', 'JSON']]
 
@@ -10,7 +11,7 @@ const FORMATS = [['xlsx', 'Excel'], ['csv', 'CSV'], ['html', 'HTML'], ['json', '
 // (Excel, CSV, HTML, JSON) qui s'importent tels quels dans un quiz.
 const TYPES = [
   {
-    type: 'QCM_UNIQUE', titre: 'QCM, une seule bonne réponse', eleve: 'L’élève touche une réponse : c’est envoyé tout de suite.',
+    type: 'QCM_UNIQUE', titre: 'QCM, une seule bonne réponse', eleve: 'L’élève choisit une réponse (il peut changer d’avis), puis appuie sur « Valider ».',
     etapes: ['Écrivez l’énoncé.', 'Écrivez de 2 à 6 réponses.', 'Cochez le rond de la bonne réponse (une seule).'],
     conseils: ['Pour une question sur du code, ouvrez « Code ou image » et collez le code : il garde sa mise en forme.', 'Dans un fichier : type « QCM », la lettre de la bonne réponse dans « Bonne(s) réponse(s) » (ex. B).'],
   },
@@ -20,7 +21,7 @@ const TYPES = [
     conseils: ['Les points ne sont donnés que si toutes les bonnes sont cochées et aucune mauvaise.', 'Dans un fichier : type « QCM multiple », les lettres séparées par une virgule (ex. A,C).'],
   },
   {
-    type: 'VRAI_FAUX', titre: 'Vrai ou faux', eleve: 'L’élève touche Vrai ou Faux.',
+    type: 'VRAI_FAUX', titre: 'Vrai ou faux', eleve: 'L’élève choisit Vrai ou Faux, puis valide.',
     etapes: ['Écrivez l’affirmation.', 'Choisissez la bonne réponse : Vrai ou Faux.'],
     conseils: ['Écrivez une affirmation claire, pas une question.', 'Dans un fichier : type « Vrai/Faux », « Vrai » ou « Faux » dans « Bonne(s) réponse(s) ». Pour un quiz en arabe : صحيح et خطأ en réponses A et B, et la lettre de la bonne.'],
   },
@@ -45,7 +46,7 @@ const TYPES = [
     conseils: ['De 1 à 6 trous. Juste si tous les trous sont bons.', 'Dans un fichier : type « Texte à trous », le texte avec ses crochets dans la colonne Question, rien dans les réponses.'],
   },
   {
-    type: 'SONDAGE', titre: 'Sondage (hors score)', eleve: 'L’élève donne son avis en choisissant une réponse.',
+    type: 'SONDAGE', titre: 'Sondage (hors score)', eleve: 'L’élève donne son avis en choisissant une réponse, puis valide.',
     etapes: ['Écrivez la question.', 'Écrivez de 2 à 6 choix (aucun à cocher).'],
     conseils: ['0 point, et la question ne compte pas dans le total : un quiz de 10 questions avec 2 sondages est noté sur 8.', 'En session, la classe voit la répartition des votes.', 'Dans un fichier : type « Sondage », les choix dans Réponse A, B…'],
   },
@@ -83,6 +84,7 @@ export function Guide() {
         <Telechargements titre="tous les types" questions={TOUS_LES_EXEMPLES} />
         <nav className="guide-sommaire" aria-label="Types de question">
           {TYPES.map((t) => <a key={t.type} href={`#guide-${t.type}`}>{t.titre}</a>)}
+          <a href="#guide-cours">Écrire un cours en chapitres</a>
         </nav>
       </article>
 
@@ -103,6 +105,27 @@ export function Guide() {
           <Telechargements titre={t.titre} questions={EXEMPLES[t.type]} />
         </article>
       ))}
+
+      <article id="guide-cours" className="carte guide-intro">
+        <h2>Écrire un cours en chapitres</h2>
+        <ol>
+          <li>Menu <Link to="/createur/cours">Mes cours</Link>, « Nouveau cours » : titre, <strong>domaine</strong> (le grand thème : Programmation, Réseaux…), <strong>module</strong> (JavaScript, Python…) et niveau.</li>
+          <li>Écrivez une courte introduction, puis « Ajouter un chapitre » autant de fois que nécessaire (30 au plus). Rangez-les du plus facile au plus difficile : chaque chapitre a son niveau.</li>
+          <li>Pour chaque chapitre, choisissez si vous voulez un <strong>mini-quiz</strong> : un de vos quiz publics, que l’élève lance à la fin du chapitre.</li>
+          <li>« Publier ». L’élève voit le parcours par niveau, lit un chapitre à la fois et reprend là où il s’était arrêté.</li>
+        </ol>
+        <h3>Importer un cours déjà écrit</h3>
+        <p>
+          Dans le cours, « Importer un cours » accepte un PDF, un texte (.txt, .md), une page HTML, ou un texte collé.
+          Chaque grand titre devient un chapitre (« # Titre » dans un texte, titre principal en HTML, ligne en gros caractères dans un PDF,
+          ou « Chapitre 2 : … »). Ce qui vient avant devient l’introduction. Vérifiez ensuite les titres et les niveaux proposés.
+        </p>
+        <h3>Exercices, solutions et remarques</h3>
+        <p>Dans le texte d’un chapitre, entourez un bloc de deux lignes : <code>:::exercice</code> au début et <code>:::</code> à la fin. Pareil avec <code>:::solution</code> (cachée, l’élève la déplie), <code>:::astuce</code> et <code>:::attention</code>.</p>
+        <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={telechargerExempleCours}>
+          <Icone nom="telecharger" taille={16} /> Télécharger un exemple de cours en chapitres
+        </button>
+      </article>
 
       <article className="carte guide-intro">
         <h2>Tester un exemple</h2>

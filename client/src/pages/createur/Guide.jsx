@@ -3,7 +3,7 @@ import { EnTetePage } from '../../composants/EnTetePage.jsx'
 import { Icone } from '../../composants/Icone.jsx'
 import { exporterQuestions } from '../../outils/importQuestions.js'
 import { EXEMPLES, TOUS_LES_EXEMPLES } from '../../outils/exemplesGuide.js'
-import { telechargerExempleCours } from '../../outils/exempleCours.js'
+import { COURS_PRETS, telechargerExempleCours } from '../../outils/exempleCours.js'
 
 const FORMATS = [['xlsx', 'Excel'], ['csv', 'CSV'], ['html', 'HTML'], ['json', 'JSON']]
 
@@ -129,6 +129,17 @@ export function Guide() {
           résultat attendu affiche « Bravo » quand l’élève y arrive. En SQL, une ligne <code>--- base</code> suivie de CREATE TABLE et INSERT crée les
           tables (cachées) avant chaque exécution. Le code tourne isolé : il n’a accès ni à la page, ni au compte de l’élève, et il est arrêté au bout de 10 secondes.
         </p>
+        <h3>Cours prêts à importer</h3>
+        <p>
+          Sept cours complets, rangés en chapitres du plus facile au plus difficile, avec exercices, solutions et terminaux.
+          Téléchargez-en un, puis dans un nouveau cours : « Importer un cours ». Le titre, le résumé, le domaine, le module et les niveaux se remplissent tout seuls.
+          Ajoutez vos mini-quiz, relisez, publiez.
+        </p>
+        <ul className="liste-cours-prets">
+          {COURS_PRETS.map((c) => (
+            <li key={c.fichier}><a href={`/exemples/cours/${c.fichier}`} download><Icone nom="telecharger" taille={14} /> {c.titre}</a> <small>({c.domaine})</small></li>
+          ))}
+        </ul>
         <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={telechargerExempleCours}>
           <Icone nom="telecharger" taille={16} /> Télécharger un exemple de cours en chapitres
         </button>

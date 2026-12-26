@@ -2429,3 +2429,4 @@ input[type='checkbox'], input[type='radio'] { flex-shrink: 0; }
 .image-de-reponse label.bouton-icone { cursor: pointer; }
 .erreur-mini { color: var(--erreur); font-size: 0.75rem; }
 @media (max-width: 480px) { .reponses-images { gap: 0.5rem; } .image-reponse { max-height: 110px; } }
+.liste-cours-prets { display: grid; gap: 0.35rem; padding-left: 1.1rem; }

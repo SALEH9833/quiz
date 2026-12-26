@@ -141,8 +141,10 @@ function Formulaire({ id, initial }) {
             {NIVEAUX.map((n) => <option key={n.valeur} value={n.valeur}>{n.libelle}</option>)}
           </select>
         </label>
-        <ImportCours remplir={(r) => { setMessage(null); setForm((f) => ({
+        <ImportCours domaines={domaines} remplir={(r, domaineId) => { setMessage(null); setForm((f) => ({
           ...f, titre: f.titre || r.titre.slice(0, 120), contenu: f.contenu ? f.contenu : r.contenu,
+          resume: f.resume || r.resume, module: f.module || r.module, niveau: f.titre ? f.niveau : r.niveau || f.niveau,
+          categorieId: f.categorieId || domaineId,
           chapitres: [...f.chapitres, ...r.chapitres.map((c) => ({ ...c, cle: nouvelleCle(), quizId: '' }))].slice(0, CHAPITRES_MAX),
         })) }} />
         <div className="champ">
@@ -230,12 +232,17 @@ const TERMINAUX = [
 
 // Importer un fichier (PDF, texte, Markdown, HTML) ou coller un texte : il est découpé en chapitres,
 // ajoutés à la suite de ceux qui existent déjà. Rien n'est enregistré tant qu'on n'a pas cliqué sur Enregistrer.
-function ImportCours({ remplir }) {
+// « Réseaux », « reseaux » : le même domaine
+const cle = (nom) => String(nom).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+
+function ImportCours({ remplir, domaines }) {
   const [etat, setEtat] = useState({ envoi: false, erreur: null, bilan: null })
   const [colle, setColle] = useState('')
 
   function appliquer(r) {
-    remplir(r)
+    const domaine = r.domaine ? domaines.find((d) => cle(d.nom) === cle(r.domaine)) : null
+    remplir(r, domaine?.id ?? '')
+    if (r.domaine && !domaine) r.avertissements.push(`Le domaine « ${r.domaine} » n’existe pas encore : choisissez-en un dans la liste, ou demandez à l’administration de le créer.`)
     const bilan = [`${r.chapitres.length} chapitre${r.chapitres.length > 1 ? 's' : ''} ajouté${r.chapitres.length > 1 ? 's' : ''}${r.contenu ? ', avec une introduction' : ''}.`,
       'Vérifiez les titres et les niveaux proposés, puis enregistrez.', ...r.avertissements]
     setEtat({ envoi: false, erreur: null, bilan })

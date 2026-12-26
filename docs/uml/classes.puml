@@ -288,6 +288,27 @@ class CommentaireAnnonce {
   creeLe : date
 }
 
+class Cours {
+  id : uuid
+  titre : texte
+  resume : texte
+  module : texte
+  niveau : FACILE | MOYEN | DIFFICILE
+  image : texte
+  contenu : texte (introduction)
+  publie : booléen
+  masque : booléen
+  publieLe : date
+}
+
+class Chapitre {
+  id : uuid
+  ordre : entier (1 à 30)
+  titre : texte
+  niveau : FACILE | MOYEN | DIFFICILE
+  contenu : texte (exercices, solutions, terminaux)
+}
+
 class Avis {
   id : uuid
   note : entier (1 à 5)
@@ -347,6 +368,19 @@ end note
 note right of InscriptionClasse
   Un élève = un compte JOUEUR inscrit dans une classe.
   Une seule classe par élève ; seul le professeur le retire.
+end note
+
+Utilisateur "1" -- "0..*" Cours : écrit >
+Categorie "0..1" -- "0..*" Cours : domaine de >
+Cours "1" *-- "0..30" Chapitre : découpé en >
+Chapitre "0..*" -- "0..1" Quiz : mini-quiz >
+Cours "0..*" -- "0..20" Quiz : pour s'entraîner >
+
+note right of Chapitre
+  Le texte peut contenir des boîtes :::exercice,
+  :::solution, :::astuce, :::attention et des
+  terminaux :::terminal js | python | sql | html,
+  exécutés dans le navigateur de l'élève.
 end note
 
 note bottom of Avis

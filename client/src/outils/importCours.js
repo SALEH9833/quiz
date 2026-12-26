@@ -39,12 +39,19 @@ export function decouperEnChapitres(texteBrut) {
   const avertissements = []
   let titre = ''
 
-  // Une ligne « TITRE : … » en tête (comme dans nos fichiers d'exemple) donne le titre du cours
-  const enTete = lignes.findIndex((l) => l.trim())
-  if (enTete >= 0 && /^titre\s*:/i.test(lignes[enTete])) {
-    titre = lignes[enTete].replace(/^titre\s*:\s*/i, '').trim()
-    lignes.splice(enTete, 1)
+  // En tête, des lignes « TITRE : … », « RÉSUMÉ : … », « DOMAINE : … », « MODULE : … », « NIVEAU : … »
+  // (comme dans les cours prêts à importer) remplissent les champs du cours
+  const infos = {}
+  while (lignes.length) {
+    const l = lignes[0].trim()
+    const m = l.match(/^(titre|r[ée]sum[ée]|domaine|module|niveau)\s*:\s*(.+)$/i)
+    if (!l && Object.keys(infos).length === 0) { lignes.shift(); continue }
+    if (!m) break
+    const cle = m[1].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    infos[cle] = m[2].trim()
+    lignes.shift()
   }
+  if (infos.titre) titre = infos.titre
 
   // Quelle ligne ouvre un chapitre ? On ignore ce qui est dans un bloc de code
   const dansCode = []
@@ -65,7 +72,8 @@ export function decouperEnChapitres(texteBrut) {
   if (enHaut && (coupures.length === 1 || (sousLePremier.join('\n').trim().length < 600 && !sousLePremier.some((l) => /^##\s/.test(l))))) {
     titre ||= lignes[coupures[0]].replace(/^#\s+/, '').trim()
     lignes[coupures[0]] = ''
-    return { ...decouperEnChapitres(lignes.join('\n')), titre }
+    const entete = Object.entries(infos).filter(([k]) => k !== 'titre').map(([k, v]) => `${k} : ${v}`)
+    return { ...decouperEnChapitres([...entete, ...lignes].join('\n')), titre }
   }
 
   const titreDe = (ligne) => {
@@ -93,18 +101,23 @@ export function decouperEnChapitres(texteBrut) {
   }
   for (const [i, c] of chapitres.entries()) {
     if (c.titre.length < 2) c.titre = `Chapitre ${i + 1}`
+    // « Niveau : Moyen » juste sous le titre d'un chapitre : son niveau
+    const niveauEcrit = c.contenu.match(/^\s*niveau\s*:\s*(facile|moyen|difficile)\s*(?:\n|$)/i)
+    if (niveauEcrit) { c.niveauEcrit = niveauEcrit[1].toUpperCase(); c.contenu = c.contenu.slice(niveauEcrit[0].length).trim() }
     if (c.contenu.length > CHAPITRE_MAX) {
       avertissements.push(`Chapitre ${i + 1} « ${c.titre} » : trop long, coupé à ${CHAPITRE_MAX.toLocaleString('fr-FR')} caractères.`)
       c.contenu = c.contenu.slice(0, CHAPITRE_MAX)
     }
-    c.niveau = niveauPropose(c.titre, i, chapitres.length)
+    c.niveau = c.niveauEcrit ?? niveauPropose(c.titre, i, chapitres.length)
+    delete c.niveauEcrit
   }
   let contenu = intro
   if (contenu.length > INTRO_MAX) {
     avertissements.push('Introduction trop longue : coupée.')
     contenu = contenu.slice(0, INTRO_MAX)
   }
-  return { titre, contenu, chapitres, avertissements }
+  const niveau = /^(facile|moyen|difficile)$/i.test(infos.niveau ?? '') ? infos.niveau.toUpperCase() : ''
+  return { titre, contenu, chapitres, avertissements, resume: (infos.resume ?? '').slice(0, 300), domaine: infos.domaine ?? '', module: (infos.module ?? '').slice(0, 60), niveau }
 }
 
 // Le niveau d'un chapitre : écrit dans son titre (« débutant », « avancé »…), sinon par tiers du cours

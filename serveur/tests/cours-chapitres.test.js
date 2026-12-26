@@ -102,3 +102,11 @@ describe('Cours en chapitres', () => {
     await prof.post(`${API}/createur/cours`).send(corps({ chapitres: gros })).expect(201);
   });
 });
+
+describe('Domaines des cours prêts à importer', () => {
+  it('Programmation et Bases de données sont des catégories communes', async () => {
+    const { body } = await invite().get(`${API}/categories`).expect(200);
+    const noms = body.map((c) => c.nom);
+    for (const nom of ['Programmation', 'Bases de données', 'Développement web', 'Réseau', 'Cybersécurité', 'Mathématiques']) assert.ok(noms.includes(nom), nom);
+  });
+});

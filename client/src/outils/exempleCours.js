@@ -57,3 +57,14 @@ export function telechargerExempleCours() {
   lien.click()
   setTimeout(() => URL.revokeObjectURL(lien.href), 1000)
 }
+
+// Les cours complets prêts à importer (public/exemples/cours)
+export const COURS_PRETS = [
+  { fichier: 'html-css.md', titre: 'HTML et CSS, de la première page à la mise en page', domaine: 'Développement web' },
+  { fichier: 'javascript.md', titre: 'JavaScript pas à pas', domaine: 'Programmation' },
+  { fichier: 'python.md', titre: 'Python pour débuter', domaine: 'Programmation' },
+  { fichier: 'sql.md', titre: 'SQL : interroger une base de données', domaine: 'Bases de données' },
+  { fichier: 'reseaux.md', titre: 'Les réseaux : du modèle OSI à TCP/IP', domaine: 'Réseau' },
+  { fichier: 'cybersecurite.md', titre: 'Les bases de la cybersécurité', domaine: 'Cybersécurité' },
+  { fichier: 'maths-suites.md', titre: 'Les suites numériques', domaine: 'Mathématiques' },
+]

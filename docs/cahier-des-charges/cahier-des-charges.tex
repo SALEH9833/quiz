@@ -1,4 +1,4 @@
-% Cahier des charges de l'application de quiz, version 6 du document (application en ligne, v2.10.0)
+% Cahier des charges de l'application de quiz, version 7 du document (application en ligne, v2.15.0)
 % Compiler : pdflatex cahier-des-charges.tex (deux fois, pour la table des matières)
 \documentclass[11pt,a4paper]{article}
 
@@ -34,7 +34,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small\color{marrondoux}Cahier des charges --- application de quiz}
-\fancyhead[R]{\small\color{marrondoux}Version 6 du document --- 22 décembre 2026}
+\fancyhead[R]{\small\color{marrondoux}Version 7 du document --- 26 décembre 2026}
 \fancyfoot[C]{\small\thepage}
 \renewcommand{\headrulewidth}{0.3pt}
 
@@ -79,9 +79,9 @@
   \begin{tabular}{rl}
     \textbf{Auteur} & Saleh \\
     \textbf{Dépôt} & \url{https://github.com/SALEH9833/quiz} \\
-    \textbf{Version du document} & 6 --- 22 décembre 2026 \\
-    \textbf{Versions précédentes} & 5 --- 21 décembre (v2.9.2) ; 4 --- 21 décembre (v2.5.0) ; 3 --- 14 décembre ; 2 --- 9 décembre ; 1 --- 8 décembre 2026 \\
-    \textbf{Application} & version 2.10.0, en ligne \\
+    \textbf{Version du document} & 7 --- 26 décembre 2026 \\
+    \textbf{Versions précédentes} & 6 --- 22 décembre (v2.10.0) ; 5 --- 21 décembre (v2.9.2) ; 4 --- 21 décembre (v2.5.0) ; 3 --- 14 décembre ; 2 --- 9 décembre ; 1 --- 8 décembre 2026 \\
+    \textbf{Application} & version 2.15.0, en ligne \\
     \textbf{Adresse} & \url{https://quiz.salehmahamatsaleh.com} \\
     \textbf{Marque} & YümmaDev (\url{https://yummadev.com}) \\
     \textbf{Contact} & contact@yummadev.com \\
@@ -98,6 +98,8 @@
     examen rendu public, classes de 130 élèves, photos de profil, discussion de classe et messages entre élèves.
     La version 6 ajoute la publication directe : le professeur publie lui-même après une vérification
     automatique, l'administration modère après coup et peut créer des comptes.
+    La version 7 ajoute la phase 8 (v2.11.0 à v2.15.0) : formules et réponses en image, image commune au quiz,
+    déroulé sans correction, cours en chapitres avec import, et terminaux d'entraînement.
   \end{minipage}
 \end{titlepage}
 \pagecolor{white}
@@ -140,6 +142,8 @@ Elle sert trois buts :
   11 & Un visiteur réagit à une annonce ou donne son avis sans créer de compte.\vdeux & \fait \\
   12 & Une classe de 130 élèves sur le même Wi-Fi joue une session en direct sans erreur.\vdeux & \fait \\
   13 & Un élève trouve un cours par son titre, son module ou son professeur, et s'entraîne avec les quiz attachés.\vdeux & \fait \\
+  14 & Un élève suit un cours chapitre par chapitre, du plus facile au plus difficile, et vérifie ce qu'il a compris avec un mini-quiz.\vdeux & \fait \\
+  15 & Un élève essaie du code (JavaScript, Python, SQL, HTML et CSS) dans un cours, sans rien installer et sans risque pour son compte.\vdeux & \fait \\
   \bottomrule
 \end{longtable}
 
@@ -169,7 +173,7 @@ Le participant est à part : il n'a pas de compte et n'existe que le temps d'une
 \section{Besoins fonctionnels}
 
 Les 22 besoins d'origine gardent leur code ; 25 besoins se sont ajoutés pendant la version 1 (\nouveau)
-et 32 pendant la version 2 (\vdeux), dont 12 avec la phase 7 (v2.6.0 à v2.9.2). Chacun est un cas d'utilisation dans les diagrammes (\code{docs/uml}).
+et 43 pendant la version 2 (\vdeux), dont 12 avec la phase 7 (v2.6.0 à v2.9.2) et 11 avec la phase 8 (v2.11.0 à v2.15.0). Chacun est un cas d'utilisation dans les diagrammes (\code{docs/uml}).
 La colonne État donne l'état dans la version 2.10.0 : \fait{} ou \partiel{} (la partie restante est prévue plus tard).
 
 \needspace{8\baselineskip}
@@ -193,12 +197,17 @@ La colonne État donne l'état dans la version 2.10.0 : \fait{} ou \partiel{} (l
   \codenouveau{BF-P15} & S'inscrire à un examen avec le code d'invitation donné par le professeur & Joueur & \fait \\
   \codevdeux{BF-P16} & Lire les annonces du site ; réagir (j'aime, je n'aime pas) et commenter, avec ou sans compte, quand l'annonce le permet ; effacer ses propres commentaires & Invité & \fait \\
   \codevdeux{BF-P17} & Donner son avis sur le site (1 à 5 étoiles et un texte), avec ou sans compte, et lire les avis et la note moyenne sur l'accueil & Invité & \fait \\
-  \codevdeux{BF-P18} & Naviguer sur téléphone et tablette avec une barre d'onglets en bas de l'écran (Accueil, Quiz, Rejoindre, Cours, Mon espace), aussi dans l'espace élève ; revenir à la page d'avant, à la même position & Invité & \fait \\
+  \codevdeux{BF-P18} & Naviguer sur téléphone et tablette avec une barre d'onglets en bas de l'écran (Accueil, Cours, Rejoindre, Quiz, Mon espace), aussi dans l'espace élève ; revenir à la page d'avant, à la même position & Invité & \fait \\
   \codevdeux{BF-P19} & Parcourir la page Professeurs (recherche, matière) et le profil public d'un professeur : présentation, contact, quiz publics, cours, abonnés, recommandations ; voir les professeurs recommandés sur l'accueil & Invité & \fait \\
   \codevdeux{BF-P20} & S'abonner à un professeur : ses nouveaux quiz et cours dans son fil, et un e-mail à chaque nouveau quiz si on le veut ; se désabonner & Joueur & \fait \\
   \codevdeux{BF-P21} & Recommander un professeur (une recommandation par professeur, modifiable ou supprimable) & Joueur & \fait \\
   \codevdeux{BF-P22} & Chercher un cours par titre, module, niveau ou professeur ; lire le cours et jouer les quiz qui lui sont attachés & Invité & \fait \\
   \codevdeux{BF-P23} & Afficher sa photo de profil, envoyée depuis l'appareil, à côté de son pseudo partout (messages, discussions, classements, commentaires, avis, classe) & Joueur & \fait \\
+  \codevdeux{BF-P25} & Lire les formules mathématiques des questions et des réponses (écrites entre \code{\$}) ; répondre à un QCM dont les réponses sont des images & Invité & \fait \\
+  \codevdeux{BF-P26} & Choisir sa réponse puis la valider (un clic par erreur ne compte pas) ; écrire un nombre avec une virgule ou un point & Invité & \fait \\
+  \codevdeux{BF-P27} & Suivre un cours en chapitres : choisir un domaine puis un module, voir le parcours rangé par niveau, lire un chapitre à la fois, déplier les solutions des exercices, faire le mini-quiz du chapitre, reprendre où on s'était arrêté & Invité & \fait \\
+  \codevdeux{BF-P28} & S'entraîner dans les terminaux d'un cours (JavaScript, Python, SQL, HTML et CSS) : modifier le code, l'exécuter dans le navigateur, voir si le résultat est celui attendu & Invité & \fait \\
+  \codevdeux{BF-P29} & Sur l'accueil, choisir ce qu'on veut faire : tester son niveau, apprendre avec un cours, rejoindre sa classe, devenir professeur & Invité & \fait \\
   \codevdeux{BF-P24} & Écrire en privé à n'importe qui (contacts proposés ou recherche par pseudo) ; choisir qui peut m'écrire (tout le monde ou ma classe) ; bloquer une personne ; signaler un message & Joueur & \fait \\
 \end{besoins}
 
@@ -225,6 +234,7 @@ La colonne État donne l'état dans la version 2.10.0 : \fait{} ou \partiel{} (l
   BF-S05 & Après le test (fini ou exclu) : son score, la progression de toute la salle en direct, puis le podium & Participant & \fait \\
   \codenouveau{BF-S06} & Déroulé en direct : répondre à la même question que toute la classe, une seule fois ; voir ensuite la bonne réponse et ses points, puis le top 5 et son rang ; un élève en retard rejoint la question en cours & Participant & \fait \\
   \codenouveau{BF-S07} & Exclu d'une session : demander une fois au professeur de revenir & Participant & \fait \\
+  \codevdeux{BF-S08} & Déroulé « chacun à son rythme, sans correction » : avancer seul, sans voir juste ou faux ni ses points, puis voir seulement son score à la fin & Participant & \fait \\
 \end{besoins}
 
 
@@ -237,7 +247,7 @@ La colonne État donne l'état dans la version 2.10.0 : \fait{} ou \partiel{} (l
   BF-C03 & Joindre une image ou un extrait de code à une question : image par adresse \code{https://} ou envoyée depuis l'appareil (PNG, JPEG, WebP, 1 Mo au plus) & Créateur & \fait \\
   BF-C04 & Publier un quiz soi-même, après une vérification automatique (sans validation de l'administration) ; voir son statut et le motif d'un retrait & Créateur & \fait \\
   BF-C05 & Voir les statistiques de ses quiz : parties jouées, score moyen, taux de réussite par question & Créateur & \fait \\
-  \codenouveau{BF-C06} & Catégories personnelles : en créer, renommer et supprimer les siennes ; utiliser aussi les catégories communes & Créateur & \fait \\
+  \codenouveau{BF-C06} & Catégories personnelles : en créer, renommer et supprimer les siennes ; utiliser aussi les catégories communes, sans pouvoir en recréer une qui existe déjà & Créateur & \fait \\
   \codenouveau{BF-C07} & Rapports : la liste des joueurs de ses quiz, triable et filtrable par catégorie, exportée en CSV, Excel ou PDF & Créateur & \fait \\
   \codenouveau{BF-C08} & Examens : un quiz privé pour les élèves choisis (un seul possible), surveillé, sans validation admin ; un code d'invitation à partager, avec une date d'expiration facultative ; voir les copies et les écarts ; autoriser une nouvelle tentative & Créateur & \fait \\
   \codenouveau{BF-C09} & Sessions en direct : choisir un quiz (même non publié), le déroulé (chacun à son rythme ou en direct), un, deux ou les trois types d'appareil, la surveillance et 0, 1 ou 2 avertissements avant l'exclusion ; projeter le code et le QR code ; retirer un participant avant le début ; lancer le test & Créateur & \fait \\
@@ -259,6 +269,11 @@ La colonne État donne l'état dans la version 2.10.0 : \fait{} ou \partiel{} (l
   \codevdeux{BF-C25} & Écrire des cours : titre, résumé, module, niveau, image, texte mis en forme avec aperçu ; leur attacher jusqu'à 20 de ses quiz publics ; les publier ou les retirer & Créateur & \fait \\
   \codevdeux{BF-C26} & Rendre un quiz publié privé (utilisable seulement en classe) ou de nouveau public ; rendre public un examen fermé par une copie, publiée si la vérification passe & Créateur & \fait \\
   \codevdeux{BF-C27} & Modérer la discussion de chacune de ses classes : la fermer ou la rouvrir, effacer un message & Créateur & \fait \\
+  \codevdeux{BF-C28} & Écrire des formules mathématiques (entre \code{\$}) dans les énoncés et les réponses, avec aperçu ; mettre une image à la place ou en plus du texte d'une réponse de QCM ou de sondage & Créateur & \fait \\
+  \codevdeux{BF-C29} & Ajouter une image commune à tout le quiz, montrée en haut de chaque question ; lancer une session « chacun à son rythme, sans correction » & Créateur & \fait \\
+  \codevdeux{BF-C30} & Ranger un cours dans un domaine (catégorie commune) et un module, et le découper en chapitres (30 au plus), chacun avec son niveau, son texte (exercices, solutions à déplier, astuces, mises en garde) et un mini-quiz facultatif & Créateur & \fait \\
+  \codevdeux{BF-C31} & Importer un cours depuis un PDF, un texte, un fichier Markdown, une page HTML ou un texte collé, découpé automatiquement en chapitres ; partir de l'un des sept cours prêts à importer du guide & Créateur & \fait \\
+  \codevdeux{BF-C32} & Ajouter dans un chapitre un terminal d'entraînement (JavaScript, Python, SQL ou HTML et CSS), avec un résultat attendu facultatif et, en SQL, une base cachée recréée à chaque exécution & Créateur & \fait \\
 \end{besoins}
 
 \needspace{8\baselineskip}
@@ -287,7 +302,7 @@ La colonne État donne l'état dans la version 2.10.0 : \fait{} ou \partiel{} (l
 \section{Règles de gestion}
 
 Ces règles fixent le comportement de l'application ; le serveur les vérifie toutes.
-Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se sont ajoutées, et RG-40 à RG-58 viennent de la version 2.
+Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se sont ajoutées, RG-40 à RG-58 viennent de la version 2 et RG-59 à RG-64 de la phase 8.
 
 \subsection*{Quiz}
 \begin{itemize}
@@ -357,6 +372,16 @@ Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se s
   \item \textbf{RG-56} Un examen fermé peut être rendu public une seule fois : une copie (questions et réponses) est créée et publiée tout de suite si la vérification automatique passe, sinon elle reste en brouillon à corriger ; l'examen lui-même ne change pas.
   \item \textbf{RG-57} Un cours a un titre, un module, un niveau et un texte de 30\,000 caractères au plus ; on ne lui attache que ses propres quiz publics publiés (20 au plus). Le professeur le publie lui-même ; l'administration peut le masquer.
   \item \textbf{RG-58} Grande classe : les limites de requêtes comptent par personne (session, participant ou partie), 600 par minute, et non plus par adresse IP (3000 par minute pour toute une IP), pour qu'une classe entière sur le même Wi-Fi ne soit pas bloquée.
+\end{itemize}
+
+\subsection*{Cours en chapitres et terminaux\vdeux}
+\begin{itemize}
+  \item \textbf{RG-59} Un cours a au plus 30 chapitres, dans l'ordre choisi par le professeur ; chaque chapitre a un titre (2 à 120 caractères), un niveau (facile, moyen ou difficile) et un texte de 20 000 caractères au plus. Pour publier, l'introduction et les chapitres doivent faire ensemble au moins 50 caractères.
+  \item \textbf{RG-60} Le domaine d'un cours est une catégorie commune ; le mini-quiz d'un chapitre est un quiz publié et public de ce même professeur. Un mini-quiz qui n'est plus public disparaît du chapitre.
+  \item \textbf{RG-61} Un cours importé est lu dans le navigateur du professeur : le fichier n'est pas envoyé au serveur, seul le texte obtenu l'est. Le HTML est lu comme du texte, sans jamais être affiché.
+  \item \textbf{RG-62} Le code d'un terminal tourne dans le navigateur de l'élève, jamais sur le serveur, dans un cadre isolé (sans accès à la page, aux cookies ni au compte) qui ne peut joindre que \code{cdn.jsdelivr.net} ; il est arrêté au bout de 10 secondes. L'aperçu HTML et CSS n'exécute aucun script.
+  \item \textbf{RG-63} La progression dans un cours (chapitres terminés) est gardée sur l'appareil de l'élève, pas sur le serveur.
+  \item \textbf{RG-64} En session « sans correction », le serveur ne renvoie ni juste ou faux, ni points, ni score pendant le quiz ; à la fin, le score seul, sans la correction. Le professeur voit tout.
 \end{itemize}
 
 \subsection*{Catégories\nouveau}
@@ -460,10 +485,17 @@ recommandations, section Cours, quiz privés et examen rendu public, photo de pr
 messages entre élèves avec recherche, blocage et signalements. Elle rend aussi l'application capable
 d'accueillir une classe de 130 élèves (BNF-14). Sur 79 besoins, 78 sont faits ; seul BF-P07 reste partiel.
 
+\subsection*{Phase 8 (v2.11.0 à v2.15.0)}
+La phase 8 ajoute 11 besoins (\vdeux), tous faits : formules mathématiques et réponses en image, choix puis validation
+des réponses, image commune au quiz, déroulé sans correction, accueil « Que voulez-vous faire ? », cours rangés
+par domaine et découpés en chapitres avec niveaux et mini-quiz, import de cours (PDF, texte, HTML), terminaux
+d'entraînement (JavaScript, Python, SQL, HTML et CSS) et sept cours prêts à importer. Sur 90 besoins, 89 sont faits ;
+seul BF-P07 reste partiel.
+
 \subsection*{Prévu ensuite}
 \begin{itemize}
-  \item Phase 8 : interface en anglais et en arabe, avec la lecture de droite à gauche (BNF-07).
-  \item Phase 9 : publicité sur le contenu gratuit, puis cours et corrections payants (moyen de paiement à choisir pour le Maroc et le Tchad).
+  \item Phase 9 : interface en anglais et en arabe, avec la lecture de droite à gauche (BNF-07).
+  \item Phase 10 : publicité sur le contenu gratuit, puis cours et corrections payants (moyen de paiement à choisir pour le Maroc et le Tchad).
   \item Une page qui explique les limites de la surveillance ; dans les statistiques, les mauvaises réponses les plus choisies.
   \item Image de partage générée pour les réseaux sociaux (fin de BF-P07) ; double authentification pour l'administrateur ; vitrine yummadev.com.
 \end{itemize}
@@ -472,11 +504,11 @@ d'accueillir une classe de 130 élèves (BNF-14). Sur 79 besoins, 78 sont faits 
 \begin{longtable}{@{}p{11.4cm}l@{}}
   \toprule
   \textbf{Diagramme} & \textbf{État} \\ \midrule
-  Cas d'utilisation : espace public, créateur, administrateur, classes et messages (V2) & \fait \\
+  Cas d'utilisation : espace public, créateur, administrateur, classes et messages (V2), cours et terminaux & \fait \\
   Diagramme de classes & \fait \\
-  Séquence : jouer une question, publier un quiz, examen surveillé, session en direct, déroulé en direct, demande de compte professeur, devoir de classe (V2) & \fait \\
+  Séquence : jouer une question, publier un quiz, examen surveillé, session en direct, déroulé en direct, demande de compte professeur, devoir de classe (V2), exécuter un terminal de cours & \fait \\
   États-transitions : quiz, partie, examen, session & \fait \\
-  Modèle relationnel (tables PostgreSQL, migrations 001 à 040) & \fait \\
+  Modèle relationnel (tables PostgreSQL, migrations 001 à 044) & \fait \\
   \bottomrule
 \end{longtable}
 
@@ -490,8 +522,8 @@ d'accueillir une classe de 130 élèves (BNF-14). Sur 79 besoins, 78 sont faits 
   Données de démonstration (\code{npm run semer}) & \fait \\
   Recette manuelle complète, avec de vrais téléphones & à faire \\
   Application en ligne (Render, Neon, Cloudflare), avec l'envoi d'e-mails (Brevo) & \fait \\
-  Étiquettes \code{v1.0.0}, puis \code{v2.0.0} à \code{v2.10.0} & \fait \\
-  Exemples pour les professeurs : un cours prêt à coller et un fichier Moodle XML (\code{docs/exemples}) & \fait \\
+  Étiquettes \code{v1.0.0}, puis \code{v2.0.0} à \code{v2.15.0} & \fait \\
+  Exemples pour les professeurs : sept cours en chapitres prêts à importer, un fichier Moodle XML et des fichiers d'import (\code{client/public/exemples}, \code{docs/exemples}) & \fait \\
   Rapport de test d'intrusion (avec captures, avant et après correction) & \fait \\
   Vidéo de présentation de l'application & \fait \\
   \bottomrule

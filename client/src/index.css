@@ -2453,3 +2453,22 @@ input[type='checkbox'], input[type='radio'] { flex-shrink: 0; }
 .erreur-mini { color: var(--erreur); font-size: 0.75rem; }
 @media (max-width: 480px) { .reponses-images { gap: 0.5rem; } .image-reponse { max-height: 110px; } }
 .liste-cours-prets { display: grid; gap: 0.35rem; padding-left: 1.1rem; }
+/* Rapport d'un quiz : les erreurs fréquentes */
+.a-retravailler { margin-bottom: 1.2rem; border-left: 4px solid #e7a07a; }
+.a-retravailler .titre-carte { display: flex; align-items: center; gap: 0.4rem; }
+.a-retravailler ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.8rem; }
+.a-retravailler-question { margin: 0; }
+.badge-taux { display: inline-block; margin-left: 0.3rem; padding: 0.05rem 0.5rem; border-radius: 999px; background: #fbe4d8; font-size: 0.78rem; font-weight: 700; }
+.taux-detail > summary { list-style: none; cursor: pointer; }
+.taux-detail > summary::-webkit-details-marker { display: none; }
+.taux-detail[open] > summary .taux-texte span { font-weight: 700; }
+.detail-question { padding: 0.6rem 0 0.4rem; }
+.repartition { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.repartition li { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(60px, 1fr) auto; gap: 0.6rem; align-items: center; font-size: 0.9rem; }
+.repartition-texte { overflow-wrap: anywhere; display: inline-flex; align-items: center; gap: 0.25rem; }
+.repartition-barre { height: 0.55rem; border-radius: 999px; background: var(--accent-doux); overflow: hidden; }
+.repartition-barre > span { display: block; height: 100%; background: #e7a07a; border-radius: 999px; }
+.repartition li.juste .repartition-barre > span { background: #7fbf5a; }
+.repartition li.juste .repartition-texte { font-weight: 700; color: #3d6b28; }
+.repartition-nombre { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.erreurs-tapees { margin: 0.2rem 0 0; padding-left: 1.1rem; }

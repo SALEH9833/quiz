@@ -423,3 +423,7 @@ Les fichiers client/public/exemples/cours/*.md (servis sous /exemples/cours/) co
 ## Petits tests dans les cours (v2.17.0)
 
 Dans le texte d'un chapitre, :::question (la question sur la même ligne ou en dessous) ouvre un test, fermé par ::: seul : des lignes - [x] (juste) et - [ ] (fausse), plusieurs - [x] pour cocher plusieurs réponses ; ou une ligne avec des trous [[réponse]] (variantes séparées par |, sans tenir compte des majuscules) ; puis --- explication facultatif. Corrigé dans le navigateur, rien n'est envoyé au serveur ; les tests réussis sont gardés sur l'appareil de l'élève.
+
+## Erreurs fréquentes d'un quiz (v2.18.0)
+
+GET /createur/quiz/:id/statistiques renvoie en plus, pour chaque question : type, ratees (réponses fausses), sansReponse (rien choisi ni écrit avant la fin du chrono), choix [{ id, texte, image, correcte, choisie }] pour les QCM, vrai/faux et sondages, et erreursSaisies [{ texte, nombre }] (les 5 mauvaises réponses tapées les plus fréquentes, sans tenir compte des majuscules ni des espaces autour) pour les réponses courtes, numériques et textes à trous. Les essais du professeur ne comptent pas.

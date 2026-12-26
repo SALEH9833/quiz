@@ -390,8 +390,12 @@ export async function statistiquesQuiz(quizId) {
     [quizId]
   );
   const { rows: questions } = await requete(
-    `SELECT q.id, q.ordre, q.enonce,
+    `SELECT q.id, q.ordre, q.enonce, q.type,
             count(rj.id)::int AS reponses,
+            count(rj.id) FILTER (WHERE rj.correcte IS FALSE)::int AS ratees,
+            -- sans réponse : le temps est écoulé avant que l'élève choisisse ou écrive quoi que ce soit
+            count(rj.id) FILTER (WHERE NOT EXISTS (SELECT 1 FROM reponse_choisie rc WHERE rc.reponse_jouee_id = rj.id)
+                                   AND COALESCE(rj.texte_saisi, '') = '')::int AS sans_reponse,
             COALESCE(round(100.0 * count(*) FILTER (WHERE rj.correcte) / NULLIF(count(rj.id), 0)), 0)::int
               AS taux_reussite
      FROM question q
@@ -402,5 +406,39 @@ export async function statistiquesQuiz(quizId) {
      ORDER BY q.ordre`,
     [quizId]
   );
+  // Le détail des erreurs (BF-C33) : combien d'élèves ont choisi chaque réponse, et les mauvaises réponses
+  // tapées les plus fréquentes (réponse courte, nombre, trous). Les essais du professeur ne comptent pas.
+  const { rows: choix } = await requete(
+    `SELECT r.question_id, r.id, r.texte, r.image, r.est_correcte,
+            count(rc.reponse_jouee_id)::int AS choisie
+     FROM reponse r
+     JOIN question q ON q.id = r.question_id AND q.quiz_id = $1
+       AND q.type IN ('QCM_UNIQUE', 'QCM_MULTIPLE', 'VRAI_FAUX', 'SONDAGE')
+     LEFT JOIN reponse_choisie rc ON rc.reponse_id = r.id
+       AND NOT EXISTS (SELECT 1 FROM reponse_jouee rj JOIN partie pe ON pe.id = rj.partie_id
+                       WHERE rj.id = rc.reponse_jouee_id AND pe.essai)
+     GROUP BY r.id
+     ORDER BY r.rang NULLS LAST, r.id`,
+    [quizId]
+  );
+  const { rows: saisies } = await requete(
+    `SELECT question_id, texte, nombre FROM (
+       SELECT rj.question_id, lower(trim(rj.texte_saisi)) AS texte, count(*)::int AS nombre,
+              row_number() OVER (PARTITION BY rj.question_id ORDER BY count(*) DESC, lower(trim(rj.texte_saisi))) AS rang
+       FROM reponse_jouee rj
+       JOIN question q ON q.id = rj.question_id AND q.quiz_id = $1 AND q.type IN ('REPONSE_COURTE', 'NUMERIQUE', 'TROUS')
+       JOIN partie p ON p.id = rj.partie_id AND NOT p.essai
+       WHERE rj.correcte IS FALSE AND COALESCE(trim(rj.texte_saisi), '') <> ''
+       GROUP BY rj.question_id, lower(trim(rj.texte_saisi))
+     ) t WHERE rang <= 5`,
+    [quizId]
+  );
+  for (const q of questions) {
+    const reponses = choix.filter((c) => c.question_id === q.id)
+      .map(({ question_id: _, est_correcte: correcte, ...c }) => ({ ...c, correcte }));
+    if (reponses.length) q.choix = reponses;
+    const erreurs = saisies.filter((e) => e.question_id === q.id).map(({ texte, nombre }) => ({ texte, nombre }));
+    if (erreurs.length) q.erreursSaisies = erreurs;
+  }
   return { ...global, questions };
 }

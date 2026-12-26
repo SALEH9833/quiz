@@ -5,9 +5,11 @@
 //   ``` puis le code sur plusieurs lignes, puis ```
 //   **gras**, `code`, et les adresses https://… deviennent des liens
 //   :::exercice (titre facultatif) … ::: une boîte ; aussi :::solution (cachée, à déplier), :::astuce, :::attention
+//   :::terminal python (ou js, sql, html) … ::: un terminal pour essayer du code (voir Terminal.jsx)
 // Tout est rendu en éléments React : jamais de HTML tapé par quelqu'un n'arrive dans la page.
 import { lireBlocs } from '../outils/texteCours.js'
 import { Icone } from './Icone.jsx'
+import { Terminal } from './Terminal.jsx'
 
 const EN_LIGNE = /(\*\*[^*\n]+\*\*|`[^`\n]+`|https?:\/\/[^\s<>()"']+[^\s<>()"'.,;:!?])/g
 
@@ -51,6 +53,7 @@ export function ContenuCours({ texte }) {
 }
 
 function Boite({ b }) {
+  if (b.genre === 'terminal') return <Terminal langage={b.titre || 'js'} texte={b.texte} />
   const genre = BOITES[b.genre] ? b.genre : 'astuce'
   const { libelle, icone } = BOITES[genre]
   const titre = b.titre ? `${libelle} : ${b.titre}` : libelle

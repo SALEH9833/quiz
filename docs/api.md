@@ -410,3 +410,8 @@ GET /cours accepte domaine (identifiant de catégorie) ; chaque cours a domaine 
 GET /cours/domaines : les domaines qui ont des cours publiés, avec le nombre de cours et leurs modules.
 Dans le texte d'un cours ou d'un chapitre, :::exercice, :::solution, :::astuce et :::attention (titre facultatif après) ouvrent une boîte, fermée par ::: seul.
 L'import (PDF, .txt, .md, .html, texte collé) se fait dans le navigateur : seul le texte obtenu est envoyé.
+
+## Terminaux des cours (v2.15.0)
+
+Dans le texte d'un chapitre, :::terminal js (ou javascript, python, py, sql, html, css) ouvre un terminal, fermé par ::: seul. Avant une ligne --- base : le code de départ ; après --- base (SQL) : les tables créées avant chaque exécution ; après --- attendu : le résultat attendu.
+Le code tourne dans le navigateur, pas sur le serveur : GET /bac-a-sable.html est une page isolée (cadre sandbox allow-scripts, origine opaque) avec sa propre politique de sécurité (scripts d'ici et de cdn.jsdelivr.net pour Pyodide et sql.js, aucune autre connexion) ; le code de l'élève y tourne dans un travailleur, arrêté au bout de 10 secondes. L'aperçu HTML/CSS est un cadre sandbox sans aucun script.

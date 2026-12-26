@@ -1,4 +1,4 @@
-% Cahier des charges de l'application de quiz, version 7 du document (application en ligne, v2.18.0)
+% Cahier des charges de l'application de quiz, version 7 du document (application en ligne, v2.19.0)
 % Compiler : pdflatex cahier-des-charges.tex (deux fois, pour la table des matières)
 \documentclass[11pt,a4paper]{article}
 
@@ -81,7 +81,7 @@
     \textbf{Dépôt} & \url{https://github.com/SALEH9833/quiz} \\
     \textbf{Version du document} & 7 --- 26 décembre 2026 \\
     \textbf{Versions précédentes} & 6 --- 22 décembre (v2.10.0) ; 5 --- 21 décembre (v2.9.2) ; 4 --- 21 décembre (v2.5.0) ; 3 --- 14 décembre ; 2 --- 9 décembre ; 1 --- 8 décembre 2026 \\
-    \textbf{Application} & version 2.18.0, en ligne \\
+    \textbf{Application} & version 2.19.0, en ligne \\
     \textbf{Adresse} & \url{https://quiz.salehmahamatsaleh.com} \\
     \textbf{Marque} & YümmaDev (\url{https://yummadev.com}) \\
     \textbf{Contact} & contact@yummadev.com \\
@@ -173,7 +173,7 @@ Le participant est à part : il n'a pas de compte et n'existe que le temps d'une
 \section{Besoins fonctionnels}
 
 Les 22 besoins d'origine gardent leur code ; 25 besoins se sont ajoutés pendant la version 1 (\nouveau)
-et 44 pendant la version 2 (\vdeux), dont 12 avec la phase 7 (v2.6.0 à v2.9.2) et 12 avec la phase 8 (v2.11.0 à v2.18.0). Chacun est un cas d'utilisation dans les diagrammes (\code{docs/uml}).
+et 45 pendant la version 2 (\vdeux), dont 12 avec la phase 7 (v2.6.0 à v2.9.2) et 13 avec la phase 8 (v2.11.0 à v2.19.0). Chacun est un cas d'utilisation dans les diagrammes (\code{docs/uml}).
 La colonne État donne l'état dans la version 2.10.0 : \fait{} ou \partiel{} (la partie restante est prévue plus tard).
 
 \needspace{8\baselineskip}
@@ -275,6 +275,7 @@ La colonne État donne l'état dans la version 2.10.0 : \fait{} ou \partiel{} (l
   \codevdeux{BF-C31} & Importer un cours depuis un PDF, un texte, un fichier Markdown, une page HTML ou un texte collé, découpé automatiquement en chapitres ; partir de l'un des sept cours prêts à importer du guide & Créateur & \fait \\
   \codevdeux{BF-C32} & Ajouter dans un chapitre un terminal d'entraînement (JavaScript, Python, SQL ou HTML et CSS), avec un résultat attendu facultatif et, en SQL, une base cachée recréée à chaque exécution & Créateur & \fait \\
   \codevdeux{BF-C33} & Voir les erreurs fréquentes d'un quiz : les questions les plus ratées, la part d'élèves qui a choisi chaque réponse, les mauvaises réponses tapées le plus souvent et ceux qui n'ont pas répondu à temps & Créateur & \fait \\
+  \codevdeux{BF-C34} & Activer la double authentification (code à 6 chiffres d'une application, QR code, codes de secours) ; obligatoire pour l'administration & Tous & \fait \\
 \end{besoins}
 
 \needspace{8\baselineskip}
@@ -303,7 +304,7 @@ La colonne État donne l'état dans la version 2.10.0 : \fait{} ou \partiel{} (l
 \section{Règles de gestion}
 
 Ces règles fixent le comportement de l'application ; le serveur les vérifie toutes.
-Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se sont ajoutées, RG-40 à RG-58 viennent de la version 2 et RG-59 à RG-64 de la phase 8.
+Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se sont ajoutées, RG-40 à RG-58 viennent de la version 2 et RG-59 à RG-65 de la phase 8.
 
 \subsection*{Quiz}
 \begin{itemize}
@@ -382,6 +383,7 @@ Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se s
   \item \textbf{RG-61} Un cours importé est lu dans le navigateur du professeur : le fichier n'est pas envoyé au serveur, seul le texte obtenu l'est. Le HTML est lu comme du texte, sans jamais être affiché.
   \item \textbf{RG-62} Le code d'un terminal tourne dans le navigateur de l'élève, jamais sur le serveur, dans un cadre isolé (sans accès à la page, aux cookies ni au compte) qui ne peut joindre que \code{cdn.jsdelivr.net} ; il est arrêté au bout de 10 secondes. L'aperçu HTML et CSS n'exécute aucun script.
   \item \textbf{RG-63} La progression dans un cours (chapitres terminés, petits tests réussis) est gardée sur l'appareil de l'élève, pas sur le serveur.
+  \item \textbf{RG-65} Avec la double authentification, le mot de passe seul n'ouvre pas de session : il faut aussi un code de l'application (valable 30 secondes, une seule fois) ou un code de secours (une seule fois). La clé est gardée chiffrée ; en production, l'administration est refusée tant que la double authentification n'est pas activée.
   \item \textbf{RG-64} En session « sans correction », le serveur ne renvoie ni juste ou faux, ni points, ni score pendant le quiz ; à la fin, le score seul, sans la correction. Le professeur voit tout.
 \end{itemize}
 
@@ -486,11 +488,11 @@ recommandations, section Cours, quiz privés et examen rendu public, photo de pr
 messages entre élèves avec recherche, blocage et signalements. Elle rend aussi l'application capable
 d'accueillir une classe de 130 élèves (BNF-14). Sur 79 besoins, 78 sont faits ; seul BF-P07 reste partiel.
 
-\subsection*{Phase 8 (v2.11.0 à v2.18.0)}
-La phase 8 (jusqu'à v2.18.0) ajoute 12 besoins (\vdeux), tous faits : formules mathématiques et réponses en image, choix puis validation
+\subsection*{Phase 8 (v2.11.0 à v2.19.0)}
+La phase 8 (jusqu'à v2.19.0) ajoute 13 besoins (\vdeux), tous faits : formules mathématiques et réponses en image, choix puis validation
 des réponses, image commune au quiz, déroulé sans correction, accueil « Que voulez-vous faire ? », cours rangés
 par domaine et découpés en chapitres avec niveaux et mini-quiz, import de cours (PDF, texte, HTML), terminaux
-d'entraînement (JavaScript, Python, SQL, HTML et CSS), petits tests après chaque partie d'un cours, sept cours prêts à importer et erreurs fréquentes dans le rapport d'un quiz. Sur 91 besoins, 90 sont faits ;
+d'entraînement (JavaScript, Python, SQL, HTML et CSS), petits tests après chaque partie d'un cours, sept cours prêts à importer, erreurs fréquentes dans le rapport d'un quiz et double authentification. Sur 92 besoins, 91 sont faits ;
 seul BF-P07 reste partiel.
 
 \subsection*{Prévu ensuite}
@@ -523,7 +525,7 @@ seul BF-P07 reste partiel.
   Données de démonstration (\code{npm run semer}) & \fait \\
   Recette manuelle complète, avec de vrais téléphones & à faire \\
   Application en ligne (Render, Neon, Cloudflare), avec l'envoi d'e-mails (Brevo) & \fait \\
-  Étiquettes \code{v1.0.0}, puis \code{v2.0.0} à \code{v2.18.0} & \fait \\
+  Étiquettes \code{v1.0.0}, puis \code{v2.0.0} à \code{v2.19.0} & \fait \\
   Exemples pour les professeurs : sept cours en chapitres prêts à importer, un fichier Moodle XML et des fichiers d'import (\code{client/public/exemples}, \code{docs/exemples}) & \fait \\
   Rapport de test d'intrusion (avec captures, avant et après correction) & \fait \\
   Vidéo de présentation de l'application & \fait \\

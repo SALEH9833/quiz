@@ -3,11 +3,20 @@ import { exigerRole } from '../../middlewares/droits.js';
 import * as service from './admin.service.js';
 import * as comptes from '../comptes/comptes.service.js';
 import { rapport } from '../../securite/journal.js';
+import { config } from '../../config.js';
+import { ErreurApi } from '../../middlewares/erreurs.js';
 
 export const routesAdmin = Router();
 
 const admin = Router();
 admin.use(exigerRole('ADMIN'));          // tout /admin : ADMIN uniquement
+// En production, l'administration exige la double authentification (BF-C34) : un mot de passe volé ne suffit pas
+admin.use((req, res, next) => {
+  if (config.admin2faObligatoire && !req.utilisateur.deux_facteurs_actif) {
+    throw new ErreurApi(403, 'Pour protéger le site, activez la double authentification dans Mon compte avant d’utiliser l’administration', 'DEUX_FACTEURS_REQUIS');
+  }
+  next();
+});
 
 admin.get('/quiz', async (req, res) => {
   res.json(await service.listerQuiz(req.query.statut));

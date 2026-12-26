@@ -45,11 +45,13 @@ function LienExamens() {
 }
 
 function Administration() {
+  const { utilisateur } = useSession()
   const demandes = useApi('/admin/demandes-professeur')
   const avis = useApi('/admin/avis')
   const signalements = useApi('/admin/signalements')
   return (
     <Groupe titre="Administration">
+      {!utilisateur.deuxFacteursActif && <Lien to="/compte" icone="cle">Activer la double authentification</Lien>}
       <Lien to="/admin" icone="tableau" fin>Tableau de bord</Lien>
       <Lien to="/admin/quiz" icone="bouclier">Quiz publiés</Lien>
       <Lien to="/admin/demandes" icone="verifie" compteur={demandes.donnees?.length}>Demandes prof</Lien>

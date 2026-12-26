@@ -42,6 +42,8 @@ export function surveiller(req, res, next) {
     if (res.statusCode === 429) noter('LIMITE', req, 'Trop d’essais : bloqué par la limite');
     else if (res.statusCode === 401 && req.method === 'POST' && chemin === '/api/v1/comptes/connexion') {
       noter('CONNEXION_ECHOUEE', req, masquerEmail(req.body?.email));
+    } else if (res.statusCode === 401 && req.method === 'POST' && chemin === '/api/v1/comptes/connexion/code') {
+      noter('CONNEXION_ECHOUEE', req, 'Code de double authentification faux');
     } else if ((res.statusCode === 401 || res.statusCode === 403) && /^\/api\/v1\/(?:admin|createur)(?:\/|$)/.test(chemin)) {
       noter('ACCES_REFUSE', req, res.statusCode === 401 ? 'Sans être connecté' : 'Sans le bon rôle');
     }

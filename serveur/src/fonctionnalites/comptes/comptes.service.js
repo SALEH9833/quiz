@@ -5,6 +5,8 @@ import { ErreurApi } from '../../middlewares/erreurs.js';
 import { creerJeton as jetonSession } from '../../middlewares/authentification.js';
 import { envoyerCourriel } from '../../courriel.js';
 import * as depot from './comptes.depot.js';
+import jwt from 'jsonwebtoken';
+import * as df from '../../securite/deuxFacteurs.js';
 
 const COUT_BCRYPT = 12;
 // Sert à comparer même quand l'e-mail n'existe pas : même temps de réponse
@@ -68,7 +70,83 @@ export async function connecter({ email, motDePasse }) {
     throw new ErreurApi(401, 'E-mail ou mot de passe incorrect');
   }
   const { mot_de_passe_hache, ...publique } = utilisateur;
+  // Double authentification : pas encore de session, seulement un jeton de 5 minutes pour donner le code
+  if (publique.deux_facteurs_actif) {
+    return { deuxFacteurs: true, jeton: jwt.sign({ sub: publique.id }, config.jwtSecret, { algorithm: 'HS256', audience: AUDIENCE_2FA, expiresIn: '5m' }) };
+  }
   return publique;
+}
+
+// ---------- Double authentification (BF-C34) ----------
+const AUDIENCE_2FA = 'quiz-deux-facteurs';
+
+// 2e étape de la connexion : le jeton de la 1re étape + le code de l'application (ou un code de secours)
+export async function connecterAvecCode({ jeton, code }) {
+  let id;
+  try {
+    ({ sub: id } = jwt.verify(String(jeton ?? ''), config.jwtSecret, { algorithms: ['HS256'], audience: AUDIENCE_2FA }));
+  } catch {
+    throw new ErreurApi(401, 'Délai dépassé : reconnectez-vous avec votre mot de passe', 'JETON_EXPIRE');
+  }
+  const u = await depot.deuxFacteurs(id);
+  if (!u?.actif || !u.deux_facteurs_actif) throw new ErreurApi(401, 'Reconnectez-vous avec votre mot de passe', 'JETON_EXPIRE');
+  if (!(await codeJuste(u, code))) throw new ErreurApi(401, 'Code incorrect', 'CODE_FAUX');
+  return depot.trouverParId(id);
+}
+
+// Un code à 6 chiffres de l'application, ou un code de secours (à usage unique)
+async function codeJuste(u, code) {
+  const texte = String(code ?? '').trim();
+  if (/^\d{3}\s?\d{3}$/.test(texte)) {
+    const pas = df.verifierCode(df.dechiffrer(u.deux_facteurs_secret), texte, u.deux_facteurs_dernier_pas);
+    return pas !== null && depot.retenirPas(u.id, pas);
+  }
+  if (/^[a-z2-7]{5}-?[a-z2-7]{5}$/i.test(texte)) return depot.utiliserSecours(u.id, df.empreinteSecours(texte));
+  return false;
+}
+
+export async function preparerDeuxFacteurs(utilisateur) {
+  const u = await depot.deuxFacteurs(utilisateur.id);
+  if (u.deux_facteurs_actif) throw new ErreurApi(409, 'La double authentification est déjà active', 'DEJA_ACTIVE');
+  const cle = df.nouvelleCle();
+  await depot.preparerDeuxFacteurs(utilisateur.id, df.chiffrer(cle));
+  return { secret: df.base32(cle), adresse: df.adresseOtp(cle, u.email) };
+}
+
+export async function activerDeuxFacteurs(utilisateur, { code }) {
+  const u = await depot.deuxFacteurs(utilisateur.id);
+  if (u.deux_facteurs_actif) throw new ErreurApi(409, 'La double authentification est déjà active', 'DEJA_ACTIVE');
+  if (!u.deux_facteurs_secret) throw new ErreurApi(400, 'Commencez par scanner le QR code', 'PAS_PREPAREE');
+  const pas = df.verifierCode(df.dechiffrer(u.deux_facteurs_secret), String(code ?? ''));
+  if (pas === null) throw new ErreurApi(400, 'Code incorrect : vérifiez l’heure de votre téléphone et réessayez', 'CODE_FAUX');
+  const codes = df.nouveauxCodesSecours();
+  if (!(await depot.activerDeuxFacteurs(utilisateur.id, pas, codes.map(df.empreinteSecours)))) {
+    throw new ErreurApi(409, 'La double authentification est déjà active', 'DEJA_ACTIVE');
+  }
+  return { codesSecours: codes };
+}
+
+// Désactiver ou refaire ses codes de secours : le mot de passe ET un code (l'appareil peut être resté ouvert)
+async function verifierIdentite(utilisateur, { motDePasse, code }) {
+  const avecHache = await depot.trouverParIdAvecHache(utilisateur.id);
+  const u = await depot.deuxFacteurs(utilisateur.id);
+  if (!u.deux_facteurs_actif) throw new ErreurApi(409, 'La double authentification n’est pas active', 'PAS_ACTIVE');
+  if (typeof motDePasse !== 'string' || !(await bcrypt.compare(motDePasse, avecHache.mot_de_passe_hache))) {
+    throw new ErreurApi(403, 'Mot de passe incorrect');
+  }
+  if (!(await codeJuste(u, code))) throw new ErreurApi(403, 'Code incorrect', 'CODE_FAUX');
+}
+
+export async function desactiverDeuxFacteurs(utilisateur, donnees) {
+  await verifierIdentite(utilisateur, donnees);
+  await depot.desactiverDeuxFacteurs(utilisateur.id);
+}
+
+export async function nouveauxCodesSecours(utilisateur, donnees) {
+  await verifierIdentite(utilisateur, donnees);
+  const codes = df.nouveauxCodesSecours();
+  await depot.remplacerSecours(utilisateur.id, codes.map(df.empreinteSecours));
+  return { codesSecours: codes };
 }
 
 export function creerJeton(utilisateur) {

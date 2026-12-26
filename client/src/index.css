@@ -2472,3 +2472,15 @@ input[type='checkbox'], input[type='radio'] { flex-shrink: 0; }
 .repartition li.juste .repartition-texte { font-weight: 700; color: #3d6b28; }
 .repartition-nombre { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .erreurs-tapees { margin: 0.2rem 0 0; padding-left: 1.1rem; }
+/* Double authentification (Mon compte) */
+.deux-facteurs { margin-bottom: 1.2rem; display: grid; gap: 0.8rem; }
+.deux-facteurs .titre-carte { display: flex; align-items: center; gap: 0.4rem; margin: 0; }
+.etat-2fa { display: flex; align-items: center; gap: 0.4rem; margin: 0; font-weight: 650; color: var(--erreur); }
+.etat-2fa.actif { color: #3d6b28; }
+.actions-2fa { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.etapes-2fa { display: grid; gap: 1rem; padding-left: 1.2rem; margin: 0 0 1rem; }
+.qr-2fa { display: block; margin: 0.6rem 0; border-radius: 12px; background: #fff; padding: 6px; max-width: 100%; height: auto; }
+.cle-2fa { display: inline-block; padding: 0.4rem 0.6rem; border-radius: 8px; background: var(--accent-doux); font-size: 1rem; letter-spacing: 0.05em; word-break: break-all; }
+.liste-codes { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; max-width: 360px; }
+.liste-codes code { display: block; text-align: center; padding: 0.35rem; border-radius: 8px; background: var(--accent-doux); font-size: 1rem; }
+.codes-secours { display: grid; gap: 0.7rem; }

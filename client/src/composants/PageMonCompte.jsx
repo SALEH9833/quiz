@@ -2,6 +2,7 @@ import { useSession } from '../session/useSession.js'
 import { Avatar } from './Avatar.jsx'
 import { EnTetePage } from './EnTetePage.jsx'
 import { FormulairesCompte } from './FormulairesCompte.jsx'
+import { DeuxFacteurs } from './DeuxFacteurs.jsx'
 import { formaterDate } from '../outils/format.js'
 import { libelleRole } from '../outils/espace.js'
 
@@ -11,7 +12,7 @@ export function PageMonCompte() {
   const { utilisateur } = useSession()
   return (
     <>
-      <EnTetePage titre="Mon compte" resume="Votre pseudo, votre e-mail et votre mot de passe." />
+      <EnTetePage titre="Mon compte" resume="Votre pseudo, votre e-mail, votre mot de passe et la double authentification." />
 
       <div className="carte carte-identite">
         <Avatar utilisateur={utilisateur} grand />
@@ -22,6 +23,8 @@ export function PageMonCompte() {
           <div><dt>Membre depuis</dt><dd>{formaterDate(utilisateur.creeLe)}</dd></div>
         </dl>
       </div>
+
+      <DeuxFacteurs />
 
       <FormulairesCompte />
     </>

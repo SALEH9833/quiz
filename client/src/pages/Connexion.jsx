@@ -16,7 +16,10 @@ export function Connexion() {
   const retour = adresseDeRetour(search)
   const [email, setEmail] = useState('')
   const [motDePasse, setMotDePasse] = useState('')
-  const { envoyer, envoi, erreur } = useEnvoi()
+  const [jeton, setJeton] = useState(null)              // double authentification : 2e étape (le code)
+  const [code, setCode] = useState('')
+  const [secours, setSecours] = useState(false)
+  const { envoyer, envoi, erreur, effacer } = useEnvoi()
 
   if (utilisateur) return <Navigate to={destinationApresConnexion(utilisateur, retour)} replace />    // déjà connecté
 
@@ -24,11 +27,46 @@ export function Connexion() {
     e.preventDefault()
     try {
       const u = await envoyer(() => api.post('/comptes/connexion', { email, motDePasse }))
+      if (u.deuxFacteurs) { setJeton(u.jeton); setMotDePasse(''); return }
       connecter(u)
       naviguer(destinationApresConnexion(u, retour), { replace: true })
     } catch {
       setMotDePasse('')            // l'erreur s'affiche ; on vide seulement le mot de passe
     }
+  }
+
+  async function soumettreCode(e) {
+    e.preventDefault()
+    try {
+      const u = await envoyer(() => api.post('/comptes/connexion/code', { jeton, code }))
+      connecter(u)
+      naviguer(destinationApresConnexion(u, retour), { replace: true })
+    } catch (err) {
+      setCode('')
+      if (err?.code === 'JETON_EXPIRE') { setJeton(null); setSecours(false) }      // plus de 5 minutes : on recommence
+    }
+  }
+
+  if (jeton) {
+    return (
+      <PageAcces titre="Double authentification">
+        <form className="carte formulaire" onSubmit={soumettreCode}>
+          <p className="aide">{secours
+            ? 'Tapez l’un de vos codes de secours (chacun ne sert qu’une fois).'
+            : 'Ouvrez votre application d’authentification et tapez le code à 6 chiffres affiché pour Quiz.'}</p>
+          <MessageErreur erreur={erreur} />
+          {secours
+            ? <Champ label="Code de secours" autoComplete="one-time-code" required autoFocus value={code} onChange={(e) => setCode(e.target.value)} />
+            : <Champ label="Code à 6 chiffres" inputMode="numeric" autoComplete="one-time-code" required autoFocus pattern="\d{3} ?\d{3}" maxLength={7}
+                value={code} onChange={(e) => setCode(e.target.value)} />}
+          <button type="submit" className="bouton bouton-pilule bouton-citron bouton-plein" disabled={envoi}>{envoi ? 'Vérification…' : 'Valider'}</button>
+          <button type="button" className="bouton-lien lien-oubli" onClick={() => { setSecours(!secours); setCode(''); effacer() }}>
+            {secours ? 'Utiliser le code de l’application' : 'Téléphone perdu ? Utiliser un code de secours'}
+          </button>
+        </form>
+        <p className="acces-bas"><button type="button" className="bouton-lien" onClick={() => { setJeton(null); setCode(''); effacer() }}>Revenir à la connexion</button></p>
+      </PageAcces>
+    )
   }
 
   return (

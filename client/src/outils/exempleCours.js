@@ -23,6 +23,15 @@ Une page HTML est faite de **balises** : un mot entre < et >.
 <title>Mon CV</title> dans la partie head.
 :::
 
+Essayez vous-même :
+
+:::terminal html
+<!doctype html>
+<title>Mon CV</title>
+<h1>Mon CV</h1>
+<p>Étudiant en informatique.</p>
+:::
+
 # Les titres et les paragraphes
 
 - h1 à h6 : les titres, du plus grand au plus petit

@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Bac à sable</title>
+<!--
+  Le bac à sable des terminaux des cours : le code de l'élève (JavaScript, Python, SQL) tourne ici, dans un cadre
+  isolé (sandbox sans allow-same-origin : origine opaque, aucun cookie, aucun accès à la page du cours ni au compte),
+  et dans un travailleur à part (une boucle sans fin est arrêtée au bout de 10 secondes).
+  Le serveur lui donne sa propre politique de sécurité : scripts seulement d'ici et de cdn.jsdelivr.net (Pyodide,
+  sql.js), aucune autre connexion. La page du cours envoie { id, langage, code, base } et reçoit le résultat.
+-->
+</head>
+<body>
+<script type="text/plain" id="travailleur">
+'use strict'
+const PYODIDE = 'https://cdn.jsdelivr.net/npm/pyodide@314.0.8/'
+const SQLJS = 'https://cdn.jsdelivr.net/npm/sql.js@1.13.0/dist/'
+const SORTIE_MAX = 20000
+const LIGNES_MAX = 200
+let pyodide = null
+let SQL = null
+
+async function charger(src) {
+  try { importScripts(src) } catch { throw new Error('Impossible de charger le moteur (connexion ?)') }
+}
+
+function texte(valeur) {
+  if (typeof valeur === 'string') return valeur
+  if (valeur instanceof Error) return `${valeur.name}: ${valeur.message}`
+  try {
+    const t = JSON.stringify(valeur, (k, v) => (typeof v === 'bigint' ? `${v}n` : typeof v === 'function' ? `[fonction ${v.name || 'anonyme'}]` : v), 2)
+    return t === undefined ? String(valeur) : t
+  } catch { return String(valeur) }
+}
+
+async function executerJs(code, envoyer) {
+  const sortie = []
+  const ecrire = (prefixe) => (...args) => { sortie.push(prefixe + args.map(texte).join(' ')); if (sortie.join('\n').length > SORTIE_MAX) throw new Error('Trop de texte affiché') }
+  const consoleEleve = { log: ecrire(''), info: ecrire(''), warn: ecrire('Attention : '), error: ecrire('Erreur : '), table: ecrire('') }
+  envoyer({ type: 'demarre' })
+  try {
+    const fonction = new Function('console', `"use strict"; return (async () => {\n${code}\n})()`)
+    const resultat = await fonction(consoleEleve)
+    if (resultat !== undefined) sortie.push(texte(resultat))
+    return { sortie: sortie.join('\n') }
+  } catch (e) {
+    return { sortie: sortie.join('\n'), erreur: e instanceof Error ? `${e.name}: ${e.message}` : texte(e) }
+  }
+}
+
+async function executerPython(code, envoyer) {
+  if (!pyodide) {
+    envoyer({ type: 'chargement', message: 'Chargement de Python (la première fois, une dizaine de secondes)…' })
+    await charger(PYODIDE + 'pyodide.js')
+    pyodide = await self.loadPyodide({ indexURL: PYODIDE })
+  }
+  envoyer({ type: 'demarre' })
+  const sortie = []
+  let taille = 0
+  const ecrire = (t) => { taille += t.length; if (taille <= SORTIE_MAX) sortie.push(t) }
+  pyodide.setStdout({ batched: ecrire })
+  pyodide.setStderr({ batched: ecrire })
+  pyodide.setStdin({ stdin: () => { throw new Error('input() ne marche pas ici : mettez la valeur directement dans le code') } })
+  const portee = pyodide.globals.get('dict')()          // chaque exécution repart de zéro
+  try {
+    const resultat = await pyodide.runPythonAsync(code, { globals: portee })
+    if (resultat !== undefined && resultat !== null) ecrire(String(resultat))
+    return { sortie: sortie.join('\n') }
+  } catch (e) {
+    // Garder la fin du message Python (la ligne utile : NameError, SyntaxError…)
+    const lignes = String(e.message || e).trim().split('\n')
+    const utile = lignes.filter((l) => !/File "\/lib\/|_pyodide|pyodide\//.test(l))
+    return { sortie: sortie.join('\n'), erreur: utile.slice(-6).join('\n') }
+  } finally {
+    portee.destroy()
+  }
+}
+
+async function executerSql(code, base, envoyer) {
+  if (!SQL) {
+    envoyer({ type: 'chargement', message: 'Chargement de SQLite…' })
+    await charger(SQLJS + 'sql-wasm.js')
+    SQL = await self.initSqlJs({ locateFile: (f) => SQLJS + f })
+  }
+  envoyer({ type: 'demarre' })
+  const db = new SQL.Database()                          // une base neuve à chaque exécution
+  try {
+    if (base) db.exec(base)
+  } catch (e) {
+    db.close()
+    return { erreur: `La base du professeur ne se crée pas : ${e.message}` }
+  }
+  try {
+    const resultats = db.exec(code)
+    const tableaux = resultats.map((r) => ({ colonnes: r.columns, lignes: r.values.slice(0, LIGNES_MAX).map((l) => l.map((v) => (v === null ? 'NULL' : v instanceof Uint8Array ? '[binaire]' : v))), coupe: r.values.length > LIGNES_MAX }))
+    const modifiees = db.getRowsModified()
+    const sortie = tableaux.length ? tableaux.map((t) => [t.colonnes.join(' | '), ...t.lignes.map((l) => l.join(' | '))].join('\n')).join('\n\n')
+      : modifiees ? `${modifiees} ligne(s) modifiée(s)` : 'Requête exécutée (aucun résultat à afficher)'
+    return { sortie, tableaux }
+  } catch (e) {
+    return { erreur: `Erreur SQL : ${e.message}` }
+  } finally {
+    db.close()
+  }
+}
+
+self.onmessage = async (e) => {
+  const { id, langage, code, base } = e.data
+  const envoyer = (message) => self.postMessage({ id, ...message })
+  let resultat
+  try {
+    if (langage === 'js') resultat = await executerJs(code, envoyer)
+    else if (langage === 'python') resultat = await executerPython(code, envoyer)
+    else if (langage === 'sql') resultat = await executerSql(code, typeof base === 'string' ? base : '', envoyer)
+    else resultat = { erreur: 'Langage inconnu' }
+  } catch (err) {
+    resultat = { erreur: err.message || String(err) }
+  }
+  envoyer({ type: 'resultat', ...resultat })
+}
+</script>
+<script>
+'use strict'
+// Le code de l'élève tourne dans un « travailleur » (un fil à part) : une boucle sans fin ne bloque ni cette page
+// ni celle du cours. Au bout du délai, le travailleur est arrêté et un nouveau est créé à la demande suivante.
+const DELAI_EXECUTION = 10000
+const DELAI_CHARGEMENT = 90000
+const source = URL.createObjectURL(new Blob([document.getElementById('travailleur').textContent], { type: 'text/javascript' }))
+let travailleur = null
+let enCours = null
+
+function nouveauTravailleur() {
+  travailleur = new Worker(source)
+  travailleur.onmessage = (e) => {
+    const m = e.data
+    if (!enCours || m.id !== enCours.id) return
+    if (m.type === 'chargement') enCours.minuter(DELAI_CHARGEMENT)
+    if (m.type === 'demarre') enCours.minuter(DELAI_EXECUTION)
+    if (m.type === 'resultat') { clearTimeout(enCours.minuterie); enCours = null }
+    window.parent.postMessage(m, '*')
+  }
+}
+
+window.addEventListener('message', (e) => {
+  if (e.source !== window.parent || !e.data || typeof e.data !== 'object') return
+  const { id, langage, code, base } = e.data
+  if (typeof id !== 'string' || typeof code !== 'string' || code.length > 50000) return
+  if (!travailleur) nouveauTravailleur()
+  const course = { id, minuterie: null }
+  course.minuter = (delai) => {
+    clearTimeout(course.minuterie)
+    course.minuterie = setTimeout(() => {
+      travailleur.terminate()
+      travailleur = null
+      enCours = null
+      window.parent.postMessage({ id, type: 'resultat', sortie: '', erreur: delai === DELAI_CHARGEMENT
+        ? 'Le chargement a pris trop de temps : vérifiez la connexion et réessayez.'
+        : 'Arrêté au bout de 10 secondes : le programme tourne peut-être en boucle sans fin.' }, '*')
+    }, delai)
+  }
+  enCours = course
+  course.minuter(DELAI_CHARGEMENT)
+  travailleur.postMessage({ id, langage, code, base })
+})
+window.parent.postMessage({ type: 'pret' }, '*')
+</script>
+</body>
+</html>

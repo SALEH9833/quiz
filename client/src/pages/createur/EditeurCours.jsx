@@ -171,7 +171,8 @@ function Formulaire({ id, initial }) {
             : <textarea id="contenu-cours" rows={18} maxLength={30000} dir="auto" value={form.contenu} onChange={changer('contenu')} placeholder={MODELE} className="zone-cours" />}
           <small className="aide">
             Mise en forme : ## Titre, ### Petit titre, - liste, 1. liste numérotée, &gt; à retenir, **gras**, ``` pour du code,
-            :::exercice puis ::: pour un exercice, :::solution puis ::: pour une solution cachée (aussi :::astuce, :::attention).
+            :::exercice puis ::: pour un exercice, :::solution puis ::: pour une solution cachée (aussi :::astuce, :::attention),
+            :::terminal js (ou python, sql, html) puis ::: pour un terminal où l’élève essaie du code.
             Les adresses https:// deviennent des liens. {form.contenu.length} / 30 000
           </small>
           {!form.contenu && <button type="button" className="bouton-lien" onClick={() => setForm((f) => ({ ...f, contenu: MODELE }))}>Partir d’un modèle</button>}
@@ -218,6 +219,14 @@ function Formulaire({ id, initial }) {
 let compteurCle = 0
 const nouvelleCle = () => `ch${++compteurCle}`
 const CHAPITRE_VIDE = { titre: '', niveau: 'FACILE', contenu: '', quizId: '' }
+
+// Les terminaux à insérer dans un chapitre : un code de départ, et ce qu'il doit afficher
+const TERMINAUX = [
+  { cle: 'js', nom: 'JavaScript', modele: ':::terminal js\nconst prenom = "Saleh";\nconsole.log("Bonjour " + prenom);\n--- attendu\nBonjour Saleh\n:::' },
+  { cle: 'python', nom: 'Python', modele: ':::terminal python\nfor i in range(1, 4):\n    print(i * i)\n--- attendu\n1\n4\n9\n:::' },
+  { cle: 'sql', nom: 'SQL', modele: ':::terminal sql\nSELECT nom, ville FROM eleve WHERE ville = \'Safi\';\n--- base\nCREATE TABLE eleve (id INTEGER PRIMARY KEY, nom TEXT, ville TEXT);\nINSERT INTO eleve (nom, ville) VALUES (\'Yasmine\', \'Safi\'), (\'Omar\', \'Rabat\'), (\'Salma\', \'Safi\');\n:::' },
+  { cle: 'html', nom: 'HTML / CSS', modele: ':::terminal html\n<h1 style="color: teal">Ma première page</h1>\n<p>Modifiez le texte puis cliquez sur Afficher.</p>\n:::' },
+]
 
 // Importer un fichier (PDF, texte, Markdown, HTML) ou coller un texte : il est découpé en chapitres,
 // ajoutés à la suite de ceux qui existent déjà. Rien n'est enregistré tant qu'on n'a pas cliqué sur Enregistrer.
@@ -329,6 +338,15 @@ function ChapitreEditeur({ chapitre: c, numero, total, quizPublics, modifier, de
       {apercu
         ? <div className="apercu-cours">{c.contenu.trim() ? <ContenuCours texte={c.contenu} /> : <p className="aide">Rien à afficher pour l’instant.</p>}</div>
         : <textarea id={id} rows={10} maxLength={CHAPITRE_MAX} dir="auto" value={c.contenu} onChange={(e) => modifier('contenu', e.target.value)} className="zone-cours" />}
+      <div className="boutons-terminaux">
+        <small className="aide">Ajouter un terminal d’entraînement :</small>
+        {TERMINAUX.map((t) => (
+          <button key={t.cle} type="button" className="bouton bouton-secondaire bouton-petit"
+            onClick={() => { setApercu(false); modifier('contenu', `${c.contenu.replace(/\s+$/, '')}${c.contenu.trim() ? '\n\n' : ''}${t.modele}\n`) }}>
+            <Icone nom="plus" taille={14} /> {t.nom}
+          </button>
+        ))}
+      </div>
       <small className="aide">{c.contenu.length.toLocaleString('fr-FR')} / {CHAPITRE_MAX.toLocaleString('fr-FR')}</small>
       <label className="champ">
         <span>Mini-quiz du chapitre (facultatif)</span>

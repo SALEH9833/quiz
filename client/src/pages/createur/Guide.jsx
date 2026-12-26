@@ -122,6 +122,13 @@ export function Guide() {
         </p>
         <h3>Exercices, solutions et remarques</h3>
         <p>Dans le texte d’un chapitre, entourez un bloc de deux lignes : <code>:::exercice</code> au début et <code>:::</code> à la fin. Pareil avec <code>:::solution</code> (cachée, l’élève la déplie), <code>:::astuce</code> et <code>:::attention</code>.</p>
+        <h3>Terminaux d’entraînement</h3>
+        <p>
+          Dans un chapitre, les boutons « Ajouter un terminal » insèrent un bloc <code>:::terminal js</code> (ou <code>python</code>, <code>sql</code>, <code>html</code>) :
+          l’élève modifie le code et l’exécute dans son navigateur, sans rien installer. Sous le code, une ligne <code>--- attendu</code> suivie du
+          résultat attendu affiche « Bravo » quand l’élève y arrive. En SQL, une ligne <code>--- base</code> suivie de CREATE TABLE et INSERT crée les
+          tables (cachées) avant chaque exécution. Le code tourne isolé : il n’a accès ni à la page, ni au compte de l’élève, et il est arrêté au bout de 10 secondes.
+        </p>
         <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={telechargerExempleCours}>
           <Icone nom="telecharger" taille={16} /> Télécharger un exemple de cours en chapitres
         </button>

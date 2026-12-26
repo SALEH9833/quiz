@@ -8,7 +8,7 @@ Pile technique : React 19 (Vite, React Router), Express 5, PostgreSQL 18, Node.j
 
 ## État du projet
 
-Version v2.14.0, en ligne sur [quiz.salehmahamatsaleh.com](https://quiz.salehmahamatsaleh.com) (391 tests automatiques).
+Version v2.15.0, en ligne sur [quiz.salehmahamatsaleh.com](https://quiz.salehmahamatsaleh.com) (392 tests automatiques).
 E-mails envoyés par Brevo depuis noreply@yummadev.com ; contact : contact@yummadev.com.
 
 Fait : Cahier des charges ([docs/cahier-des-charges](docs/cahier-des-charges/))
@@ -54,6 +54,7 @@ Prévu ensuite : interface en anglais et en arabe (phase 8), publicité et conte
 | v2.9.2 | « Modifier mon profil » réservé au professeur connecté sur sa page ; connexion revérifiée au retour sur l'onglet ; exemples de cours et de fichier Moodle ; documentation à jour |
 | v2.9.3 | Nouvelle discussion : la liste des contacts défile dans sa carte, titre selon le compte ; cases à cocher qui ne rétrécissent plus |
 | v2.10.0 | Publication directe : le professeur publie lui-même après une vérification automatique, sans validation de l'administration ; l'administration retire un quiz avec un motif et crée des comptes |
+| v2.15.0 | Terminaux d'entraînement dans les cours : JavaScript, Python (Pyodide), SQL (SQLite) et HTML/CSS, exécutés dans le navigateur de l'élève, dans un cadre isolé avec sa propre politique de sécurité et arrêtés au bout de 10 secondes ; résultat attendu facultatif (« Bravo ») et base SQL cachée ; boutons pour insérer un terminal dans un chapitre |
 | v2.14.0 | Cours structurés : domaine (catégorie commune), module, chapitres avec un niveau chacun et un mini-quiz facultatif ; parcours par niveau et lecture chapitre par chapitre (progression gardée dans le navigateur) ; boîtes exercice, solution à déplier, astuce, attention ; import d'un cours PDF, texte, Markdown, HTML ou collé, découpé en chapitres ; menu Accueil, Cours, Les quiz côte à côte |
 | v2.13.0 | Téléphone : le menu se referme d'un appui à côté et en changeant de page, une longue ligne de code dans un cours n'élargit plus toute la page. Accueil : bloc « Que voulez-vous faire ? » (tester son niveau, un cours, sa classe, professeur) et nombre de cours ; Cours juste après Accueil dans le menu ; bouton WhatsApp seulement sur l'accueil ; un professeur ne recrée pas une catégorie qui existe déjà (commune ou à lui, sans tenir compte des accents ni des majuscules) |
 | v2.12.0 | Déroulé de session chacun à son rythme sans correction ; une image commune à tout le quiz, en haut de chaque question ; QCM, vrai/faux et sondage : choisir puis Valider ; virgule ou point décimal acceptés |

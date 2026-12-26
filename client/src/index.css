@@ -2241,6 +2241,34 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 .apercu-cours { min-height: 22rem; padding: 1rem 1.2rem; border: 1px dashed var(--bordure); border-radius: 14px; background: var(--surface); }
 .apercu-image-cours { width: 120px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; }
 .choix-quiz-cours { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.6rem 1rem; }
+/* Terminaux d'entraînement dans les cours (JavaScript, Python, SQL, HTML/CSS) */
+.terminal { margin: 0 0 1.2em; border-radius: 14px; overflow: hidden; background: #1f1a17; color: #f4efe6; box-shadow: var(--ombre); }
+.terminal-entete { display: flex; align-items: center; gap: 0.7rem; padding: 0.55rem 0.9rem; background: #2c2520; font-size: 0.88rem; }
+.terminal-points { display: inline-flex; gap: 0.3rem; }
+.terminal-points i { width: 0.65rem; height: 0.65rem; border-radius: 50%; background: #e86f5f; }
+.terminal-points i:nth-child(2) { background: #e8c25f; }
+.terminal-points i:nth-child(3) { background: #8fce6a; }
+.terminal-aide { margin-left: auto; opacity: 0.6; font-size: 0.78rem; }
+.contenu-cours .terminal-code { display: block; width: 100%; box-sizing: border-box; margin: 0; padding: 0.9rem 1rem; border: 0; border-radius: 0; resize: vertical;
+  background: #1f1a17; color: #f4efe6; font: 0.9rem/1.55 var(--police-code, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace); tab-size: 2; white-space: pre; overflow-x: auto; }
+.contenu-cours .terminal-code:focus { outline: 2px solid var(--citron); outline-offset: -2px; }
+.terminal-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.6rem 0.9rem; border-top: 1px solid #3a322c; }
+.terminal-actions .bouton-secondaire { background: transparent; color: #f4efe6; border-color: #5a4f46; }
+.terminal-resultat { border-top: 1px solid #3a322c; padding: 0.4rem 0 0.2rem; }
+.contenu-cours .terminal-sortie { margin: 0; padding: 0.6rem 1rem; background: transparent; color: #e9e2d6; border: 0; border-radius: 0; font-size: 0.88rem; white-space: pre-wrap; word-break: break-word; max-height: 22rem; overflow: auto; }
+.contenu-cours .terminal-erreur { color: #ff9c8f; }
+.contenu-cours .terminal-vide, .contenu-cours .terminal-attente { color: #b5aa9b; font-style: italic; }
+.terminal-verdict { margin: 0.2rem 1rem 0.7rem; padding: 0.5rem 0.8rem; border-radius: 10px; font-weight: 700; display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+.terminal-verdict.juste { background: #2f4a22; color: #c9f1a8; }
+.terminal-verdict.pas-encore { background: #4a2f22; color: #ffd2b8; display: block; }
+.terminal-verdict.pas-encore summary { cursor: pointer; display: flex; align-items: center; gap: 0.4rem; }
+.contenu-cours .terminal-verdict pre { margin: 0.5rem 0 0; background: #2c2520; color: #f4efe6; }
+.terminal-tableau { overflow-x: auto; padding: 0.3rem 1rem 0.6rem; }
+.terminal-tableau table { border-collapse: collapse; font-size: 0.85rem; min-width: 50%; }
+.terminal-tableau th, .terminal-tableau td { border: 1px solid #4a4038; padding: 0.3rem 0.6rem; text-align: left; white-space: nowrap; }
+.terminal-tableau th { background: #2c2520; color: var(--citron); }
+.terminal-apercu { display: block; width: 100%; height: 260px; border: 0; background: #fff; }
+.boutons-terminaux { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
 /* Cours en chapitres : boîtes (exercice, solution, astuce, attention), parcours par niveau, un chapitre à la fois */
 .contenu-cours .boite { margin: 0 0 1.1em; padding: 0.9rem 1.1rem; border-radius: 14px; border: 1px solid var(--bordure); background: var(--surface); }
 .contenu-cours .boite-titre, .contenu-cours .boite > summary { display: flex; align-items: center; gap: 0.45rem; margin: 0 0 0.4rem; font-weight: 750; color: var(--accent); }

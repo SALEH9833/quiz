@@ -42,6 +42,11 @@ const ANNONCES = config.annonces ? {
   cadres: ['https://googleads.g.doubleclick.net', 'https://tpc.googlesyndication.com', 'https://*.googlesyndication.com', 'https://www.google.com', 'https://*.adtrafficquality.google', 'https://fundingchoicesmessages.google.com'],
   connexions: ['https://*.googlesyndication.com', 'https://*.adtrafficquality.google', 'https://*.doubleclick.net', 'https://fundingchoicesmessages.google.com'],
 } : { script: [], cadres: [], connexions: [] };
+const JSDELIVR = 'https://cdn.jsdelivr.net';
+export const BAC_A_SABLE = [
+  "default-src 'none'", `script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' ${JSDELIVR} blob:`, 'worker-src blob:',
+  `connect-src ${JSDELIVR}`, "style-src 'unsafe-inline'", "frame-ancestors 'self'", "base-uri 'none'", "form-action 'none'",
+].join('; ');
 app.use(helmet({                              // en-têtes de sécurité
   contentSecurityPolicy: {
     // Les images des questions et les avatars viennent d'autres sites (https) ; le QR code est une image data:
@@ -121,6 +126,11 @@ const dansSite = (chemin) => fileURLToPath(new URL(chemin, new URL('../../client
 if (!config.test && existsSync(site)) {
   const accueil = dansSite('index.html');
   app.use('/assets', express.static(dansSite('assets/'), { immutable: true, maxAge: '1y' }));   // noms avec empreinte
+  // Le bac à sable des terminaux de cours : sa propre politique de sécurité. Il tourne dans un cadre isolé (origine
+  // opaque) ; il peut évaluer le code de l'élève et charger Python et SQLite depuis cdn.jsdelivr.net, rien d'autre.
+  app.get('/bac-a-sable.html', limiteSite, (req, res) => res.sendFile(dansSite('bac-a-sable.html'), { headers: {
+    'Content-Security-Policy': BAC_A_SABLE, 'Cache-Control': 'no-cache',
+  } }));
   app.use(express.static(site, { index: false }));
   // security.txt (RFC 9116) : comment signaler une faille. Le dossier commence par un point, express.static l'ignore
   app.get('/.well-known/security.txt', limiteSite, (req, res) => res.sendFile(dansSite('.well-known/security.txt'), { dotfiles: 'allow' }));

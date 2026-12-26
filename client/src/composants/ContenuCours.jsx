@@ -11,13 +11,25 @@ import { Icone } from './Icone.jsx'
 
 const EN_LIGNE = /(\*\*[^*\n]+\*\*|`[^`\n]+`|https?:\/\/[^\s<>()"']+[^\s<>()"'.,;:!?])/g
 
+// Une adresse web sûre : seulement http ou https (jamais javascript:, data:…), relue par URL
+function lienWeb(texte) {
+  if (!/^https?:\/\//.test(texte)) return null
+  try {
+    const url = new URL(texte)
+    return url.protocol === 'https:' || url.protocol === 'http:' ? encodeURI(decodeURI(url.href)) : null
+  } catch {
+    return null
+  }
+}
+
 function enLigne(texte, cle) {
   return texte.split(EN_LIGNE).map((morceau, i) => {
     const k = `${cle}-${i}`
     if (!morceau) return null
     if (morceau.startsWith('**') && morceau.endsWith('**') && morceau.length > 4) return <strong key={k}>{morceau.slice(2, -2)}</strong>
     if (morceau.startsWith('`') && morceau.endsWith('`') && morceau.length > 2) return <code key={k}>{morceau.slice(1, -1)}</code>
-    if (/^https?:\/\//.test(morceau)) return <a key={k} href={morceau} target="_blank" rel="noopener noreferrer nofollow">{morceau}</a>
+    const lien = lienWeb(morceau)
+    if (lien) return <a key={k} href={lien} target="_blank" rel="noopener noreferrer nofollow">{morceau}</a>
     return morceau
   })
 }

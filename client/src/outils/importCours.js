@@ -117,74 +117,95 @@ function niveauPropose(titre, i, total) {
 }
 
 // ---------- HTML → texte du cours ----------
-// On ne garde que le texte et la structure (titres, listes, code, citations, gras) : aucune balise,
-// aucun script ni style ne passe. Le résultat est relu comme le reste par ContenuCours.
+// Lu comme du texte, sans jamais créer de page HTML : on suit les balises une à une et on ne garde que le
+// texte et la structure (titres, paragraphes, listes, code, citations, gras). Aucun script, style ni
+// attribut ne passe ; le résultat est relu comme le reste par ContenuCours, qui n'affiche que du texte.
+const ENTITES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', eacute: 'é', egrave: 'è', ecirc: 'ê', agrave: 'à',
+  acirc: 'â', ccedil: 'ç', ugrave: 'ù', ucirc: 'û', icirc: 'î', ocirc: 'ô', euml: 'ë', iuml: 'ï', laquo: '«', raquo: '»',
+  rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', hellip: '…', ndash: '–', mdash: '—', oelig: 'œ', Eacute: 'É', Agrave: 'À', copy: '©' }
+const decoder = (t) => t.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (tout, e) => {
+  if (e[0] === '#') {
+    const code = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)
+    return code > 0 && code < 0x110000 ? String.fromCodePoint(code) : ''
+  }
+  return ENTITES[e] ?? tout
+})
+const IGNOREES = new Set(['script', 'style', 'noscript', 'iframe', 'object', 'embed', 'svg', 'nav', 'footer', 'form', 'head', 'template', 'select', 'button'])
+const BLOCS = new Set(['p', 'div', 'section', 'article', 'main', 'header', 'aside', 'li', 'tr', 'blockquote', 'pre', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'table', 'hr', 'figure', 'figcaption', 'dl', 'dt', 'dd'])
+
 export function texteDuHtml(html) {
-  const doc = new DOMParser().parseFromString(html, 'text/html')
-  doc.querySelectorAll('script, style, noscript, iframe, object, embed, svg, nav, footer, form').forEach((n) => n.remove())
-  const titre = (doc.querySelector('h1')?.textContent || doc.title || '').trim().replace(/\s+/g, ' ')
+  const source = String(html ?? '')
+  const titreBrut = source.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? ''
   const sortie = []
-  const enLigne = (noeud) => {
-    let t = ''
-    for (const n of noeud.childNodes) {
-      if (n.nodeType === 3) t += n.textContent.replace(/\s+/g, ' ')
-      else if (n.nodeType === 1) {
-        const tag = n.tagName
-        if (tag === 'BR') t += '\n'
-        else if (tag === 'STRONG' || tag === 'B') { const x = enLigne(n).trim(); if (x) t += `**${x}**` }
-        else if (tag === 'CODE') t += `\`${n.textContent}\``
-        else if (tag === 'A') { const x = enLigne(n).trim(); const href = n.getAttribute('href') ?? ''; t += /^https?:\/\//.test(href) && href !== x ? `${x} (${href})` : x }
-        else if (tag === 'IMG') { if (n.alt) t += `[image : ${n.alt}]` }
-        else t += enLigne(n)
-      }
+  let ligne = ''
+  let ignore = 0               // dans un script, un style… : on saute
+  let pre = 0                  // dans un bloc de code : on garde les espaces et les retours à la ligne
+  const pileListes = []        // 'ul' ou 'ol' (avec le compteur)
+  let enTete = ''              // '# ', '## '… ou '> ' : préfixe du bloc en cours
+  let cellules = 0
+  const finirLigne = () => {
+    const t = ligne.replace(/[ \t]+/g, ' ').trim()
+    if (t) {
+      sortie.push(enTete + t)
+      if (!enTete.startsWith('- ') && !/^\d+\. /.test(enTete)) sortie.push('')   // les éléments d'une liste restent collés
     }
-    return t
+    ligne = ''
   }
-  const bloc = (noeud) => {
-    for (const n of noeud.children) {
-      const tag = n.tagName
-      if (/^H[1-6]$/.test(tag)) {
-        const niveau = Math.min(Number(tag[1]), 3)
-        const t = n.textContent.trim().replace(/\s+/g, ' ')
-        if (t) sortie.push(`${'#'.repeat(niveau)} ${t}`, '')
-      } else if (tag === 'P') {
-        const t = enLigne(n).trim()
-        if (t) sortie.push(t, '')
-      } else if (tag === 'PRE') {
-        sortie.push('```', n.textContent.replace(/\n+$/, ''), '```', '')
-      } else if (tag === 'UL' || tag === 'OL') {
-        let k = 0
-        for (const li of n.children) {
-          if (li.tagName !== 'LI') continue
-          const t = enLigne(li).trim().replace(/\n+/g, ' ')
-          if (t) sortie.push(tag === 'OL' ? `${++k}. ${t}` : `- ${t}`)
-        }
-        sortie.push('')
-      } else if (tag === 'BLOCKQUOTE') {
-        const t = enLigne(n).trim()
-        if (t) sortie.push(...t.split('\n').map((l) => `> ${l.trim()}`), '')
-      } else if (tag === 'TABLE') {
-        for (const tr of n.querySelectorAll('tr')) {
-          const cases = [...tr.children].map((c) => c.textContent.trim().replace(/\s+/g, ' ')).filter(Boolean)
-          if (cases.length) sortie.push(`- ${cases.join(' | ')}`)
-        }
-        sortie.push('')
-      } else if (tag === 'HR') {
-        sortie.push('')
-      } else if (n.children.length) {
-        // div, section, article, main… : on regarde dedans ; du texte nu dans une div devient un paragraphe
-        const direct = [...n.childNodes].filter((c) => c.nodeType === 3 && c.textContent.trim()).map((c) => c.textContent.trim()).join(' ')
-        if (direct) sortie.push(direct.replace(/\s+/g, ' '), '')
-        bloc(n)
-      } else {
-        const t = enLigne(n).trim()
-        if (t) sortie.push(t, '')
-      }
+  // commentaire et <!doctype> (sautés) | balise | texte | « < » tout seul
+  const balise = /<!--[\s\S]*?(?:-->|$)|<[!?][^>]*>|<\/?([a-zA-Z][a-zA-Z0-9]*)\b([^>]*)>|([^<]+)|(<)/g
+  let m
+  while ((m = balise.exec(source))) {
+    const [tout, nom, attributs, texte, chevron] = m
+    if (nom === undefined && texte === undefined && !chevron) continue
+    if (texte !== undefined || chevron) {
+      if (ignore) continue
+      const t = decoder(texte ?? chevron)
+      ligne += pre ? t : t.replace(/\s+/g, ' ')
+      continue
+    }
+    const tag = nom.toLowerCase()
+    const fermante = tout[1] === '/'
+    if (IGNOREES.has(tag)) {
+      if (!/\/\s*>$/.test(tout)) ignore = Math.max(0, ignore + (fermante ? -1 : 1))
+      continue
+    }
+    if (ignore) continue
+    if (tag === 'br') { if (pre) ligne += '\n'; else { finirLigne() } continue }
+    if (tag === 'strong' || tag === 'b') { if (!pre) ligne += '**'; continue }
+    if (tag === 'code' && !pre) { ligne += '`'; continue }
+    if ((tag === 'td' || tag === 'th') && !fermante) { cellules++; if (cellules > 1) ligne += ' | '; continue }
+    if (tag === 'img' && !fermante) { const alt = attributs.match(/\balt\s*=\s*["']([^"']*)["']/i)?.[1]; if (alt) ligne += `[image : ${decoder(alt)}]`; continue }
+    if (!BLOCS.has(tag)) continue
+    // Un bloc commence ou finit : la ligne en cours est terminée
+    if (tag === 'pre') {
+      if (!fermante) { finirLigne(); pre++; enTete = '' }
+      else { pre = Math.max(0, pre - 1); sortie.push('```', ligne.replace(/^\n+|\n+$/g, ''), '```', ''); ligne = '' }
+      continue
+    }
+    if (pre) continue
+    finirLigne()
+    if (/^h[1-6]$/.test(tag)) {
+      if (fermante) { enTete = ''; sortie.push('') } else enTete = `${'#'.repeat(Math.min(Number(tag[1]), 3))} `
+    } else if (tag === 'ul' || tag === 'ol') {
+      if (fermante) { pileListes.pop(); if (!pileListes.length) sortie.push('') } else pileListes.push({ tag, n: 0 })
+    } else if (tag === 'li') {
+      const liste = pileListes.at(-1)
+      enTete = fermante ? '' : liste?.tag === 'ol' ? `${++liste.n}. ` : '- '
+    } else if (tag === 'blockquote') {
+      enTete = fermante ? '' : '> '
+      if (fermante) sortie.push('')
+    } else if (tag === 'tr') {
+      enTete = fermante ? '' : '- '
+      cellules = 0
+    } else if ((tag === 'p' || tag === 'table') && fermante) {
+      sortie.push('')
     }
   }
-  bloc(doc.body)
-  // Le grand titre de la page sert de titre au cours : on le garde une seule fois
-  return { texte: sortie.join('\n').replace(/\n{3,}/g, '\n\n').trim(), titre }
+  finirLigne()
+  const texte = sortie.join('\n').replace(/\*\*\s*\*\*/g, '').replace(/\n{3,}/g, '\n\n').trim()
+  const premierTitre = texte.match(/^# (.+)$/m)?.[1]
+  const titre = decoder(premierTitre || titreBrut).replace(/\s+/g, ' ').trim()
+  return { texte, titre }
 }
 
 // ---------- PDF → texte du cours ----------

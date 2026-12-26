@@ -15,6 +15,8 @@ import { SectionAvis } from '../composants/SectionAvis.jsx'
 import { ProfsRecommandes } from '../composants/ProfsRecommandes.jsx'
 import { suivreSouris } from '../outils/souris.js'
 import { NIVEAUX, pluriel } from '../outils/format.js'
+import { Link } from 'react-router'
+import { Icone } from '../composants/Icone.jsx'
 
 // BF-P01, BF-P02 : les filtres vivent dans l'URL (?categorie=…&niveau=…&q=…&page=…)
 // → on peut partager un lien filtré, et le bouton « Retour » du navigateur fonctionne.
@@ -53,6 +55,7 @@ export function Catalogue() {
   return (
     <>
       <Accroche total={catalogue.donnees?.total} />
+      <Portes />
       <ALaUne />
     <section className="feuille" id="les-quiz">
       <div className="feuille-entete">
@@ -121,24 +124,53 @@ export function Catalogue() {
 
 // Le haut de la page d'accueil : ce qu'est le site, les règles en chiffres, et un jeu qui se joue tout seul
 function Accroche({ total }) {
+  const totalCours = useApi('/cours').donnees?.total
   return (
     <section className="accroche">
       <div className="accroche-grille">
         <div className="accroche-texte">
-          <p className="pastille-nouveau"><span>Nouveau</span> Le professeur pilote le quiz en direct</p>
-          <h1 className="titre-geant">Des quiz pour apprendre <MotTournant mots={['en jouant', 'en classe', 'en direct', 'entre amis']} /></h1>
+          <p className="pastille-nouveau"><span>Nouveau</span> Les cours des professeurs, avec leurs quiz pour s’entraîner</p>
+          <h1 className="titre-geant">Apprendre, s’entraîner et se tester <MotTournant mots={['en jouant', 'en classe', 'à son rythme', 'en direct']} /></h1>
           <p className="introduction">
-            Programmation, web, mathématiques et cybersécurité. Répondez avant la fin du chrono :
-            plus vous êtes rapide, plus vous gagnez de points. Professeurs : faites jouer toute votre classe en direct.
+            Programmation, web, mathématiques et cybersécurité. Suivez un cours, vérifiez
+            ce que vous avez compris avec un quiz, puis mesurez votre niveau face aux autres.
+            Professeurs : publiez vos cours et faites jouer toute votre classe en direct.
           </p>
           <dl className="faits">
             <div><dt>Quiz publiés</dt><dd><Compteur valeur={total} /></dd></div>
+            <div><dt>Cours publiés</dt><dd><Compteur valeur={totalCours} /></dd></div>
             <div><dt>Bonne réponse</dt><dd>100 points</dd></div>
             <div><dt>Bonus de rapidité</dt><dd>jusqu’à 50 points</dd></div>
             <div><dt>Sans compte</dt><dd>possible, hors classement</dd></div>
           </dl>
         </div>
         <PlateauDemo />
+      </div>
+    </section>
+  )
+}
+
+// Juste sous l'accroche : « que voulez-vous faire ? ». Le site n'est pas qu'une liste de quiz.
+const PORTES = [
+  { vers: '/#les-quiz', icone: 'trophee', titre: 'Tester mon niveau', texte: 'Un quiz chronométré, un score, et votre place au classement.' },
+  { vers: '/cours', icone: 'guide', titre: 'Apprendre avec un cours', texte: 'Des cours écrits par des professeurs, avec des quiz pour vérifier ce que vous avez compris.' },
+  { vers: '/rejoindre', icone: 'direct', titre: 'Rejoindre ma classe', texte: 'Votre professeur vous donne un code : entrez-le, et c’est parti.' },
+  { vers: '/devenir-professeur', icone: 'examen', titre: 'Je suis professeur', texte: 'Créez vos quiz et vos cours, faites des examens surveillés, suivez vos élèves.' },
+]
+
+function Portes() {
+  return (
+    <section className="portes" aria-labelledby="titre-portes">
+      <h2 id="titre-portes" className="portes-titre">Que voulez-vous faire ?</h2>
+      <div className="portes-grille">
+        {PORTES.map((p) => (
+          <Link key={p.vers} to={p.vers} className="porte">
+            <span className="porte-icone"><Icone nom={p.icone} taille={22} /></span>
+            <strong>{p.titre}</strong>
+            <span>{p.texte}</span>
+            <span className="porte-fleche" aria-hidden="true"><Icone nom="fleche" taille={16} /></span>
+          </Link>
+        ))}
       </div>
     </section>
   )

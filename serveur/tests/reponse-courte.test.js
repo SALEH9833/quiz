@@ -146,6 +146,7 @@ describe('Réponse courte : session en direct', () => {
     assert.equal(apres.phase, 'CORRECTION');
     assert.equal(apres.moi.correcte, false);
     assert.equal(apres.moi.texte, 'contexto');
-    assert.deepEqual(apres.question.reponses.map((r) => [r.texte, r.choisiePar]), [['Context', 1], ['Contexte', 0]]);
+    // Trié par texte : l'ordre des réponses acceptées ne compte pas (uuid de même milliseconde en local)
+    assert.deepEqual(apres.question.reponses.map((r) => [r.texte, r.choisiePar]).sort(), [['Context', 1], ['Contexte', 0]]);
   });
 });

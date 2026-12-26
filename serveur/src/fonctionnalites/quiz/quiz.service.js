@@ -235,6 +235,23 @@ function nomCategorie(nom) {
   return propre;
 }
 
+// « Réseaux », « reseaux » et « RÉSEAUX  » : le même nom (sans accents, casse ni espaces en trop)
+const cleCategorie = (nom) => nom.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+// Une catégorie ne se crée pas deux fois : un professeur ne recrée pas une catégorie commune
+// (il l'utilise), ni une des siennes écrite autrement
+async function refuserDoublon(utilisateur, nom, saufId = null) {
+  if (utilisateur.role === 'ADMIN') return;
+  const existantes = await depot.categoriesVisibles(utilisateur.id);
+  const proprio = (c) => c.creePar ?? c.cree_par ?? null;
+  const meme = existantes.find((c) => c.id !== saufId && [null, utilisateur.id].includes(proprio(c))
+    && cleCategorie(c.nom) === cleCategorie(nom));
+  if (!meme) return;
+  throw new ErreurApi(409, proprio(meme) === null
+    ? `La catégorie « ${meme.nom} » existe déjà pour tout le site : choisissez-la dans la liste`
+    : `Vous avez déjà la catégorie « ${meme.nom} »`, 'CATEGORIE_EXISTANTE');
+}
+
 function categorieEnDouble(err) {
   if (err.code === '23505') throw new ErreurApi(409, 'Cette catégorie existe déjà');
   throw err;
@@ -278,6 +295,7 @@ async function verifierCategorie(utilisateur, categorieId) {
 export async function creerCategorie(utilisateur, { nom } = {}) {
   const propre = nomCategorie(nom);
   const proprietaire = utilisateur.role === 'ADMIN' ? null : utilisateur.id;
+  await refuserDoublon(utilisateur, propre);
   const c = await depot.creerCategorie(propre, proprietaire).catch(categorieEnDouble);
   return { id: c.id, nom: c.nom };
 }
@@ -285,6 +303,7 @@ export async function creerCategorie(utilisateur, { nom } = {}) {
 export async function renommerCategorie(utilisateur, id, { nom } = {}) {
   const propre = nomCategorie(nom);
   const restriction = utilisateur.role === 'ADMIN' ? null : utilisateur.id;
+  await refuserDoublon(utilisateur, propre, id);
   const c = await depot.renommerCategorie(id, propre, restriction).catch(categorieEnDouble);
   // Anti-IDOR : la catégorie d'un autre créateur répond 404, comme une catégorie inexistante
   if (!c) throw new ErreurApi(404, 'Catégorie introuvable');

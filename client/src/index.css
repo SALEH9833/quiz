@@ -190,6 +190,19 @@ code, pre { font-family: ui-monospace, Consolas, monospace; }
 .faits div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.7rem 0; border-bottom: 1px solid var(--bordure); }
 .faits dt { color: var(--texte-doux); }
 .faits dd { margin: 0; font-weight: 750; color: var(--accent); }
+/* Accueil : « que voulez-vous faire ? » (tester son niveau, un cours, sa classe, professeur) */
+.portes { margin: 0 0 2.5rem; }
+.portes-titre { font-size: 1.35rem; margin: 0 0 1rem; }
+.portes-grille { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+.porte { position: relative; display: flex; flex-direction: column; gap: 0.4rem; padding: 1.2rem 1.2rem 2.4rem; border-radius: var(--rayon-grand);
+  background: var(--surface); box-shadow: var(--ombre); color: var(--texte); text-decoration: none; transition: transform 0.15s, box-shadow 0.15s; }
+.porte:hover, .porte:focus-visible { transform: translateY(-3px); }
+.porte strong { font-size: 1.05rem; }
+.porte > span:not(.porte-icone):not(.porte-fleche) { color: var(--texte-doux); font-size: 0.92rem; line-height: 1.45; }
+.porte-icone { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: var(--accent-doux); color: var(--accent); margin-bottom: 0.3rem; }
+.porte-fleche { position: absolute; right: 1.1rem; bottom: 1rem; color: var(--accent); }
+@media (max-width: 900px) { .portes-grille { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 520px) { .portes-grille { grid-template-columns: 1fr; gap: 0.7rem; } .porte { padding-bottom: 1.2rem; padding-right: 2.8rem; } .porte-fleche { top: 50%; bottom: auto; transform: translateY(-50%); } }
 
 /* L'écran de jeu de l'accroche */
 .plateau {
@@ -523,7 +536,9 @@ button.case-reponse:disabled { cursor: wait; opacity: 0.75; }
 .page-centree { margin: 4rem auto; text-align: center; }
 
 /* Téléphone et tablette : une barre en haut, le menu glisse depuis la gauche */
-.barre-mobile, .voile-menu, .bouton-menu.bouton-fermer-menu { display: none; }
+/* .espace devant .voile-menu : cacher seulement le voile de l'espace sur grand écran. Sans lui, le voile du menu
+   du site public était toujours caché : un appui à côté du menu ne le refermait pas. */
+.barre-mobile, .espace .voile-menu, .bouton-menu.bouton-fermer-menu { display: none; }
 .barre-haut { display: flex; align-items: center; justify-content: space-between; }
 .bouton-menu { display: grid; place-items: center; width: 2.7rem; height: 2.7rem; border: 1px solid var(--bordure); border-radius: 14px; background: var(--surface); color: var(--accent); cursor: pointer; }
 .bouton-menu:hover { background: var(--fond); }
@@ -2230,7 +2245,7 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 .formulaire-cours-boutons .bouton-danger { margin-left: auto; }
 .fil-type { display: inline-block; margin-right: 0.3rem; padding: 0.05rem 0.5rem; border-radius: 999px; background: var(--fond-2); font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; vertical-align: 0.1em; }
 @media (max-width: 900px) {
-  .cours-grille { grid-template-columns: 1fr; }
+  .cours-grille { grid-template-columns: minmax(0, 1fr); }   /* minmax : une longue ligne de code défile dans son cadre au lieu d'élargir toute la page */
   .cours-cote { position: static; order: -1; }
   .liste-mes-cours li { grid-template-columns: minmax(0, 1fr) auto; }
 }

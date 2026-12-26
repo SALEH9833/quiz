@@ -47,16 +47,16 @@ export function MiseEnPage() {
   )
 }
 
-// Le menu : l'accueil et ses parties (ancres), puis les autres pages
+// Le menu : l'accueil, les cours juste à côté, puis les parties de l'accueil (ancres) et les autres pages
 const LIENS = [
   { vers: '/', libelle: 'Accueil', icone: 'accueil', fin: true },
+  { vers: '/cours', libelle: 'Cours', icone: 'guide' },
   { vers: '/annonces', libelle: 'Annonces', icone: 'annonce' },
   { vers: '/#les-quiz', libelle: 'Les quiz', icone: 'quiz' },
   { vers: '/#fonctionnalites', libelle: 'Fonctionnalités', icone: 'etoile' },
   { vers: '/#comment-ca-marche', libelle: 'Comment ça marche', icone: 'aide' },
   { vers: '/#avis', libelle: 'Avis', icone: 'note' },
   { vers: '/classement', libelle: 'Classements', icone: 'trophee' },
-  { vers: '/cours', libelle: 'Cours', icone: 'guide' },
   { vers: '/a-propos', libelle: 'À propos', icone: 'utilisateur' },
 ]
 
@@ -130,6 +130,11 @@ function EnTete() {
   const { utilisateur } = useSession()
   const [menu, setMenu] = useState(false)
 
+  // On change de page (lien du menu, barre du bas, retour arrière…) : le menu se referme tout seul
+  const { key: page } = useLocation()
+  const [pageDuMenu, setPageDuMenu] = useState(page)
+  if (page !== pageDuMenu) { setPageDuMenu(page); if (menu) setMenu(false) }
+
   // Menu latéral ouvert (téléphone) : Échap le ferme, et la page derrière ne défile plus
   useEffect(() => {
     if (!menu) return
@@ -174,7 +179,7 @@ function EnTete() {
   )
 }
 
-// Téléphone : le menu glisse depuis la gauche
+// Téléphone : le menu glisse depuis la gauche ; un appui à côté (sur le voile sombre) le referme, comme la croix
 function MenuLateral({ ouvert, fermer, utilisateur }) {
   return (
     <>
@@ -293,11 +298,11 @@ export function BarreOnglets() {
       <Link to="/" onClick={remonterSiAccueil} className={classe(surAccueil && !quizActif && !section)} aria-current={surAccueil && !section ? 'page' : undefined}>
         <Icone nom="accueil" taille={22} /><span>Accueil</span>
       </Link>
-      <Link to="/#les-quiz" className={classe(quizActif)}><Icone nom="quiz" taille={22} /><span>Quiz</span></Link>
+      <NavLink to="/cours" className={({ isActive }) => classe(isActive || pathname.startsWith('/prof/'))}><Icone nom="guide" taille={22} /><span>Cours</span></NavLink>
       <NavLink to="/rejoindre" className="onglet onglet-central" aria-label="Rejoindre une session">
         <span className="onglet-rond"><Icone nom="direct" taille={24} /></span><span>Rejoindre</span>
       </NavLink>
-      <NavLink to="/cours" className={({ isActive }) => classe(isActive || pathname.startsWith('/prof/'))}><Icone nom="guide" taille={22} /><span>Cours</span></NavLink>
+      <Link to="/#les-quiz" className={classe(quizActif)}><Icone nom="quiz" taille={22} /><span>Quiz</span></Link>
       <Link to={espace} className={classe(pathname.startsWith('/profil') || pathname === '/connexion')}>
         <Icone nom={utilisateur ? 'compte' : 'utilisateur'} taille={22} /><span>{utilisateur ? 'Mon espace' : 'Connexion'}</span>
       </Link>

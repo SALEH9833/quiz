@@ -86,9 +86,9 @@ describe('Catégories : chacun les siennes', () => {
     await admin.patch(`${API}/createur/categories/${depart.id}`).send({ nom: 'Réseaux' }).expect(200);
   });
 
-  it('400 nom invalide, 409 doublon avec une commune ? non : une personnelle peut porter le nom d’une commune', async () => {
+  it('400 nom invalide ; 409 pour le nom d’une catégorie commune (on utilise la commune)', async () => {
     await createur.post(`${API}/createur/categories`).send({ nom: 'x' }).expect(400);
-    await createur.post(`${API}/createur/categories`).send({ nom: 'JavaScript' }).expect(201);
+    await createur.post(`${API}/createur/categories`).send({ nom: 'JavaScript' }).expect(409);
     await createur.patch(`${API}/createur/categories/${UUID_INCONNU}`).send({ nom: 'Valide' }).expect(404);
     await joueur.post(`${API}/createur/categories`).send({ nom: 'Triche' }).expect(403);
     await invite().get(`${API}/createur/categories`).expect(401);

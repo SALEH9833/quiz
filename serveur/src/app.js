@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import helmet from 'helmet';
@@ -29,6 +29,7 @@ import { config } from './config.js';
 import { confianceProxy } from './securite/ipClient.js';
 import { clePersonne } from './securite/cleLimite.js';
 import { bloquerSondes, surveiller } from './securite/journal.js';
+import { apercuPage, injecter } from './partage.js';
 export const app = express();
 
 app.disable('x-powered-by');                  // ne pas annoncer « Express » aux attaquants
@@ -135,7 +136,14 @@ if (!config.test && existsSync(site)) {
   // security.txt (RFC 9116) : comment signaler une faille. Le dossier commence par un point, express.static l'ignore
   app.get('/.well-known/security.txt', limiteSite, (req, res) => res.sendFile(dansSite('.well-known/security.txt'), { dotfiles: 'allow' }));
   // Toute autre adresse (/quiz/…, /rejoindre/123456…) : c'est React Router qui affiche la bonne page
-  app.get(/.*/, limiteSite, (req, res) => res.sendFile(accueil, { headers: { 'Cache-Control': 'no-cache' } }));
+  // Pour /quiz/…, /jouer/…, /cours/… et /prof/…, les balises d'aperçu (titre, description, image) sont celles de
+  // ce contenu, pour que le lien partagé sur WhatsApp ou Facebook montre le bon titre (voir partage.js).
+  const pageAccueil = readFileSync(accueil, 'utf8');
+  app.get(/.*/, limiteSite, async (req, res) => {
+    let page = pageAccueil;
+    try { page = injecter(pageAccueil, await apercuPage(req.path)); } catch { /* base indisponible : aperçu général */ }
+    res.set('Cache-Control', 'no-cache').type('html').send(page);
+  });
 }
 
 app.use(routeIntrouvable);                    // 404 pour tout le reste

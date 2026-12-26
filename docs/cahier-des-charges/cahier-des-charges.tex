@@ -1,4 +1,4 @@
-% Cahier des charges de l'application de quiz, version 7 du document (application en ligne, v2.19.0)
+% Cahier des charges de l'application de quiz, version 8 du document (application en ligne, v2.20.0)
 % Compiler : pdflatex cahier-des-charges.tex (deux fois, pour la table des matières)
 \documentclass[11pt,a4paper]{article}
 
@@ -34,7 +34,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small\color{marrondoux}Cahier des charges --- application de quiz}
-\fancyhead[R]{\small\color{marrondoux}Version 7 du document --- 26 décembre 2026}
+\fancyhead[R]{\small\color{marrondoux}Version 8 du document --- 26 décembre 2026}
 \fancyfoot[C]{\small\thepage}
 \renewcommand{\headrulewidth}{0.3pt}
 
@@ -79,9 +79,9 @@
   \begin{tabular}{rl}
     \textbf{Auteur} & Saleh \\
     \textbf{Dépôt} & \url{https://github.com/SALEH9833/quiz} \\
-    \textbf{Version du document} & 7 --- 26 décembre 2026 \\
-    \textbf{Versions précédentes} & 6 --- 22 décembre (v2.10.0) ; 5 --- 21 décembre (v2.9.2) ; 4 --- 21 décembre (v2.5.0) ; 3 --- 14 décembre ; 2 --- 9 décembre ; 1 --- 8 décembre 2026 \\
-    \textbf{Application} & version 2.19.0, en ligne \\
+    \textbf{Version du document} & 8 --- 26 décembre 2026 \\
+    \textbf{Versions précédentes} & 7 --- 26 décembre (v2.19.0) ; 6 --- 22 décembre (v2.10.0) ; 5 --- 21 décembre (v2.9.2) ; 4 --- 21 décembre (v2.5.0) ; 3 --- 14 décembre ; 2 --- 9 décembre ; 1 --- 8 décembre 2026 \\
+    \textbf{Application} & version 2.20.0, en ligne \\
     \textbf{Adresse} & \url{https://quiz.salehmahamatsaleh.com} \\
     \textbf{Marque} & YümmaDev (\url{https://yummadev.com}) \\
     \textbf{Contact} & contact@yummadev.com \\
@@ -208,6 +208,8 @@ La colonne État donne l'état dans la version 2.10.0 : \fait{} ou \partiel{} (l
   \codevdeux{BF-P27} & Suivre un cours en chapitres : choisir un domaine puis un module, voir le parcours rangé par niveau, lire un chapitre à la fois, faire après chaque partie un petit test corrigé tout de suite (comme sur W3Schools), déplier les solutions des exercices, faire le mini-quiz du chapitre, reprendre où on s'était arrêté & Invité & \fait \\
   \codevdeux{BF-P28} & S'entraîner dans les terminaux d'un cours (JavaScript, Python, SQL, HTML et CSS) : modifier le code, l'exécuter dans le navigateur, voir si le résultat est celui attendu & Invité & \fait \\
   \codevdeux{BF-P29} & Sur l'accueil, choisir ce qu'on veut faire : tester son niveau, apprendre avec un cours, rejoindre sa classe, devenir professeur & Invité & \fait \\
+  \codevdeux{BF-P30} & Partager un quiz, un cours ou un profil de professeur : le lien montre sur WhatsApp, Facebook ou LinkedIn le titre, une description et une image (l'image de partage du site, ou celle du cours) & Tous & \fait \\
+  \codevdeux{BF-P31} & Lire la page « Surveillance des examens » : ce que la surveillance détecte, ce qu'elle ne peut pas détecter, conseils aux professeurs et aux élèves & Tous & \fait \\
   \codevdeux{BF-P24} & Écrire en privé à n'importe qui (contacts proposés ou recherche par pseudo) ; choisir qui peut m'écrire (tout le monde ou ma classe) ; bloquer une personne ; signaler un message & Joueur & \fait \\
 \end{besoins}
 
@@ -304,7 +306,7 @@ La colonne État donne l'état dans la version 2.10.0 : \fait{} ou \partiel{} (l
 \section{Règles de gestion}
 
 Ces règles fixent le comportement de l'application ; le serveur les vérifie toutes.
-Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se sont ajoutées, RG-40 à RG-58 viennent de la version 2 et RG-59 à RG-65 de la phase 8.
+Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se sont ajoutées, RG-40 à RG-58 viennent de la version 2 et RG-59 à RG-66 de la phase 8.
 
 \subsection*{Quiz}
 \begin{itemize}
@@ -384,6 +386,7 @@ Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se s
   \item \textbf{RG-62} Le code d'un terminal tourne dans le navigateur de l'élève, jamais sur le serveur, dans un cadre isolé (sans accès à la page, aux cookies ni au compte) qui ne peut joindre que \code{cdn.jsdelivr.net} ; il est arrêté au bout de 10 secondes. L'aperçu HTML et CSS n'exécute aucun script.
   \item \textbf{RG-63} La progression dans un cours (chapitres terminés, petits tests réussis) est gardée sur l'appareil de l'élève, pas sur le serveur.
   \item \textbf{RG-65} Avec la double authentification, le mot de passe seul n'ouvre pas de session : il faut aussi un code de l'application (valable 30 secondes, une seule fois) ou un code de secours (une seule fois). La clé est gardée chiffrée ; en production, l'administration est refusée tant que la double authentification n'est pas activée.
+  \item \textbf{RG-66} L'aperçu d'un lien partagé ne montre que ce qui est déjà public : un quiz publié et public, un cours publié et non masqué, le profil public d'un professeur actif. Pour toute autre adresse, l'aperçu reste celui de l'accueil. Les textes sont échappés, et seules les images du site (ou en https) sont reprises.
   \item \textbf{RG-64} En session « sans correction », le serveur ne renvoie ni juste ou faux, ni points, ni score pendant le quiz ; à la fin, le score seul, sans la correction. Le professeur voit tout.
 \end{itemize}
 
@@ -396,7 +399,7 @@ Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se s
 \subsection*{Examens\nouveau}
 \begin{itemize}
   \item \textbf{RG-22} Un examen n'est visible que des élèves que le professeur a inscrits ; il s'ouvre sans validation de l'admin.
-  \item \textbf{RG-23} Pendant un examen, le premier écart (changer d'onglet ou d'application, quitter le plein écran, ouvrir un autre onglet du site, recharger la page) exclut l'élève immédiatement et le signale au professeur. Le professeur peut autoriser une nouvelle tentative.
+  \item \textbf{RG-23} Pendant un examen, le premier écart (changer d'onglet ou d'application, quitter le plein écran, ouvrir un autre onglet du site, recharger la page) exclut l'élève immédiatement et le signale au professeur. Le professeur peut autoriser une nouvelle tentative. Le site ne voit que sa propre page (pas un deuxième appareil, ni une autre personne) ; ces limites sont expliquées publiquement (BF-P31).
   \item \textbf{RG-24} Une réponse qui vient d'un autre navigateur que celui qui a commencé la partie est refusée et signalée.
   \item \textbf{RG-37}\nouveau{} Le code d'invitation d'un examen a 8 caractères ; le professeur peut le remplacer, le désactiver ou lui donner une date d'expiration. Les essais de code sont limités (20 ratés par quart d'heure).
 \end{itemize}

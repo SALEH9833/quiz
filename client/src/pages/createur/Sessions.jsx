@@ -216,6 +216,7 @@ function Lancement({ quizInitial, classeInitiale }) {
             <span><strong>{x.libelle}</strong><small>{x.aide}</small></span>
           </label>
         ))}
+        <p className="aide"><Link to="/surveillance-des-examens" target="_blank" rel="noopener">Ce que la surveillance voit, et ses limites</Link></p>
       </fieldset>
 
       <button type="submit" className="bouton bouton-pilule bouton-citron" disabled={!quizId || action.envoi || (devoir && !sansLimite && !depuisChamp(limite))}>

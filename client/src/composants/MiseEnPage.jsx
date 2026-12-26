@@ -256,6 +256,7 @@ function PiedDePage() {
           <p className="pied-titre">Le site</p>
           <Link to="/a-propos">À propos</Link>
           <Link to="/a-propos#contact">Contact</Link>
+          <Link to="/surveillance-des-examens">Surveillance des examens</Link>
           <Link to="/confidentialite">Confidentialité</Link>
           <Link to="/conditions">Conditions d’utilisation</Link>
         </nav>

@@ -437,3 +437,10 @@ POST /comptes/moi/deux-facteurs/activer { code } : { codesSecours } (8 codes, mo
 POST /comptes/moi/deux-facteurs/desactiver { motDePasse, code } : 204. POST /comptes/moi/deux-facteurs/codes-secours { motDePasse, code } : de nouveaux codes, les anciens ne valent plus.
 GET /comptes/moi renvoie deuxFacteursActif. En production, toutes les routes /admin répondent 403 DEUX_FACTEURS_REQUIS tant que l'administrateur ne l'a pas activée (ADMIN_2FA=facultatif dans l'environnement pour ne pas l'exiger).
 La clé est chiffrée en base (AES-256-GCM, clé tirée de JWT_SECRET) : changer JWT_SECRET oblige chaque compte à réactiver la double authentification. Téléphone et codes de secours perdus : dans la base, UPDATE utilisateur SET deux_facteurs_actif = false, deux_facteurs_secret = NULL, deux_facteurs_secours = '{}' WHERE email = '…';
+
+## Aperçus des liens partagés (v2.20.0)
+
+Ce ne sont pas des routes de l'API : le serveur réécrit les balises title, description, canonical, og: et twitter: de index.html pour /quiz/:id, /jouer/:id, /cours/:id et /prof/:pseudo (fichier serveur/src/partage.js), pour que WhatsApp, Facebook ou LinkedIn montrent le titre du contenu.
+Seul ce qui est public est repris : quiz PUBLIE et PUBLIC, cours publié et non masqué, profil public d'un professeur actif. Sinon, et pour toutes les autres pages, l'aperçu reste celui de l'accueil, avec l'image client/public/images/partage.png (1200 x 630).
+Les textes sont échappés ; une image n'est reprise que si c'est une image du site (/api/v1/images/…) ou une adresse https. Si la base ne répond pas, la page part avec l'aperçu général.
+Après un changement, l'aperçu déjà gardé par Facebook ou LinkedIn se rafraîchit avec leurs outils (Facebook Sharing Debugger, LinkedIn Post Inspector) ; WhatsApp garde le sien quelque temps.

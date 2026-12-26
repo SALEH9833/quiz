@@ -52,6 +52,18 @@ Ajoutez un deuxième sous-titre « Mes loisirs » suivi d'un paragraphe.
 <p>Le football et la programmation.</p>
 :::
 
+:::question Dans quelle partie de la page met-on le contenu visible ?
+- [ ] head
+- [x] body
+- [ ] title
+--- explication
+head contient les informations sur la page (titre de l'onglet, encodage) ; tout ce qui s'affiche va dans body.
+:::
+
+:::question Complétez pour écrire un titre principal
+<[[h1]]>Bienvenue</[[h1]]>
+:::
+
 # Listes, liens et images
 Niveau : Facile
 
@@ -90,6 +102,20 @@ Ajoutez JavaScript en troisième position, puis transformez la liste numérotée
 Ajoutez <li>JavaScript</li> avant </ol>, puis remplacez <ol> et </ol> par <ul> et </ul>.
 :::
 
+:::question Quel attribut donne l'adresse d'un lien ?
+- [ ] src
+- [x] href
+- [ ] alt
+--- explication
+href pour un lien (a), src pour une image (img), alt pour la description de l'image.
+:::
+
+:::question Complétez pour une liste à puces
+<[[ul]]>
+  <[[li]]>HTML</li>
+</ul>
+:::
+
 # Habiller la page avec CSS
 Niveau : Moyen
 
@@ -126,6 +152,18 @@ p { color: #444; }
 .important { border-radius: 8px; }
 :::
 
+:::question Quel sélecteur vise les éléments qui ont class="carte" ?
+- [ ] #carte
+- [x] .carte
+- [ ] carte
+--- explication
+Le point vise une classe, le dièse un identifiant, et un nom seul vise une balise.
+:::
+
+:::question Complétez pour mettre les titres en rouge
+h1 { [[color]]: red; }
+:::
+
 # Le modèle des boîtes
 Niveau : Moyen
 
@@ -140,6 +178,14 @@ Chaque élément est une boîte : le **contenu**, puis le **padding** (marge int
 
 :::astuce
 Ajoutez box-sizing: border-box; pour que width compte aussi le padding et la bordure : les calculs deviennent plus simples.
+:::
+
+:::question Dans quel ordre sont les couches d'une boîte, de l'intérieur vers l'extérieur ?
+- [ ] margin, bordure, padding, contenu
+- [x] contenu, padding, bordure, margin
+- [ ] contenu, margin, bordure, padding
+--- explication
+Le padding est la marge intérieure (entre le contenu et la bordure), la margin la marge extérieure.
 :::
 
 # Mettre en page avec Flexbox et Grid
@@ -168,4 +214,14 @@ justify-content: center;
 
 :::attention
 Sur téléphone, une grille de 3 colonnes devient vite trop serrée : on la repasse à 1 colonne avec une règle @media (max-width: 600px).
+:::
+
+:::question Quelle propriété range des éléments sur une ligne avec Flexbox ?
+- [x] display: flex
+- [ ] display: block
+- [ ] position: flex
+:::
+
+:::question Complétez pour une grille de 3 colonnes égales
+.grille { display: grid; grid-template-columns: [[repeat(3, 1fr)|1fr 1fr 1fr]]; }
 :::

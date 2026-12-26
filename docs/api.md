@@ -419,3 +419,7 @@ Le code tourne dans le navigateur, pas sur le serveur : GET /bac-a-sable.html es
 ## Cours prêts à importer (v2.16.0)
 
 Les fichiers client/public/exemples/cours/*.md (servis sous /exemples/cours/) commencent par des lignes TITRE, RÉSUMÉ, DOMAINE, MODULE et NIVEAU ; chaque chapitre (# Titre) peut commencer par une ligne « Niveau : Facile | Moyen | Difficile ». L'import de l'éditeur remplit ces champs et choisit le domaine dont le nom correspond (sans tenir compte des accents ni des majuscules). La migration 044 ajoute les catégories communes Programmation et Bases de données.
+
+## Petits tests dans les cours (v2.17.0)
+
+Dans le texte d'un chapitre, :::question (la question sur la même ligne ou en dessous) ouvre un test, fermé par ::: seul : des lignes - [x] (juste) et - [ ] (fausse), plusieurs - [x] pour cocher plusieurs réponses ; ou une ligne avec des trous [[réponse]] (variantes séparées par |, sans tenir compte des majuscules) ; puis --- explication facultatif. Corrigé dans le navigateur, rien n'est envoyé au serveur ; les tests réussis sont gardés sur l'appareil de l'élève.

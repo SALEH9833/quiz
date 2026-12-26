@@ -1,4 +1,4 @@
-% Cahier des charges de l'application de quiz, version 7 du document (application en ligne, v2.15.0)
+% Cahier des charges de l'application de quiz, version 7 du document (application en ligne, v2.17.0)
 % Compiler : pdflatex cahier-des-charges.tex (deux fois, pour la table des matières)
 \documentclass[11pt,a4paper]{article}
 
@@ -81,7 +81,7 @@
     \textbf{Dépôt} & \url{https://github.com/SALEH9833/quiz} \\
     \textbf{Version du document} & 7 --- 26 décembre 2026 \\
     \textbf{Versions précédentes} & 6 --- 22 décembre (v2.10.0) ; 5 --- 21 décembre (v2.9.2) ; 4 --- 21 décembre (v2.5.0) ; 3 --- 14 décembre ; 2 --- 9 décembre ; 1 --- 8 décembre 2026 \\
-    \textbf{Application} & version 2.15.0, en ligne \\
+    \textbf{Application} & version 2.17.0, en ligne \\
     \textbf{Adresse} & \url{https://quiz.salehmahamatsaleh.com} \\
     \textbf{Marque} & YümmaDev (\url{https://yummadev.com}) \\
     \textbf{Contact} & contact@yummadev.com \\
@@ -205,7 +205,7 @@ La colonne État donne l'état dans la version 2.10.0 : \fait{} ou \partiel{} (l
   \codevdeux{BF-P23} & Afficher sa photo de profil, envoyée depuis l'appareil, à côté de son pseudo partout (messages, discussions, classements, commentaires, avis, classe) & Joueur & \fait \\
   \codevdeux{BF-P25} & Lire les formules mathématiques des questions et des réponses (écrites entre \code{\$}) ; répondre à un QCM dont les réponses sont des images & Invité & \fait \\
   \codevdeux{BF-P26} & Choisir sa réponse puis la valider (un clic par erreur ne compte pas) ; écrire un nombre avec une virgule ou un point & Invité & \fait \\
-  \codevdeux{BF-P27} & Suivre un cours en chapitres : choisir un domaine puis un module, voir le parcours rangé par niveau, lire un chapitre à la fois, déplier les solutions des exercices, faire le mini-quiz du chapitre, reprendre où on s'était arrêté & Invité & \fait \\
+  \codevdeux{BF-P27} & Suivre un cours en chapitres : choisir un domaine puis un module, voir le parcours rangé par niveau, lire un chapitre à la fois, faire après chaque partie un petit test corrigé tout de suite (comme sur W3Schools), déplier les solutions des exercices, faire le mini-quiz du chapitre, reprendre où on s'était arrêté & Invité & \fait \\
   \codevdeux{BF-P28} & S'entraîner dans les terminaux d'un cours (JavaScript, Python, SQL, HTML et CSS) : modifier le code, l'exécuter dans le navigateur, voir si le résultat est celui attendu & Invité & \fait \\
   \codevdeux{BF-P29} & Sur l'accueil, choisir ce qu'on veut faire : tester son niveau, apprendre avec un cours, rejoindre sa classe, devenir professeur & Invité & \fait \\
   \codevdeux{BF-P24} & Écrire en privé à n'importe qui (contacts proposés ou recherche par pseudo) ; choisir qui peut m'écrire (tout le monde ou ma classe) ; bloquer une personne ; signaler un message & Joueur & \fait \\
@@ -271,7 +271,7 @@ La colonne État donne l'état dans la version 2.10.0 : \fait{} ou \partiel{} (l
   \codevdeux{BF-C27} & Modérer la discussion de chacune de ses classes : la fermer ou la rouvrir, effacer un message & Créateur & \fait \\
   \codevdeux{BF-C28} & Écrire des formules mathématiques (entre \code{\$}) dans les énoncés et les réponses, avec aperçu ; mettre une image à la place ou en plus du texte d'une réponse de QCM ou de sondage & Créateur & \fait \\
   \codevdeux{BF-C29} & Ajouter une image commune à tout le quiz, montrée en haut de chaque question ; lancer une session « chacun à son rythme, sans correction » & Créateur & \fait \\
-  \codevdeux{BF-C30} & Ranger un cours dans un domaine (catégorie commune) et un module, et le découper en chapitres (30 au plus), chacun avec son niveau, son texte (exercices, solutions à déplier, astuces, mises en garde) et un mini-quiz facultatif & Créateur & \fait \\
+  \codevdeux{BF-C30} & Ranger un cours dans un domaine (catégorie commune) et un module, et le découper en chapitres (30 au plus), chacun avec son niveau, son texte (exercices, solutions à déplier, astuces, mises en garde, petits tests à choix ou à compléter) et un mini-quiz facultatif & Créateur & \fait \\
   \codevdeux{BF-C31} & Importer un cours depuis un PDF, un texte, un fichier Markdown, une page HTML ou un texte collé, découpé automatiquement en chapitres ; partir de l'un des sept cours prêts à importer du guide & Créateur & \fait \\
   \codevdeux{BF-C32} & Ajouter dans un chapitre un terminal d'entraînement (JavaScript, Python, SQL ou HTML et CSS), avec un résultat attendu facultatif et, en SQL, une base cachée recréée à chaque exécution & Créateur & \fait \\
 \end{besoins}
@@ -380,7 +380,7 @@ Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se s
   \item \textbf{RG-60} Le domaine d'un cours est une catégorie commune ; le mini-quiz d'un chapitre est un quiz publié et public de ce même professeur. Un mini-quiz qui n'est plus public disparaît du chapitre.
   \item \textbf{RG-61} Un cours importé est lu dans le navigateur du professeur : le fichier n'est pas envoyé au serveur, seul le texte obtenu l'est. Le HTML est lu comme du texte, sans jamais être affiché.
   \item \textbf{RG-62} Le code d'un terminal tourne dans le navigateur de l'élève, jamais sur le serveur, dans un cadre isolé (sans accès à la page, aux cookies ni au compte) qui ne peut joindre que \code{cdn.jsdelivr.net} ; il est arrêté au bout de 10 secondes. L'aperçu HTML et CSS n'exécute aucun script.
-  \item \textbf{RG-63} La progression dans un cours (chapitres terminés) est gardée sur l'appareil de l'élève, pas sur le serveur.
+  \item \textbf{RG-63} La progression dans un cours (chapitres terminés, petits tests réussis) est gardée sur l'appareil de l'élève, pas sur le serveur.
   \item \textbf{RG-64} En session « sans correction », le serveur ne renvoie ni juste ou faux, ni points, ni score pendant le quiz ; à la fin, le score seul, sans la correction. Le professeur voit tout.
 \end{itemize}
 
@@ -486,10 +486,10 @@ messages entre élèves avec recherche, blocage et signalements. Elle rend aussi
 d'accueillir une classe de 130 élèves (BNF-14). Sur 79 besoins, 78 sont faits ; seul BF-P07 reste partiel.
 
 \subsection*{Phase 8 (v2.11.0 à v2.15.0)}
-La phase 8 ajoute 11 besoins (\vdeux), tous faits : formules mathématiques et réponses en image, choix puis validation
+La phase 8 (jusqu'à v2.17.0) ajoute 11 besoins (\vdeux), tous faits : formules mathématiques et réponses en image, choix puis validation
 des réponses, image commune au quiz, déroulé sans correction, accueil « Que voulez-vous faire ? », cours rangés
 par domaine et découpés en chapitres avec niveaux et mini-quiz, import de cours (PDF, texte, HTML), terminaux
-d'entraînement (JavaScript, Python, SQL, HTML et CSS) et sept cours prêts à importer. Sur 90 besoins, 89 sont faits ;
+d'entraînement (JavaScript, Python, SQL, HTML et CSS), petits tests après chaque partie d'un cours et sept cours prêts à importer. Sur 90 besoins, 89 sont faits ;
 seul BF-P07 reste partiel.
 
 \subsection*{Prévu ensuite}
@@ -522,7 +522,7 @@ seul BF-P07 reste partiel.
   Données de démonstration (\code{npm run semer}) & \fait \\
   Recette manuelle complète, avec de vrais téléphones & à faire \\
   Application en ligne (Render, Neon, Cloudflare), avec l'envoi d'e-mails (Brevo) & \fait \\
-  Étiquettes \code{v1.0.0}, puis \code{v2.0.0} à \code{v2.15.0} & \fait \\
+  Étiquettes \code{v1.0.0}, puis \code{v2.0.0} à \code{v2.17.0} & \fait \\
   Exemples pour les professeurs : sept cours en chapitres prêts à importer, un fichier Moodle XML et des fichiers d'import (\code{client/public/exemples}, \code{docs/exemples}) & \fait \\
   Rapport de test d'intrusion (avec captures, avant et après correction) & \fait \\
   Vidéo de présentation de l'application & \fait \\

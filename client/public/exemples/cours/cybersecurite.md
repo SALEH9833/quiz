@@ -25,6 +25,14 @@ Une attaque qui inonde un site de requêtes jusqu'à le rendre inaccessible touc
 La disponibilité : c'est un déni de service (DoS, ou DDoS s'il vient de nombreuses machines).
 :::
 
+:::question Un rançongiciel chiffre les fichiers d'une entreprise. Quel pilier est touché en premier ?
+- [ ] La confidentialité
+- [ ] L'intégrité
+- [x] La disponibilité
+--- explication
+Les fichiers ne sont plus utilisables : c'est la disponibilité. (S'ils sont aussi volés, la confidentialité est touchée.)
+:::
+
 # Mots de passe et hachage
 Niveau : Facile
 
@@ -46,6 +54,20 @@ SHA-256 seul est trop rapide pour des mots de passe : un attaquant en teste des 
 Un bon mot de passe est long : une phrase de 4 ou 5 mots vaut mieux que « P@ssw0rd ». Et un mot de passe différent par site, gardé dans un gestionnaire.
 :::
 
+:::question Comment un site sérieux garde-t-il votre mot de passe ?
+- [ ] En clair, dans la base
+- [ ] Chiffré avec une clé que le site garde
+- [x] Haché avec une fonction lente (bcrypt, Argon2) et un sel
+:::
+
+:::question Lequel de ces mots de passe est le plus solide ?
+- [ ] P@ssw0rd!
+- [ ] 12345678
+- [x] cheval-bleu-pluie-safi-2026
+--- explication
+La longueur compte plus que les symboles : une phrase de plusieurs mots est longue et facile à retenir.
+:::
+
 # L'injection SQL
 Niveau : Moyen
 
@@ -63,6 +85,16 @@ La condition '1'='1' est toujours vraie : la requête renvoie **tous** les compt
 
 :::solution La parade
 Les requêtes préparées : le texte de l'utilisateur est envoyé à part, comme une simple valeur, jamais comme du SQL. Par exemple en Node.js : requete('SELECT * FROM compte WHERE nom = $1', [nom]).
+:::
+
+:::question Quelle est la bonne parade contre l'injection SQL ?
+- [ ] Interdire les apostrophes dans les formulaires
+- [x] Les requêtes préparées (paramètres)
+- [ ] Cacher les messages d'erreur
+:::
+
+:::question Complétez la requête préparée (PostgreSQL)
+SELECT * FROM compte WHERE nom = [[$1]]
 :::
 
 # Le cross-site scripting (XSS)
@@ -93,6 +125,14 @@ Dans le terminal HTML ci-dessous, le script ne s'exécute pas. Pourquoi, d'aprè
 L'aperçu est un cadre isolé (sandbox) qui interdit tous les scripts : c'est une défense contre le XSS.
 :::
 
+:::question Qu'est-ce qui protège un cookie de session contre un vol par un script XSS ?
+- [ ] L'attribut Secure
+- [x] L'attribut HttpOnly
+- [ ] Un nom de cookie compliqué
+--- explication
+HttpOnly empêche JavaScript de lire le cookie ; Secure l'envoie seulement en HTTPS (utile aussi, mais pas contre le XSS).
+:::
+
 # Se défendre : les bons réflexes
 Niveau : Difficile
 
@@ -109,4 +149,14 @@ Vous recevez un e-mail « Votre compte bancaire sera bloqué, cliquez ici pour l
 
 :::solution
 Indices : l'urgence et la menace, l'adresse de l'expéditeur ou du lien qui ne correspond pas à la banque, la demande d'identifiants. Il ne faut pas cliquer : aller sur le site officiel en tapant l'adresse soi-même, ou appeler la banque, puis signaler le message.
+:::
+
+:::question Quelle est l'attaque la plus courante contre les utilisateurs ?
+- [x] L'hameçonnage (phishing)
+- [ ] Le piratage du Wi-Fi
+- [ ] Le vol d'ordinateur
+:::
+
+:::question Complétez
+Donner à chaque compte seulement les droits dont il a besoin, c'est le principe du moindre [[privilège|privilege]].
 :::

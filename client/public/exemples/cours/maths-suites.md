@@ -38,6 +38,16 @@ Calculez à la main les 4 premiers termes de vn = n² - n, puis vérifiez avec P
 v0 = 0, v1 = 0, v2 = 2, v3 = 6. En Python : print([n * n - n for n in range(4)])
 :::
 
+:::question Si un = 2n + 3, que vaut u4 ?
+- [ ] 8
+- [x] 11
+- [ ] 14
+:::
+
+:::question Avec u0 = 1 et un+1 = un + 5, complétez
+u1 = [[6]] et u2 = [[11]]
+:::
+
 # Suites arithmétiques
 Niveau : Facile
 
@@ -62,6 +72,16 @@ print("Somme =", sum(termes))
 --- attendu
 u10 = 35
 Somme = 220
+:::
+
+:::question Une suite arithmétique a u0 = 4 et r = 2. Que vaut u10 ?
+- [ ] 20
+- [x] 24
+- [ ] 40
+:::
+
+:::question Complétez la formule du terme général
+un = u0 + n × [[r]]
 :::
 
 # Suites géométriques
@@ -95,6 +115,14 @@ while capital <= 15000:
 print(annee)   # 11 ans
 :::
 
+:::question Une suite géométrique a u0 = 3 et q = 2. Que vaut u3 ?
+- [ ] 9
+- [ ] 12
+- [x] 24
+--- explication
+u3 = 3 × 2³ = 3 × 8 = 24.
+:::
+
 # Sens de variation
 Niveau : Moyen
 
@@ -111,6 +139,12 @@ Pour une suite géométrique à termes positifs, on compare plutôt q à 1 : q >
 
 :::solution
 un+1 - un = (n + 1)² - 4(n + 1) - n² + 4n = 2n - 3. C'est négatif pour n = 0 et n = 1, positif à partir de n = 2 : la suite décroît puis croît à partir du rang 2.
+:::
+
+:::question Une suite géométrique de premier terme positif et de raison 0,5 est...
+- [ ] croissante
+- [x] décroissante
+- [ ] constante
 :::
 
 # Limites de suites
@@ -136,4 +170,14 @@ Que vaut la limite de un = 3 × 0,5^n + 2 ? Vérifiez avec Python pour n = 50.
 
 :::solution
 0,5^n tend vers 0, donc un tend vers 2. print(3 * 0.5 ** 50 + 2) affiche 2.0000000000000027 (à peu près 2).
+:::
+
+:::question Vers quoi tend 0,9^n quand n devient très grand ?
+- [x] 0
+- [ ] 1
+- [ ] +∞
+:::
+
+:::question Complétez
+Si q > 1 et u0 > 0, la suite géométrique tend vers [[+∞|+infini|l'infini|infini]].
 :::

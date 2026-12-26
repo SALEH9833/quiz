@@ -247,6 +247,7 @@ function PiedDePage() {
         </div>
         <nav aria-label="Pied de page">
           <p className="pied-titre">Jouer</p>
+          <Link to="/cours">Cours</Link>
           <Link to="/">Tous les quiz</Link>
           <Link to="/classement">Classements</Link>
           <Link to="/rejoindre">Rejoindre une session</Link>

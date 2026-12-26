@@ -2241,6 +2241,29 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 .apercu-cours { min-height: 22rem; padding: 1rem 1.2rem; border: 1px dashed var(--bordure); border-radius: 14px; background: var(--surface); }
 .apercu-image-cours { width: 120px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; }
 .choix-quiz-cours { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.6rem 1rem; }
+/* Petits tests dans les cours (« Testez-vous », comme sur W3Schools) */
+.test-cours { margin: 0.4em 0 1.4em; padding: 1rem 1.1rem; border-radius: 16px; border: 2px solid var(--citron); background: #fbfce9; }
+.test-cours.test-juste { border-color: #7fbf5a; background: #f1f9ea; }
+.test-cours.test-faux { border-color: #e7a07a; background: #fdf3ec; }
+.contenu-cours .test-entete { display: flex; align-items: center; gap: 0.4rem; margin: 0 0 0.4rem; font-weight: 800; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent); }
+.test-deja { margin-left: auto; display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.78rem; text-transform: none; letter-spacing: 0; color: #4d7f33; }
+.contenu-cours .test-question { margin: 0 0 0.7rem; font-weight: 650; }
+.test-options { display: grid; gap: 0.45rem; margin-bottom: 0.8rem; }
+.test-option { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0.8rem; border: 1px solid var(--bordure); border-radius: 12px; background: var(--surface); cursor: pointer; }
+.test-option.coche { border-color: var(--accent); }
+.test-option.bon { border-color: #7fbf5a; background: #e6f4dc; }
+.test-option.mauvais { border-color: #e7a07a; background: #fbe4d8; }
+.test-option input { margin: 0; flex: none; }
+.contenu-cours .test-trous { margin: 0 0 0.8rem; padding: 0.8rem 1rem; background: #1f1a17; color: #f4efe6; border-radius: 12px; white-space: pre-wrap; line-height: 2; }
+.test-trou { font: inherit; padding: 0.1rem 0.4rem; border: 0; border-bottom: 2px solid var(--citron); border-radius: 4px; background: #3a322c; color: #fff; }
+.test-trou:focus { outline: 2px solid var(--citron); }
+.test-trou.bon { border-bottom-color: #8fce6a; background: #2f4a22; }
+.test-trou.mauvais { border-bottom-color: #ff9c8f; background: #4a2f22; }
+.test-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.contenu-cours .test-verdict { display: flex; align-items: center; gap: 0.4rem; margin: 0.7rem 0 0; font-weight: 750; }
+.contenu-cours .test-explication { margin: 0.4rem 0 0; color: var(--texte-doux); }
+.chapitre-bilan { display: inline-flex; align-items: center; gap: 0.35rem; margin: -0.4rem 0 1rem; padding: 0.3rem 0.7rem; border-radius: 999px; background: var(--citron-doux); font-size: 0.85rem; font-weight: 650; }
+.chapitre-bilan.tout-reussi, .parcours-quiz.tout-reussi { color: #3d6b28; }
 /* Terminaux d'entraînement dans les cours (JavaScript, Python, SQL, HTML/CSS) */
 .terminal { margin: 0 0 1.2em; border-radius: 14px; overflow: hidden; background: #1f1a17; color: #f4efe6; box-shadow: var(--ombre); }
 .terminal-entete { display: flex; align-items: center; gap: 0.7rem; padding: 0.55rem 0.9rem; background: #2c2520; font-size: 0.88rem; }
@@ -2326,7 +2349,7 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
   .chapitre-editeur-haut { grid-template-columns: auto minmax(0, 1fr); }
   .chapitre-editeur-haut select, .chapitre-editeur-actions { grid-column: 2; }
   .chapitre-navigation .bouton { flex: 1 1 100%; justify-content: center; }
-  .parcours-quiz { display: none; }
+  .parcours-quiz:not(.parcours-tests) { display: none; }
 }
 .formulaire-cours-boutons { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .formulaire-cours-boutons .bouton-danger { margin-left: auto; }

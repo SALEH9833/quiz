@@ -30,6 +30,16 @@ Dans 5 ans, Salma aura 25 ans
 La chaîne f"…" (f-string) insère des valeurs entre accolades : c'est la façon la plus lisible de construire un texte.
 :::
 
+:::question Quel est le type de la valeur 3.5 ?
+- [ ] int
+- [x] float
+- [ ] str
+:::
+
+:::question Complétez pour afficher Bonjour
+[[print]]("Bonjour")
+:::
+
 # Conditions et indentation
 Niveau : Facile
 
@@ -63,6 +73,19 @@ else:
     print("impair")
 :::
 
+:::question En Python, qu'est-ce qui délimite le bloc d'un if ?
+- [ ] Les accolades { }
+- [x] L'indentation (les espaces au début des lignes)
+- [ ] Le mot end
+:::
+
+:::question Complétez la condition
+if age >= 18[[:]]
+    print("majeur")
+[[else]]:
+    print("mineur")
+:::
+
 # Boucles et listes
 Niveau : Moyen
 
@@ -88,6 +111,18 @@ Avec range, affichez la table de multiplication de 7, de 7 x 1 à 7 x 10.
 :::solution
 for i in range(1, 11):
     print(f"7 x {i} = {7 * i}")
+:::
+
+:::question Que donne list(range(3)) ?
+- [ ] [1, 2, 3]
+- [x] [0, 1, 2]
+- [ ] [0, 1, 2, 3]
+--- explication
+range(n) commence à 0 et s'arrête juste avant n.
+:::
+
+:::question Complétez pour avoir le nombre d'éléments de la liste
+taille = [[len]](notes)
 :::
 
 # Fonctions et dictionnaires
@@ -119,6 +154,17 @@ Ajoutez « Yasmine » avec la note 13 au dictionnaire, puis affichez le nombre d
 :::solution
 eleves["Yasmine"] = 13
 print(len(eleves))   # 4
+:::
+
+:::question Comment ajouter la clé "Lina" avec la valeur 17 au dictionnaire eleves ?
+- [x] eleves["Lina"] = 17
+- [ ] eleves.add("Lina", 17)
+- [ ] eleves + {"Lina": 17}
+:::
+
+:::question Complétez pour définir une fonction
+[[def]] carre(n):
+    return n * n
 :::
 
 # Erreurs et exceptions
@@ -156,4 +202,17 @@ def lire_age(texte):
         return -1
 
 print(lire_age("20"), lire_age("vingt"))   # 20 -1
+:::
+
+:::question Quelle exception lève int("vingt") ?
+- [ ] ZeroDivisionError
+- [x] ValueError
+- [ ] KeyError
+:::
+
+:::question Complétez pour rattraper l'erreur
+[[try]]:
+    x = 10 / 0
+[[except]] ZeroDivisionError:
+    print("impossible")
 :::

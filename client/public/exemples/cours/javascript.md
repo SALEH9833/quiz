@@ -41,6 +41,18 @@ Les gabarits sont plus lisibles que les + : `${prenom} a ${age} ans`, entre acce
 Changez le prénom et l'âge, puis affichez la même phrase avec un gabarit.
 :::
 
+:::question Quel mot-clé utiliser pour une valeur qui ne sera jamais réassignée ?
+- [x] const
+- [ ] let
+- [ ] var
+--- explication
+const par défaut ; let seulement quand la valeur doit changer.
+:::
+
+:::question Complétez pour afficher la variable ville
+[[console]].[[log]](ville);
+:::
+
 # Conditions
 Niveau : Facile
 
@@ -64,6 +76,17 @@ Admis
 
 :::attention
 Utilisez === et non == : == convertit les types avant de comparer, et "0" == 0 vaut true.
+:::
+
+:::question Que vaut "0" == 0 en JavaScript ?
+- [x] true
+- [ ] false
+--- explication
+== convertit les types avant de comparer : c'est pour ça qu'on utilise === (qui donne false ici).
+:::
+
+:::question Complétez la condition « note supérieure ou égale à 10 »
+if (note [[>=]] 10) {
 :::
 
 # Boucles et tableaux
@@ -96,6 +119,19 @@ for (const n of notes) {
 Les tableaux ont des méthodes très pratiques : notes.filter((n) => n >= 10), notes.map((n) => n * 2), notes.reduce((a, n) => a + n, 0).
 :::
 
+:::question Que renvoie [3, 8, 12].filter((n) => n > 5) ?
+- [ ] [3]
+- [x] [8, 12]
+- [ ] 2
+- [ ] true
+--- explication
+filter garde les éléments pour lesquels la fonction renvoie true.
+:::
+
+:::question Complétez pour parcourir le tableau notes
+for (const n [[of]] notes) {
+:::
+
 # Fonctions et objets
 Niveau : Moyen
 
@@ -121,6 +157,20 @@ Omar : Bien
 :::solution
 const carre = (n) => n * n;
 console.log(carre(7));   // 49
+:::
+
+:::question Comment lire la propriété nom de l'objet eleve ?
+- [x] eleve.nom
+- [x] eleve["nom"]
+- [ ] eleve(nom)
+--- explication
+Les deux écritures marchent ; la notation pointée est la plus courante.
+:::
+
+:::question Complétez cette fonction qui renvoie le double de n
+function double(n) {
+  [[return]] n * 2;
+}
 :::
 
 # Le code asynchrone
@@ -156,4 +206,16 @@ async function compteARebours() {
   console.log("Partez !");
 }
 await compteARebours();
+:::
+
+:::question Que fait await devant une promesse ?
+- [ ] Il bloque tout le navigateur
+- [x] Il attend le résultat de la promesse avant de continuer la fonction
+- [ ] Il annule la promesse
+:::
+
+:::question Complétez pour pouvoir utiliser await dans la fonction
+[[async]] function charger() {
+  const reponse = await fetch("/api/quiz");
+}
 :::

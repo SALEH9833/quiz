@@ -174,7 +174,8 @@ function Formulaire({ id, initial }) {
           <small className="aide">
             Mise en forme : ## Titre, ### Petit titre, - liste, 1. liste numérotée, &gt; à retenir, **gras**, ``` pour du code,
             :::exercice puis ::: pour un exercice, :::solution puis ::: pour une solution cachée (aussi :::astuce, :::attention),
-            :::terminal js (ou python, sql, html) puis ::: pour un terminal où l’élève essaie du code.
+            :::terminal js (ou python, sql, html) puis ::: pour un terminal où l’élève essaie du code,
+            :::question puis ::: pour un petit test corrigé tout de suite (réponses - [x] juste, - [ ] fausse, ou trou [[réponse]]).
             Les adresses https:// deviennent des liens. {form.contenu.length} / 30 000
           </small>
           {!form.contenu && <button type="button" className="bouton-lien" onClick={() => setForm((f) => ({ ...f, contenu: MODELE }))}>Partir d’un modèle</button>}
@@ -222,7 +223,11 @@ let compteurCle = 0
 const nouvelleCle = () => `ch${++compteurCle}`
 const CHAPITRE_VIDE = { titre: '', niveau: 'FACILE', contenu: '', quizId: '' }
 
-// Les terminaux à insérer dans un chapitre : un code de départ, et ce qu'il doit afficher
+// Les petits tests (corrigés tout de suite) et les terminaux à insérer dans un chapitre
+const TESTS = [
+  { cle: 'qcm', nom: 'Test à choix', modele: ':::question Quelle balise crée un paragraphe ?\n- [ ] <h1>\n- [x] <p>\n- [ ] <br>\n--- explication\np veut dire « paragraph ».\n:::' },
+  { cle: 'trous', nom: 'Test à compléter', modele: ':::question Complétez pour afficher Bonjour dans la console\nconsole.[[log]]("Bonjour");\n:::' },
+]
 const TERMINAUX = [
   { cle: 'js', nom: 'JavaScript', modele: ':::terminal js\nconst prenom = "Saleh";\nconsole.log("Bonjour " + prenom);\n--- attendu\nBonjour Saleh\n:::' },
   { cle: 'python', nom: 'Python', modele: ':::terminal python\nfor i in range(1, 4):\n    print(i * i)\n--- attendu\n1\n4\n9\n:::' },
@@ -345,6 +350,15 @@ function ChapitreEditeur({ chapitre: c, numero, total, quizPublics, modifier, de
       {apercu
         ? <div className="apercu-cours">{c.contenu.trim() ? <ContenuCours texte={c.contenu} /> : <p className="aide">Rien à afficher pour l’instant.</p>}</div>
         : <textarea id={id} rows={10} maxLength={CHAPITRE_MAX} dir="auto" value={c.contenu} onChange={(e) => modifier('contenu', e.target.value)} className="zone-cours" />}
+      <div className="boutons-terminaux">
+        <small className="aide">Ajouter un petit test après la partie :</small>
+        {TESTS.map((t) => (
+          <button key={t.cle} type="button" className="bouton bouton-secondaire bouton-petit"
+            onClick={() => { setApercu(false); modifier('contenu', `${c.contenu.replace(/\s+$/, '')}${c.contenu.trim() ? '\n\n' : ''}${t.modele}\n`) }}>
+            <Icone nom="eclair" taille={14} /> {t.nom}
+          </button>
+        ))}
+      </div>
       <div className="boutons-terminaux">
         <small className="aide">Ajouter un terminal d’entraînement :</small>
         {TERMINAUX.map((t) => (

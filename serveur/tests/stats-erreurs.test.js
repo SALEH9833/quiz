@@ -38,9 +38,15 @@ it('chaque réponse avec le nombre d’élèves qui l’ont choisie, et les erre
   await jouer((q) => (constante(q) ? { reponseIds: [texteDe(q, 'let')] } : courte(q) ? { texte: 'http' } : {}));
   await jouer((q) => (constante(q) ? { reponseIds: [texteDe(q, 'let')] } : courte(q) ? { texte: ' HTTP ' } : {}));
   await jouer((q) => (constante(q) ? { reponseIds: [texteDe(q, 'const')] } : courte(q) ? { texte: 'DNS' } : {}));
-  // L'essai du professeur ne compte pas
-  const { body: essai } = await prof.post(`${API}/parties`).send({ quizId: quiz.id, essai: true });
-  if (essai?.partieId) await prof.post(`${API}/parties/${essai.partieId}/reponses`).send({ questionId: essai.question.id, reponseIds: [] });
+  // L'essai du professeur ne compte pas : il choisit « var » à toutes les questions où c'est possible
+  const { body: essai } = await prof.post(`${API}/parties/essai`).send({ quizId: quiz.id }).expect(201);
+  let question = essai.question;
+  while (question) {
+    const complete = quiz.questions.find((q) => q.id === question.id);
+    const { body: r } = await prof.post(`${API}/parties/${essai.partieId}/reponses`)
+      .send({ questionId: question.id, reponseIds: constante(complete) ? [texteDe(complete, 'var')] : [] }).expect(200);
+    question = r.questionSuivante;
+  }
 
   const { body } = await prof.get(`${API}/createur/quiz/${quiz.id}/statistiques`).expect(200);
   const q1 = body.questions.find((q) => q.enonce.startsWith('Quel mot-clé'));

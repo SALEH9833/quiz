@@ -53,6 +53,9 @@ export function lireBlocs(texte) {
     if (!ligne.trim()) { i++; continue }
     const paragraphe = []
     while (i < lignes.length && lignes[i].trim() && !/^(```|#{1,3}\s|>|:::|\s*[-*]\s+|\s*\d+[.)]\s+)/.test(lignes[i])) paragraphe.push(lignes[i++])
+    // Une ligne qu'aucun bloc ne prend (« ::: » seul, par exemple) : on la garde comme texte et on avance,
+    // sinon la lecture tournerait sans fin
+    if (paragraphe.length === 0) paragraphe.push(lignes[i++])
     blocs.push({ type: 'paragraphe', texte: paragraphe.join('\n') })
   }
   return blocs

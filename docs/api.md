@@ -415,3 +415,7 @@ L'import (PDF, .txt, .md, .html, texte collé) se fait dans le navigateur : seul
 
 Dans le texte d'un chapitre, :::terminal js (ou javascript, python, py, sql, html, css) ouvre un terminal, fermé par ::: seul. Avant une ligne --- base : le code de départ ; après --- base (SQL) : les tables créées avant chaque exécution ; après --- attendu : le résultat attendu.
 Le code tourne dans le navigateur, pas sur le serveur : GET /bac-a-sable.html est une page isolée (cadre sandbox allow-scripts, origine opaque) avec sa propre politique de sécurité (scripts d'ici et de cdn.jsdelivr.net pour Pyodide et sql.js, aucune autre connexion) ; le code de l'élève y tourne dans un travailleur, arrêté au bout de 10 secondes. L'aperçu HTML/CSS est un cadre sandbox sans aucun script.
+
+## Cours prêts à importer (v2.16.0)
+
+Les fichiers client/public/exemples/cours/*.md (servis sous /exemples/cours/) commencent par des lignes TITRE, RÉSUMÉ, DOMAINE, MODULE et NIVEAU ; chaque chapitre (# Titre) peut commencer par une ligne « Niveau : Facile | Moyen | Difficile ». L'import de l'éditeur remplit ces champs et choisit le domaine dont le nom correspond (sans tenir compte des accents ni des majuscules). La migration 044 ajoute les catégories communes Programmation et Bases de données.

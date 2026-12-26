@@ -1,0 +1,40 @@
+@startuml
+title Séquence - Exécuter le code d'un terminal de cours (BF-P28, RG-62)
+autonumber
+
+actor "Élève" as U
+participant "Page du cours\n(React)" as R
+participant "Bac à sable\n(cadre isolé, origine opaque)" as B
+participant "Travailleur\n(fil à part)" as W
+participant "cdn.jsdelivr.net" as CDN
+
+U -> R : modifie le code, « Exécuter »
+alt premier terminal de la page
+  R -> B : crée le cadre /bac-a-sable.html\n(sandbox allow-scripts, sans allow-same-origin)
+  B --> R : pret
+end
+R -> B : postMessage { id, langage, code, base }
+B -> W : postMessage (le travailleur est créé s'il n'existe pas)
+alt Python ou SQL, première fois
+  W -> CDN : charge Pyodide ou sql.js
+  CDN --> W : moteur
+  W --> B : chargement (délai de 90 s)
+end
+W --> B : démarre (délai de 10 s)
+alt fini à temps
+  W --> B : résultat { sortie, erreur, tableaux }
+  B --> R : résultat
+  R -> R : compare au résultat attendu
+  R --> U : sortie, puis « Bravo » ou « Pas encore »
+else boucle sans fin
+  B -> W : terminate()
+  B --> R : erreur « Arrêté au bout de 10 secondes »
+  R --> U : message d'erreur (la page reste utilisable)
+end
+
+note over B
+  Politique de sécurité propre : scripts d'ici et de
+  cdn.jsdelivr.net, connexions vers jsdelivr seulement,
+  aucun cookie, aucun accès à la page du cours.
+end note
+@enduml

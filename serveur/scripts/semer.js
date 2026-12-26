@@ -3,7 +3,8 @@
 //   npm run semer -- --effacer    → efface comptes, quiz et parties, puis remplit
 // Tout passe par l'API (comme un vrai navigateur) : les règles de gestion s'appliquent.
 import request from 'supertest';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
+import { decouperEnChapitres } from '../../client/src/outils/importCours.js';
 import { COMPTES, QUIZ, MOT_DE_PASSE_DEMO } from '../donnees/demo.js';
 
 // Le script lance ~30 parties d'un coup : on coupe les limites de débit AVANT de charger l'application
@@ -83,6 +84,23 @@ async function main() {
     publies.push(quiz);
   }
   console.log(`✔ ${QUIZ.length} quiz (${publies.length} publiés, 2 brouillons privés, 1 retiré, 1 archivé)`);
+
+  // ---------- Cours ----------
+  // Les cours prêts à importer (client/public/exemples/cours), lus comme l'import de l'éditeur ;
+  // le premier chapitre reçoit en mini-quiz un quiz publié de la même catégorie, s'il y en a un
+  const dossierCours = new URL('../../client/public/exemples/cours/', import.meta.url);
+  const fichiers = (await readdir(dossierCours)).filter((f) => f.endsWith('.md')).sort();
+  for (const fichier of fichiers) {
+    const c = decouperEnChapitres(await readFile(new URL(fichier, dossierCours), 'utf8'));
+    const domaine = categories.find((k) => k.nom === c.domaine);
+    const miniQuiz = publies.find((q) => q.categorieId === domaine?.id)?.id ?? null;
+    attendu(await createur.post(`${API}/createur/cours`).send({
+      titre: c.titre, resume: c.resume, module: c.module, niveau: c.niveau || 'FACILE', contenu: c.contenu,
+      categorieId: domaine?.id ?? null, publie: true, quizIds: miniQuiz ? [miniQuiz] : [],
+      chapitres: c.chapitres.map((ch, i) => ({ ...ch, quizId: i === 0 ? miniQuiz : null })),
+    }), 201, `Cours « ${c.titre} »`);
+  }
+  console.log(`✔ ${fichiers.length} cours en chapitres`);
 
   // ---------- Parties ----------
   // Chaque joueur répond juste avec une probabilité égale à son « niveau » ; tirage déterministe

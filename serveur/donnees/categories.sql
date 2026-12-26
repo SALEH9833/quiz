@@ -3,5 +3,7 @@ INSERT INTO categorie (nom) VALUES
   ('Développement web'),
   ('Mathématiques'),
   ('Réseau'),
-  ('Cybersécurité')
+  ('Cybersécurité'),
+  ('Programmation'),
+  ('Bases de données')
 ON CONFLICT DO NOTHING;   -- les catégories communes (cree_par NULL)

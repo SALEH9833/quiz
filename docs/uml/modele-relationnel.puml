@@ -313,6 +313,42 @@ entity commentaire_annonce {
   .. un seul des deux : auteur_id ou visiteur (032, 034) ..
 }
 
+entity cours {
+  * id : uuid <<PK>> = uuidv7()
+  --
+  * professeur_id : uuid <<FK, CASCADE>>
+  * titre : varchar(120)
+  resume : varchar(300)
+  * module : varchar(60)
+  * niveau : varchar(10)
+  image : varchar(300)
+  * contenu : varchar(30000)
+  * publie : boolean
+  * masque : boolean
+  publie_le : timestamptz
+  * modifie_le : timestamptz
+  .. (043) ..
+  categorie_id : uuid <<FK, SET NULL>>
+}
+
+entity cours_quiz {
+  * cours_id : uuid <<PK, FK, CASCADE>>
+  * quiz_id : uuid <<PK, FK, CASCADE>>
+  --
+  * ordre : smallint
+}
+
+entity chapitre {
+  * id : uuid <<PK>> = uuidv7()
+  --
+  * cours_id : uuid <<FK, CASCADE>>
+  * ordre : smallint (unique par cours)
+  * titre : varchar(120)
+  * niveau : varchar(10)
+  * contenu : varchar(20000)
+  quiz_id : uuid <<FK, SET NULL>>
+}
+
 entity avis {
   * id : uuid <<PK>> = uuidv7()
   --
@@ -364,4 +400,10 @@ annonce ||--o{ commentaire_annonce : reçoit
 utilisateur |o--o{ reaction_annonce : réagit
 utilisateur |o--o{ commentaire_annonce : commente
 utilisateur |o--o{ avis : donne
+utilisateur ||--o{ cours : écrit
+categorie |o--o{ cours : domaine
+cours ||--o{ cours_quiz : attache
+quiz ||--o{ cours_quiz : attaché à
+cours ||--o{ chapitre : contient
+quiz |o--o{ chapitre : mini-quiz
 @enduml

@@ -48,8 +48,8 @@ describe('Accès', () => {
 
 describe('Catégories (BF-A03)', () => {
   it('créer : 201, nom nettoyé, visible publiquement', async () => {
-    const res = await admin.post(`${API}/admin/categories`).send({ nom: '  Bases de données  ' }).expect(201);
-    assert.equal(res.body.nom, 'Bases de données');
+    const res = await admin.post(`${API}/admin/categories`).send({ nom: '  Algorithmique  ' }).expect(201);
+    assert.equal(res.body.nom, 'Algorithmique');
     const { body } = await invite().get(`${API}/categories`).expect(200);
     assert.ok(body.some((c) => c.id === res.body.id));
   });
@@ -59,7 +59,7 @@ describe('Catégories (BF-A03)', () => {
     await admin.post(`${API}/admin/categories`).send({ nom: 'x' }).expect(400);
     await admin.post(`${API}/admin/categories`).send({ nom: 'x'.repeat(51) }).expect(400);
     await admin.post(`${API}/admin/categories`).send({ nom: 42 }).expect(400);
-    await admin.post(`${API}/admin/categories`).send({ nom: 'Bases de données' }).expect(409);
+    await admin.post(`${API}/admin/categories`).send({ nom: 'Algorithmique' }).expect(409);
   });
 
   it('supprimer : 204, même utilisée (ses quiz passent dans « Sans catégorie ») ; 404 si inconnue', async () => {

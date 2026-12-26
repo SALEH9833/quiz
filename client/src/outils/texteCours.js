@@ -1,12 +1,29 @@
 // Le texte d'un cours découpé en blocs (voir composants/ContenuCours.jsx pour la mise en forme)
 
-// Découpe le texte en blocs : titre, paragraphe, liste, citation, code
+// Une boîte : « :::exercice », « :::solution », « :::astuce », « :::attention » (avec un titre après, facultatif),
+// puis son texte sur plusieurs lignes, puis « ::: » seul pour la fermer
+export const BOITE = /^:::\s*([a-zA-Zéèà]+)(?:\s+(.*))?$/
+
+// Découpe le texte en blocs : titre, paragraphe, liste, citation, code, boîte
 export function lireBlocs(texte) {
   const lignes = String(texte ?? '').replace(/\r\n?/g, '\n').split('\n')
   const blocs = []
   let i = 0
   while (i < lignes.length) {
     const ligne = lignes[i]
+    const boite = ligne.trim().match(BOITE)
+    if (boite) {
+      const contenu = []
+      let dansCode = false
+      i++
+      while (i < lignes.length && (dansCode || !/^:::\s*$/.test(lignes[i].trim()))) {
+        if (/^```/.test(lignes[i].trim())) dansCode = !dansCode
+        contenu.push(lignes[i++])
+      }
+      i++
+      blocs.push({ type: 'boite', genre: boite[1].toLowerCase(), titre: boite[2]?.trim() ?? '', texte: contenu.join('\n') })
+      continue
+    }
     if (/^```/.test(ligne.trim())) {
       const code = []
       i++
@@ -35,7 +52,7 @@ export function lireBlocs(texte) {
     }
     if (!ligne.trim()) { i++; continue }
     const paragraphe = []
-    while (i < lignes.length && lignes[i].trim() && !/^(```|#{1,3}\s|>|\s*[-*]\s+|\s*\d+[.)]\s+)/.test(lignes[i])) paragraphe.push(lignes[i++])
+    while (i < lignes.length && lignes[i].trim() && !/^(```|#{1,3}\s|>|:::|\s*[-*]\s+|\s*\d+[.)]\s+)/.test(lignes[i])) paragraphe.push(lignes[i++])
     blocs.push({ type: 'paragraphe', texte: paragraphe.join('\n') })
   }
   return blocs

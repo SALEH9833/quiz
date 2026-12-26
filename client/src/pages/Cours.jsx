@@ -16,6 +16,7 @@ import { NIVEAUX, pluriel } from '../outils/format.js'
 
 const VUES = [
   { cle: 'cours', libelle: 'Cours', icone: 'guide' },
+  { cle: 'domaines', libelle: 'Domaines', icone: 'liste' },
   { cle: 'modules', libelle: 'Modules', icone: 'etiquette' },
   { cle: 'profs', libelle: 'Professeurs', icone: 'examen' },
 ]
@@ -28,7 +29,7 @@ export function Cours() {
   const vue = VUES.some((v) => v.cle === url.get('vue')) ? url.get('vue') : 'cours'
   return (
     <section className="page-cours">
-      <EnTetePage titre="Cours" resume="Les cours écrits par les professeurs, avec des quiz pour s’entraîner. Cherchez par cours, par module ou par professeur." />
+      <EnTetePage titre="Cours" resume="Les cours écrits par les professeurs, chapitre par chapitre et du plus facile au plus difficile, avec des quiz pour s’entraîner. Cherchez par domaine, par module ou par professeur." />
       <div className="filtres-boutons onglets-cours" role="tablist" aria-label="Chercher par">
         {VUES.map((v) => (
           <button key={v.cle} type="button" role="tab" aria-selected={vue === v.cle} className={`pastille-bouton${vue === v.cle ? ' actif' : ''}`}
@@ -38,6 +39,7 @@ export function Cours() {
         ))}
       </div>
       {vue === 'cours' && <ListeCours />}
+      {vue === 'domaines' && <ListeDomaines />}
       {vue === 'modules' && <ListeModules />}
       {vue === 'profs' && <ListeProfesseurs />}
     </section>
@@ -46,16 +48,17 @@ export function Cours() {
 
 function ListeCours() {
   const [url, setUrl] = useSearchParams()
-  const filtres = { q: url.get('q') ?? '', module: url.get('module') ?? '', niveau: url.get('niveau') ?? '', prof: url.get('prof') ?? '', page: Number(url.get('page')) || 1 }
+  const filtres = { q: url.get('q') ?? '', domaine: url.get('domaine') ?? '', module: url.get('module') ?? '', niveau: url.get('niveau') ?? '', prof: url.get('prof') ?? '', page: Number(url.get('page')) || 1 }
   const liste = useApi(`/cours${parametres({ ...filtres, page: filtres.page > 1 ? filtres.page : '' })}`)
   const modules = useApi('/cours/modules')
+  const domaines = useApi('/cours/domaines')
   function changer(modifs) {
     const suivant = { ...filtres, page: '', ...modifs }
     setUrl(new URLSearchParams(Object.entries(suivant).filter(([, v]) => v !== '' && v !== 1)))
   }
   const [saisie, setSaisie] = useRechercheUrl(filtres.q, (q) => changer({ q }))
   const d = liste.donnees
-  const filtre = filtres.q || filtres.module || filtres.niveau || filtres.prof
+  const filtre = filtres.q || filtres.domaine || filtres.module || filtres.niveau || filtres.prof
 
   return (
     <>
@@ -63,6 +66,13 @@ function ListeCours() {
         <label className="champ">
           <span>Rechercher un cours</span>
           <input type="search" placeholder="Titre, module, professeur" value={saisie} onChange={(e) => setSaisie(e.target.value)} />
+        </label>
+        <label className="champ">
+          <span>Domaine</span>
+          <select value={filtres.domaine} onChange={(e) => changer({ domaine: e.target.value })}>
+            <option value="">Tous</option>
+            {domaines.donnees?.map((d) => <option key={d.id} value={d.id}>{d.nom}</option>)}
+          </select>
         </label>
         <label className="champ">
           <span>Module</span>
@@ -104,6 +114,30 @@ function ListeCours() {
         </>
       )}
     </>
+  )
+}
+
+// Les domaines (Programmation, Réseaux…) avec leurs modules : on choisit un domaine, puis un module
+function ListeDomaines() {
+  const domaines = useApi('/cours/domaines')
+  if (domaines.chargement && !domaines.donnees) return <Chargement />
+  if (domaines.erreur) return <MessageErreur erreur={domaines.erreur} reessayer={domaines.recharger} />
+  if (!domaines.donnees?.length) return <EtatVide icone="liste" titre="Pas encore de domaine" texte="Les domaines apparaissent quand les professeurs y rangent leurs cours." />
+  return (
+    <div className="grille-modules grille-domaines" onPointerMove={suivreSouris}>
+      {domaines.donnees.map((d) => (
+        <div key={d.id} className="carte carte-module carte-domaine carte-dyn">
+          <Link to={`/cours?domaine=${d.id}`} className="carte-domaine-titre">
+            <span className="icone-tuile"><Icone nom="liste" /></span>
+            <strong dir="auto">{d.nom}</strong>
+            <small>{pluriel(d.cours, 'cours', 'cours')}</small>
+          </Link>
+          <div className="carte-domaine-modules">
+            {d.modules.map((m) => <Link key={m} to={`/cours?domaine=${d.id}&module=${encodeURIComponent(m)}`} className="pastille-bouton" dir="auto">{m}</Link>)}
+          </div>
+        </div>
+      ))}
+    </div>
   )
 }
 

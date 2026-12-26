@@ -2241,6 +2241,65 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 .apercu-cours { min-height: 22rem; padding: 1rem 1.2rem; border: 1px dashed var(--bordure); border-radius: 14px; background: var(--surface); }
 .apercu-image-cours { width: 120px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; }
 .choix-quiz-cours { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.6rem 1rem; }
+/* Cours en chapitres : boîtes (exercice, solution, astuce, attention), parcours par niveau, un chapitre à la fois */
+.contenu-cours .boite { margin: 0 0 1.1em; padding: 0.9rem 1.1rem; border-radius: 14px; border: 1px solid var(--bordure); background: var(--surface); }
+.contenu-cours .boite-titre, .contenu-cours .boite > summary { display: flex; align-items: center; gap: 0.45rem; margin: 0 0 0.4rem; font-weight: 750; color: var(--accent); }
+.contenu-cours .boite-texte > :last-child { margin-bottom: 0; }
+.contenu-cours .boite-exercice { border-color: #b9d2f0; background: #eef5fd; }
+.contenu-cours .boite-astuce { border-color: var(--citron); background: var(--citron-doux); }
+.contenu-cours .boite-attention { border-color: #f1c38b; background: #fdf2e3; }
+.contenu-cours .boite-solution { background: #f3efe7; }
+.contenu-cours .boite-solution > summary { cursor: pointer; margin: 0; list-style: none; }
+.contenu-cours .boite-solution > summary::-webkit-details-marker { display: none; }
+.contenu-cours .boite-solution > summary::after { content: '+'; margin-left: auto; font-size: 1.2rem; }
+.contenu-cours .boite-solution[open] > summary { margin-bottom: 0.6rem; }
+.contenu-cours .boite-solution[open] > summary::after { content: '−'; }
+.parcours-cours { margin-top: 1.6rem; display: grid; gap: 1.2rem; }
+.contenu-cours + .parcours-cours { padding-top: 1.4rem; border-top: 1px solid var(--bordure); }
+.parcours-entete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem; }
+.parcours-entete h2 { margin: 0; font-size: 1.35rem; }
+.parcours-niveau h3 { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.6rem; font-size: 0.95rem; color: var(--texte-doux); font-weight: 600; }
+.parcours-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.parcours-chapitre { width: 100%; display: flex; align-items: center; gap: 0.8rem; padding: 0.75rem 0.9rem; border: 1px solid var(--bordure); border-radius: 14px;
+  background: var(--surface); color: var(--accent); font: inherit; text-align: left; cursor: pointer; transition: transform 0.15s, border-color 0.15s; }
+.parcours-chapitre:hover, .parcours-chapitre:focus-visible { transform: translateX(3px); border-color: var(--accent); }
+.parcours-numero { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--accent-doux); font-weight: 800; font-size: 0.9rem; }
+.parcours-chapitre.lu .parcours-numero { background: var(--citron); }
+.parcours-titre { flex: 1; min-width: 0; font-weight: 650; }
+.parcours-quiz { flex: none; display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.8rem; color: var(--texte-doux); }
+.chapitre-cours > .sur-titre { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.chapitre-titre { margin: 0.2rem 0 1rem; font-size: 1.6rem; line-height: 1.2; }
+.mini-quiz { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem 1.2rem; margin: 1.4rem 0; padding: 1rem 1.2rem;
+  border-radius: 16px; background: var(--accent); color: #f4efe6; }
+.mini-quiz strong { display: inline-flex; align-items: center; gap: 0.4rem; }
+.mini-quiz p { margin: 0.2rem 0 0; opacity: 0.85; }
+.chapitre-navigation { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.7rem; margin-top: 1.6rem; padding-top: 1.2rem; border-top: 1px solid var(--bordure); }
+.sommaire-chapitres .meta { margin: -0.2rem 0 0.6rem; }
+.sommaire-chapitres ol { list-style: none; padding-left: 0; }
+.sommaire-chapitres .bouton-lien { text-align: left; color: var(--accent); display: inline-flex; align-items: center; gap: 0.3rem; }
+.sommaire-chapitres .bouton-lien.actif { font-weight: 800; text-decoration: underline; }
+.carte-domaine { gap: 0.8rem; }
+.carte-domaine-titre { display: grid; gap: 0.4rem; color: inherit; text-decoration: none; }
+.carte-domaine-modules { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.carte-domaine-modules .pastille-bouton { font-size: 0.82rem; text-decoration: none; }
+/* L'éditeur : les chapitres et l'import */
+.chapitres-editeur { display: grid; gap: 1rem; }
+.chapitre-editeur { display: grid; gap: 0.6rem; padding: 1rem; }
+.chapitre-editeur-haut { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 0.6rem; align-items: center; }
+.chapitre-editeur-haut input, .chapitre-editeur-haut select { min-width: 0; }
+.chapitre-editeur-numero { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--citron); font-weight: 800; }
+.chapitre-editeur-actions { display: flex; gap: 0.2rem; }
+.chapitre-editeur .zone-cours, .chapitre-editeur .apercu-cours { min-height: 12rem; }
+.import-cours { display: grid; gap: 0.7rem; }
+.import-cours > summary { cursor: pointer; font-weight: 700; color: var(--accent); display: flex; align-items: center; gap: 0.45rem; }
+.import-cours .alerte p { margin: 0.15rem 0; }
+.champ-court { max-width: 260px; }
+@media (max-width: 640px) {
+  .chapitre-editeur-haut { grid-template-columns: auto minmax(0, 1fr); }
+  .chapitre-editeur-haut select, .chapitre-editeur-actions { grid-column: 2; }
+  .chapitre-navigation .bouton { flex: 1 1 100%; justify-content: center; }
+  .parcours-quiz { display: none; }
+}
 .formulaire-cours-boutons { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .formulaire-cours-boutons .bouton-danger { margin-left: auto; }
 .fil-type { display: inline-block; margin-right: 0.3rem; padding: 0.05rem 0.5rem; border-radius: 999px; background: var(--fond-2); font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; vertical-align: 0.1em; }

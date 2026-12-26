@@ -401,3 +401,12 @@ POST /createur/sessions accepte sansCorrection (booléen, false par défaut), ut
 Le quiz a un champ image (facultatif) : renvoyé dans quiz.image au départ de la partie, en la reprenant et dans la session du professeur. L'élève le voit au-dessus de chaque question, avant l'image de la question, l'énoncé puis les réponses.
 Côté élève, une réponse QCM, vrai/faux ou sondage n'est envoyée qu'après le bouton Valider (un autre clic change le choix).
 Réponse tapée (courte, numérique, trous) : la virgule décimale vaut le point (0,667 = 0.667).
+
+## Cours en chapitres (v2.14.0)
+
+POST et PUT /createur/cours acceptent en plus categorieId (une catégorie commune, ou null) et chapitres : une liste de 30 au plus, dans l'ordre, chacun { titre (2 à 120), niveau (FACILE, MOYEN, DIFFICILE), contenu (20 000 caractères au plus), quizId (un de ses quiz publics publiés, ou null) }. La liste remplace les chapitres existants. Pour publier, l'introduction et les chapitres doivent faire ensemble au moins 50 caractères. Corps de requête : 1 Mo au plus.
+GET /cours/:id renvoie domaine, categorieId et chapitres [{ id, ordre, titre, niveau, contenu, quiz: { id, titre, nombreQuestions } ou null }]. Un mini-quiz qui n'est plus public renvoie null.
+GET /cours accepte domaine (identifiant de catégorie) ; chaque cours a domaine et nombreChapitres ; la recherche q regarde aussi les titres des chapitres.
+GET /cours/domaines : les domaines qui ont des cours publiés, avec le nombre de cours et leurs modules.
+Dans le texte d'un cours ou d'un chapitre, :::exercice, :::solution, :::astuce et :::attention (titre facultatif après) ouvrent une boîte, fermée par ::: seul.
+L'import (PDF, .txt, .md, .html, texte collé) se fait dans le navigateur : seul le texte obtenu est envoyé.

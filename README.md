@@ -19,7 +19,7 @@ Fait : Version 1 (v1.0.0) : catalogue, parties, examens surveillés, sessions en
 
 Fait : Version 2 (v2.0.0 à v2.5.0) : barème et note sur 20, devoirs à la maison, mode essai, import Moodle, classes, notes de classe, messages, annonces avec réactions, avis, espace élève, barre d'onglets sur téléphone
 
-Fait : Phase 8 (v2.11.0 à v2.19.0) : formules et réponses en image, image commune au quiz, déroulé sans correction, accueil « Que voulez-vous faire ? », cours en chapitres avec import, terminaux d'entraînement, petits tests après chaque partie, sept cours prêts à importer, erreurs fréquentes et double authentification
+Fait : Phase 8 (v2.11.0 à v2.20.0) : formules et réponses en image, image commune au quiz, déroulé sans correction, accueil « Que voulez-vous faire ? », cours en chapitres avec import, terminaux d'entraînement, petits tests après chaque partie, sept cours prêts à importer, erreurs fréquentes, double authentification, aperçus des liens partagés et page sur les limites de la surveillance
 Fait : Phase 7 (v2.6.0 à v2.10.0) : profils publics des professeurs, abonnements, section Cours, recommandations, quiz privés, examen rendu public, classes de 130 élèves, photos de profil, discussion de classe et messages entre élèves, publication directe des quiz (vérification automatique, sans validation de l'administration)
 
 Fait : Mise en ligne (Render et Neon) : voir [docs/deploiement.md](docs/deploiement.md)
@@ -30,7 +30,7 @@ Fait : Mesure d'audience avec Cloudflare Web Analytics
 
 [ ] Recette manuelle complète, avec de vrais téléphones ([docs/recette.md](docs/recette.md))
 
-Prévu ensuite : interface en anglais et en arabe (phase 9), publicité et contenus payants (phase 10), image de partage pour les réseaux sociaux.
+Prévu ensuite : interface en anglais et en arabe (phase 9), publicité et contenus payants (phase 10).
 
 ### Versions
 
@@ -55,6 +55,7 @@ Prévu ensuite : interface en anglais et en arabe (phase 9), publicité et conte
 | v2.9.2 | « Modifier mon profil » réservé au professeur connecté sur sa page ; connexion revérifiée au retour sur l'onglet ; exemples de cours et de fichier Moodle ; documentation à jour |
 | v2.9.3 | Nouvelle discussion : la liste des contacts défile dans sa carte, titre selon le compte ; cases à cocher qui ne rétrécissent plus |
 | v2.10.0 | Publication directe : le professeur publie lui-même après une vérification automatique, sans validation de l'administration ; l'administration retire un quiz avec un motif et crée des comptes |
+| v2.20.0 | Liens partagés : un lien vers un quiz, un cours ou un professeur montre sur WhatsApp, Facebook ou LinkedIn son titre, une description et une image (image de partage du site, ou image du cours) ; nouvelle page publique « Surveillance des examens » (ce qui est détecté, ce qui ne peut pas l'être, conseils), liée depuis le pied de page, le guide et la création de session ; icône du site aux couleurs du logo |
 | v2.19.0 | Double authentification (TOTP) : QR code à scanner avec une application (Google Authenticator, 2FAS…), code à 6 chiffres demandé à la connexion, 8 codes de secours, désactivation avec mot de passe et code ; obligatoire pour l'administration en production ; clé gardée chiffrée en base |
 | v2.18.0 | Rapport d'un quiz : « À retravailler » (les 3 questions les plus ratées et l'erreur la plus fréquente de chacune), et pour chaque question la part d'élèves qui a choisi chaque réponse, les mauvaises réponses tapées les plus fréquentes et ceux qui n'ont rien répondu |
 | v2.17.1 | Correctifs des cours : une ligne « ::: » seule ne bloque plus la page ; un commentaire « # … » dans un terminal ou une boîte n'est plus pris pour un titre de chapitre à l'import |
@@ -100,6 +101,7 @@ Les chiffres se lisent sur dash.cloudflare.com, dans Observability, Analytics, W
 Anti-triche (examens et sessions) : changement d'onglet ou d'application, sortie du plein écran, autre onglet du site,
 page rechargée, autre navigateur, tentative de copie. En examen, le premier écart exclut. En session, le professeur choisit :
 alertes seulement, exclusion immédiate, ou 1 ou 2 avertissements avant l'exclusion ; l'élève exclu peut demander à revenir.
+Ce que la surveillance ne peut pas voir (un deuxième appareil, une autre personne, une photo de l'écran) est expliqué sur la page publique /surveillance-des-examens.
 
 ## Première installation
 

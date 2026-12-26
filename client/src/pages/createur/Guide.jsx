@@ -152,6 +152,16 @@ export function Guide() {
         </button>
       </article>
 
+      <article className="carte guide-intro" id="guide-surveillance">
+        <h2>Examens et sessions surveillées</h2>
+        <ul>
+          <li>Menu <Link to="/createur/examens">Examens</Link> : un quiz privé, passé en plein écran. Au premier écart (autre onglet, autre application, sortie du plein écran), l’élève est exclu ; vous pouvez lui donner une nouvelle tentative.</li>
+          <li>Pour une session en direct, choisissez l’anti-triche : alertes seulement, ou exclusion après 0, 1 ou 2 avertissements.</li>
+          <li>Le site ne voit pas un téléphone posé à côté, un deuxième ordinateur ni une personne qui souffle : pour un examen qui compte, gardez une surveillance en salle.</li>
+        </ul>
+        <p><Link to="/surveillance-des-examens">Tout ce que la surveillance voit, et ses limites</Link></p>
+      </article>
+
       <article className="carte guide-intro">
         <h2>Tester un exemple</h2>
         <ol>

@@ -15,7 +15,7 @@ export function Examens() {
   const { donnees, erreur, chargement, recharger } = useApi('/createur/examens')
   return (
     <>
-      <EnTetePage titre="Examens" resume="Des quiz privés pour vos élèves, passés en plein écran sous surveillance.">
+      <EnTetePage titre="Examens" resume={<>Des quiz privés pour vos élèves, passés en plein écran sous surveillance. <Link to="/surveillance-des-examens">Ce que la surveillance voit, et ses limites</Link>.</>}>
         <Link to="/createur/nouveau?mode=EXAMEN" className="bouton bouton-pilule"><Icone nom="plus" taille={16} /> Nouvel examen</Link>
       </EnTetePage>
       {chargement && !donnees && <Chargement />}

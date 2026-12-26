@@ -20,6 +20,7 @@ import { Cours } from './pages/Cours.jsx'
 import { CoursDetail } from './pages/CoursDetail.jsx'
 import { ProfilProf } from './pages/ProfilProf.jsx'
 import { Conditions, Confidentialite } from './pages/Legal.jsx'
+import { Surveillance } from './pages/Surveillance.jsx'
 
 // ---------- Chargement à la demande (lazy) ----------
 // Les pages publiques ci-dessus sont dans le fichier principal : c'est là qu'arrivent les visiteurs.
@@ -66,6 +67,7 @@ export const routeur = createBrowserRouter([
       { path: 'bienvenue/:jeton', element: <Bienvenue /> },
       { path: 'a-propos', element: <APropos /> },
       { path: 'confidentialite', element: <Confidentialite /> },
+      { path: 'surveillance-des-examens', element: <Surveillance /> },
       { path: 'conditions', element: <Conditions /> },
 
       // Jouer : groupe « jeu »

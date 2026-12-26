@@ -8,7 +8,7 @@ Pile technique : React 19 (Vite, React Router), Express 5, PostgreSQL 18, Node.j
 
 ## État du projet
 
-Version v2.16.0, en ligne sur [quiz.salehmahamatsaleh.com](https://quiz.salehmahamatsaleh.com) (393 tests automatiques).
+Version v2.17.0, en ligne sur [quiz.salehmahamatsaleh.com](https://quiz.salehmahamatsaleh.com) (393 tests automatiques).
 E-mails envoyés par Brevo depuis noreply@yummadev.com ; contact : contact@yummadev.com.
 
 Fait : Cahier des charges ([docs/cahier-des-charges](docs/cahier-des-charges/))
@@ -55,6 +55,7 @@ Prévu ensuite : interface en anglais et en arabe (phase 8), publicité et conte
 | v2.9.2 | « Modifier mon profil » réservé au professeur connecté sur sa page ; connexion revérifiée au retour sur l'onglet ; exemples de cours et de fichier Moodle ; documentation à jour |
 | v2.9.3 | Nouvelle discussion : la liste des contacts défile dans sa carte, titre selon le compte ; cases à cocher qui ne rétrécissent plus |
 | v2.10.0 | Publication directe : le professeur publie lui-même après une vérification automatique, sans validation de l'administration ; l'administration retire un quiz avec un motif et crée des comptes |
+| v2.17.0 | Cours façon W3Schools : un petit test corrigé tout de suite après chaque partie (choix ou texte à trous, explication, réessayer, voir la réponse) ; progression « tests réussis » par chapitre et dans le parcours ; 64 tests ajoutés aux sept cours prêts à importer ; boutons « Test à choix » et « Test à compléter » dans l'éditeur ; lien Cours dans le pied de page |
 | v2.16.0 | Sept cours complets en chapitres prêts à importer (HTML et CSS, JavaScript, Python, SQL, réseaux, cybersécurité, suites numériques), dans le guide et les données de démonstration ; l'import lit le titre, le résumé, le domaine, le module et le niveau de chaque chapitre ; catégories communes Programmation et Bases de données ; cahier des charges version 7 et diagrammes UML des cours et des terminaux |
 | v2.15.0 | Terminaux d'entraînement dans les cours : JavaScript, Python (Pyodide), SQL (SQLite) et HTML/CSS, exécutés dans le navigateur de l'élève, dans un cadre isolé avec sa propre politique de sécurité et arrêtés au bout de 10 secondes ; résultat attendu facultatif (« Bravo ») et base SQL cachée ; boutons pour insérer un terminal dans un chapitre |
 | v2.14.0 | Cours structurés : domaine (catégorie commune), module, chapitres avec un niveau chacun et un mini-quiz facultatif ; parcours par niveau et lecture chapitre par chapitre (progression gardée dans le navigateur) ; boîtes exercice, solution à déplier, astuce, attention ; import d'un cours PDF, texte, Markdown, HTML ou collé, découpé en chapitres ; menu Accueil, Cours, Les quiz côte à côte |
@@ -68,7 +69,7 @@ Chaque fusion dans main reçoit une nouvelle étiquette : une correction augment
 
 | Espace | Ce qu'on y fait |
 | --- | --- |
-| Public | Parcourir et rechercher les quiz, jouer (questions dans un ordre différent pour chacun, chronomètre), voir la correction à la fin, partager son score, classements par quiz et global, annonces du site (réagir et commenter, avec ou sans compte, quand l'annonce le permet), avis sur le site avec une note de 1 à 5 étoiles, page Professeurs et profil public de chaque professeur (quiz publics, cours, contact, abonnés, recommandations), section Cours (domaines, modules, recherche ; cours en chapitres du plus facile au plus difficile, exercices avec solution, mini-quiz, terminaux JavaScript, Python, SQL et HTML/CSS dans le navigateur), mot de passe oublié |
+| Public | Parcourir et rechercher les quiz, jouer (questions dans un ordre différent pour chacun, chronomètre), voir la correction à la fin, partager son score, classements par quiz et global, annonces du site (réagir et commenter, avec ou sans compte, quand l'annonce le permet), avis sur le site avec une note de 1 à 5 étoiles, page Professeurs et profil public de chaque professeur (quiz publics, cours, contact, abonnés, recommandations), section Cours (domaines, modules, recherche ; cours en chapitres du plus facile au plus difficile, un petit test corrigé tout de suite après chaque partie, exercices avec solution, mini-quiz, terminaux JavaScript, Python, SQL et HTML/CSS dans le navigateur), mot de passe oublié |
 | Joueur | Historique, profil avec photo envoyée depuis l'appareil, examens auxquels un professeur l'a inscrit, ou rejoints avec un code d'invitation ; s'abonner à un professeur (fil des nouveaux quiz et cours, e-mail si on le veut), le recommander ; messages privés avec n'importe qui (recherche par pseudo), réglage « qui peut m'écrire » (tout le monde ou ma classe), bloquer, signaler un message |
 | Élève | Un joueur qui a rejoint une classe (une seule). Il arrive dans son espace à la connexion : ma classe, mes devoirs (à faire, rendus, notes), avis du professeur, discussion de la classe, messages avec ses camarades et ses professeurs. Seul le professeur peut le retirer de la classe |
 | Session en direct (sans compte) | Rejoindre avec un code, un lien ou un QR code ; salle d'attente avec personnages et réactions ; le test démarre tout seul au lancement ; ensuite, progression de la salle et podium |

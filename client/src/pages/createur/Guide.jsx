@@ -122,6 +122,13 @@ export function Guide() {
         </p>
         <h3>Exercices, solutions et remarques</h3>
         <p>Dans le texte d’un chapitre, entourez un bloc de deux lignes : <code>:::exercice</code> au début et <code>:::</code> à la fin. Pareil avec <code>:::solution</code> (cachée, l’élève la déplie), <code>:::astuce</code> et <code>:::attention</code>.</p>
+        <h3>Petits tests après chaque partie (comme sur W3Schools)</h3>
+        <p>
+          L’élève lit une partie, puis fait tout de suite un petit test corrigé sur place. Dans un chapitre, les boutons « Test à choix » et
+          « Test à compléter » insèrent un bloc <code>:::question</code> : la question sur la première ligne, puis les réponses
+          <code>- [x]</code> (juste) et <code>- [ ]</code> (fausse), ou une ligne avec des trous <code>[[réponse]]</code> (variantes séparées par |).
+          Une ligne <code>--- explication</code> ajoute l’explication montrée après la bonne réponse. Le chapitre affiche « 2 / 3 tests réussis ».
+        </p>
         <h3>Terminaux d’entraînement</h3>
         <p>
           Dans un chapitre, les boutons « Ajouter un terminal » insèrent un bloc <code>:::terminal js</code> (ou <code>python</code>, <code>sql</code>, <code>html</code>) :
@@ -131,7 +138,7 @@ export function Guide() {
         </p>
         <h3>Cours prêts à importer</h3>
         <p>
-          Sept cours complets, rangés en chapitres du plus facile au plus difficile, avec exercices, solutions et terminaux.
+          Sept cours complets, rangés en chapitres du plus facile au plus difficile, avec exercices, solutions, terminaux et un petit test après chaque partie.
           Téléchargez-en un, puis dans un nouveau cours : « Importer un cours ». Le titre, le résumé, le domaine, le module et les niveaux se remplissent tout seuls.
           Ajoutez vos mini-quiz, relisez, publiez.
         </p>

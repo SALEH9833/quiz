@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import { ContexteTests, testsDuTexte } from '../outils/questionCours.js'
+import { lireBlocs } from '../outils/texteCours.js'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { api } from '../api.js'
 import { useApi } from '../hooks/useApi.js'
@@ -22,6 +24,8 @@ export function CoursDetail() {
   const [url, setUrl] = useSearchParams()
   const page = useApi(`/cours/${id}`)
   const [lus, marquerLu] = useChapitresLus(id)
+  const [reussis, marquerReussi] = useListeLocale(`cours-tests-${id}`)
+  const tests = useMemo(() => ({ reussis, marquer: marquerReussi }), [reussis, marquerReussi])
   const action = useEnvoi()
   useTitre(page.donnees?.titre ?? 'Cours')
   if (page.chargement && !page.donnees) return <Chargement />
@@ -38,7 +42,12 @@ export function CoursDetail() {
     action.envoyer(() => api.patch(`/admin/cours/${c.id}`, { masque: !c.masque })).then(page.recharger).catch(() => {})
   }
 
+  // Les tests de chaque chapitre, pour la progression « 2 / 3 tests réussis »
+  const testsParChapitre = Object.fromEntries((page.donnees?.chapitres ?? []).map((ch) => [ch.id, testsDuTexte(ch.contenu, lireBlocs)]))
+  const bilanTests = (chId) => ({ total: testsParChapitre[chId]?.length ?? 0, faits: (testsParChapitre[chId] ?? []).filter((k) => reussis.includes(k)).length })
+
   return (
+    <ContexteTests.Provider value={tests}>
     <article className="page-un-cours">
       <LienRetour to="/cours">Cours</LienRetour>
       {(!c.publie || c.masque) && (
@@ -79,12 +88,12 @@ export function CoursDetail() {
       <div className="cours-grille">
         <div className="feuille cours-texte">
           {chapitre ? (
-            <Chapitre chapitre={chapitre} numero={numero} total={chapitres.length} aller={aller}
+            <Chapitre chapitre={chapitre} numero={numero} total={chapitres.length} aller={aller} bilan={bilanTests(chapitre.id)}
               lu={lus.includes(chapitre.id)} marquerLu={() => marquerLu(chapitre.id)} />
           ) : (
             <>
               {c.contenu && <ContenuCours texte={c.contenu} />}
-              {chapitres.length > 0 && <Parcours chapitres={chapitres} lus={lus} aller={aller} />}
+              {chapitres.length > 0 && <Parcours chapitres={chapitres} lus={lus} aller={aller} bilanTests={bilanTests} />}
             </>
           )}
         </div>
@@ -128,26 +137,31 @@ export function CoursDetail() {
         </aside>
       </div>
     </article>
+    </ContexteTests.Provider>
   )
 }
 
 // Les chapitres terminés, gardés dans ce navigateur (une aide pour reprendre où on en était)
 function useChapitresLus(coursId) {
-  const cle = `cours-lus-${coursId}`
-  const [lus, setLus] = useState(() => {
+  return useListeLocale(`cours-lus-${coursId}`)
+}
+
+// Une liste gardée dans ce navigateur (chapitres terminés, tests réussis) : une aide, pas une note
+function useListeLocale(cle) {
+  const [liste, setListe] = useState(() => {
     try { return JSON.parse(localStorage.getItem(cle)) ?? [] } catch { return [] }
   })
-  const marquer = (chapitreId) => setLus((avant) => {
-    if (avant.includes(chapitreId)) return avant
-    const suivant = [...avant, chapitreId]
+  const ajouter = useCallback((valeur) => setListe((avant) => {
+    if (avant.includes(valeur)) return avant
+    const suivant = [...avant, valeur]
     try { localStorage.setItem(cle, JSON.stringify(suivant)) } catch { /* stockage indisponible : tant pis */ }
     return suivant
-  })
-  return [lus, marquer]
+  }), [cle])
+  return [liste, ajouter]
 }
 
 // Le parcours : les chapitres rangés par niveau, du plus facile au plus difficile
-function Parcours({ chapitres, lus, aller }) {
+function Parcours({ chapitres, lus, aller, bilanTests }) {
   const suivant = chapitres.findIndex((ch) => !lus.includes(ch.id))
   return (
     <section className="parcours-cours" aria-labelledby="titre-parcours">
@@ -169,6 +183,11 @@ function Parcours({ chapitres, lus, aller }) {
                   <button type="button" className={`parcours-chapitre${lus.includes(ch.id) ? ' lu' : ''}`} onClick={() => aller(ch.i + 1)}>
                     <span className="parcours-numero">{lus.includes(ch.id) ? <Icone nom="juste" taille={16} /> : ch.i + 1}</span>
                     <span className="parcours-titre" dir="auto">{ch.titre}</span>
+                    {bilanTests(ch.id).total > 0 && (
+                      <span className={`parcours-quiz parcours-tests${bilanTests(ch.id).faits === bilanTests(ch.id).total ? ' tout-reussi' : ''}`}>
+                        <Icone nom="eclair" taille={14} /> {bilanTests(ch.id).faits} / {bilanTests(ch.id).total} tests
+                      </span>
+                    )}
                     {ch.quiz && <span className="parcours-quiz"><Icone nom="quiz" taille={14} /> mini-quiz</span>}
                   </button>
                 </li>
@@ -182,12 +201,17 @@ function Parcours({ chapitres, lus, aller }) {
 }
 
 // Un chapitre : son texte, son mini-quiz, et la navigation
-function Chapitre({ chapitre, numero, total, aller, lu, marquerLu }) {
+function Chapitre({ chapitre, numero, total, aller, lu, marquerLu, bilan }) {
   const suivant = () => { marquerLu(); aller(numero < total ? numero + 1 : 0) }
   return (
     <div className="chapitre-cours">
       <p className="sur-titre">Chapitre {numero} sur {total} · <BadgeNiveau niveau={chapitre.niveau} /></p>
       <h2 className="chapitre-titre" dir="auto">{chapitre.titre}</h2>
+      {bilan.total > 0 && (
+        <p className={`chapitre-bilan${bilan.faits === bilan.total ? ' tout-reussi' : ''}`}>
+          <Icone nom="eclair" taille={14} /> {bilan.faits === bilan.total ? 'Tous les tests de ce chapitre sont réussis' : `Lisez chaque partie, puis faites son petit test : ${bilan.faits} / ${bilan.total} réussis`}
+        </p>
+      )}
       <ContenuCours texte={chapitre.contenu} />
       {chapitre.quiz && (
         <div className="mini-quiz">

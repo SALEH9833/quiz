@@ -29,6 +29,16 @@ Pour retenir l'ordre de 1 à 7 : « Pour Le Réseau, Tout Se Passe Automatiqueme
 Le switch travaille à la couche 2 (liaison, adresses MAC) ; le routeur à la couche 3 (réseau, adresses IP).
 :::
 
+:::question À quelle couche du modèle OSI se trouve l'adresse IP ?
+- [ ] Couche 2, liaison
+- [x] Couche 3, réseau
+- [ ] Couche 4, transport
+:::
+
+:::question Combien de couches compte le modèle OSI ?
+Le modèle OSI a [[7|sept]] couches.
+:::
+
 # Le modèle TCP/IP
 Niveau : Facile
 
@@ -40,6 +50,16 @@ Internet utilise un modèle plus simple, en 4 couches :
 - Application (OSI 5 à 7) : HTTP, DNS, SSH…
 
 Quand vous envoyez une page, chaque couche ajoute son en-tête : c'est l'**encapsulation**. À l'arrivée, chaque couche retire le sien.
+
+:::question HTTP appartient à quelle couche du modèle TCP/IP ?
+- [ ] Internet
+- [ ] Transport
+- [x] Application
+:::
+
+:::question Complétez
+Chaque couche ajoute son en-tête aux données : c'est l'[[encapsulation]].
+:::
 
 # Adresses IPv4 et masques
 Niveau : Moyen
@@ -76,6 +96,18 @@ Diffusion : 192.168.1.255
 Machines : 254
 :::
 
+:::question Laquelle de ces adresses est privée ?
+- [ ] 8.8.8.8
+- [x] 192.168.1.20
+- [ ] 41.250.10.3
+--- explication
+192.168.0.0/16, 10.0.0.0/8 et 172.16.0.0/12 sont réservées aux réseaux privés.
+:::
+
+:::question Complétez le masque d'un /24
+255.255.255.[[0]]
+:::
+
 # Découper en sous-réseaux
 Niveau : Moyen
 
@@ -100,6 +132,14 @@ Modifiez le programme pour découper le même réseau en 8 sous-réseaux. Quel p
 8 = 2^3 : on emprunte 3 bits, donc /27 (30 machines chacun) : new_prefix=27.
 :::
 
+:::question Combien de machines dans un sous-réseau /26 ?
+- [ ] 64
+- [x] 62
+- [ ] 30
+--- explication
+2^(32-26) = 64 adresses, moins l'adresse du réseau et celle de diffusion : 62.
+:::
+
 # Ports, TCP et UDP
 Niveau : Difficile
 
@@ -121,4 +161,14 @@ Une image en retard ne sert plus à rien : mieux vaut la perdre et passer à la 
 ports = {"HTTP": 80, "HTTPS": 443, "SSH": 22, "DNS": 53}
 for service, port in sorted(ports.items(), key=lambda x: x[1]):
     print(f"{port:>4}  {service}")
+:::
+
+:::question Quel protocole utilise une poignée de main SYN, SYN-ACK, ACK ?
+- [x] TCP
+- [ ] UDP
+- [ ] IP
+:::
+
+:::question Complétez les ports
+HTTPS utilise le port [[443]], SSH le port [[22]].
 :::

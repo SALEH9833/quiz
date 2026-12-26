@@ -28,6 +28,16 @@ Affichez toutes les colonnes de la table eleve.
 SELECT * FROM eleve;
 :::
 
+:::question Que veut dire * dans SELECT * FROM eleve ?
+- [x] Toutes les colonnes
+- [ ] Toutes les tables
+- [ ] Multiplier
+:::
+
+:::question Complétez pour lire les noms des élèves
+[[SELECT]] nom [[FROM]] eleve;
+:::
+
 # Filtrer et trier : WHERE, ORDER BY
 Niveau : Facile
 
@@ -50,6 +60,16 @@ Affichez les élèves de plus de 19 ans, du plus jeune au plus âgé.
 
 :::solution
 SELECT nom, age FROM eleve WHERE age > 19 ORDER BY age ASC;
+:::
+
+:::question Comment trier du plus grand au plus petit ?
+- [ ] ORDER BY age ASC
+- [x] ORDER BY age DESC
+- [ ] SORT age DOWN
+:::
+
+:::question Complétez pour garder seulement les élèves de Safi
+SELECT * FROM eleve [[WHERE]] ville = 'Safi';
 :::
 
 # Compter et regrouper : GROUP BY
@@ -79,6 +99,18 @@ Affichez seulement les villes qui ont au moins 2 élèves.
 SELECT ville, COUNT(*) AS eleves FROM eleve GROUP BY ville HAVING COUNT(*) >= 2;
 :::
 
+:::question Où met-on la condition COUNT(*) > 1 ?
+- [ ] Dans WHERE
+- [x] Dans HAVING
+- [ ] Dans ORDER BY
+--- explication
+WHERE filtre les lignes avant le regroupement, HAVING filtre les groupes après.
+:::
+
+:::question Complétez pour compter les élèves par ville
+SELECT ville, [[COUNT]](*) FROM eleve [[GROUP BY]] ville;
+:::
+
 # Relier deux tables : JOIN
 Niveau : Moyen
 
@@ -104,6 +136,17 @@ Affichez la moyenne de chaque élève, de la meilleure à la moins bonne.
 SELECT e.nom, AVG(n.valeur) AS moyenne
 FROM note n JOIN eleve e ON e.id = n.eleve_id
 GROUP BY e.id ORDER BY moyenne DESC;
+:::
+
+:::question Dans la table note, eleve_id est...
+- [ ] une clé primaire
+- [x] une clé étrangère vers eleve
+- [ ] un index unique
+:::
+
+:::question Complétez la jointure
+SELECT e.nom, n.valeur FROM note n
+[[JOIN]] eleve e [[ON]] e.id = n.eleve_id;
 :::
 
 # Modifier les données et sous-requêtes
@@ -135,4 +178,14 @@ Avec une sous-requête, affichez les notes supérieures à la moyenne de toutes 
 
 :::solution
 SELECT * FROM note WHERE valeur > (SELECT AVG(valeur) FROM note);
+:::
+
+:::question Que se passe-t-il avec DELETE FROM note; (sans WHERE) ?
+- [ ] Rien, il faut un WHERE
+- [ ] La table note est supprimée
+- [x] Toutes les lignes de la table note sont effacées
+:::
+
+:::question Complétez pour augmenter toutes les notes de SQL d'un point
+[[UPDATE]] note [[SET]] valeur = valeur + 1 WHERE matiere = 'SQL';
 :::

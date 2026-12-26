@@ -32,6 +32,13 @@ Essayez vous-même :
 <p>Étudiant en informatique.</p>
 :::
 
+:::question Dans quelle partie de la page met-on le contenu visible ?
+- [ ] head
+- [x] body
+--- explication
+head contient les informations sur la page ; ce qui s'affiche va dans body.
+:::
+
 # Les titres et les paragraphes
 
 - h1 à h6 : les titres, du plus grand au plus petit

@@ -3,6 +3,7 @@ import { it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { API, invite, creerCompte, viderBase, fermerConnexions, requete, UUID_INCONNU } from './aide/api.js';
 import en from '../src/langues/en.js';
 import ar from '../src/langues/ar.js';
@@ -36,7 +37,7 @@ it('le compte retient la langue du site', async () => {
 });
 
 it('chaque message d’erreur écrit dans le code a sa traduction anglaise et arabe', () => {
-  const racine = new URL('../src/', import.meta.url).pathname;
+  const racine = fileURLToPath(new URL('../src/', import.meta.url));
   const manquants = [];
   // Les dossiers et fichiers listés en une fois (withFileTypes) : pas de vérification séparée avant la lecture
   const parcourir = (d) => readdirSync(d, { withFileTypes: true }).forEach((e) => {

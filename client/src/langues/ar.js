@@ -2045,4 +2045,8 @@ export default {
   "Désactiver sur cet appareil": "التعطيل على هذا الجهاز",
   "Activer sur cet appareil": "التفعيل على هذا الجهاز",
   "Me prévenir pour": "أعلمني بـ",
+  "Installer l’application Quiz": "ثبّت تطبيق Quiz",
+  "Dans Safari, touchez le bouton Partager, puis « Sur l’écran d’accueil ».": "في Safari، اضغط على زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية».",
+  "Accès direct depuis votre écran d’accueil, même hors connexion.": "افتحه مباشرة من شاشتك الرئيسية، حتى دون اتصال.",
+  "Installer": "تثبيت",
 }

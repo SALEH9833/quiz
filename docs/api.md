@@ -456,3 +456,8 @@ GET /notifications/reglages (connecté) : { active, types, appareils, tous }. PU
 POST /notifications/abonnement { endpoint, keys: { p256dh, auth } } : abonne cet appareil (10 par compte, le plus ancien laisse sa place). L'endpoint doit être en https chez un vrai service de notification (fcm.googleapis.com, push.services.mozilla.com, push.apple.com, notify.windows.com), sinon 400 : le serveur n'envoie jamais de requête vers une adresse choisie par un visiteur.
 POST /notifications/desabonnement { endpoint } : 204.
 Envois : nouveau message privé (MESSAGE), avis ou devoir de la classe (CLASSE), inscription à un examen (EXAMEN), nouveau quiz ou cours d'un professeur suivi (ABONNEMENT), compte devenu professeur (COMPTE). Le titre et le texte sont dans la langue du compte ; un appareil désabonné (404 ou 410 du service) est oublié.
+
+## Indexation (v2.24.0)
+
+GET /sitemap.xml : le plan du site, généré à chaque demande (gardé 1 h) : les pages du site, chaque quiz publié et public, chaque cours publié et non masqué, chaque profil public de professeur, avec lastmod et les versions ?langue=en et ?langue=ar (xhtml:link hreflang).
+Les pages HTML (serveur/src/partage.js) : titre, description, adresse canonique, og:locale, hreflang (fr, en, ar, x-default) et données structurées JSON-LD (Quiz, Course, ProfilePage, WebSite à l'accueil). ?langue=en ou ar : html lang et dir, titres traduits, canonique avec la langue ; le site retient cette langue. Les espaces privés (/createur, /admin, /profil, /compte, /partie, /examen, /partage, liens d'activation), /connexion et /jouer reçoivent meta robots noindex.

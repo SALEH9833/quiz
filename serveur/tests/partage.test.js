@@ -4,7 +4,7 @@ import { it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { creerCompte, creerBrouillon, creerQuizPublie, viderBase, fermerConnexions, requete, UUID_INCONNU } from './aide/api.js';
-import { apercuPage, injecter, echapper } from '../src/partage.js';
+import { apercuPage, injecter, echapper, planDuSite } from '../src/partage.js';
 
 const INDEX = readFileSync(new URL('../../client/index.html', import.meta.url), 'utf8');
 let prof;
@@ -50,7 +50,10 @@ it('rien pour un brouillon, un quiz privé, un identifiant inconnu ou invalide',
   assert.equal(await apercuPage("/quiz/1' OR '1'='1"), null);
   assert.equal(await apercuPage(`/quiz/${quiz.id}/resultats`), null);
   assert.equal(await apercuPage('/'), null);
-  assert.equal(injecter(INDEX, null), INDEX);
+  // L'accueil : ses versions dans les autres langues et les données du site
+  const accueil = injecter(INDEX, null, { chemin: '/' });
+  assert.match(accueil, /hreflang="en" href="https:\/\/quiz\.salehmahamatsaleh\.com\/\?langue=en"/);
+  assert.match(accueil, /"@type":"WebSite"/);
 });
 
 it('un cours publié montre son titre et son image ; masqué, plus rien', async () => {
@@ -81,4 +84,43 @@ it('une image extérieure non sûre est ignorée', () => {
   const page = injecter(INDEX, { titre: 'T', description: 'D', chemin: '/cours/x', type: 'article', image: 'javascript:alert(1)' });
   assert.match(page, /og:image" content="https:\/\/quiz\.salehmahamatsaleh\.com\/images\/partage\.png"/);
   assert.equal(echapper(`<a href="x">'&`), '&lt;a href=&quot;x&quot;&gt;&#39;&amp;');
+});
+
+// ---------- Indexation (BF-P35) ----------
+
+it('une page dans une autre langue : lang, dir, canonique et titre traduits', async () => {
+  const page = injecter(INDEX, await apercuPage(`/quiz/${quiz.id}`, 'ar'), { chemin: `/quiz/${quiz.id}`, langue: 'ar' });
+  assert.match(page, /<html lang="ar" dir="rtl">/);
+  assert.match(page, new RegExp(`<link rel="canonical" href="https://quiz\\.salehmahamatsaleh\\.com/quiz/${quiz.id}\\?langue=ar"`));
+  assert.match(page, /<meta property="og:locale" content="ar_MA"/);
+  assert.match(page, /: اختبار \| Quiz<\/title>/);
+  assert.match(page, /hreflang="x-default"/);
+});
+
+it('les données structurées d’un quiz, sans balise qui ferme le script', async () => {
+  const page = injecter(INDEX, await apercuPage(`/quiz/${quiz.id}`), { chemin: `/quiz/${quiz.id}` });
+  const [, json] = page.match(/<script type="application\/ld\+json">([^<]*)<\/script>/);
+  const donnees = JSON.parse(json);
+  assert.equal(donnees['@type'], 'Quiz');
+  assert.equal(donnees.name, 'Les réseaux <b>&</b> "DNS"');
+  assert.doesNotMatch(json, /<\/?b>/);
+});
+
+it('les espaces privés et les pages de jeu ne sont pas indexés', async () => {
+  for (const chemin of ['/createur', '/admin/utilisateurs', '/profil', '/partie/x', '/connexion', `/jouer/${quiz.id}`]) {
+    const page = injecter(INDEX, await apercuPage(chemin), { chemin });
+    assert.match(page, /<meta name="robots" content="noindex"/, chemin);
+    assert.doesNotMatch(page, /hreflang/, chemin);
+  }
+  const cours = injecter(INDEX, await apercuPage('/cours'), { chemin: '/cours' });
+  assert.match(cours, /<title>Les cours \| Quiz<\/title>/);
+  assert.doesNotMatch(cours, /noindex/);
+});
+
+it('le plan du site : pages publiques, quiz publiés, avec les autres langues ; pas de brouillon', async () => {
+  const plan = await planDuSite('https://quiz.salehmahamatsaleh.com');
+  assert.match(plan, /<loc>https:\/\/quiz\.salehmahamatsaleh\.com\/cours<\/loc>/);
+  assert.match(plan, new RegExp(`<loc>https://quiz\\.salehmahamatsaleh\\.com/quiz/${quiz.id}</loc>`));
+  assert.doesNotMatch(plan, new RegExp(brouillon.id));
+  assert.match(plan, /hreflang="ar" href="https:\/\/quiz\.salehmahamatsaleh\.com\/cours\?langue=ar"/);
 });

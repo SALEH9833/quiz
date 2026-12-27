@@ -48,6 +48,7 @@ npm start applique d'abord les migrations qui manquent, puis lance le serveur.
 | URL_SITE | l'adresse du site, ex. https://quiz-xxxx.onrender.com (sans / à la fin) |
 | INACTIVITE_MINUTES | facultatif : déconnexion après ce temps sans activité (30 par défaut) |
 | BREVO_CLE_API | facultatif : la clé API Brevo pour envoyer de vrais e-mails (voir plus bas) |
+| VAPID_PUBLIQUE et VAPID_PRIVEE | facultatif : les clés des notifications (voir plus bas) ; sans elles, la carte Notifications ne s'affiche pas |
 | COURRIEL_EXPEDITEUR | facultatif : YümmaDev Quiz <noreply@yummadev.com>, une adresse validée chez Brevo |
 
 Étape 4 : Create Web Service. Le premier déploiement prend quelques minutes ; les journaux (Logs) doivent finir par :
@@ -150,3 +151,13 @@ Mesuré en local avec 130 élèves sans compte, tous derrière la même adresse 
 
 Étape 4 : Créer la session en direct, puis projeter le code ou le QR code.
 
+
+## Notifications (Web Push)
+
+Étape 1 : sur votre ordinateur, dans le dossier du projet : npm run cles-notifications -w serveur. La commande affiche deux lignes, VAPID_PUBLIQUE=… et VAPID_PRIVEE=….
+
+Étape 2 : copier ces deux lignes dans serveur/.env (pour essayer en local) et, sur Render, dans Environment (deux variables). Le service redémarre. Ne jamais les partager ni les mettre dans Git.
+
+Étape 3 : tester : se connecter, Mon compte, Notifications, « Activer sur cet appareil », accepter la demande du navigateur, puis s'envoyer un message depuis un autre compte.
+
+Changer les clés désabonne tous les appareils : chacun devra réactiver les notifications. Sur iPhone et iPad, les notifications marchent seulement quand le site est installé sur l'écran d'accueil (iOS 16.4 ou plus récent).

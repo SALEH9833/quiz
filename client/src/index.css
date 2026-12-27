@@ -2572,3 +2572,17 @@ input[type='checkbox'], input[type='radio'] { flex-shrink: 0; }
 [data-theme="sombre"] .annonce-temps { color: var(--sur-citron); }
 [data-theme="sombre"] img { filter: brightness(0.92); }
 [data-theme="sombre"] .session-qr, [data-theme="sombre"] .invitation-qr, [data-theme="sombre"] .devoir-qr, [data-theme="sombre"] .qr-2fa { filter: none; }
+
+/* ---------- Application installable et notifications ---------- */
+.bandeau-maj { position: fixed; z-index: 90; inset-inline: 0; bottom: 1rem; margin: 0 auto; width: min(520px, calc(100% - 1.6rem));
+  display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 0.8rem 0.6rem 1rem; border-radius: 999px;
+  background: var(--accent); color: var(--accent-texte); box-shadow: var(--ombre-papier); }
+.bandeau-maj span { flex: 1; font-weight: 750; }
+.bandeau-maj .bouton-icone { color: var(--accent-texte); }
+.installer { display: grid; gap: 0.4rem; }
+.installer-aide { max-width: 22rem; margin: 0; }
+.menu-lateral-bas .installer { margin-bottom: 0.8rem; }
+.notifications .types-notifications { border: none; padding: 0; margin: 1rem 0 0; display: grid; gap: 0.4rem; }
+.notifications .types-notifications legend { font-weight: 800; margin-bottom: 0.4rem; }
+.notifications .case { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
+@media (max-width: 760px) { .bandeau-maj { bottom: 5.5rem; } }

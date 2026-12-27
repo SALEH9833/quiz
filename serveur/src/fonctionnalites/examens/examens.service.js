@@ -4,6 +4,7 @@ import { config } from '../../config.js';
 import { envoyerCourriel } from '../../courriel.js';
 import * as depot from './examens.depot.js';
 import { trouverClasse as classeDuProfesseur } from '../classes/classes.depot.js';
+import { notifier } from '../notifications/notifications.js';
 
 const MINIMUM_QUESTIONS = 5;    // RG-03 : les mêmes règles qu'un quiz
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -51,7 +52,8 @@ export async function ajouterEleve(utilisateur, id, { identifiant: saisie } = {}
   if (!eleve) throw new ErreurApi(404, 'Aucun compte joueur actif ne correspond à ce pseudo ou cet e-mail');
   const ajoute = await depot.inscrireEleve(id, eleve.id);
   if (!ajoute) throw new ErreurApi(409, '{pseudo} est déjà inscrit à cet examen', undefined, { pseudo: eleve.pseudo });
-  // L'élève est prévenu par e-mail (sans attendre : l'envoi ne retarde pas le professeur)
+  // L'élève est prévenu par e-mail et par notification (sans attendre : l'envoi ne retarde pas le professeur)
+  notifier([eleve.id], 'EXAMEN', { titre: 'Nouvel examen : {titre}', texte: '{pseudo} vous a inscrit à cet examen.', lien: '/profil/examens', valeurs: { titre: examen.titre, pseudo: utilisateur.pseudo } });
   envoyerCourriel({
     a: eleve.email,
     langue: eleve.langue,
@@ -70,6 +72,7 @@ export async function ajouterClasse(utilisateur, id, { classeId } = {}) {
   const classe = await classeDuProfesseur(classeId, utilisateur.id);
   if (!classe) throw new ErreurApi(404, 'Classe introuvable');
   const inscrits = await depot.inscrireClasse(id, classeId);
+  notifier(inscrits.map((e) => e.id), 'EXAMEN', { titre: 'Nouvel examen : {titre}', texte: '{pseudo} vous a inscrit à cet examen.', lien: '/profil/examens', valeurs: { titre: examen.titre, pseudo: utilisateur.pseudo } });
   for (const eleve of inscrits) {
     envoyerCourriel({
       a: eleve.email,

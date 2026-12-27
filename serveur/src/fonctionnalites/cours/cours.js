@@ -9,6 +9,7 @@ import { ErreurApi } from '../../middlewares/erreurs.js';
 import { exigerRole } from '../../middlewares/droits.js';
 import { URL_IMAGE } from '../images/images.js';
 import { COURRIELS_MAX, envoyerCourriel } from '../../courriel.js';
+import { notifier } from '../notifications/notifications.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PSEUDO = /^[A-Za-z0-9_]{3,30}$/;
@@ -324,10 +325,13 @@ export async function prevenirAbonnesCours(coursId) {
   );
   if (!c) return 0;
   const { rows: abonnes } = await requete(
-    `SELECT u.email, u.langue FROM abonnement a JOIN utilisateur u ON u.id = a.abonne_id
+    `SELECT u.id, u.email, u.langue FROM abonnement a JOIN utilisateur u ON u.id = a.abonne_id
      WHERE a.professeur_id = $1 AND a.courriels AND u.actif ORDER BY a.cree_le LIMIT ${COURRIELS_MAX}`,
     [c.professeur_id]
   );
+  notifier(abonnes.map((a) => a.id), 'ABONNEMENT', {
+    titre: 'Nouveau cours de {pseudo}', texte: '{titre}', lien: `/cours/${c.id}`, valeurs: { pseudo: c.pseudo, titre: c.titre },
+  });
   for (const { email, langue } of abonnes) {
     await envoyerCourriel({
       a: email,

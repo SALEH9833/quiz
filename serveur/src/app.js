@@ -31,6 +31,7 @@ import { clePersonne } from './securite/cleLimite.js';
 import { bloquerSondes, surveiller } from './securite/journal.js';
 import { apercuPage, injecter } from './partage.js';
 import { lireLangue } from './langue.js';
+import { routesNotifications } from './fonctionnalites/notifications/notifications.js';
 export const app = express();
 
 app.disable('x-powered-by');                  // ne pas annoncer « Express » aux attaquants
@@ -110,6 +111,7 @@ api.use(routesCours);
 api.use(routesVisibilite);
 api.use(routesDiscussions);
 api.use(routesPhoto);
+api.use(routesNotifications);
 
 // 2. …puis on le branche sur /api/v1
 app.use('/api/v1', api);
@@ -133,6 +135,10 @@ if (!config.test && existsSync(site)) {
   // opaque) ; il peut évaluer le code de l'élève et charger Python et SQLite depuis cdn.jsdelivr.net, rien d'autre.
   app.get('/bac-a-sable.html', limiteSite, (req, res) => res.sendFile(dansSite('bac-a-sable.html'), { headers: {
     'Content-Security-Policy': BAC_A_SABLE, 'Cache-Control': 'no-cache',
+  } }));
+  // Le service worker de l'application : toujours relu (sinon une mise à jour du site mettrait des jours à arriver)
+  app.get('/sw.js', limiteSite, (req, res) => res.sendFile(dansSite('sw.js'), { headers: {
+    'Cache-Control': 'no-cache', 'Service-Worker-Allowed': '/',
   } }));
   app.use(express.static(site, { index: false }));
   // security.txt (RFC 9116) : comment signaler une faille. Le dossier commence par un point, express.static l'ignore

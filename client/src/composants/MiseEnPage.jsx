@@ -7,6 +7,7 @@ import { Icone } from './Icone.jsx'
 import { Logo } from './Logo.jsx'
 import { LiensReseaux } from './Reseaux.jsx'
 import { BoutonTheme, ChoixLangue, ChoixPreferences } from './ChoixPreferences.jsx'
+import { BoutonInstaller } from './Application.jsx'
 import { BoutonWhatsApp } from './BoutonWhatsApp.jsx'
 import { chargerAnnonces } from '../outils/annonces.js'
 import { t } from '../outils/langue.js'
@@ -213,6 +214,7 @@ function MenuLateral({ ouvert, fermer, utilisateur }) {
           <Link to="/a-propos#contact"><Icone nom="courriel" taille={20} />{' '}{t('Contact')}</Link>
         </nav>
         <div className="menu-lateral-bas">
+          <BoutonInstaller />
           <ChoixPreferences />
           <LiensReseaux />
         </div>
@@ -286,6 +288,7 @@ function PiedDePage() {
       </div>
       <div className="pied-bas">
         <span>{t('© 2026 Quiz · Développé par')}{' '}<strong>YümmaDev</strong></span>
+        <BoutonInstaller />
         <ChoixPreferences />
       </div>
     </footer>

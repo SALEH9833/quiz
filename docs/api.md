@@ -448,3 +448,11 @@ Après un changement, l'aperçu déjà gardé par Facebook ou LinkedIn se rafra�
 ## Langue de l'interface (v2.21.0)
 
 Chaque requête du site envoie l'en-tête X-Langue (fr, en ou ar), la langue choisie sur l'appareil. Le champ erreur des réponses est dans cette langue (français sans en-tête ou avec une langue inconnue). Un compte connecté retient sa langue (utilisateur.langue, renvoyée par GET /comptes/moi) : ses e-mails partent dans cette langue. Mot de passe oublié et demande de compte professeur : l'e-mail part dans la langue du site au moment de la demande.
+
+## Notifications (v2.23.0)
+
+GET /notifications/cle : { active, cle } ; active vaut false si les clés VAPID ne sont pas réglées.
+GET /notifications/reglages (connecté) : { active, types, appareils, tous }. PUT /notifications/reglages { types } : une liste parmi MESSAGE, CLASSE, EXAMEN, ABONNEMENT, COMPTE.
+POST /notifications/abonnement { endpoint, keys: { p256dh, auth } } : abonne cet appareil (10 par compte, le plus ancien laisse sa place). L'endpoint doit être en https chez un vrai service de notification (fcm.googleapis.com, push.services.mozilla.com, push.apple.com, notify.windows.com), sinon 400 : le serveur n'envoie jamais de requête vers une adresse choisie par un visiteur.
+POST /notifications/desabonnement { endpoint } : 204.
+Envois : nouveau message privé (MESSAGE), avis ou devoir de la classe (CLASSE), inscription à un examen (EXAMEN), nouveau quiz ou cours d'un professeur suivi (ABONNEMENT), compte devenu professeur (COMPTE). Le titre et le texte sont dans la langue du compte ; un appareil désabonné (404 ou 410 du service) est oublié.

@@ -3,6 +3,8 @@ import { ErreurApi } from '../../middlewares/erreurs.js';
 import * as depot from './sessions.depot.js';
 import * as direct from './direct.js';
 import { trouverClasse as classeDuProfesseur } from '../classes/classes.depot.js';
+import { notifier } from '../notifications/notifications.js';
+import { requete } from '../../db.js';
 
 const APPAREILS = ['ORDINATEUR', 'TABLETTE', 'TELEPHONE'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -82,11 +84,19 @@ export async function lancer(utilisateur, { quizId, surveillee = false, appareil
   for (let essai = 0; essai < 10; essai++) {
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
     try {
-      return await depot.creerSession({
+      const session = await depot.creerSession({
         quizId, hoteId: utilisateur.id, code, surveillee, appareils: choisis, avertissements: surveillee ? avertissements : 0, ordreAleatoire,
         pilote: !ordreAleatoire && pilote, chrono, retardataires, devoir, echeance: limite, classeId,
         sansCorrection: ordreAleatoire && sansCorrection,           // chacun à son rythme, sans correction
       });
+      // Un devoir pour la classe : chaque élève reçoit une notification
+      if (devoir && classeId) {
+        requete(`SELECT ce.eleve_id AS id, q.titre FROM classe_eleve ce, quiz q WHERE ce.classe_id = $1 AND q.id = $2`, [classeId, quizId])
+          .then(({ rows }) => notifier(rows.map((x) => x.id), 'CLASSE', {
+            titre: 'Nouveau devoir : {titre}', texte: 'À faire depuis « Mes devoirs ».', lien: '/profil/devoirs', valeurs: { titre: rows[0]?.titre ?? '' },
+          })).catch(() => {});
+      }
+      return session;
     } catch (err) {
       if (err.code !== '23505') throw err;
     }

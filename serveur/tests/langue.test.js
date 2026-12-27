@@ -1,7 +1,7 @@
 // Les messages du serveur dans la langue du site (X-Langue), et les e-mails dans la langue du compte
 import { it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { API, invite, creerCompte, viderBase, fermerConnexions, requete, UUID_INCONNU } from './aide/api.js';
 import en from '../src/langues/en.js';
@@ -38,10 +38,11 @@ it('le compte retient la langue du site', async () => {
 it('chaque message d’erreur écrit dans le code a sa traduction anglaise et arabe', () => {
   const racine = new URL('../src/', import.meta.url).pathname;
   const manquants = [];
-  const parcourir = (d) => readdirSync(d).forEach((n) => {
-    const c = join(d, n);
-    if (statSync(c).isDirectory()) { if (n !== 'langues') parcourir(c); return; }
-    if (!n.endsWith('.js')) return;
+  // Les dossiers et fichiers listés en une fois (withFileTypes) : pas de vérification séparée avant la lecture
+  const parcourir = (d) => readdirSync(d, { withFileTypes: true }).forEach((e) => {
+    const c = join(d, e.name);
+    if (e.isDirectory()) { if (e.name !== 'langues') parcourir(c); return; }
+    if (!e.name.endsWith('.js')) return;
     for (const [, m] of readFileSync(c, 'utf8').matchAll(/new ErreurApi\(\d+, '((?:[^'\\]|\\.)*)'/g)) {
       const cle = m.replace(/\\'/g, "'").replace(/\\n/g, '\n');
       if (typeof en[cle] !== 'string' || typeof ar[cle] !== 'string') manquants.push(cle);

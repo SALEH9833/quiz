@@ -2045,4 +2045,8 @@ export default {
   "Désactiver sur cet appareil": "Turn off on this device",
   "Activer sur cet appareil": "Turn on for this device",
   "Me prévenir pour": "Notify me about",
+  "Installer l’application Quiz": "Install the Quiz app",
+  "Dans Safari, touchez le bouton Partager, puis « Sur l’écran d’accueil ».": "In Safari, tap the Share button, then “Add to Home Screen”.",
+  "Accès direct depuis votre écran d’accueil, même hors connexion.": "Open it straight from your home screen, even offline.",
+  "Installer": "Install",
 }

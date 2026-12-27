@@ -2581,8 +2581,22 @@ input[type='checkbox'], input[type='radio'] { flex-shrink: 0; }
 .bandeau-maj .bouton-icone { color: var(--accent-texte); }
 .installer { display: grid; gap: 0.4rem; }
 .installer-aide { max-width: 22rem; margin: 0; }
-.menu-lateral-bas .installer { margin-bottom: 0.8rem; }
+.suggestion-installation { position: fixed; z-index: 89; inset-inline: 0; bottom: 1rem; margin: 0 auto; width: min(560px, calc(100% - 1.6rem));
+  display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 0.75rem 0.75rem 0.9rem; border-radius: 18px;
+  background: var(--fond); color: var(--encre); border: 1.5px solid var(--encre); box-shadow: var(--ombre-papier);
+  animation: monter-suggestion 0.3s ease-out; }
+.suggestion-installation img { border-radius: 12px; flex: none; }
+.suggestion-installation-texte { flex: 1; display: grid; gap: 0.1rem; min-width: 0; }
+.suggestion-installation-texte span { font-size: 0.85rem; opacity: 0.8; }
+.suggestion-installation .bouton { flex: none; }
+@media (max-width: 560px) {
+  .suggestion-installation { display: grid; grid-template-columns: auto 1fr auto; row-gap: 0.6rem; }
+  .suggestion-installation .bouton-pilule { grid-column: 1 / -1; grid-row: 2; justify-content: center; }
+  .suggestion-installation .bouton-icone { grid-column: 3; grid-row: 1; align-self: start; }
+}
+@keyframes monter-suggestion { from { transform: translateY(120%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .suggestion-installation { animation: none; } }
 .notifications .types-notifications { border: none; padding: 0; margin: 1rem 0 0; display: grid; gap: 0.4rem; }
 .notifications .types-notifications legend { font-weight: 800; margin-bottom: 0.4rem; }
 .notifications .case { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
-@media (max-width: 760px) { .bandeau-maj { bottom: 5.5rem; } }
+@media (max-width: 760px) { .bandeau-maj, .suggestion-installation { bottom: 5.5rem; } }

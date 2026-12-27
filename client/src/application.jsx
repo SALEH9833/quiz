@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router/dom'
 import { routeur } from './routeur.jsx'
 import { BandeauReseau } from './composants/BandeauReseau.jsx'
-import { BandeauMiseAJour } from './composants/Application.jsx'
+import { BandeauMiseAJour, SuggestionInstallation } from './composants/Application.jsx'
 import { enregistrerApplication } from './outils/pwa.js'
 import { SessionProvider } from './session/SessionProvider.jsx'
 import { annoncerOnglet } from './outils/onglets.js'
@@ -22,6 +22,7 @@ export function demarrer() {
         <RouterProvider router={routeur} />
         <BandeauReseau />
         <BandeauMiseAJour />
+        <SuggestionInstallation routeur={routeur} />
       </SessionProvider>
     </StrictMode>,
   )

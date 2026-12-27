@@ -3,6 +3,7 @@ import { Avatar } from './Avatar.jsx'
 import { EnTetePage } from './EnTetePage.jsx'
 import { FormulairesCompte } from './FormulairesCompte.jsx'
 import { DeuxFacteurs } from './DeuxFacteurs.jsx'
+import { CarteNotifications } from './Notifications.jsx'
 import { formaterDate } from '../outils/format.js'
 import { libelleRole } from '../outils/espace.js'
 import { t } from '../outils/langue.js'
@@ -26,6 +27,8 @@ export function PageMonCompte() {
       </div>
 
       <DeuxFacteurs />
+
+      <CarteNotifications />
 
       <FormulairesCompte />
     </>

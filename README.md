@@ -30,7 +30,7 @@ Fait : Mesure d'audience avec Cloudflare Web Analytics
 
 [ ] Recette manuelle complète, avec de vrais téléphones ([docs/recette.md](docs/recette.md))
 
-Fait : Phase 9 (v2.20.0 à v2.22.0) : aperçus des liens partagés, page sur les limites de la surveillance, thème clair, sombre ou automatique, tout le site en français, anglais et arabe (messages du serveur et e-mails compris)
+Fait : Phase 9 (v2.20.0 à v2.23.0) : aperçus des liens partagés, page sur les limites de la surveillance, thème clair, sombre ou automatique, tout le site en français, anglais et arabe (messages du serveur et e-mails compris), application installable et notifications
 
 Prévu ensuite : publicité et contenus payants (phase 10).
 
@@ -57,6 +57,7 @@ Prévu ensuite : publicité et contenus payants (phase 10).
 | v2.9.2 | « Modifier mon profil » réservé au professeur connecté sur sa page ; connexion revérifiée au retour sur l'onglet ; exemples de cours et de fichier Moodle ; documentation à jour |
 | v2.9.3 | Nouvelle discussion : la liste des contacts défile dans sa carte, titre selon le compte ; cases à cocher qui ne rétrécissent plus |
 | v2.10.0 | Publication directe : le professeur publie lui-même après une vérification automatique, sans validation de l'administration ; l'administration retire un quiz avec un motif et crée des comptes |
+| v2.23.0 | Application installable (PWA) : manifeste, icônes, service worker qui garde les fichiers du site et affiche une page hors connexion (l'API n'est jamais gardée), bouton « Installer l'application » et aide pour iPhone, bandeau « Nouvelle version disponible ». Notifications (Web Push) : un compte abonne ses appareils dans Mon compte et choisit ses types (messages, classe, examens, professeurs suivis, compte) ; seules les adresses des vrais services de notification sont acceptées (migration 047) |
 | v2.22.0 | Traduction complète : espace élève, espace professeur, administration et salle d'examen en anglais et en arabe ; messages d'erreur du serveur dans la langue du site (en-tête X-Langue) ; chaque compte retient sa langue (migration 046) et reçoit ses e-mails dans cette langue ; test de couverture des traductions du serveur |
 | v2.21.0 | Langues et thèmes : interface en français, anglais ou arabe (de droite à gauche), choisie dans l'en-tête, le menu ou le pied de page et retenue sur l'appareil ; thème clair, sombre ou automatique (comme l'appareil), sans éclair blanc au chargement ; pages publiques, cours, jeu et sessions traduits, catégories communes traduites ; vérification des traductions dans la CI (npm run traductions -w client) |
 | v2.20.0 | Liens partagés : un lien vers un quiz, un cours ou un professeur montre sur WhatsApp, Facebook ou LinkedIn son titre, une description et une image (image de partage du site, ou image du cours) ; nouvelle page publique « Surveillance des examens » (ce qui est détecté, ce qui ne peut pas l'être, conseils), liée depuis le pied de page, le guide et la création de session ; icône du site aux couleurs du logo |

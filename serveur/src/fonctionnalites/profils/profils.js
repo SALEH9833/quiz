@@ -11,6 +11,7 @@ import { exigerRole } from '../../middlewares/droits.js';
 import { exigerConnexion } from '../../middlewares/authentification.js';
 import { COURRIELS_MAX, envoyerCourriel } from '../../courriel.js';
 import { coursDuProfesseur } from '../cours/cours.js';
+import { notifier } from '../notifications/notifications.js';
 
 const PAR_PAGE = 12;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -314,10 +315,13 @@ export async function prevenirAbonnes(quizId) {
   );
   if (!quiz) return 0;
   const { rows: abonnes } = await requete(
-    `SELECT u.email, u.langue FROM abonnement a JOIN utilisateur u ON u.id = a.abonne_id
+    `SELECT u.id, u.email, u.langue FROM abonnement a JOIN utilisateur u ON u.id = a.abonne_id
      WHERE a.professeur_id = $1 AND a.courriels AND u.actif ORDER BY a.cree_le LIMIT ${COURRIELS_MAX}`,
     [quiz.professeur_id]
   );
+  notifier(abonnes.map((a) => a.id), 'ABONNEMENT', {
+    titre: 'Nouveau quiz de {pseudo}', texte: '{titre}', lien: `/quiz/${quiz.id}`, valeurs: { pseudo: quiz.pseudo, titre: quiz.titre },
+  });
   for (const { email, langue } of abonnes) {
     await envoyerCourriel({
       a: email,

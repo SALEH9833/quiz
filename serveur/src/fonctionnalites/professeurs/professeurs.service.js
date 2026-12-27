@@ -5,6 +5,7 @@ import {
   validerPseudo, validerEmail, lienActivation, hacheInutilisable, DUREE_ACTIVATION_JOURS,
 } from '../comptes/comptes.service.js';
 import * as depot from './professeurs.depot.js';
+import { notifier } from '../notifications/notifications.js';
 
 const STATUTS = ['EN_ATTENTE', 'ACCEPTEE', 'REFUSEE'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -116,6 +117,7 @@ export async function decider(admin, id, { decision, motif } = {}) {
   } else if (compte.cree) {
     await envoyerActivation(compte.id, compte.pseudo, demande.email);
   } else {
+    notifier([compte.id], 'COMPTE', { titre: 'Votre compte est maintenant un compte professeur', texte: 'Ouvrez votre espace professeur pour créer vos quiz.', lien: '/createur' });
     await envoyerCourriel({
       a: demande.email,
       sujet: 'Votre compte est maintenant un compte professeur',

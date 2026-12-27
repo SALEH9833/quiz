@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router/dom'
 import { routeur } from './routeur.jsx'
 import { BandeauReseau } from './composants/BandeauReseau.jsx'
+import { BandeauMiseAJour } from './composants/Application.jsx'
+import { enregistrerApplication } from './outils/pwa.js'
 import { SessionProvider } from './session/SessionProvider.jsx'
 import { annoncerOnglet } from './outils/onglets.js'
 import { suivreNavigation } from './outils/historique.js'
@@ -12,12 +14,14 @@ import { suivreNavigation } from './outils/historique.js'
 export function demarrer() {
   annoncerOnglet()   // pendant un examen, l'ouverture d'un autre onglet du site est un écart
   suivreNavigation(routeur)   // le retour ramène à la page d'avant, au même endroit
+  enregistrerApplication()    // l'application installable (PWA) et les notifications
 
   createRoot(document.getElementById('root')).render(
     <StrictMode>
       <SessionProvider>
         <RouterProvider router={routeur} />
         <BandeauReseau />
+        <BandeauMiseAJour />
       </SessionProvider>
     </StrictMode>,
   )

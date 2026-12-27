@@ -185,7 +185,7 @@ export async function supprimerAvis(classeId, avisId) {
 
 export async function courrielsDeLaClasse(classeId) {
   const { rows } = await requete(
-    `SELECT u.email, u.pseudo, u.langue FROM classe_eleve ce JOIN utilisateur u ON u.id = ce.eleve_id WHERE ce.classe_id = $1 AND u.actif`,
+    `SELECT u.id, u.email, u.pseudo, u.langue FROM classe_eleve ce JOIN utilisateur u ON u.id = ce.eleve_id WHERE ce.classe_id = $1 AND u.actif`,
     [classeId]
   );
   return rows;

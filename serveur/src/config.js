@@ -38,6 +38,10 @@ export const config = Object.freeze({
   // Annonces (facultatif) : l'identifiant éditeur « ca-pub-… ». Sans lui, aucune annonce et pas d'ads.txt
   annonces: /^ca-pub-\d{10,20}$/.test(process.env.ADSENSE_CLIENT ?? '') ? process.env.ADSENSE_CLIENT : null,
   courrielExpediteur: expediteur(process.env.COURRIEL_EXPEDITEUR),
+  // Notifications (Web Push) : facultatif. Les deux clés VAPID se créent avec npm run cles-notifications -w serveur
+  vapid: process.env.VAPID_PUBLIQUE && process.env.VAPID_PRIVEE
+    ? { publique: process.env.VAPID_PUBLIQUE, privee: process.env.VAPID_PRIVEE, sujet: process.env.VAPID_SUJET || 'mailto:contact@yummadev.com' }
+    : null,
   // En production, l'administration exige la double authentification (ADMIN_2FA=facultatif pour la désactiver)
   admin2faObligatoire: process.env.NODE_ENV === 'production' ? process.env.ADMIN_2FA !== 'facultatif' : process.env.ADMIN_2FA === 'obligatoire',
   // Limites de débit coupées pour les tests et le remplissage de démo, JAMAIS en production

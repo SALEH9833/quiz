@@ -3,6 +3,7 @@ import { config } from '../../config.js';
 import { envoyerCourriel } from '../../courriel.js';
 import { trouverClasse } from '../classes/classes.depot.js';
 import * as depot from './messages.depot.js';
+import { notifier } from '../notifications/notifications.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TEXTE_MAX = 2000;
@@ -45,6 +46,10 @@ export async function envoyer(utilisateur, partenaireId, { texte: contenu } = {}
     throw new ErreurApi(404, 'Destinataire introuvable');
   }
   const { message, dejaNonLus } = await depot.envoyer(utilisateur.id, partenaireId, propre);
+  notifier([p.id], 'MESSAGE', {
+    titre: 'Nouveau message de {pseudo}', texte: '{extrait}', lien: p.role === 'JOUEUR' ? '/profil/messages' : '/createur/messages',
+    valeurs: { pseudo: utilisateur.pseudo, extrait: propre.length > 140 ? `${propre.slice(0, 139)}…` : propre },
+  });
   // Un e-mail au premier message non lu seulement : pas un e-mail par message
   if (dejaNonLus === 0) {
     envoyerCourriel({
@@ -104,6 +109,9 @@ export async function publierAvis(utilisateur, id, { titre, texte: contenu, cour
   const c = texte(contenu, 'Le texte', TEXTE_MAX);
   if (typeof courriel !== 'boolean') throw new ErreurApi(400, 'courriel : true ou false');
   const avis = await depot.creerAvis(id, utilisateur.id, t, c);
+  depot.courrielsDeLaClasse(id).then((eleves) => notifier(eleves.map((e) => e.id), 'CLASSE', {
+    titre: '{nom} : nouvel avis', texte: '{titre}', lien: '/profil/classes', valeurs: { nom: classe.nom, titre: t },
+  })).catch(() => {});
   if (courriel) {
     const eleves = await depot.courrielsDeLaClasse(id);
     for (let i = 0; i < eleves.length; i += 10) {

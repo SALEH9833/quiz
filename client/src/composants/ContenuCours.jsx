@@ -12,6 +12,7 @@ import { lireBlocs } from '../outils/texteCours.js'
 import { Icone } from './Icone.jsx'
 import { Terminal } from './Terminal.jsx'
 import { QuestionCours } from './QuestionCours.jsx'
+import { t } from '../outils/langue.js'
 
 const EN_LIGNE = /(\*\*[^*\n]+\*\*|`[^`\n]+`|https?:\/\/[^\s<>()"']+[^\s<>()"'.,;:!?])/g
 
@@ -40,10 +41,10 @@ function enLigne(texte, cle) {
 
 // Les boîtes : leur nom affiché et leur icône
 const BOITES = {
-  exercice: { libelle: 'Exercice', icone: 'modifier' },
-  solution: { libelle: 'Voir la solution', icone: 'verifie' },
-  astuce: { libelle: 'Astuce', icone: 'eclair' },
-  attention: { libelle: 'Attention', icone: 'alerte' },
+  exercice: { libelle: t('Exercice'), icone: 'modifier' },
+  solution: { libelle: t('Voir la solution'), icone: 'verifie' },
+  astuce: { libelle: t('Astuce'), icone: 'eclair' },
+  attention: { libelle: t('Attention'), icone: 'alerte' },
 }
 
 export function ContenuCours({ texte }) {

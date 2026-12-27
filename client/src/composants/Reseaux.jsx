@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { FaFacebookF, FaGithub, FaInstagram, FaLinkedinIn, FaTiktok, FaWhatsapp } from 'react-icons/fa6'
 import { AUTEUR, RESEAUX } from '../outils/auteur.js'
+import { t } from '../outils/langue.js'
 
 // Les vrais logos des réseaux (Font Awesome), avec la couleur de chaque marque au survol
 const LOGOS = { tiktok: FaTiktok, instagram: FaInstagram, linkedin: FaLinkedinIn, github: FaGithub, facebook: FaFacebookF, whatsapp: FaWhatsapp }
@@ -45,19 +46,19 @@ export function PhotoAuteur({ taille = 160 }) {
   }
   return (
     <>
-      <button type="button" className="photo-bouton" onClick={() => setGrande(true)} aria-label={`Agrandir la photo de ${AUTEUR.nom}`} title="Agrandir">
-        <img className="photo-auteur" src={AUTEUR.photo} alt={`Photo de ${AUTEUR.nom}`} width={taille} height={taille}
+      <button type="button" className="photo-bouton" onClick={() => setGrande(true)} aria-label={t('Agrandir la photo de {nom}', { nom: AUTEUR.nom })} title={t('Agrandir')}>
+        <img className="photo-auteur" src={AUTEUR.photo} alt={t('Photo de {nom}', { nom: AUTEUR.nom })} width={taille} height={taille}
           loading="lazy" onError={() => setAbsente(true)} />
         <span className="photo-loupe" aria-hidden="true">+</span>
       </button>
       {/* Portail : rendu dans <body>, pour couvrir tout l'écran même dans une carte animée */}
       {grande && createPortal(
-        <div className="photo-agrandie" role="dialog" aria-modal="true" aria-label={`Photo de ${AUTEUR.nom}`} onClick={() => setGrande(false)}>
+        <div className="photo-agrandie" role="dialog" aria-modal="true" aria-label={t('Photo de {nom}', { nom: AUTEUR.nom })} onClick={() => setGrande(false)}>
           <figure onClick={(e) => e.stopPropagation()}>
-            <img src={AUTEUR.photo} alt={`Photo de ${AUTEUR.nom}`} />
+            <img src={AUTEUR.photo} alt={t('Photo de {nom}', { nom: AUTEUR.nom })} />
             <figcaption>{AUTEUR.nom} · {AUTEUR.marque}</figcaption>
           </figure>
-          <button type="button" className="photo-fermer" aria-label="Fermer" onClick={() => setGrande(false)}>×</button>
+          <button type="button" className="photo-fermer" aria-label={t('Fermer')} onClick={() => setGrande(false)}>×</button>
         </div>,
         document.body,
       )}

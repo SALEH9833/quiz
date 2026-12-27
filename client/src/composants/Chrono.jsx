@@ -1,5 +1,6 @@
 import { useSecondesRestantes } from '../hooks/useSecondesRestantes.js'
 import { formaterDuree } from '../outils/format.js'
+import { t } from '../outils/langue.js'
 
 export function Chrono({ fin, total }) {
   const secondes = Math.min(total, useSecondesRestantes(fin))
@@ -9,7 +10,7 @@ export function Chrono({ fin, total }) {
       <div
         className="chrono-barre"
         role="progressbar"
-        aria-label="Temps restant"
+        aria-label={t('Temps restant')}
         aria-valuemin={0}
         aria-valuemax={total}
         aria-valuenow={secondes}

@@ -13,6 +13,7 @@ import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { preparerImage } from '../../outils/images.js'
 import { NIVEAUX } from '../../outils/format.js'
 import { CHAPITRES_MAX, CHAPITRE_MAX, FORMATS_COURS, decouperEnChapitres, lireFichierCours } from '../../outils/importCours.js'
+import { LOCALE } from '../../outils/langue.js'
 
 const VIDE = { titre: '', resume: '', module: '', niveau: 'FACILE', image: '', contenu: '', publie: false, quizIds: [], categorieId: '', chapitres: [] }
 const MODELE = `## Introduction
@@ -368,7 +369,7 @@ function ChapitreEditeur({ chapitre: c, numero, total, quizPublics, modifier, de
           </button>
         ))}
       </div>
-      <small className="aide">{c.contenu.length.toLocaleString('fr-FR')} / {CHAPITRE_MAX.toLocaleString('fr-FR')}</small>
+      <small className="aide">{c.contenu.length.toLocaleString(LOCALE)} / {CHAPITRE_MAX.toLocaleString(LOCALE)}</small>
       <label className="champ">
         <span>Mini-quiz du chapitre (facultatif)</span>
         <select value={c.quizId} onChange={(e) => modifier('quizId', e.target.value)}>

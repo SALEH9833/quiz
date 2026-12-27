@@ -7,6 +7,8 @@ import { Icone } from './Icone.jsx'
 import { MarqueLogo } from './Logo.jsx'
 import { libelleRole } from '../outils/espace.js'
 import { BarreOnglets } from './MiseEnPage.jsx'
+import { ChoixPreferences } from './ChoixPreferences.jsx'
+import { t, FRANCAIS } from '../outils/langue.js'
 
 
 // Le gabarit commun à tous les espaces connectés (joueur, créateur, admin) :
@@ -30,14 +32,15 @@ export function GabaritLateral({ accueil, lienCompte, lienSite = false, onglets 
   const fermerSurLien = (e) => { if (e.target.closest('a, button')) setMenuOuvert(false) }
 
   return (
-    <div className={`espace${menuOuvert ? ' menu-ouvert' : ''}${onglets ? ' espace-onglets' : ''}`}>
-      {enCours && <div className="barre-chargement" role="progressbar" aria-label="Chargement de la page" />}
+    // Les espaces ne sont pas encore traduits : ils restent en français, de gauche à droite (FRANCAIS)
+    <div className={`espace${menuOuvert ? ' menu-ouvert' : ''}${onglets ? ' espace-onglets' : ''}`} {...FRANCAIS}>
+      {enCours && <div className="barre-chargement" role="progressbar" aria-label={t('Chargement de la page')} />}
       <header className="barre-mobile">
         <Link to={accueil} className="barre-logo">
           <MarqueLogo taille={30} />
           <span className="logo-nom">Quiz</span>
         </Link>
-        <button type="button" className="bouton-menu" aria-label="Ouvrir le menu" aria-expanded={menuOuvert} aria-controls="menu-espace"
+        <button type="button" className="bouton-menu" aria-label={t('Ouvrir le menu')} aria-expanded={menuOuvert} aria-controls="menu-espace"
           onClick={() => setMenuOuvert(true)}>
           <Icone nom="menu" taille={22} />
         </button>
@@ -49,11 +52,11 @@ export function GabaritLateral({ accueil, lienCompte, lienSite = false, onglets 
             <MarqueLogo taille={32} />
             <span className="logo-nom">Quiz</span>
           </Link>
-          <button type="button" className="bouton-menu bouton-fermer-menu" aria-label="Fermer le menu" onClick={() => setMenuOuvert(false)}>
+          <button type="button" className="bouton-menu bouton-fermer-menu" aria-label={t('Fermer le menu')} onClick={() => setMenuOuvert(false)}>
             <Icone nom="faux" taille={22} />
           </button>
         </div>
-        <nav className="barre-nav" aria-label="Menu">{children}</nav>
+        <nav className="barre-nav" aria-label={t('Menu')}>{children}</nav>
         <BlocCompte utilisateur={utilisateur} lienCompte={lienCompte} lienSite={lienSite} />
       </aside>
       <main className="espace-contenu">
@@ -91,6 +94,7 @@ function BlocCompte({ utilisateur, lienCompte, lienSite }) {
   const naviguer = useNavigate()
   return (
     <div className="bloc-compte">
+      <ChoixPreferences />
       <div className="carte-utilisateur">
         <Avatar utilisateur={utilisateur} />
         <span>
@@ -99,11 +103,11 @@ function BlocCompte({ utilisateur, lienCompte, lienSite }) {
         </span>
       </div>
       {/* L'équipe peut aller voir le site public ; un bouton « Retour à mon espace » l'y attend */}
-      {lienSite && <Lien to="/" icone="site" fin>Voir le site</Lien>}
-      <Lien to={lienCompte} icone="compte" fin>Mon compte</Lien>
+      {lienSite && <Lien to="/" icone="site" fin>{t('Voir le site')}</Lien>}
+      <Lien to={lienCompte} icone="compte" fin>{t('Mon compte')}</Lien>
       <button type="button" className="barre-lien barre-lien-sortie" onClick={() => { naviguer('/'); deconnecter() }}>
         <Icone nom="sortie" taille={18} />
-        <span>Se déconnecter</span>
+        <span>{t('Se déconnecter')}</span>
       </button>
     </div>
   )

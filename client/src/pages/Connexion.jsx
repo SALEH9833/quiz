@@ -8,6 +8,7 @@ import { Champ } from '../composants/Champ.jsx'
 import { MessageErreur } from '../composants/MessageErreur.jsx'
 import { adresseDeRetour } from '../outils/retour.js'
 import { destinationApresConnexion } from '../outils/espace.js'
+import { t } from '../outils/langue.js'
 
 export function Connexion() {
   const { utilisateur, connecter } = useSession()
@@ -49,37 +50,37 @@ export function Connexion() {
 
   if (jeton) {
     return (
-      <PageAcces titre="Double authentification">
+      <PageAcces titre={t('Double authentification')}>
         <form className="carte formulaire" onSubmit={soumettreCode}>
           <p className="aide">{secours
-            ? 'Tapez l’un de vos codes de secours (chacun ne sert qu’une fois).'
-            : 'Ouvrez votre application d’authentification et tapez le code à 6 chiffres affiché pour Quiz.'}</p>
+            ? t('Tapez l’un de vos codes de secours (chacun ne sert qu’une fois).')
+            : t('Ouvrez votre application d’authentification et tapez le code à 6 chiffres affiché pour Quiz.')}</p>
           <MessageErreur erreur={erreur} />
           {secours
-            ? <Champ label="Code de secours" autoComplete="one-time-code" required autoFocus value={code} onChange={(e) => setCode(e.target.value)} />
-            : <Champ label="Code à 6 chiffres" inputMode="numeric" autoComplete="one-time-code" required autoFocus pattern="\d{3} ?\d{3}" maxLength={7}
+            ? <Champ label={t('Code de secours')} autoComplete="one-time-code" required autoFocus value={code} onChange={(e) => setCode(e.target.value)} />
+            : <Champ label={t('Code à 6 chiffres')} inputMode="numeric" autoComplete="one-time-code" required autoFocus pattern="\d{3} ?\d{3}" maxLength={7}
                 value={code} onChange={(e) => setCode(e.target.value)} />}
-          <button type="submit" className="bouton bouton-pilule bouton-citron bouton-plein" disabled={envoi}>{envoi ? 'Vérification…' : 'Valider'}</button>
+          <button type="submit" className="bouton bouton-pilule bouton-citron bouton-plein" disabled={envoi}>{envoi ? t('Vérification…') : t('Valider')}</button>
           <button type="button" className="bouton-lien lien-oubli" onClick={() => { setSecours(!secours); setCode(''); effacer() }}>
-            {secours ? 'Utiliser le code de l’application' : 'Téléphone perdu ? Utiliser un code de secours'}
+            {secours ? t('Utiliser le code de l’application') : t('Téléphone perdu ? Utiliser un code de secours')}
           </button>
         </form>
-        <p className="acces-bas"><button type="button" className="bouton-lien" onClick={() => { setJeton(null); setCode(''); effacer() }}>Revenir à la connexion</button></p>
+        <p className="acces-bas"><button type="button" className="bouton-lien" onClick={() => { setJeton(null); setCode(''); effacer() }}>{t('Revenir à la connexion')}</button></p>
       </PageAcces>
     )
   }
 
   return (
-    <PageAcces titre="Connexion">
+    <PageAcces titre={t('Connexion')}>
       <form className="carte formulaire" onSubmit={soumettre}>
         {state?.message && !erreur && <p className="alerte alerte-succes">{state.message}</p>}
         <MessageErreur erreur={erreur} />
-        <Champ label="E-mail" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-        <Champ label="Mot de passe" type="password" autoComplete="current-password" required value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} />
-        <button type="submit" className="bouton bouton-pilule bouton-citron bouton-plein" disabled={envoi}>{envoi ? 'Connexion…' : 'Se connecter'}</button>
-        <Link to="/mot-de-passe-oublie" className="lien-oubli">Mot de passe oublié ?</Link>
+        <Champ label={t('E-mail')} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Champ label={t('Mot de passe')} type="password" autoComplete="current-password" required value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} />
+        <button type="submit" className="bouton bouton-pilule bouton-citron bouton-plein" disabled={envoi}>{envoi ? t('Connexion…') : t('Se connecter')}</button>
+        <Link to="/mot-de-passe-oublie" className="lien-oubli">{t('Mot de passe oublié ?')}</Link>
       </form>
-      <p className="acces-bas">Pas encore de compte ? <Link to={`/inscription${search}`}>Créer un compte</Link></p>
+      <p className="acces-bas">{t('Pas encore de compte ?')}{' '}<Link to={`/inscription${search}`}>{t('Créer un compte')}</Link></p>
     </PageAcces>
   )
 }

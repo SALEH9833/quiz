@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { t } from '../outils/langue.js'
 
 // Le logo : un carré marron arrondi, un « Q » et une coche citron
 export function MarqueLogo({ taille = 36 }) {
@@ -13,7 +14,7 @@ export function MarqueLogo({ taille = 36 }) {
 
 export function Logo() {
   return (
-    <Link to="/" className="logo" aria-label="Quiz, accueil">
+    <Link to="/" className="logo" aria-label={t('Quiz, accueil')}>
       <MarqueLogo />
       <span className="logo-nom">Quiz</span>
     </Link>

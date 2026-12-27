@@ -7,6 +7,7 @@ import { estTapee } from '../outils/statuts.js'
 import { RangerOrdre } from './RangerOrdre.jsx'
 import { SaisieTrous } from './SaisieTrous.jsx'
 import { ImageReponse, TexteMath } from './TexteMath.jsx'
+import { t } from '../outils/langue.js'
 
 // Le plateau de jeu : une question, son chrono, ses réponses. Sert au quiz ET à l'examen.
 // Jamais de correction pendant la partie (un voisin pourrait lire l'écran) : elle est sur la page de résultat.
@@ -124,15 +125,15 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
   return (
     <section className="partie">
       <MessageErreur erreur={erreur} />
-      {reseau && <p className="alerte alerte-info" role="status">Connexion perdue : votre réponse sera renvoyée dès que le réseau revient…</p>}
+      {reseau && <p className="alerte alerte-info" role="status">{t('Connexion perdue : votre réponse sera renvoyée dès que le réseau revient…')}</p>}
 
       <article className="plateau plateau-partie">
         <div className="plateau-haut">
-          <span className="plateau-etape">{quiz.titre} · Question {question.position} / {question.nombreQuestions}</span>
+          <span className="plateau-etape">{quiz.titre} · {t('Question {n} / {total}', { n: question.position, total: question.nombreQuestions })}</span>
           {surveille
-            ? <span className="plateau-score plateau-surveille"><Icone nom="surveille" taille={14} /> Surveillé</span>
+            ? <span className="plateau-score plateau-surveille"><Icone nom="surveille" taille={14} />{' '}{t('Surveillé')}</span>
             : examen || sansCorrection ? null
-            : <span className="plateau-score">{score} <small>pts</small></span>}
+            : <span className="plateau-score">{score} <small>{t('pts')}</small></span>}
         </div>
         <div className="plateau-progression" aria-hidden="true">
           {Array.from({ length: question.nombreQuestions }, (_, i) => (
@@ -144,10 +145,10 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
         {/* En haut les images (celle de tout le quiz, puis celle de la question), ensuite l'énoncé, puis les réponses */}
         {quiz.image && <img className="illustration illustration-quiz" src={quiz.image} alt="" />}
         {question.image && <img className="illustration" src={question.image} alt="" />}
-        <h1 className="plateau-question" dir="auto">{trous ? 'Complétez le texte' : <TexteMath texte={question.enonce} />}</h1>
+        <h1 className="plateau-question" dir="auto">{trous ? t('Complétez le texte') : <TexteMath texte={question.enonce} />}</h1>
         {question.extraitCode && <pre className="code code-sombre"><code>{question.extraitCode}</code></pre>}
-        {multiple && <p className="consigne">Plusieurs bonnes réponses : sélectionnez-les toutes, puis validez.</p>}
-        {question.type === 'SONDAGE' && <p className="consigne">Sondage : pas de bonne réponse, donnez votre avis (hors score).</p>}
+        {multiple && <p className="consigne">{t('Plusieurs bonnes réponses : sélectionnez-les toutes, puis validez.')}</p>}
+        {question.type === 'SONDAGE' && <p className="consigne">{t('Sondage : pas de bonne réponse, donnez votre avis (hors score).')}</p>}
         {trous && (
           <SaisieTrous key={question.id} enonce={question.enonce} mots={mots} changer={setMots} bloque={envoi || pause} valider={() => repondre([])} />
         )}
@@ -183,7 +184,7 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
 
         {aChoisir && (
           <button type="button" className="bouton bouton-pilule bouton-citron bouton-valider" disabled={envoi || pause || choix.length === 0} onClick={() => repondre(choix)}>
-            Valider ma réponse
+            {t('Valider ma réponse')}
           </button>
         )}
       </article>
@@ -195,12 +196,12 @@ export function JeuQuestions({ partieId, depart, resynchroniser, surFin, surErre
 export function SaisieCourte({ valeur, changer, bloque, valider, numerique = false }) {
   return (
     <form className="saisie-courte" onSubmit={(e) => { e.preventDefault(); if (valeur.trim()) valider() }}>
-      <label className="visuellement-cache" htmlFor="reponse-courte">Votre réponse</label>
+      <label className="visuellement-cache" htmlFor="reponse-courte">{t('Votre réponse')}</label>
       <input id="reponse-courte" type="text" dir="auto" value={valeur} maxLength={numerique ? 30 : 100} autoFocus autoComplete="off"
         autoCapitalize="off" autoCorrect="off" spellCheck={false} inputMode={numerique ? 'decimal' : undefined}
-        placeholder={numerique ? 'Tapez un nombre…' : 'Tapez votre réponse…'}
+        placeholder={numerique ? t('Tapez un nombre…') : t('Tapez votre réponse…')}
         disabled={bloque} onChange={(e) => changer(e.target.value)} />
-      <button type="submit" className="bouton bouton-pilule bouton-citron" disabled={bloque || !valeur.trim()}>Valider</button>
+      <button type="submit" className="bouton bouton-pilule bouton-citron" disabled={bloque || !valeur.trim()}>{t('Valider')}</button>
     </form>
   )
 }

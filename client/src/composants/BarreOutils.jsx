@@ -1,4 +1,5 @@
 import { Icone } from './Icone.jsx'
+import { t } from '../outils/langue.js'
 
 // Les outils communs des listes de l'espace : un champ de recherche et un choix en segments
 
@@ -32,8 +33,8 @@ export function BarreTri({ tris, tri, changer, compte }) {
     changer(tri.cle === x.cle ? { cle: x.cle, sens: tri.sens === 'asc' ? 'desc' : 'asc' } : { cle: x.cle, sens: x.sens })
   }
   return (
-    <div className="barre-tri" role="group" aria-label="Trier par">
-      <span>Trier par</span>
+    <div className="barre-tri" role="group" aria-label={t('Trier par')}>
+      <span>{t('Trier par')}</span>
       {tris.map((x) => {
         const actif = x.cle === tri.cle
         return (

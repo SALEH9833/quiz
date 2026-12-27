@@ -1,4 +1,5 @@
 import { TROU } from '../outils/trous.js'
+import { t } from '../outils/langue.js'
 
 // Texte à trous : l'énoncé avec un champ à la place de chaque ___ ; Entrée passe au trou suivant,
 // puis envoie au dernier. mots : un texte par trou.
@@ -21,7 +22,7 @@ export function SaisieTrous({ enonce, mots, changer, bloque, valider }) {
             {morceau}
             {i < nombre && (
               <input className="trou" type="text" dir="auto" value={mots[i] ?? ''} maxLength={100} autoFocus={i === 0} autoComplete="off"
-                autoCapitalize="off" autoCorrect="off" spellCheck={false} disabled={bloque} aria-label={`Trou ${i + 1} sur ${nombre}`}
+                autoCapitalize="off" autoCorrect="off" spellCheck={false} disabled={bloque} aria-label={t('Trou {v1} sur {nombre}', { v1: i + 1, nombre })}
                 size={Math.max(6, (mots[i] ?? '').length + 1)}
                 onChange={(e) => modifier(i, e.target.value)}
                 onKeyDown={(e) => {
@@ -33,7 +34,7 @@ export function SaisieTrous({ enonce, mots, changer, bloque, valider }) {
           </span>
         ))}
       </p>
-      <button type="submit" className="bouton bouton-pilule bouton-citron" disabled={bloque || !complet}>Valider</button>
+      <button type="submit" className="bouton bouton-pilule bouton-citron" disabled={bloque || !complet}>{t('Valider')}</button>
     </form>
   )
 }

@@ -1,5 +1,6 @@
 // Le barème : les points d'une partie, et la note ramenée sur 20
-const NOMBRE = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 })
+import { LOCALE, fraction, forme } from './langue.js'
+const NOMBRE = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 2 })
 
 // 1,5 ; 12 ; 0,25
 export const formaterPoints = (n) => NOMBRE.format(Number(n) || 0)
@@ -13,8 +14,8 @@ export function noteSur20(obtenus, total) {
 // « 6 / 10 pts · 12 / 20 » (ou seulement les points s'il n'y a pas de barème)
 export function texteNote(obtenus, total) {
   const n = noteSur20(obtenus, total)
-  const points = `${formaterPoints(obtenus)} / ${formaterPoints(total)} pt${Number(total) > 1 ? 's' : ''}`
-  return n === null ? points : `${points} · ${formaterPoints(n)} / 20`
+  const points = `${fraction(formaterPoints(obtenus), formaterPoints(total))} ${forme(Number(total), 'pt')}`
+  return n === null ? points : `${points} · ${fraction(formaterPoints(n), 20)}`
 }
 
 // Des points tapés par le professeur : « 1 », « 1,5 », « 2.25 » ; de 0 à 100 par quarts de point (null sinon)

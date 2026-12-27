@@ -2,11 +2,15 @@ import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, BadgeCheck, ChartColumn, Check, ChevronDown, ChevronRight, Globe, Monitor, Tablet, Smartphone, QrCode, Copy, Radio, Maximize, Users2 as Participants,
   CircleAlert, Download, GraduationCap, Eye, FileChartColumn, FileSpreadsheet, FileText, House, LayoutDashboard, List, ListChecks,
   Dices, GripVertical, Lock, ImagePlus, BookOpen, ListOrdered, LogOut, Medal, Menu, Pause, Shuffle, Pencil, Play, Plus, Mail, KeyRound, RotateCcw, Search, ShieldCheck, Tag, Timer, Trash2, Trophy, User, UserCog, Users, X, Zap,
-  Sparkles, CircleHelp, Megaphone, EyeOff, ThumbsUp, ThumbsDown, MessageCircle, Star,
+  Sparkles, CircleHelp, Megaphone, EyeOff, ThumbsUp, ThumbsDown, MessageCircle, Star, Sun, Moon, SunMoon, Languages,
 } from 'lucide-react'
 
 // Les icônes du site (Lucide) : une seule famille, un seul trait, partout
 const ICONES = {
+  soleil: Sun,
+  lune: Moon,
+  themeAuto: SunMoon,
+  langue: Languages,
   pause: Pause,
   note: Star,
   etoile: Sparkles,
@@ -75,7 +79,10 @@ const ICONES = {
   ordre: ListOrdered,
 }
 
+// Les flèches qui indiquent un sens (suivant, retour) se retournent en arabe, écrit de droite à gauche
+const SENS = new Set(['fleche', 'retour', 'chevron'])
+
 export function Icone({ nom, taille = 20, className = '' }) {
   const Composant = ICONES[nom]
-  return <Composant className={`icone ${className}`} size={taille} strokeWidth={2} aria-hidden="true" />
+  return <Composant className={`icone${SENS.has(nom) ? ' icone-sens' : ''} ${className}`} size={taille} strokeWidth={2} aria-hidden="true" />
 }

@@ -9,6 +9,7 @@ import { Icone } from '../composants/Icone.jsx'
 import { MessageErreur } from '../composants/MessageErreur.jsx'
 import { Pagination } from '../composants/Pagination.jsx'
 import { pluriel } from '../outils/format.js'
+import { t } from '../outils/langue.js'
 
 // Les professeurs du site (onglet « Professeurs » de la page Cours) : les plus suivis d'abord,
 // une recherche et un filtre par matière, gardés dans l'URL
@@ -28,20 +29,20 @@ export function ListeProfesseurs() {
     <>
       <form className="filtres filtres-deux" role="search" onSubmit={(e) => e.preventDefault()}>
         <label className="champ">
-          <span>Rechercher un professeur</span>
-          <input type="search" placeholder="Nom, matière, établissement" value={saisie} onChange={(e) => setSaisie(e.target.value)} />
+          <span>{t('Rechercher un professeur')}</span>
+          <input type="search" placeholder={t('Nom, matière, établissement')} value={saisie} onChange={(e) => setSaisie(e.target.value)} />
         </label>
         <label className="champ">
-          <span>Matière</span>
+          <span>{t('Matière')}</span>
           <select value={filtres.matiere} onChange={(e) => changer({ matiere: e.target.value })}>
-            <option value="">Toutes</option>
+            <option value="">{t('Toutes')}</option>
             {matieres.donnees?.map((m) => <option key={m.matiere} value={m.matiere}>{m.matiere}</option>)}
           </select>
         </label>
       </form>
       {liste.chargement && !d && <Chargement />}
       <MessageErreur erreur={liste.erreur} reessayer={liste.recharger} />
-      {d && d.profs.length === 0 && <EtatVide icone="utilisateurs" titre="Aucun professeur trouvé" texte="Essayez une autre recherche ou une autre matière." />}
+      {d && d.profs.length === 0 && <EtatVide icone="utilisateurs" titre={t('Aucun professeur trouvé')} texte={t('Essayez une autre recherche ou une autre matière.')} />}
       {d?.profs.length > 0 && (
         <>
           <p className="resultats" aria-live="polite">{pluriel(d.total, 'professeur')}</p>

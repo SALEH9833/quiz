@@ -1,16 +1,17 @@
 import { useState } from 'react'
 import { Icone } from './Icone.jsx'
+import { LOCALE, t } from '../outils/langue.js'
 
 // Un tableau dont on trie les colonnes en cliquant sur leur titre (1er clic : décroissant pour les nombres)
 // colonnes : [{ cle, titre, valeur?(ligne) → pour trier, rendu?(ligne) → pour afficher, nombre?, triable? }]
-export function TableTriable({ colonnes, lignes, cleLigne = (l) => l.id, triInitial, classeLigne, vide = 'Aucune ligne.' }) {
+export function TableTriable({ colonnes, lignes, cleLigne = (l) => l.id, triInitial, classeLigne, vide = t('Aucune ligne.') }) {
   const [tri, setTri] = useState(triInitial ?? { cle: colonnes[0].cle, sens: 'asc' })
 
   const colonneTri = colonnes.find((c) => c.cle === tri.cle)
   const valeur = (ligne) => (colonneTri.valeur ? colonneTri.valeur(ligne) : ligne[colonneTri.cle])
   const triees = [...lignes].sort((a, b) => {
     const [x, y] = [valeur(a), valeur(b)]
-    const ordre = typeof x === 'string' ? x.localeCompare(y, 'fr', { sensitivity: 'base' }) : (x ?? 0) - (y ?? 0)
+    const ordre = typeof x === 'string' ? x.localeCompare(y, LOCALE, { sensitivity: 'base' }) : (x ?? 0) - (y ?? 0)
     return tri.sens === 'asc' ? ordre : -ordre
   })
 

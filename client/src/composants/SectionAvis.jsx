@@ -9,10 +9,11 @@ import { MessageErreur } from './MessageErreur.jsx'
 import { garderNomVisiteur, lireNomVisiteur } from '../outils/visiteur.js'
 import { pluriel } from '../outils/format.js'
 import { Avatar } from './Avatar.jsx'
+import { LOCALE, t } from '../outils/langue.js'
 
-const DATE = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' })
+const DATE = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' })
 const ROLES = { CREATEUR: 'Professeur', ADMIN: 'Équipe' }
-const LIBELLES = ['', 'Décevant', 'Moyen', 'Bien', 'Très bien', 'Excellent']
+const LIBELLES = ['', t('Décevant'), t('Moyen|avis'), t('Bien'), t('Très bien'), t('Excellent')]
 
 // Des étoiles pleines (la note) et vides (le reste)
 export function Etoiles({ note, taille = 16 }) {
@@ -33,7 +34,7 @@ export function SectionAvis() {
   return (
     <section className="feuille" id="avis" aria-labelledby="titre-avis">
       <div className="feuille-entete">
-        <h2 className="feuille-titre" id="titre-avis">Avis</h2>
+        <h2 className="feuille-titre" id="titre-avis">{t('Avis')}</h2>
         {d?.nombre > 0 && (
           <span className="feuille-compte avis-resume">
             <Etoiles note={d.moyenne} /> {String(d.moyenne).replace('.', ',')} / 5, {pluriel(d.nombre, 'avis', 'avis')}
@@ -41,7 +42,7 @@ export function SectionAvis() {
         )}
       </div>
 
-      {d && d.avis.length === 0 && !ouvert && !merci && <p className="aide">Pas encore d’avis publié. Soyez le premier à donner le vôtre !</p>}
+      {d && d.avis.length === 0 && !ouvert && !merci && <p className="aide">{t('Pas encore d’avis publié. Soyez le premier à donner le vôtre !')}</p>}
       {d?.avis.length > 0 && (
         <div className="grille-avis">
           {d.avis.map((a, i) => (
@@ -64,7 +65,7 @@ export function SectionAvis() {
         ? <FormulaireAvis fermer={() => setOuvert(false)} envoye={(m) => { setMerci(m); setOuvert(false); avis.recharger() }} />
         : !merci && (
           <button type="button" className="bouton bouton-pilule bouton-citron avis-ouvrir" onClick={() => setOuvert(true)}>
-            <Icone nom="note" taille={16} /> Donner mon avis
+            <Icone nom="note" taille={16} />{' '}{t('Donner mon avis')}
           </button>
         )}
     </section>
@@ -90,31 +91,31 @@ function FormulaireAvis({ fermer, envoye }) {
   return (
     <form className="formulaire-avis" onSubmit={envoyer}>
       <fieldset className="choix-etoiles" onMouseLeave={() => setSurvol(0)}>
-        <legend>Votre note</legend>
+        <legend>{t('Votre note')}</legend>
         {[1, 2, 3, 4, 5].map((n) => (
           <label key={n} onMouseEnter={() => setSurvol(n)} title={LIBELLES[n]}>
             <input type="radio" name="note" value={n} checked={note === n} onChange={() => setNote(n)} className="visuellement-cache" />
             <Icone nom="note" taille={28} className={n <= montree ? 'pleine' : ''} />
-            <span className="visuellement-cache">{n} sur 5, {LIBELLES[n]}</span>
+            <span className="visuellement-cache">{n}{' '}{t('sur 5,')}{' '}{LIBELLES[n]}</span>
           </label>
         ))}
         <span className="choix-etoiles-libelle" aria-hidden="true">{LIBELLES[montree]}</span>
       </fieldset>
       {!utilisateur && (
         <label className="champ">
-          <span>Votre nom (facultatif)</span>
+          <span>{t('Votre nom (facultatif)')}</span>
           <input type="text" maxLength={40} autoComplete="nickname" value={nom} onChange={(e) => setNom(e.target.value)} />
         </label>
       )}
       <label className="champ">
-        <span>Votre avis</span>
-        <textarea rows={3} maxLength={500} required placeholder="Ce qui vous plaît, ce qui manque…" value={texte} onChange={(e) => setTexte(e.target.value)} />
+        <span>{t('Votre avis')}</span>
+        <textarea rows={3} maxLength={500} required placeholder={t('Ce qui vous plaît, ce qui manque…')} value={texte} onChange={(e) => setTexte(e.target.value)} />
         <small className="aide">{texte.length} / 500</small>
       </label>
       <MessageErreur erreur={action.erreur} />
       <div className="formulaire-avis-actions">
-        <button type="submit" className="bouton bouton-pilule" disabled={action.envoi || note === 0 || texte.trim().length < 5}>Envoyer mon avis</button>
-        <button type="button" className="bouton bouton-secondaire bouton-pilule" onClick={fermer}>Annuler</button>
+        <button type="submit" className="bouton bouton-pilule" disabled={action.envoi || note === 0 || texte.trim().length < 5}>{t('Envoyer mon avis')}</button>
+        <button type="button" className="bouton bouton-secondaire bouton-pilule" onClick={fermer}>{t('Annuler')}</button>
       </div>
     </form>
   )

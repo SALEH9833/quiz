@@ -65,5 +65,8 @@ jobs:
       - name: Vérifier le code (ESLint)
         run: npm run lint -w client
 
+      - name: Traductions (anglais et arabe complètes)
+        run: npm run traductions -w client
+
       - name: Construire (Vite)
         run: npm run build -w client

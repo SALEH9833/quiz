@@ -3,6 +3,7 @@ import { useApi } from '../hooks/useApi.js'
 import { Chargement } from '../composants/Chargement.jsx'
 import { JeuQuestions } from '../composants/JeuQuestions.jsx'
 import { MessageErreur } from '../composants/MessageErreur.jsx'
+import { t } from '../outils/langue.js'
 
 // BF-P04, BF-P05. On recharge toujours l'état depuis le serveur :
 // actualiser la page reprend la question en cours SANS relancer le chrono.
@@ -11,13 +12,13 @@ export function Partie() {
   const naviguer = useNavigate()
   const etat = useApi(`/parties/${id}`)
 
-  if (etat.chargement) return <Chargement texte="Chargement de la partie…" />
+  if (etat.chargement) return <Chargement texte={t('Chargement de la partie…')} />
   if (etat.erreur?.statut === 404 || etat.erreur?.statut === 400) {
     return (
       <section className="page">
-        <h1>Partie introuvable</h1>
-        <p>Cette partie n’existe pas, ou elle a été lancée depuis un autre navigateur.</p>
-        <Link to="/">Voir les quiz</Link>
+        <h1>{t('Partie introuvable')}</h1>
+        <p>{t('Cette partie n’existe pas, ou elle a été lancée depuis un autre navigateur.')}</p>
+        <Link to="/">{t('Voir les quiz')}</Link>
       </section>
     )
   }
@@ -38,8 +39,8 @@ export function Partie() {
 export function BandeauEssai({ quizId }) {
   return (
     <p className="alerte alerte-info bandeau-essai" role="status">
-      <strong>Mode essai :</strong> vous jouez votre quiz comme un élève. Rien n’est compté (ni statistiques, ni classement).
-      {quizId && <> <Link to={`/createur/quiz/${quizId}`}>Retour à l’éditeur</Link></>}
+      <strong>{t('Mode essai :')}</strong>{' '}{t('vous jouez votre quiz comme un élève. Rien n’est compté (ni statistiques, ni classement).')}
+      {quizId && <> <Link to={`/createur/quiz/${quizId}`}>{t('Retour à l’éditeur')}</Link></>}
     </p>
   )
 }

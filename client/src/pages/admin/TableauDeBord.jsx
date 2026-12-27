@@ -6,6 +6,7 @@ import { EnTetePage } from '../../composants/EnTetePage.jsx'
 import { Icone } from '../../composants/Icone.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { STATUTS } from '../../outils/statuts.js'
+import { LOCALE } from '../../outils/langue.js'
 
 const ROLES = { JOUEUR: 'Joueurs', CREATEUR: 'Créateurs', ADMIN: 'Admins' }
 
@@ -16,7 +17,7 @@ export function TableauDeBord() {
   if (chargement && !t) return <Chargement />
   if (erreur) return <MessageErreur erreur={erreur} reessayer={recharger} />
 
-  const aujourdhui = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())
+  const aujourdhui = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())
   const resume = `${aujourdhui}. Les professeurs publient eux-mêmes leurs quiz : relisez-les dans « Quiz publiés ».`
 
   const chiffres = [

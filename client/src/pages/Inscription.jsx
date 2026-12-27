@@ -7,6 +7,7 @@ import { PageAcces } from '../composants/PageAcces.jsx'
 import { Champ } from '../composants/Champ.jsx'
 import { MessageErreur } from '../composants/MessageErreur.jsx'
 import { adresseDeRetour } from '../outils/retour.js'
+import { t } from '../outils/langue.js'
 
 // BF-P09. Les règles affichées sont les mêmes que celles du serveur, qui reste seul juge.
 export function Inscription() {
@@ -25,7 +26,7 @@ export function Inscription() {
   async function soumettre(e) {
     e.preventDefault()
     if (form.motDePasse !== form.confirmation) {
-      setErreurLocale(new Error('Les deux mots de passe ne sont pas identiques'))
+      setErreurLocale(new Error(t('Les deux mots de passe ne sont pas identiques')))
       return
     }
     setErreurLocale(null)
@@ -40,22 +41,22 @@ export function Inscription() {
   }
 
   return (
-    <PageAcces titre="Créer un compte">
+    <PageAcces titre={t('Créer un compte')}>
       <form className="carte formulaire" onSubmit={soumettre}>
         <MessageErreur erreur={erreurLocale ?? erreur} />
-        <Champ label="Pseudo" autoComplete="username" required minLength={3} maxLength={30} pattern="[A-Za-z0-9_]{3,30}"
-          aide="3 à 30 caractères : lettres, chiffres ou _ (sans espace ni tiret). Visible au classement."
+        <Champ label={t('Pseudo')} autoComplete="username" required minLength={3} maxLength={30} pattern="[A-Za-z0-9_]{3,30}"
+          aide={t('3 à 30 caractères : lettres, chiffres ou _ (sans espace ni tiret). Visible au classement.')}
           value={form.pseudo} onChange={modifier('pseudo')} />
-        <Champ label="E-mail" type="email" autoComplete="email" required maxLength={255}
-          aide="Jamais affiché publiquement." value={form.email} onChange={modifier('email')} />
-        <Champ label="Mot de passe" type="password" autoComplete="new-password" required minLength={10}
-          aide="Au moins 10 caractères." value={form.motDePasse} onChange={modifier('motDePasse')} />
-        <Champ label="Confirmer le mot de passe" type="password" autoComplete="new-password" required minLength={10}
+        <Champ label={t('E-mail')} type="email" autoComplete="email" required maxLength={255}
+          aide={t('Jamais affiché publiquement.')} value={form.email} onChange={modifier('email')} />
+        <Champ label={t('Mot de passe')} type="password" autoComplete="new-password" required minLength={10}
+          aide={t('Au moins 10 caractères.')} value={form.motDePasse} onChange={modifier('motDePasse')} />
+        <Champ label={t('Confirmer le mot de passe')} type="password" autoComplete="new-password" required minLength={10}
           value={form.confirmation} onChange={modifier('confirmation')} />
-        <button type="submit" className="bouton bouton-pilule bouton-citron bouton-plein" disabled={envoi}>{envoi ? 'Création…' : 'Créer mon compte'}</button>
+        <button type="submit" className="bouton bouton-pilule bouton-citron bouton-plein" disabled={envoi}>{envoi ? t('Création…') : t('Créer mon compte')}</button>
       </form>
-      <p className="acces-bas">Déjà inscrit ? <Link to={`/connexion${search}`}>Se connecter</Link></p>
-      <p className="acces-bas">Vous êtes professeur ? <Link to="/devenir-professeur">Demander un compte professeur</Link></p>
+      <p className="acces-bas">{t('Déjà inscrit ?')}{' '}<Link to={`/connexion${search}`}>{t('Se connecter')}</Link></p>
+      <p className="acces-bas">{t('Vous êtes professeur ?')}{' '}<Link to="/devenir-professeur">{t('Demander un compte professeur')}</Link></p>
     </PageAcces>
   )
 }

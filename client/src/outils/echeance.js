@@ -1,5 +1,6 @@
+import { LOCALE } from './langue.js'
 // Devoir à la maison : la date limite, lisible et dans un champ « date et heure »
-const FORMAT = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+const FORMAT = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 
 // « lundi 22 décembre à 23:59 » (le « à » vient du format français)
 export function formaterEcheance(iso) {

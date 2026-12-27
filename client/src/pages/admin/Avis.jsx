@@ -9,9 +9,10 @@ import { Icone } from '../../composants/Icone.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { Etoiles } from '../../composants/SectionAvis.jsx'
 import { formaterDateCourte, pluriel } from '../../outils/format.js'
+import { t } from '../../outils/langue.js'
 
-const ROLES = { JOUEUR: 'Joueur', CREATEUR: 'Professeur', ADMIN: 'Équipe', VISITEUR: 'Sans compte' }
-const FILTRES = [['nouveaux', 'Nouveaux'], ['publies', 'Publiés'], ['retires', 'Retirés'], ['tous', 'Tous']]
+const ROLES = { JOUEUR: t('Joueur'), CREATEUR: t('Professeur'), ADMIN: t('Équipe'), VISITEUR: t('Sans compte') }
+const FILTRES = [['nouveaux', t('Nouveaux')], ['publies', t('Publiés')], ['retires', t('Retirés')], ['tous', t('Tous')]]
 
 // Les avis sur le site : publiés tout de suite sur l'accueil. On relit les nouveaux, on garde, on retire ou on supprime.
 export function Avis() {
@@ -24,18 +25,18 @@ export function Avis() {
 
   const decider = (a, corps) => action.envoyer(() => api.patch(`/admin/avis/${a.id}`, corps)).then(liste.recharger).catch(() => {})
   function supprimer(a) {
-    if (!window.confirm(`Supprimer l’avis de ${a.auteur} ?`)) return
+    if (!window.confirm(t('Supprimer l’avis de {auteur} ?', { auteur: a.auteur }))) return
     action.envoyer(() => api.supprimer(`/admin/avis/${a.id}`)).then(liste.recharger).catch(() => {})
   }
 
   return (
     <>
-      <EnTetePage titre="Avis" resume="Les avis envoyés depuis l’accueil, avec ou sans compte, sont publiés tout de suite. Relisez les nouveaux : gardez-les, ou retirez ceux qui ne vont pas." />
+      <EnTetePage titre={t('Avis')} resume={t('Les avis envoyés depuis l’accueil, avec ou sans compte, sont publiés tout de suite. Relisez les nouveaux : gardez-les, ou retirez ceux qui ne vont pas.')} />
       <MessageErreur erreur={liste.erreur ?? action.erreur} reessayer={liste.recharger} />
       {liste.chargement && !liste.donnees && <Chargement />}
 
       {liste.donnees && (
-        <div className="filtres-boutons onglets-quiz" role="tablist" aria-label="Filtrer les avis">
+        <div className="filtres-boutons onglets-quiz" role="tablist" aria-label={t('Filtrer les avis')}>
           {FILTRES.map(([cle, libelle]) => (
             <button key={cle} type="button" role="tab" aria-selected={filtre === cle} className={`pastille-bouton${filtre === cle ? ' actif' : ''}`} onClick={() => setFiltre(cle)}>
               {libelle}{cle === 'nouveaux' && nouveaux.length > 0 ? ` (${nouveaux.length})` : ''}
@@ -44,7 +45,7 @@ export function Avis() {
         </div>
       )}
       {liste.donnees && vus.length === 0 && (
-        <EtatVide icone="note" titre={filtre === 'nouveaux' ? 'Rien de nouveau' : 'Aucun avis'} texte="Les nouveaux avis arrivent ici : ils sont déjà sur l’accueil." />
+        <EtatVide icone="note" titre={filtre === 'nouveaux' ? t('Rien de nouveau') : t('Aucun avis')} texte={t('Les nouveaux avis arrivent ici : ils sont déjà sur l’accueil.')} />
       )}
       {vus.length > 0 && (
         <>
@@ -58,22 +59,22 @@ export function Avis() {
                   <strong dir="auto">{a.auteur}</strong>
                   <span className={`badge ${a.roleAuteur === 'VISITEUR' ? 'statut-brouillon' : 'statut-publie'}`}>{ROLES[a.roleAuteur] ?? a.roleAuteur}</span>
                   {a.emailAuteur && <small>{a.emailAuteur}</small>}
-                  <small>le {formaterDateCourte(a.creeLe)}</small>
+                  <small>{t('le')}{' '}{formaterDateCourte(a.creeLe)}</small>
                 </p>
                 <div className="liste-annonces-actions">
-                  <span className={`badge ${a.publie ? 'statut-publie' : 'statut-brouillon'}`}>{a.publie ? 'Sur l’accueil' : 'Retiré'}</span>
-                  {!a.vu && <span className="badge statut-soumis">Nouveau</span>}
+                  <span className={`badge ${a.publie ? 'statut-publie' : 'statut-brouillon'}`}>{a.publie ? t('Sur l’accueil') : t('Retiré')}</span>
+                  {!a.vu && <span className="badge statut-soumis">{t('Nouveau')}</span>}
                   <small />
                   {!a.vu && a.publie && (
                     <button type="button" className="bouton bouton-secondaire bouton-petit" disabled={action.envoi} onClick={() => decider(a, {})}>
-                      <Icone nom="verifie" taille={14} /> Garder
+                      <Icone nom="verifie" taille={14} />{' '}{t('Garder')}
                     </button>
                   )}
                   <button type="button" className="bouton bouton-secondaire bouton-petit" disabled={action.envoi} onClick={() => decider(a, { publie: !a.publie })}>
-                    <Icone nom={a.publie ? 'masque' : 'surveille'} taille={14} /> {a.publie ? 'Retirer de l’accueil' : 'Remettre sur l’accueil'}
+                    <Icone nom={a.publie ? 'masque' : 'surveille'} taille={14} /> {a.publie ? t('Retirer de l’accueil') : t('Remettre sur l’accueil')}
                   </button>
                   <button type="button" className="bouton bouton-danger bouton-petit" disabled={action.envoi} onClick={() => supprimer(a)}>
-                    <Icone nom="supprimer" taille={14} /> Supprimer
+                    <Icone nom="supprimer" taille={14} />{' '}{t('Supprimer')}
                   </button>
                 </div>
               </li>

@@ -35,9 +35,9 @@ const COLONNES_LISTE = `u.pseudo, u.avatar, u.bio, u.matiere, u.etablissement, $
 
 function texte(v, max, nom) {
   if (v === undefined || v === null) return null;
-  if (typeof v !== 'string') throw new ErreurApi(400, `${nom} : un texte est attendu`);
+  if (typeof v !== 'string') throw new ErreurApi(400, '{nom} : un texte est attendu', undefined, { nom });
   const t = v.trim();
-  if (t.length > max) throw new ErreurApi(400, `${nom} : ${max} caractères au plus`);
+  if (t.length > max) throw new ErreurApi(400, '{nom} : {max} caractères au plus', undefined, { nom, max });
   return t || null;
 }
 
@@ -314,17 +314,17 @@ export async function prevenirAbonnes(quizId) {
   );
   if (!quiz) return 0;
   const { rows: abonnes } = await requete(
-    `SELECT u.email FROM abonnement a JOIN utilisateur u ON u.id = a.abonne_id
+    `SELECT u.email, u.langue FROM abonnement a JOIN utilisateur u ON u.id = a.abonne_id
      WHERE a.professeur_id = $1 AND a.courriels AND u.actif ORDER BY a.cree_le LIMIT ${COURRIELS_MAX}`,
     [quiz.professeur_id]
   );
-  for (const { email } of abonnes) {
+  for (const { email, langue } of abonnes) {
     await envoyerCourriel({
       a: email,
-      sujet: `Nouveau quiz de ${quiz.pseudo} : ${quiz.titre}`,
-      texte: `Bonjour,\n\n${quiz.pseudo} vient de publier un nouveau quiz : « ${quiz.titre} ».\n\n`
-        + `Pour y jouer : ${config.urlSite}/quiz/${quiz.id}\n\n`
-        + `Vous recevez cet e-mail parce que vous suivez ${quiz.pseudo}. Pour ne plus en recevoir : ${config.urlSite}/profil/abonnements`,
+      langue,
+      sujet: 'Nouveau quiz de {pseudo} : {titre}',
+      texte: 'Bonjour,\n\n{pseudo} vient de publier un nouveau quiz : « {titre} ».\n\nPour y jouer : {urlSite}/quiz/{id}\n\nVous recevez cet e-mail parce que vous suivez {pseudo}. Pour ne plus en recevoir : {urlSite}/profil/abonnements',
+      valeurs: { pseudo: quiz.pseudo, titre: quiz.titre, urlSite: config.urlSite, id: quiz.id },
     });
   }
   return abonnes.length;

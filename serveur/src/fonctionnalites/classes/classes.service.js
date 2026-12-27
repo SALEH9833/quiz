@@ -12,7 +12,7 @@ const CODE = /^[A-Z2-9]{8}$/;
 export const IMPORT_MAX = 200;                          // sous la limite gratuite de Brevo (300 e-mails par jour)
 
 function identifiant(valeur, nom) {
-  if (typeof valeur !== 'string' || !UUID.test(valeur)) throw new ErreurApi(404, `${nom} introuvable`);
+  if (typeof valeur !== 'string' || !UUID.test(valeur)) throw new ErreurApi(404, '{nom} introuvable', undefined, { nom });
   return valeur;
 }
 
@@ -99,9 +99,9 @@ function personne(e, i) {
   const prenom = typeof e?.prenom === 'string' ? e.prenom.trim().replace(/\s+/g, ' ') : '';
   const nom = typeof e?.nom === 'string' ? e.nom.trim().replace(/\s+/g, ' ') : '';
   const email = typeof e?.email === 'string' ? e.email.trim().toLowerCase() : '';
-  if (!NOM.test(prenom)) throw new ErreurApi(400, `${ligne} : le prénom (lettres, 50 au plus)`);
-  if (nom && !NOM.test(nom)) throw new ErreurApi(400, `${ligne} : le nom (lettres, 50 au plus)`);
-  if (email.length > 255 || !EMAIL.test(email)) throw new ErreurApi(400, `${ligne} : adresse e-mail invalide`);
+  if (!NOM.test(prenom)) throw new ErreurApi(400, '{ligne} : le prénom (lettres, 50 au plus)', undefined, { ligne });
+  if (nom && !NOM.test(nom)) throw new ErreurApi(400, '{ligne} : le nom (lettres, 50 au plus)', undefined, { ligne });
+  if (email.length > 255 || !EMAIL.test(email)) throw new ErreurApi(400, '{ligne} : adresse e-mail invalide', undefined, { ligne });
   return { prenom, nom: nom || null, email };
 }
 
@@ -124,11 +124,11 @@ async function pseudoLibre(e, c) {
 export async function importer(utilisateur, id, { eleves } = {}) {
   const classe = await maClasse(utilisateur, id);
   if (!Array.isArray(eleves) || eleves.length === 0) throw new ErreurApi(400, 'Aucun élève à importer');
-  if (eleves.length > IMPORT_MAX) throw new ErreurApi(400, `${IMPORT_MAX} élèves au plus par import`);
+  if (eleves.length > IMPORT_MAX) throw new ErreurApi(400, '{IMPORT_MAX} élèves au plus par import', undefined, { IMPORT_MAX });
   const liste = eleves.map(personne);
   const vus = new Set();
   for (const [i, e] of liste.entries()) {
-    if (vus.has(e.email)) throw new ErreurApi(400, `Élève ${i + 1} : l’adresse ${e.email} est déjà dans la liste`);
+    if (vus.has(e.email)) throw new ErreurApi(400, 'Élève {v1} : l’adresse {email} est déjà dans la liste', undefined, { v1: i + 1, email: e.email });
     vus.add(e.email);
   }
   const resultats = await depot.importerEleves(id, liste, { pseudoLibre, hache: hacheInutilisable });
@@ -151,14 +151,18 @@ async function prevenir(r, classe, professeur) {
     const { lien } = await lienBienvenue(r.compte.id);
     return envoyerCourriel({
       a: r.email,
-      sujet: `Votre professeur vous a inscrit dans la classe ${classe.nom}`,
-      texte: `Bonjour ${r.prenom},\n\n${professeur.pseudo} vous a inscrit dans la classe « ${classe.nom} » sur ${config.urlSite}.\n\nPour activer votre compte et choisir votre mot de passe, ouvrez ce lien (valable ${DUREE_ACTIVATION_JOURS} jours, une seule fois) :\n${r.cree ? lien : ''}\n\nVotre pseudo : ${r.compte.pseudo}\nVotre identifiant de connexion : cette adresse e-mail.\n\nSi vous ne connaissez pas ce professeur, ignorez ce message.`,
+    langue: r.compte.langue ?? professeur.langue,
+      langue: professeur.langue,
+      sujet: 'Votre professeur vous a inscrit dans la classe {nom}',
+      texte: 'Bonjour {prenom},\n\n{pseudo} vous a inscrit dans la classe « {nom} » sur {urlSite}.\n\nPour activer votre compte et choisir votre mot de passe, ouvrez ce lien (valable {DUREE_ACTIVATION_JOURS} jours, une seule fois) :\n{v1}\n\nVotre pseudo : {pseudo2}\nVotre identifiant de connexion : cette adresse e-mail.\n\nSi vous ne connaissez pas ce professeur, ignorez ce message.',
+      valeurs: { nom: classe.nom, prenom: r.prenom, pseudo: professeur.pseudo, urlSite: config.urlSite, DUREE_ACTIVATION_JOURS, v1: r.cree ? lien : '', pseudo2: r.compte.pseudo },
     });
   }
   return envoyerCourriel({
     a: r.email,
-    sujet: `Vous avez été ajouté à la classe ${classe.nom}`,
-    texte: `Bonjour ${r.compte.pseudo},\n\n${professeur.pseudo} vous a ajouté à la classe « ${classe.nom} ».\n\nVous la retrouvez dans votre espace : ${config.urlSite}/profil/classes`,
+    sujet: 'Vous avez été ajouté à la classe {nom}',
+    texte: 'Bonjour {pseudo},\n\n{pseudo2} vous a ajouté à la classe « {nom} ».\n\nVous la retrouvez dans votre espace : {urlSite}/profil/classes',
+      valeurs: { nom: classe.nom, pseudo: r.compte.pseudo, pseudo2: professeur.pseudo, urlSite: config.urlSite },
   });
 }
 
@@ -193,7 +197,7 @@ export async function rejoindre(utilisateur, code) {
   // Un élève n'a qu'une classe ; pour changer, c'est le professeur qui le retire de l'ancienne
   const actuelle = await depot.classeDeLEleve(utilisateur.id);
   if (actuelle && actuelle.id !== classe.id) {
-    throw new ErreurApi(409, `Vous êtes déjà dans la classe « ${actuelle.nom} » : un élève n'a qu'une classe. Demandez à ${actuelle.professeur} de vous en retirer pour changer.`, 'DEJA_UNE_CLASSE');
+    throw new ErreurApi(409, 'Vous êtes déjà dans la classe « {nom} » : un élève n\'a qu\'une classe. Demandez à {professeur} de vous en retirer pour changer.', 'DEJA_UNE_CLASSE', { nom: actuelle.nom, professeur: actuelle.professeur });
   }
   const nouveau = await depot.rejoindre(classe.id, utilisateur.id);
   return { classeId: classe.id, nom: classe.nom, professeur: classe.professeur, deja: !nouveau };

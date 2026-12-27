@@ -2,7 +2,7 @@ import { requete, transaction } from '../../db.js';
 import { pointsObtenus, pointsTotal } from '../bareme.js';
 
 // Jamais le haché du mot de passe dans ce qui sort de la base, sauf pour la connexion
-const COLONNES_PUBLIQUES = 'id, pseudo, email, role, avatar, actif, cree_le, messages_de, deux_facteurs_actif';
+const COLONNES_PUBLIQUES = 'id, pseudo, email, role, avatar, actif, cree_le, messages_de, deux_facteurs_actif, langue';
 
 export async function creerUtilisateur({ pseudo, email, motDePasseHache, role = 'JOUEUR' }) {
   const { rows } = await requete(
@@ -180,4 +180,9 @@ export async function utiliserSecours(id, empreinte) {
 
 export async function remplacerSecours(id, empreintes) {
   await requete('UPDATE utilisateur SET deux_facteurs_secours = $2 WHERE id = $1 AND deux_facteurs_actif', [id, empreintes]);
+}
+
+// La langue du compte suit celle du site : ses e-mails partent dans cette langue
+export async function changerLangue(id, langue) {
+  await requete('UPDATE utilisateur SET langue = $2 WHERE id = $1 AND langue <> $2', [id, langue]);
 }

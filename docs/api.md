@@ -447,4 +447,4 @@ Après un changement, l'aperçu déjà gardé par Facebook ou LinkedIn se rafra�
 
 ## Langue de l'interface (v2.21.0)
 
-Chaque requête du site envoie l'en-tête X-Langue (fr, en ou ar), la langue choisie sur l'appareil. Le serveur ne s'en sert pas encore : ses messages d'erreur et ses e-mails restent en français jusqu'au lot qui les traduira.
+Chaque requête du site envoie l'en-tête X-Langue (fr, en ou ar), la langue choisie sur l'appareil. Le champ erreur des réponses est dans cette langue (français sans en-tête ou avec une langue inconnue). Un compte connecté retient sa langue (utilisateur.langue, renvoyée par GET /comptes/moi) : ses e-mails partent dans cette langue. Mot de passe oublié et demande de compte professeur : l'e-mail part dans la langue du site au moment de la demande.

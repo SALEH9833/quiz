@@ -12,7 +12,7 @@ import { formaterDuree, pluriel } from '../../outils/format.js'
 import { RAISONS, pleinEcranPossible, quitterPleinEcran } from '../../outils/incidents.js'
 import { Fin } from './Fin.jsx'
 import { texteNote } from '../../outils/note.js'
-import { FRANCAIS } from '../../outils/langue.js'
+import { t } from '../../outils/langue.js'
 
 
 // La salle d'examen : une interface à part (ni en-tête ni barre latérale), en plein écran, surveillée.
@@ -22,15 +22,15 @@ export function SalleExamen() {
   const info = useApi(`/examens/${id}`)
 
   return (
-    <div className="salle-examen" {...FRANCAIS}>
+    <div className="salle-examen">
       <header className="salle-entete">
         <MarqueLogo taille={30} />
-        <strong>{info.donnees?.titre ?? 'Examen'}</strong>
-        <span className="salle-badge"><Icone nom="surveille" taille={16} /> Examen surveillé</span>
+        <strong>{info.donnees?.titre ?? t('Examen')}</strong>
+        <span className="salle-badge"><Icone nom="surveille" taille={16} />{' '}{t('Examen surveillé')}</span>
       </header>
       <main className="salle-contenu">
         {info.chargement && <Chargement />}
-        {info.erreur?.statut === 404 && <Fin icone="alerte" titre="Examen introuvable" texte="Vous n’êtes pas inscrit à cet examen." />}
+        {info.erreur?.statut === 404 && <Fin icone="alerte" titre={t('Examen introuvable')} texte={t('Vous n’êtes pas inscrit à cet examen.')} />}
         {info.erreur && info.erreur.statut !== 404 && <MessageErreur erreur={info.erreur} reessayer={info.recharger} />}
         {info.donnees && <Deroule examen={info.donnees} />}
       </main>
@@ -93,7 +93,7 @@ function Deroule({ examen }) {
     } catch (err) {
       quitterPleinEcran()
       if (err.code === 'EXCLU') exclure()
-      else setErreur(err.statut === undefined ? new Error('Le plein écran est obligatoire pour cet examen.') : err)
+      else setErreur(err.statut === undefined ? new Error(t('Le plein écran est obligatoire pour cet examen.')) : err)
     } finally {
       setDemarrage(false)
     }
@@ -114,12 +114,12 @@ function Deroule({ examen }) {
   if (etape === 'termine') return <Termine partieId={partie?.partieId ?? examen.partieId} />
   if (etape === 'exclu' || etape === 'EXCLU') {
     return (
-      <Fin icone="alerte" danger titre="Vous avez été exclu de l’examen"
-        texte={`${RAISONS[raison] ?? 'Vous avez quitté l’interface de l’examen.'} Votre professeur a été prévenu : lui seul peut vous autoriser à recommencer.`} />
+      <Fin icone="alerte" danger titre={t('Vous avez été exclu de l’examen')}
+        texte={t('{v1} Votre professeur a été prévenu : lui seul peut vous autoriser à recommencer.', { v1: RAISONS[raison] ?? 'Vous avez quitté l’interface de l’examen.' })} />
     )
   }
   if (etape === 'TERMINE') return <Termine partieId={examen.partieId} />
-  if (etape === 'FERME') return <Fin icone="alerte" titre="Examen fermé" texte="Votre professeur a fermé cet examen." />
+  if (etape === 'FERME') return <Fin icone="alerte" titre={t('Examen fermé')} texte={t('Votre professeur a fermé cet examen.')} />
   if (etape === 'reprise') return erreur ? <MessageErreur erreur={erreur} /> : <Chargement />
   return null
 }
@@ -129,35 +129,35 @@ function Accueil({ examen, commencer, demarrage, erreur, pleinEcran }) {
   return (
     <section className="salle-accueil">
       <div className="carte salle-regles">
-        <p className="sur-titre">{examen.categorie} · proposé par {examen.professeur}</p>
+        <p className="sur-titre">{examen.categorie}{' '}{t('· proposé par')}{' '}{examen.professeur}</p>
         <h1>{examen.titre}</h1>
         <ul className="liste-icones">
           <li><span className="icone-tuile"><Icone nom="quiz" /></span>{pluriel(examen.nombreQuestions, 'question')}</li>
-          <li><span className="icone-tuile"><Icone nom="chrono" /></span>{formaterDuree(examen.dureeTotale)} au maximum</li>
-          <li><span className="icone-tuile"><Icone nom="surveille" /></span>Pas de correction pendant l’examen : votre professeur reçoit vos résultats</li>
+          <li><span className="icone-tuile"><Icone nom="chrono" /></span>{formaterDuree(examen.dureeTotale)}{' '}{t('au maximum')}</li>
+          <li><span className="icone-tuile"><Icone nom="surveille" /></span>{t('Pas de correction pendant l’examen : votre professeur reçoit vos résultats')}</li>
         </ul>
 
         <div className="alerte alerte-erreur salle-avertissement">
-          <strong>Vous serez exclu immédiatement si :</strong>
+          <strong>{t('Vous serez exclu immédiatement si :')}</strong>
           <ul>
-            <li>vous changez d’onglet ou de fenêtre, ou vous ouvrez une autre application ;</li>
-            {pleinEcran && <li>vous quittez le plein écran (touche Échap) ;</li>}
-            <li>vous rechargez ou fermez la page ;</li>
-            <li>vous ouvrez l’examen dans un autre navigateur ou sur un autre appareil.</li>
+            <li>{t('vous changez d’onglet ou de fenêtre, ou vous ouvrez une autre application ;')}</li>
+            {pleinEcran && <li>{t('vous quittez le plein écran (touche Échap) ;')}</li>}
+            <li>{t('vous rechargez ou fermez la page ;')}</li>
+            <li>{t('vous ouvrez l’examen dans un autre navigateur ou sur un autre appareil.')}</li>
           </ul>
-          <span>Chaque écart est signalé à votre professeur.</span>
+          <span>{t('Chaque écart est signalé à votre professeur.')}</span>
         </div>
 
         <label className="case-compris">
           <input type="checkbox" checked={compris} onChange={(e) => setCompris(e.target.checked)} />
-          J’ai lu les règles. Je ferme mes autres onglets et applications avant de commencer.
+          {t('J’ai lu les règles. Je ferme mes autres onglets et applications avant de commencer.')}
         </label>
         <MessageErreur erreur={erreur} />
         <div className="actions-gauche">
           <button type="button" className="bouton bouton-pilule bouton-citron bouton-grand" disabled={!compris || demarrage} onClick={commencer}>
-            {demarrage ? 'Ouverture…' : 'Commencer l’examen'} <Icone nom="fleche" taille={18} />
+            {demarrage ? t('Ouverture…') : t('Commencer l’examen')} <Icone nom="fleche" taille={18} />
           </button>
-          <Link to="/profil/examens" className="bouton bouton-pilule bouton-secondaire">Plus tard</Link>
+          <Link to="/profil/examens" className="bouton bouton-pilule bouton-secondaire">{t('Plus tard')}</Link>
         </div>
       </div>
     </section>
@@ -168,12 +168,12 @@ function Termine({ partieId }) {
   const resultat = useApi(partieId ? `/parties/${partieId}/resultat` : null)
   const r = resultat.donnees
   return (
-    <Fin icone="juste" titre="Examen terminé" texte="Vos réponses ont été envoyées à votre professeur.">
+    <Fin icone="juste" titre={t('Examen terminé')} texte={t('Vos réponses ont été envoyées à votre professeur.')}>
       {r && (
         <div className="salle-score">
-          <strong>{r.score}<small> points</small></strong>
-          <span>{r.bonnesReponses} bonne{r.bonnesReponses > 1 ? 's' : ''} réponse{r.bonnesReponses > 1 ? 's' : ''} sur {r.nombreQuestions} · {formaterDuree(r.dureeSecondes)}</span>
-          {r.pointsTotal > 0 && <span>Note : {texteNote(r.pointsObtenus, r.pointsTotal)}</span>}
+          <strong>{r.score}<small>{' '}{t('points')}</small></strong>
+          <span>{t('{bonnes} sur {total}', { bonnes: pluriel(r.bonnesReponses, 'bonne réponse', 'bonnes réponses'), total: r.nombreQuestions })} · {formaterDuree(r.dureeSecondes)}</span>
+          {r.pointsTotal > 0 && <span>{t('Note :')}{' '}{texteNote(r.pointsObtenus, r.pointsTotal)}</span>}
         </div>
       )}
     </Fin>

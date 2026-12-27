@@ -1,4 +1,5 @@
 import { config } from './config.js';
+import { t } from './langue.js';
 
 // Envoi d'e-mails.
 // - En ligne : avec Brevo (offre gratuite, 300 e-mails par jour) si BREVO_CLE_API et COURRIEL_EXPEDITEUR sont réglés.
@@ -30,7 +31,10 @@ const pourJournal = (t) => String(t)
   .replace(/[\u0000-\u001f\u007f]/g, '')
   .replace(/\n/g, '');
 
-export async function envoyerCourriel({ a, sujet, texte }) {
+// sujet et texte sont écrits en français avec des {noms} : traduits dans la langue du destinataire, puis remplis
+export async function envoyerCourriel({ a, sujet: modeleSujet, texte: modeleTexte, valeurs, langue = 'fr' }) {
+  const sujet = t(langue, modeleSujet, valeurs);
+  const texte = t(langue, modeleTexte, valeurs);
   if (config.test) { boiteDeTest.push({ a, sujet, texte }); return true; }
   if (!config.brevoCle || !config.courrielExpediteur) {
     console.info(`✉  E-mail pour ${pourJournal(a)}, ${pourJournal(sujet)} : ${pourJournal(texte)}`);

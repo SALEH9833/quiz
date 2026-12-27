@@ -7,7 +7,7 @@ export const TYPES_PARTIE = ['QUIZ', 'EXAMEN', 'SESSION'];   // quiz joué en li
 function date(valeur, nom) {
   if (valeur === undefined || valeur === '') return null;
   if (typeof valeur !== 'string' || !DATE.test(valeur) || Number.isNaN(Date.parse(`${valeur}T00:00:00Z`))) {
-    throw new ErreurApi(400, `${nom} : une date AAAA-MM-JJ`);
+    throw new ErreurApi(400, '{nom} : une date AAAA-MM-JJ', undefined, { nom });
   }
   return valeur;
 }
@@ -21,7 +21,7 @@ export function lireFiltres({ categorieId, type, du, au } = {}) {
     else throw new ErreurApi(400, 'Identifiant de catégorie invalide');
   }
   if (type !== undefined && type !== '') {
-    if (!TYPES_PARTIE.includes(type)) throw new ErreurApi(400, `type : ${TYPES_PARTIE.join(', ')}`);
+    if (!TYPES_PARTIE.includes(type)) throw new ErreurApi(400, 'type : {v1}', undefined, { v1: TYPES_PARTIE.join(', ') });
     filtres.type = type;
   }
   if (filtres.du && filtres.au && filtres.du > filtres.au) throw new ErreurApi(400, 'La date de début est après la date de fin');

@@ -13,7 +13,7 @@ import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { preparerImage } from '../../outils/images.js'
 import { NIVEAUX } from '../../outils/format.js'
 import { CHAPITRES_MAX, CHAPITRE_MAX, FORMATS_COURS, decouperEnChapitres, lireFichierCours } from '../../outils/importCours.js'
-import { LOCALE } from '../../outils/langue.js'
+import { LOCALE, t, pluriel } from '../../outils/langue.js'
 
 const VIDE = { titre: '', resume: '', module: '', niveau: 'FACILE', image: '', contenu: '', publie: false, quizIds: [], categorieId: '', chapitres: [] }
 const MODELE = `## Introduction
@@ -50,7 +50,7 @@ export function EditeurCours() {
   const nouveau = id === 'nouveau'
   const cours = useApi(nouveau ? null : `/createur/cours/${id}`)
   if (!nouveau && cours.chargement && !cours.donnees) return <Chargement />
-  if (!nouveau && cours.erreur) return <><LienRetour to="/createur/cours">Mes cours</LienRetour><MessageErreur erreur={cours.erreur} /></>
+  if (!nouveau && cours.erreur) return <><LienRetour to="/createur/cours">{t('Mes cours')}</LienRetour><MessageErreur erreur={cours.erreur} /></>
   if (!nouveau && !cours.donnees) return null
   return <Formulaire key={id} id={nouveau ? null : id} initial={nouveau ? VIDE : {
     ...VIDE, ...cours.donnees, image: cours.donnees.image ?? '', categorieId: cours.donnees.categorieId ?? '',
@@ -84,7 +84,7 @@ function Formulaire({ id, initial }) {
       setForm((f) => ({ ...f, image: url }))
       setImage({ envoi: false, erreur: null })
     } catch (err) {
-      setImage({ envoi: false, erreur: err.message ?? 'Image refusée' })
+      setImage({ envoi: false, erreur: err.message ?? t('Image refusée') })
     }
   }
 
@@ -97,47 +97,47 @@ function Formulaire({ id, initial }) {
       })),
     }
     action.envoyer(() => (id ? api.put(`/createur/cours/${id}`, corps) : api.post('/createur/cours', corps))).then((r) => {
-      const texte = r.publie ? 'Cours publié : il est visible de tous.' : 'Brouillon enregistré.'
+      const texte = r.publie ? t('Cours publié : il est visible de tous.') : t('Brouillon enregistré.')
       setForm((f) => ({ ...f, publie: r.publie }))
       setMessage(texte)
       if (!id) naviguer(`/createur/cours/${r.id}`, { replace: true, state: { message: texte } })
     }).catch(() => {})
   }
   function supprimer() {
-    if (!window.confirm(`Supprimer le cours « ${form.titre} » ?`)) return
+    if (!window.confirm(t('Supprimer le cours « {titre} » ?', { titre: form.titre }))) return
     action.envoyer(() => api.supprimer(`/createur/cours/${id}`)).then(() => naviguer('/createur/cours', { replace: true })).catch(() => {})
   }
 
   return (
     <section className="editeur-cours">
-      <LienRetour to="/createur/cours">Mes cours</LienRetour>
-      <EnTetePage titre={id ? 'Modifier le cours' : 'Nouveau cours'}
-        resume={form.publie ? 'Publié : vos modifications sont visibles dès que vous enregistrez.' : 'Brouillon : vous seul le voyez tant qu’il n’est pas publié.'}>
-        {id && <a href={`/cours/${id}`} target="_blank" rel="noopener noreferrer" className="bouton bouton-pilule bouton-secondaire"><Icone nom="surveille" taille={16} /> Voir la page</a>}
+      <LienRetour to="/createur/cours">{t('Mes cours')}</LienRetour>
+      <EnTetePage titre={id ? t('Modifier le cours') : t('Nouveau cours')}
+        resume={form.publie ? t('Publié : vos modifications sont visibles dès que vous enregistrez.') : t('Brouillon : vous seul le voyez tant qu’il n’est pas publié.')}>
+        {id && <a href={`/cours/${id}`} target="_blank" rel="noopener noreferrer" className="bouton bouton-pilule bouton-secondaire"><Icone nom="surveille" taille={16} />{' '}{t('Voir la page')}</a>}
       </EnTetePage>
-      {initial.masque && <p className="alerte alerte-erreur" role="alert">L’administration a masqué ce cours : il n’est plus visible. Écrivez-lui depuis « Messages » pour en parler.</p>}
+      {initial.masque && <p className="alerte alerte-erreur" role="alert">{t('L’administration a masqué ce cours : il n’est plus visible. Écrivez-lui depuis « Messages » pour en parler.')}</p>}
 
       <form className="feuille formulaire-cours" onSubmit={(e) => { e.preventDefault(); enregistrer(form.publie) }}>
-        <Champ label="Titre" required minLength={3} maxLength={120} value={form.titre} onChange={changer('titre')} placeholder="Ex. Le modèle OSI en 7 couches" />
-        <Champ label="Résumé (facultatif)" maxLength={300} value={form.resume} onChange={changer('resume')} placeholder="Une phrase qui donne envie de lire le cours" />
+        <Champ label={t('Titre')} required minLength={3} maxLength={120} value={form.titre} onChange={changer('titre')} placeholder={t('Ex. Le modèle OSI en 7 couches')} />
+        <Champ label={t('Résumé (facultatif)')} maxLength={300} value={form.resume} onChange={changer('resume')} placeholder={t('Une phrase qui donne envie de lire le cours')} />
         <div className="grille-deux-champs">
           <label className="champ">
-            <span>Domaine</span>
+            <span>{t('Domaine')}</span>
             <select value={form.categorieId} onChange={changer('categorieId')}>
-              <option value="">Aucun</option>
+              <option value="">{t('Aucun')}</option>
               {domaines.map((d) => <option key={d.id} value={d.id}>{d.nom}</option>)}
             </select>
-            <small className="aide">Le grand thème : les élèves choisissent un domaine, puis un module.</small>
+            <small className="aide">{t('Le grand thème : les élèves choisissent un domaine, puis un module.')}</small>
           </label>
           <div className="champ">
-            <label htmlFor="module-cours">Module</label>
-            <input id="module-cours" list="modules-cours" required minLength={2} maxLength={100} dir="auto" value={form.module} onChange={changer('module')} placeholder="Ex. Réseaux, Développement web" />
+            <label htmlFor="module-cours">{t('Module')}</label>
+            <input id="module-cours" list="modules-cours" required minLength={2} maxLength={100} dir="auto" value={form.module} onChange={changer('module')} placeholder={t('Ex. Réseaux, Développement web')} />
             <datalist id="modules-cours">{modules.donnees?.map((m) => <option key={m} value={m} />)}</datalist>
-            <small className="aide">Les élèves cherchent les cours par module : reprenez un nom existant si possible.</small>
+            <small className="aide">{t('Les élèves cherchent les cours par module : reprenez un nom existant si possible.')}</small>
           </div>
         </div>
         <label className="champ champ-court">
-          <span>Niveau du cours</span>
+          <span>{t('Niveau du cours')}</span>
           <select value={form.niveau} onChange={changer('niveau')}>
             {NIVEAUX.map((n) => <option key={n.valeur} value={n.valeur}>{n.libelle}</option>)}
           </select>
@@ -149,46 +149,42 @@ function Formulaire({ id, initial }) {
           chapitres: [...f.chapitres, ...r.chapitres.map((c) => ({ ...c, cle: nouvelleCle(), quizId: '' }))].slice(0, CHAPITRES_MAX),
         })) }} />
         <div className="champ">
-          <span>Image (facultative)</span>
+          <span>{t('Image (facultative)')}</span>
           <div className="formulaire-annonce-image">
             {form.image && <img src={form.image} alt="" className="apercu-image-cours" />}
             <label className="bouton bouton-secondaire bouton-petit">
-              <Icone nom="image" taille={14} /> {image.envoi ? 'Envoi…' : form.image ? 'Changer l’image' : 'Choisir une image'}
+              <Icone nom="image" taille={14} /> {image.envoi ? t('Envoi…') : form.image ? t('Changer l’image') : t('Choisir une image')}
               <input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={choisirImage} disabled={image.envoi} />
             </label>
-            {form.image && <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={() => setForm((f) => ({ ...f, image: '' }))}><Icone nom="faux" taille={14} /> Retirer</button>}
+            {form.image && <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={() => setForm((f) => ({ ...f, image: '' }))}><Icone nom="faux" taille={14} />{' '}{t('Retirer')}</button>}
           </div>
           {image.erreur && <small className="aide erreur">{image.erreur}</small>}
         </div>
 
         <div className="champ">
           <div className="contenu-cours-entete">
-            <label htmlFor="contenu-cours">{form.chapitres.length ? 'Introduction' : 'Contenu'}</label>
-            <div className="segments" role="tablist" aria-label="Écrire ou voir">
-              <button type="button" role="tab" aria-selected={!apercu} className={!apercu ? 'actif' : ''} onClick={() => setApercu(false)}>Écrire</button>
-              <button type="button" role="tab" aria-selected={apercu} className={apercu ? 'actif' : ''} onClick={() => setApercu(true)}>Aperçu</button>
+            <label htmlFor="contenu-cours">{form.chapitres.length ? t('Introduction') : t('Contenu')}</label>
+            <div className="segments" role="tablist" aria-label={t('Écrire ou voir')}>
+              <button type="button" role="tab" aria-selected={!apercu} className={!apercu ? 'actif' : ''} onClick={() => setApercu(false)}>{t('Écrire')}</button>
+              <button type="button" role="tab" aria-selected={apercu} className={apercu ? 'actif' : ''} onClick={() => setApercu(true)}>{t('Aperçu')}</button>
             </div>
           </div>
           {apercu
-            ? <div className="apercu-cours">{form.contenu.trim() ? <ContenuCours texte={form.contenu} /> : <p className="aide">Rien à afficher pour l’instant.</p>}</div>
+            ? <div className="apercu-cours">{form.contenu.trim() ? <ContenuCours texte={form.contenu} /> : <p className="aide">{t('Rien à afficher pour l’instant.')}</p>}</div>
             : <textarea id="contenu-cours" rows={18} maxLength={30000} dir="auto" value={form.contenu} onChange={changer('contenu')} placeholder={MODELE} className="zone-cours" />}
           <small className="aide">
-            Mise en forme : ## Titre, ### Petit titre, - liste, 1. liste numérotée, &gt; à retenir, **gras**, ``` pour du code,
-            :::exercice puis ::: pour un exercice, :::solution puis ::: pour une solution cachée (aussi :::astuce, :::attention),
-            :::terminal js (ou python, sql, html) puis ::: pour un terminal où l’élève essaie du code,
-            :::question puis ::: pour un petit test corrigé tout de suite (réponses - [x] juste, - [ ] fausse, ou trou [[réponse]]).
-            Les adresses https:// deviennent des liens. {form.contenu.length} / 30 000
+            {t('Mise en forme : ## Titre, ### Petit titre, - liste, 1. liste numérotée, > à retenir, **gras**, ``` pour du code, :::exercice puis ::: pour un exercice, :::solution puis ::: pour une solution cachée (aussi :::astuce, :::attention), :::terminal js (ou python, sql, html) puis ::: pour un terminal où l’élève essaie du code, :::question puis ::: pour un petit test corrigé tout de suite (réponses - [x] juste, - [ ] fausse, ou trou [[réponse]]). Les adresses https:// deviennent des liens.')}{' '}{form.contenu.length} / 30 000
           </small>
-          {!form.contenu && <button type="button" className="bouton-lien" onClick={() => setForm((f) => ({ ...f, contenu: MODELE }))}>Partir d’un modèle</button>}
+          {!form.contenu && <button type="button" className="bouton-lien" onClick={() => setForm((f) => ({ ...f, contenu: MODELE }))}>{t('Partir d’un modèle')}</button>}
         </div>
 
         <Chapitres chapitres={form.chapitres} quizPublics={quizPublics}
           changer={(chapitres) => { setMessage(null); setForm((f) => ({ ...f, chapitres })) }} />
 
         <fieldset className="groupe-champs">
-          <legend>Quiz pour s’entraîner (tout le cours)</legend>
+          <legend>{t('Quiz pour s’entraîner (tout le cours)')}</legend>
           {mesQuiz.chargement && !mesQuiz.donnees && <Chargement />}
-          {mesQuiz.donnees && quizPublics.length === 0 && <p className="aide">Vos quiz publics publiés apparaîtront ici (un brouillon ou un quiz privé ne peut pas être attaché).</p>}
+          {mesQuiz.donnees && quizPublics.length === 0 && <p className="aide">{t('Vos quiz publics publiés apparaîtront ici (un brouillon ou un quiz privé ne peut pas être attaché).')}</p>}
           <div className="choix-quiz-cours">
             {quizPublics.map((q) => (
               <label key={q.id} className="case">
@@ -204,16 +200,16 @@ function Formulaire({ id, initial }) {
         <div className="formulaire-cours-boutons">
           {form.publie ? (
             <>
-              <button type="submit" className="bouton bouton-pilule bouton-citron" disabled={action.envoi || image.envoi}><Icone nom="juste" taille={16} /> Enregistrer</button>
-              <button type="button" className="bouton bouton-pilule bouton-secondaire" disabled={action.envoi} onClick={() => enregistrer(false)}>Repasser en brouillon</button>
+              <button type="submit" className="bouton bouton-pilule bouton-citron" disabled={action.envoi || image.envoi}><Icone nom="juste" taille={16} />{' '}{t('Enregistrer')}</button>
+              <button type="button" className="bouton bouton-pilule bouton-secondaire" disabled={action.envoi} onClick={() => enregistrer(false)}>{t('Repasser en brouillon')}</button>
             </>
           ) : (
             <>
-              <button type="button" className="bouton bouton-pilule bouton-citron" disabled={action.envoi || image.envoi} onClick={() => enregistrer(true)}><Icone nom="annonce" taille={16} /> Publier</button>
-              <button type="submit" className="bouton bouton-pilule bouton-secondaire" disabled={action.envoi || image.envoi}>Enregistrer le brouillon</button>
+              <button type="button" className="bouton bouton-pilule bouton-citron" disabled={action.envoi || image.envoi} onClick={() => enregistrer(true)}><Icone nom="annonce" taille={16} />{' '}{t('Publier')}</button>
+              <button type="submit" className="bouton bouton-pilule bouton-secondaire" disabled={action.envoi || image.envoi}>{t('Enregistrer le brouillon')}</button>
             </>
           )}
-          {id && <button type="button" className="bouton bouton-pilule bouton-danger" disabled={action.envoi} onClick={supprimer}><Icone nom="supprimer" taille={16} /> Supprimer</button>}
+          {id && <button type="button" className="bouton bouton-pilule bouton-danger" disabled={action.envoi} onClick={supprimer}><Icone nom="supprimer" taille={16} />{' '}{t('Supprimer')}</button>}
         </div>
       </form>
     </section>
@@ -226,8 +222,8 @@ const CHAPITRE_VIDE = { titre: '', niveau: 'FACILE', contenu: '', quizId: '' }
 
 // Les petits tests (corrigés tout de suite) et les terminaux à insérer dans un chapitre
 const TESTS = [
-  { cle: 'qcm', nom: 'Test à choix', modele: ':::question Quelle balise crée un paragraphe ?\n- [ ] <h1>\n- [x] <p>\n- [ ] <br>\n--- explication\np veut dire « paragraph ».\n:::' },
-  { cle: 'trous', nom: 'Test à compléter', modele: ':::question Complétez pour afficher Bonjour dans la console\nconsole.[[log]]("Bonjour");\n:::' },
+  { cle: 'qcm', nom: t('Test à choix'), modele: t(':::question Quelle balise crée un paragraphe ?\n- [ ] <h1>\n- [x] <p>\n- [ ] <br>\n--- explication\np veut dire « paragraph ».\n:::') },
+  { cle: 'trous', nom: t('Test à compléter'), modele: t(':::question Complétez pour afficher Bonjour dans la console\nconsole.[[log]]("Bonjour");\n:::') },
 ]
 const TERMINAUX = [
   { cle: 'js', nom: 'JavaScript', modele: ':::terminal js\nconst prenom = "Saleh";\nconsole.log("Bonjour " + prenom);\n--- attendu\nBonjour Saleh\n:::' },
@@ -248,9 +244,9 @@ function ImportCours({ remplir, domaines }) {
   function appliquer(r) {
     const domaine = r.domaine ? domaines.find((d) => cle(d.nom) === cle(r.domaine)) : null
     remplir(r, domaine?.id ?? '')
-    if (r.domaine && !domaine) r.avertissements.push(`Le domaine « ${r.domaine} » n’existe pas encore : choisissez-en un dans la liste, ou demandez à l’administration de le créer.`)
-    const bilan = [`${r.chapitres.length} chapitre${r.chapitres.length > 1 ? 's' : ''} ajouté${r.chapitres.length > 1 ? 's' : ''}${r.contenu ? ', avec une introduction' : ''}.`,
-      'Vérifiez les titres et les niveaux proposés, puis enregistrez.', ...r.avertissements]
+    if (r.domaine && !domaine) r.avertissements.push(t('Le domaine « {domaine} » n’existe pas encore : choisissez-en un dans la liste, ou demandez à l’administration de le créer.', { domaine: r.domaine }))
+    const bilan = [(r.contenu ? t('{chapitres}, avec une introduction.', { chapitres: pluriel(r.chapitres.length, 'chapitre ajouté', 'chapitres ajoutés') }) : t('{chapitres}.', { chapitres: pluriel(r.chapitres.length, 'chapitre ajouté', 'chapitres ajoutés') })),
+      t('Vérifiez les titres et les niveaux proposés, puis enregistrez.'), ...r.avertissements]
     setEtat({ envoi: false, erreur: null, bilan })
   }
   async function choisir(e) {
@@ -261,29 +257,28 @@ function ImportCours({ remplir, domaines }) {
     try {
       appliquer(await lireFichierCours(fichier))
     } catch (err) {
-      setEtat({ envoi: false, erreur: err.message || 'Lecture impossible', bilan: null })
+      setEtat({ envoi: false, erreur: err.message || t('Lecture impossible'), bilan: null })
     }
   }
 
   return (
     <details className="groupe-champs import-cours">
-      <summary><Icone nom="telecharger" taille={16} /> Importer un cours (PDF, texte, HTML) ou coller un texte</summary>
+      <summary><Icone nom="telecharger" taille={16} />{' '}{t('Importer un cours (PDF, texte, HTML) ou coller un texte')}</summary>
       <p className="aide">
-        Chaque grand titre devient un chapitre : « # Titre » dans un texte, un titre principal en HTML, une ligne en gros
-        caractères dans un PDF (ou « Chapitre 2 : … »). Ce qui vient avant devient l’introduction. Le fichier reste sur votre appareil.
+        {t('Chaque grand titre devient un chapitre : « # Titre » dans un texte, un titre principal en HTML, une ligne en gros caractères dans un PDF (ou « Chapitre 2 : … »). Ce qui vient avant devient l’introduction. Le fichier reste sur votre appareil.')}
       </p>
       <label className="bouton bouton-secondaire bouton-petit">
-        <Icone nom="pdf" taille={14} /> {etat.envoi ? 'Lecture…' : 'Choisir un fichier'}
+        <Icone nom="pdf" taille={14} /> {etat.envoi ? t('Lecture…') : t('Choisir un fichier')}
         <input type="file" accept={FORMATS_COURS} hidden onChange={choisir} disabled={etat.envoi} />
       </label>
       <label className="champ">
-        <span>Ou collez le texte du cours</span>
+        <span>{t('Ou collez le texte du cours')}</span>
         <textarea rows={6} dir="auto" value={colle} onChange={(e) => setColle(e.target.value)}
-          placeholder={'# Chapitre 1 : Les bases\nLe texte du chapitre…\n\n# Chapitre 2 : Pour aller plus loin\n…'} />
+          placeholder={t('# Chapitre 1 : Les bases\nLe texte du chapitre…\n\n# Chapitre 2 : Pour aller plus loin\n…')} />
       </label>
       <button type="button" className="bouton bouton-secondaire bouton-petit" disabled={!colle.trim()}
         onClick={() => { appliquer(decouperEnChapitres(colle)); setColle('') }}>
-        <Icone nom="liste" taille={14} /> Découper en chapitres
+        <Icone nom="liste" taille={14} />{' '}{t('Découper en chapitres')}
       </button>
       {etat.erreur && <p className="alerte alerte-erreur" role="alert">{etat.erreur}</p>}
       {etat.bilan && <div className="alerte alerte-succes" role="status">{etat.bilan.map((l) => <p key={l}>{l}</p>)}</div>}
@@ -302,21 +297,20 @@ function Chapitres({ chapitres, quizPublics, changer }) {
     changer(copie)
   }
   const retirer = (i) => {
-    if (chapitres[i].contenu.trim() && !window.confirm(`Retirer le chapitre « ${chapitres[i].titre || i + 1} » ?`)) return
+    if (chapitres[i].contenu.trim() && !window.confirm(t('Retirer le chapitre « {v1} » ?', { v1: chapitres[i].titre || i + 1 }))) return
     changer(chapitres.filter((_, j) => j !== i))
   }
   return (
     <fieldset className="groupe-champs chapitres-editeur">
-      <legend>Chapitres ({chapitres.length} / {CHAPITRES_MAX})</legend>
+      <legend>{t('Chapitres (')}{chapitres.length} / {CHAPITRES_MAX})</legend>
       <p className="aide">
-        Découpez le cours en chapitres, du plus facile au plus difficile. Chacun peut avoir un mini-quiz (un de vos quiz
-        publics) pour vérifier ce que l’élève a compris. Sans chapitre, le cours reste une seule page comme avant.
+        {t('Découpez le cours en chapitres, du plus facile au plus difficile. Chacun peut avoir un mini-quiz (un de vos quiz publics) pour vérifier ce que l’élève a compris. Sans chapitre, le cours reste une seule page comme avant.')}
       </p>
       {chapitres.map((c, i) => <ChapitreEditeur key={c.cle} chapitre={c} numero={i + 1} total={chapitres.length}
         quizPublics={quizPublics} modifier={(champ, v) => modifier(i, champ, v)} deplacer={(sens) => deplacer(i, sens)} retirer={() => retirer(i)} />)}
       {chapitres.length < CHAPITRES_MAX && (
         <button type="button" className="bouton bouton-secondaire" onClick={() => changer([...chapitres, { ...CHAPITRE_VIDE, cle: nouvelleCle() }])}>
-          <Icone nom="plus" taille={16} /> Ajouter un chapitre
+          <Icone nom="plus" taille={16} />{' '}{t('Ajouter un chapitre')}
         </button>
       )}
     </fieldset>
@@ -330,50 +324,50 @@ function ChapitreEditeur({ chapitre: c, numero, total, quizPublics, modifier, de
     <div className="carte chapitre-editeur">
       <div className="chapitre-editeur-haut">
         <span className="chapitre-editeur-numero">{numero}</span>
-        <input aria-label={`Titre du chapitre ${numero}`} required minLength={2} maxLength={120} dir="auto" value={c.titre}
-          onChange={(e) => modifier('titre', e.target.value)} placeholder="Titre du chapitre" />
-        <select aria-label={`Niveau du chapitre ${numero}`} value={c.niveau} onChange={(e) => modifier('niveau', e.target.value)}>
+        <input aria-label={t('Titre du chapitre {numero}', { numero })} required minLength={2} maxLength={120} dir="auto" value={c.titre}
+          onChange={(e) => modifier('titre', e.target.value)} placeholder={t('Titre du chapitre')} />
+        <select aria-label={t('Niveau du chapitre {numero}', { numero })} value={c.niveau} onChange={(e) => modifier('niveau', e.target.value)}>
           {NIVEAUX.map((n) => <option key={n.valeur} value={n.valeur}>{n.libelle}</option>)}
         </select>
         <div className="chapitre-editeur-actions">
-          <button type="button" className="bouton-icone" aria-label="Monter" disabled={numero === 1} onClick={() => deplacer(-1)}><Icone nom="triMonte" taille={16} /></button>
-          <button type="button" className="bouton-icone" aria-label="Descendre" disabled={numero === total} onClick={() => deplacer(1)}><Icone nom="triDescend" taille={16} /></button>
-          <button type="button" className="bouton-icone" aria-label={`Retirer le chapitre ${numero}`} onClick={retirer}><Icone nom="supprimer" taille={16} /></button>
+          <button type="button" className="bouton-icone" aria-label={t('Monter')} disabled={numero === 1} onClick={() => deplacer(-1)}><Icone nom="triMonte" taille={16} /></button>
+          <button type="button" className="bouton-icone" aria-label={t('Descendre')} disabled={numero === total} onClick={() => deplacer(1)}><Icone nom="triDescend" taille={16} /></button>
+          <button type="button" className="bouton-icone" aria-label={t('Retirer le chapitre {numero}', { numero })} onClick={retirer}><Icone nom="supprimer" taille={16} /></button>
         </div>
       </div>
       <div className="contenu-cours-entete">
-        <label htmlFor={id}>Texte du chapitre</label>
-        <div className="segments" role="tablist" aria-label="Écrire ou voir">
-          <button type="button" role="tab" aria-selected={!apercu} className={!apercu ? 'actif' : ''} onClick={() => setApercu(false)}>Écrire</button>
-          <button type="button" role="tab" aria-selected={apercu} className={apercu ? 'actif' : ''} onClick={() => setApercu(true)}>Aperçu</button>
+        <label htmlFor={id}>{t('Texte du chapitre')}</label>
+        <div className="segments" role="tablist" aria-label={t('Écrire ou voir')}>
+          <button type="button" role="tab" aria-selected={!apercu} className={!apercu ? 'actif' : ''} onClick={() => setApercu(false)}>{t('Écrire')}</button>
+          <button type="button" role="tab" aria-selected={apercu} className={apercu ? 'actif' : ''} onClick={() => setApercu(true)}>{t('Aperçu')}</button>
         </div>
       </div>
       {apercu
-        ? <div className="apercu-cours">{c.contenu.trim() ? <ContenuCours texte={c.contenu} /> : <p className="aide">Rien à afficher pour l’instant.</p>}</div>
+        ? <div className="apercu-cours">{c.contenu.trim() ? <ContenuCours texte={c.contenu} /> : <p className="aide">{t('Rien à afficher pour l’instant.')}</p>}</div>
         : <textarea id={id} rows={10} maxLength={CHAPITRE_MAX} dir="auto" value={c.contenu} onChange={(e) => modifier('contenu', e.target.value)} className="zone-cours" />}
       <div className="boutons-terminaux">
-        <small className="aide">Ajouter un petit test après la partie :</small>
-        {TESTS.map((t) => (
-          <button key={t.cle} type="button" className="bouton bouton-secondaire bouton-petit"
-            onClick={() => { setApercu(false); modifier('contenu', `${c.contenu.replace(/\s+$/, '')}${c.contenu.trim() ? '\n\n' : ''}${t.modele}\n`) }}>
-            <Icone nom="eclair" taille={14} /> {t.nom}
+        <small className="aide">{t('Ajouter un petit test après la partie :')}</small>
+        {TESTS.map((tx) => (
+          <button key={tx.cle} type="button" className="bouton bouton-secondaire bouton-petit"
+            onClick={() => { setApercu(false); modifier('contenu', `${c.contenu.replace(/\s+$/, '')}${c.contenu.trim() ? '\n\n' : ''}${tx.modele}\n`) }}>
+            <Icone nom="eclair" taille={14} /> {tx.nom}
           </button>
         ))}
       </div>
       <div className="boutons-terminaux">
-        <small className="aide">Ajouter un terminal d’entraînement :</small>
-        {TERMINAUX.map((t) => (
-          <button key={t.cle} type="button" className="bouton bouton-secondaire bouton-petit"
-            onClick={() => { setApercu(false); modifier('contenu', `${c.contenu.replace(/\s+$/, '')}${c.contenu.trim() ? '\n\n' : ''}${t.modele}\n`) }}>
-            <Icone nom="plus" taille={14} /> {t.nom}
+        <small className="aide">{t('Ajouter un terminal d’entraînement :')}</small>
+        {TERMINAUX.map((tx) => (
+          <button key={tx.cle} type="button" className="bouton bouton-secondaire bouton-petit"
+            onClick={() => { setApercu(false); modifier('contenu', `${c.contenu.replace(/\s+$/, '')}${c.contenu.trim() ? '\n\n' : ''}${tx.modele}\n`) }}>
+            <Icone nom="plus" taille={14} /> {tx.nom}
           </button>
         ))}
       </div>
       <small className="aide">{c.contenu.length.toLocaleString(LOCALE)} / {CHAPITRE_MAX.toLocaleString(LOCALE)}</small>
       <label className="champ">
-        <span>Mini-quiz du chapitre (facultatif)</span>
+        <span>{t('Mini-quiz du chapitre (facultatif)')}</span>
         <select value={c.quizId} onChange={(e) => modifier('quizId', e.target.value)}>
-          <option value="">Aucun</option>
+          <option value="">{t('Aucun')}</option>
           {quizPublics.map((q) => <option key={q.id} value={q.id}>{q.titre}</option>)}
         </select>
       </label>

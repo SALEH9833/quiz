@@ -8,7 +8,7 @@ import { MarqueLogo } from './Logo.jsx'
 import { libelleRole } from '../outils/espace.js'
 import { BarreOnglets } from './MiseEnPage.jsx'
 import { ChoixPreferences } from './ChoixPreferences.jsx'
-import { t, FRANCAIS } from '../outils/langue.js'
+import { t } from '../outils/langue.js'
 
 
 // Le gabarit commun à tous les espaces connectés (joueur, créateur, admin) :
@@ -32,13 +32,12 @@ export function GabaritLateral({ accueil, lienCompte, lienSite = false, onglets 
   const fermerSurLien = (e) => { if (e.target.closest('a, button')) setMenuOuvert(false) }
 
   return (
-    // Les espaces ne sont pas encore traduits : ils restent en français, de gauche à droite (FRANCAIS)
-    <div className={`espace${menuOuvert ? ' menu-ouvert' : ''}${onglets ? ' espace-onglets' : ''}`} {...FRANCAIS}>
+    <div className={`espace${menuOuvert ? ' menu-ouvert' : ''}${onglets ? ' espace-onglets' : ''}`}>
       {enCours && <div className="barre-chargement" role="progressbar" aria-label={t('Chargement de la page')} />}
       <header className="barre-mobile">
         <Link to={accueil} className="barre-logo">
           <MarqueLogo taille={30} />
-          <span className="logo-nom">Quiz</span>
+          <span className="logo-nom">{t('Quiz')}</span>
         </Link>
         <button type="button" className="bouton-menu" aria-label={t('Ouvrir le menu')} aria-expanded={menuOuvert} aria-controls="menu-espace"
           onClick={() => setMenuOuvert(true)}>
@@ -50,7 +49,7 @@ export function GabaritLateral({ accueil, lienCompte, lienSite = false, onglets 
         <div className="barre-haut">
           <Link to={accueil} className="barre-logo">
             <MarqueLogo taille={32} />
-            <span className="logo-nom">Quiz</span>
+            <span className="logo-nom">{t('Quiz')}</span>
           </Link>
           <button type="button" className="bouton-menu bouton-fermer-menu" aria-label={t('Fermer le menu')} onClick={() => setMenuOuvert(false)}>
             <Icone nom="faux" taille={22} />

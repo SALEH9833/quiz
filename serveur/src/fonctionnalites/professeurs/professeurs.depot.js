@@ -31,8 +31,8 @@ export async function derniereDemande(email) {
 }
 
 export async function courrielsAdmins() {
-  const { rows } = await requete(`SELECT email FROM utilisateur WHERE role = 'ADMIN' AND actif`);
-  return rows.map((r) => r.email);
+  const { rows } = await requete(`SELECT email, langue FROM utilisateur WHERE role = 'ADMIN' AND actif`);
+  return rows;
 }
 
 // a_activer : compte créé à l'acceptation, dont le professeur n'a pas encore choisi le mot de passe

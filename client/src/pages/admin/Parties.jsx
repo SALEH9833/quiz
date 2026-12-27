@@ -9,6 +9,7 @@ import { ListeParties } from '../../composants/ListeParties.jsx'
 import { Segments } from '../../composants/BarreOutils.jsx'
 import { ExportGroupe } from '../../composants/ExportGroupe.jsx'
 import { categoriesDe, idCategorie } from '../../outils/categories.js'
+import { t } from '../../outils/langue.js'
 
 // BF-A06 : toutes les parties d'un quiz, triables ; retirer (ou réintégrer) un score frauduleux
 export function Parties() {
@@ -23,35 +24,35 @@ export function Parties() {
 
   function basculer(p) {
     const retirer = !p.retireeDuClassement
-    if (retirer && !window.confirm(`Retirer le score de ${p.joueur} (${p.score} points) du classement ?`)) return
+    if (retirer && !window.confirm(t('Retirer le score de {joueur} ({score} points) du classement ?', { joueur: p.joueur, score: p.score }))) return
     envoi.envoyer(() => api.patch(`/admin/parties/${p.id}`, { retireeDuClassement: retirer })).then(liste.recharger).catch(() => {})
   }
 
   const titreQuiz = publies.donnees?.find((q) => q.id === quizId)?.titre ?? 'quiz'
   const action = (p) => (p.invite ? null : (
     <button type="button" className={`bouton bouton-lien${p.retireeDuClassement ? '' : ' danger'}`} disabled={envoi.envoi} onClick={() => basculer(p)}>
-      {p.retireeDuClassement ? 'Réintégrer' : 'Retirer du classement'}
+      {p.retireeDuClassement ? t('Réintégrer') : t('Retirer du classement')}
     </button>
   ))
 
   return (
     <>
-      <EnTetePage titre="Scores"
-        resume="Un score impossible (trop rapide, trop parfait) ? Retirez-le du classement : la partie reste dans l’historique du joueur." />
+      <EnTetePage titre={t('Scores')}
+        resume={t('Un score impossible (trop rapide, trop parfait) ? Retirez-le du classement : la partie reste dans l’historique du joueur.')} />
       <MessageErreur erreur={envoi.erreur ?? liste.erreur ?? publies.erreur} />
       {publies.donnees?.length > 0 && (
         <>
           <div className="barre-outils">
-            <Segments libelle="Catégorie" valeur={categorieId} changer={(c) => setUrl(c ? { categorie: c } : {})}
-              options={[{ valeur: '', libelle: 'Toutes', nombre: publies.donnees.length },
+            <Segments libelle={t('Catégorie')} valeur={categorieId} changer={(c) => setUrl(c ? { categorie: c } : {})}
+              options={[{ valeur: '', libelle: t('Toutes'), nombre: publies.donnees.length },
                 ...categories.map((c) => ({ valeur: c.id, libelle: c.nom, nombre: c.nombre }))]} />
           </div>
           {categorieId && (
             <ExportGroupe key={categorieId} chemin={`/admin/parties?categorieId=${categorieId}`}
-              nom={categories.find((c) => c.id === categorieId)?.nom ?? 'catégorie'}
-              description="tous les créateurs, triés par quiz puis score" />
+              nom={categories.find((c) => c.id === categorieId)?.nom ?? t('catégorie|filtre')}
+              description={t('tous les créateurs, triés par quiz puis score')} />
           )}
-          <div className="filtres-boutons" role="tablist" aria-label="Choisir un quiz">
+          <div className="filtres-boutons" role="tablist" aria-label={t('Choisir un quiz')}>
             {dansCategorie.map((q) => (
               <button key={q.id} type="button" role="tab" aria-selected={q.id === quizId}
                 className={`pastille-bouton${q.id === quizId ? ' actif' : ''}`}
@@ -65,7 +66,7 @@ export function Parties() {
       {liste.chargement && !liste.donnees && <Chargement />}
       {liste.donnees && (
         <ListeParties key={quizId} parties={liste.donnees.parties} titreQuiz={titreQuiz} action={action}
-          vide="Aucune partie terminée pour ce quiz." />
+          vide={t('Aucune partie terminée pour ce quiz.')} />
       )}
     </>
   )

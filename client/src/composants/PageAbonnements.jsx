@@ -9,6 +9,8 @@ import { EnTetePage } from './EnTetePage.jsx'
 import { EtatVide } from './EtatVide.jsx'
 import { MessageErreur } from './MessageErreur.jsx'
 import { formaterDateCourte, pluriel } from '../outils/format.js'
+import { t } from '../outils/langue.js'
+import { nomCategorie } from '../outils/categories.js'
 
 // Mes abonnements : le fil des nouveaux quiz de mes professeurs, et la liste des professeurs suivis
 // (avec ou sans e-mail à chaque nouveau quiz, et se désabonner)
@@ -17,32 +19,32 @@ export function PageAbonnements() {
   const action = useEnvoi()
   const courriels = (p) => action.envoyer(() => api.patch(`/mes-abonnements/${p.pseudo}`, { courriels: !p.courriels })).then(recharger).catch(() => {})
   function desabonner(p) {
-    if (!window.confirm(`Ne plus suivre ${p.pseudo} ?`)) return
+    if (!window.confirm(t('Ne plus suivre {pseudo} ?', { pseudo: p.pseudo }))) return
     action.envoyer(() => api.supprimer(`/profs/${p.pseudo}/abonnement`)).then(recharger).catch(() => {})
   }
 
   return (
     <>
-      <EnTetePage titre="Mes abonnements" resume="Les nouveaux quiz et cours des professeurs que vous suivez, du plus récent au plus ancien." />
+      <EnTetePage titre={t('Mes abonnements')} resume={t('Les nouveaux quiz et cours des professeurs que vous suivez, du plus récent au plus ancien.')} />
       {chargement && !donnees && <Chargement />}
       <MessageErreur erreur={erreur ?? action.erreur} reessayer={recharger} />
       {donnees && donnees.profs.length === 0 && (
-        <EtatVide icone="utilisateurs" titre="Vous ne suivez encore personne"
-          texte="Sur la page d’un professeur, « S’abonner » fait arriver ses nouveaux quiz ici.">
-          <Link to="/cours?vue=profs" className="bouton bouton-pilule bouton-citron">Voir les professeurs</Link>
+        <EtatVide icone="utilisateurs" titre={t('Vous ne suivez encore personne')}
+          texte={t('Sur la page d’un professeur, « S’abonner » fait arriver ses nouveaux quiz ici.')}>
+          <Link to="/cours?vue=profs" className="bouton bouton-pilule bouton-citron">{t('Voir les professeurs')}</Link>
         </EtatVide>
       )}
       {donnees?.fil.length > 0 && (
         <section className="carte page-abonnements-carte fil-abonnements" aria-labelledby="titre-fil">
-          <h2 id="titre-fil">Nouveautés</h2>
+          <h2 id="titre-fil">{t('Nouveautés')}</h2>
           <ul>
             {donnees.fil.map((q) => (
               <li key={`${q.type}${q.id}`}>
                 <Link to={q.type === 'COURS' ? `/cours/${q.id}` : `/quiz/${q.id}`} className="fil-quiz-titre" dir="auto">
-                  <span className="fil-type">{q.type === 'COURS' ? 'Cours' : 'Quiz'}</span> {q.titre}
+                  <span className="fil-type">{q.type === 'COURS' ? t('Cours') : t('Quiz')}</span> {q.titre}
                 </Link>
                 <span className="meta">
-                  <Link to={`/prof/${q.createur}`}>{q.createur}</Link> · {q.categorie}{q.type !== 'COURS' && <> · {pluriel(q.nombreQuestions, 'question')}</>} · {formaterDateCourte(q.publieLe)}
+                  <Link to={`/prof/${q.createur}`}>{q.createur}</Link> · {nomCategorie(q.categorie)}{q.type !== 'COURS' && <> · {pluriel(q.nombreQuestions, 'question')}</>} · {formaterDateCourte(q.publieLe)}
                 </span>
                 <BadgeNiveau niveau={q.niveau} />
               </li>
@@ -64,10 +66,10 @@ export function PageAbonnements() {
                 <label className="interrupteur interrupteur-petit">
                   <input type="checkbox" role="switch" checked={p.courriels} disabled={action.envoi} onChange={() => courriels(p)} />
                   <span className="interrupteur-piste" aria-hidden="true" />
-                  E-mail
+                  {t('E-mail')}
                 </label>
                 <button type="button" className="bouton bouton-secondaire bouton-petit" disabled={action.envoi} onClick={() => desabonner(p)}>
-                  Ne plus suivre
+                  {t('Ne plus suivre')}
                 </button>
               </li>
             ))}

@@ -14,7 +14,7 @@ const TOLERANCE_RESEAU = 1;         // secondes accordées pour le trajet de la 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function identifiant(valeur, nom) {
-  if (typeof valeur !== 'string' || !UUID.test(valeur)) throw new ErreurApi(400, `${nom} : identifiant invalide`);
+  if (typeof valeur !== 'string' || !UUID.test(valeur)) throw new ErreurApi(400, '{nom} : identifiant invalide', undefined, { nom });
   return valeur;
 }
 
@@ -137,12 +137,12 @@ export async function repondre(utilisateur, clePartie, id, { questionId, reponse
   identifiant(id, 'Partie');
   identifiant(questionId, 'Question');
   if (texte !== undefined && (typeof texte !== 'string' || texte.length > LONGUEUR_MAX)) {
-    throw new ErreurApi(400, `texte : ${LONGUEUR_MAX} caractères au plus`);
+    throw new ErreurApi(400, 'texte : {LONGUEUR_MAX} caractères au plus', undefined, { LONGUEUR_MAX });
   }
   // Texte à trous : un mot par trou
   if (textes !== undefined && (!Array.isArray(textes) || textes.length > TROUS_MAX
       || textes.some((t) => typeof t !== 'string' || t.length > LONGUEUR_MAX))) {
-    throw new ErreurApi(400, `textes : ${TROUS_MAX} mots au plus, ${LONGUEUR_MAX} caractères chacun`);
+    throw new ErreurApi(400, 'textes : {TROUS_MAX} mots au plus, {LONGUEUR_MAX} caractères chacun', undefined, { TROUS_MAX, LONGUEUR_MAX });
   }
   if (!Array.isArray(reponseIds) || reponseIds.length > 6) {
     throw new ErreurApi(400, 'reponseIds : un tableau de 0 à 6 identifiants');
@@ -285,7 +285,7 @@ function noterOrdre(reponses, reponseIds, temps, tempsRestant, horsTemps) {
 function noterTrous(reponses, reponseIds, textes, temps, tempsRestant, horsTemps) {
   if (reponseIds.length > 0) throw new ErreurApi(400, 'Texte à trous : envoyez les mots tapés, pas des réponses');
   const tapes = textes ?? [];
-  if (tapes.length > 0 && tapes.length !== reponses.length) throw new ErreurApi(400, `Texte à trous : ${reponses.length} mot(s) attendu(s), un par trou`);
+  if (tapes.length > 0 && tapes.length !== reponses.length) throw new ErreurApi(400, 'Texte à trous : {length} mot(s) attendu(s), un par trou', undefined, { length: reponses.length });
   const justes = reponses.filter((r, i) => trouJuste(r.texte, tapes[i]));
   const correcte = !horsTemps && tapes.length > 0 && justes.length === reponses.length;
   return {
@@ -460,7 +460,7 @@ export async function demarrerExamen(utilisateur, clePartie, { quizId } = {}) {
 // Le navigateur de l'élève signale un écart : exclusion immédiate
 export async function signalerIncident(utilisateur, clePartie, id, { type } = {}) {
   identifiant(id, 'Partie');
-  if (!INCIDENTS.includes(type)) throw new ErreurApi(400, `Type : ${INCIDENTS.join(', ')}`);
+  if (!INCIDENTS.includes(type)) throw new ErreurApi(400, 'Type : {v1}', undefined, { v1: INCIDENTS.join(', ') });
   const partie = await depot.chargerPartie(id);
   const proprietaire = partie && (partie.session_id ? clePartie === partie.id : partie.joueur_id === utilisateur?.id);
   // Examen ou session surveillée : un écart exclut. Session libre : le professeur est seulement alerté.
@@ -542,13 +542,13 @@ export async function rejoindreSession({ code, participant, appareil } = {}, use
   await infosSession(code);
   const session = await depot.trouverSessionOuverte(code);
   if (session.classe_id) {
-    throw new ErreurApi(403, `Ce devoir est réservé à la classe « ${session.classe} » : connectez-vous et ouvrez-le depuis « Mes devoirs »`, 'DEVOIR_DE_CLASSE');
+    throw new ErreurApi(403, 'Ce devoir est réservé à la classe « {classe} » : connectez-vous et ouvrez-le depuis « Mes devoirs »', 'DEVOIR_DE_CLASSE', { classe: session.classe });
   }
   if (session.delai_depasse) throw delaiDepasse();
   // Ce navigateur est déjà dans cette session (même exclu) : on ne revient pas sous un autre nom
   const deja = participantActuel ? await depot.chargerParticipant(participantActuel) : null;
   if (deja && deja.session_id === session.id) {
-    throw new ErreurApi(409, `Vous êtes déjà dans cette session sous le nom « ${deja.nom} »`, 'DEJA_DANS_LA_SESSION');
+    throw new ErreurApi(409, 'Vous êtes déjà dans cette session sous le nom « {nom} »', 'DEJA_DANS_LA_SESSION', { nom: deja.nom });
   }
   // Le test a commencé : on entre en demandant l'accès au professeur (sauf s'il accepte tous les retardataires)
   const demande = Boolean(session.lancee_le) && !session.retardataires && !session.devoir;
@@ -559,7 +559,7 @@ export async function rejoindreSession({ code, participant, appareil } = {}, use
   const type = typeAppareil(userAgent, APPAREILS.includes(appareil) ? appareil : undefined);
   if (!session.appareils.includes(type)) {
     const permis = session.appareils.map((a) => LIBELLES_APPAREILS[a]).join(' ou ');
-    throw new ErreurApi(403, `Cette session se passe sur ${permis}. Vous êtes sur ${LIBELLES_APPAREILS[type]}.`, 'APPAREIL_INTERDIT');
+    throw new ErreurApi(403, 'Cette session se passe sur {permis}. Vous êtes sur {v1}.', 'APPAREIL_INTERDIT', { permis, v1: LIBELLES_APPAREILS[type] });
   }
   const participantId = await depot.creerParticipant(session.id, nom, type, demande);
   if (!participantId) throw new ErreurApi(409, 'Ce nom est déjà utilisé dans la session : ajoutez une initiale', 'NOM_PRIS');
@@ -651,7 +651,7 @@ export async function changerAvatar(participantId, { avatar } = {}) {
 }
 
 export async function reagir(participantId, { reaction } = {}) {
-  if (!REACTIONS.includes(reaction)) throw new ErreurApi(400, `reaction : une parmi ${REACTIONS.join(', ')}`);
+  if (!REACTIONS.includes(reaction)) throw new ErreurApi(400, 'reaction : une parmi {v1}', undefined, { v1: REACTIONS.join(', ') });
   const p = await participantConnu(participantId);
   if (!p.ouverte) throw new ErreurApi(409, 'Cette session est terminée', 'FERMEE');
   await depot.reagir(participantId, reaction);
@@ -667,7 +667,7 @@ export async function commencerSession(utilisateur, participantId, clePartie) {
   if (p.delai_depasse && !p.partie_id) throw delaiDepasse();
   if (!p.appareils.includes(p.appareil)) {
     const permis = p.appareils.map((a) => LIBELLES_APPAREILS[a]).join(' ou ');
-    throw new ErreurApi(403, `Le professeur a changé les appareils : cette session se passe maintenant sur ${permis}. Vous êtes sur ${LIBELLES_APPAREILS[p.appareil]}.`, 'APPAREIL_INTERDIT');
+    throw new ErreurApi(403, 'Le professeur a changé les appareils : cette session se passe maintenant sur {permis}. Vous êtes sur {v1}.', 'APPAREIL_INTERDIT', { permis, v1: LIBELLES_APPAREILS[p.appareil] });
   }
 
   if (p.partie_id) {

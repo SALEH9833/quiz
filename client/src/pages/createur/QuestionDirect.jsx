@@ -8,6 +8,7 @@ import { variantes } from '../../outils/trous.js'
 import { etapesDirect } from '../../outils/etapesDirect.js'
 import { formaterDuree } from '../../outils/format.js'
 import { ImageReponse, TexteMath } from '../../composants/TexteMath.jsx'
+import { t, pluriel } from '../../outils/langue.js'
 
 const LETTRES = 'ABCDEF'
 
@@ -30,20 +31,20 @@ export function QuestionDirect({ direct, session, agir, envoi, actions = true })
   const { principal, classement } = etapesDirect(direct, session, agir)
 
   return (
-    <section className={`carte direct-question direct-${phase.toLowerCase()}`} aria-label="Question en direct">
+    <section className={`carte direct-question direct-${phase.toLowerCase()}`} aria-label={t('Question en direct')}>
       <div className="direct-haut">
-        <span className="plateau-etape">Question {direct.rang} / {direct.nombre}</span>
-        <span className="direct-repondus"><Icone nom="participants" taille={16} /> {direct.repondus} / {direct.actifs} ont répondu</span>
+        <span className="plateau-etape">{t('Question')}{' '}{direct.rang} / {direct.nombre}</span>
+        <span className="direct-repondus"><Icone nom="participants" taille={16} /> {direct.repondus} / {direct.actifs}{' '}{t('ont répondu')}</span>
       </div>
 
       {/* Piloté sans chrono : la question attend la classe (ou le professeur) */}
       {phase === 'QUESTION' && (direct.pause
-        ? <p className="direct-pause"><Icone nom="pause" taille={18} /> En pause{sansChrono ? '' : ` · ${formaterDuree(direct.tempsRestant)} restantes`}</p>
+        ? <p className="direct-pause"><Icone nom="pause" taille={18} />{' '}{t('En pause')}{sansChrono ? '' : ` · ${formaterDuree(direct.tempsRestant)} restantes`}</p>
         : sansChrono ? null : <ChronoRecale key={`${direct.rang}-${direct.tempsRestant}`} restant={direct.tempsRestant} total={Math.max(direct.temps, direct.tempsRestant)} />)}
 
       {phase === 'CLASSEMENT' ? (
         <div className="direct-classement">
-          <h2><Icone nom="trophee" taille={22} /> {direct.derniere ? 'Classement final' : 'Classement'}</h2>
+          <h2><Icone nom="trophee" taille={22} /> {direct.derniere ? t('Classement final') : t('Classement')}</h2>
           <ol>
             {(direct.classement ?? []).map((l) => (
               <li key={l.rang}>
@@ -63,28 +64,28 @@ export function QuestionDirect({ direct, session, agir, envoi, actions = true })
           <TexteMath as="h2" className="direct-enonce" dir="auto" texte={question.enonce} />
           {question.extraitCode && <pre className="code"><code>{question.extraitCode}</code></pre>}
           {question.type === 'TROUS' && !devoile && (
-            <p className="direct-consigne-courte">Les élèves complètent les trous sur leur téléphone.</p>
+            <p className="direct-consigne-courte">{t('Les élèves complètent les trous sur leur téléphone.')}</p>
           )}
           {question.type === 'TROUS' && devoile && (
-            <p className="direct-consigne-courte">Les mots attendus, et combien d’élèves ont trouvé chacun :</p>
+            <p className="direct-consigne-courte">{t('Les mots attendus, et combien d’élèves ont trouvé chacun :')}</p>
           )}
           {question.type === 'SONDAGE' && devoile && (
-            <p className="direct-consigne-courte">Résultats du sondage (pas de bonne réponse) :</p>
+            <p className="direct-consigne-courte">{t('Résultats du sondage (pas de bonne réponse) :')}</p>
           )}
           {estTapee(question.type) && !devoile && (
-            <p className="direct-consigne-courte">Les élèves tapent leur réponse sur leur téléphone.</p>
+            <p className="direct-consigne-courte">{t('Les élèves tapent leur réponse sur leur téléphone.')}</p>
           )}
           {question.type === 'REPONSE_COURTE' && devoile && (
-            <p className="direct-consigne-courte">Réponses acceptées, et combien d’élèves les ont trouvées :</p>
+            <p className="direct-consigne-courte">{t('Réponses acceptées, et combien d’élèves les ont trouvées :')}</p>
           )}
           {question.type === 'ORDRE' && !devoile && (
-            <p className="direct-consigne-courte">Les élèves remettent ces éléments dans l’ordre sur leur téléphone.</p>
+            <p className="direct-consigne-courte">{t('Les élèves remettent ces éléments dans l’ordre sur leur téléphone.')}</p>
           )}
           {question.type === 'ORDRE' && devoile && (
-            <p className="direct-consigne-courte">Le bon ordre : {direct.justes ?? 0} élève{(direct.justes ?? 0) > 1 ? 's l’ont' : ' l’a'} trouvé.</p>
+            <p className="direct-consigne-courte">{t('Le bon ordre :')}{' '}{pluriel(direct.justes ?? 0, 'élève l’a trouvé.', 'élèves l’ont trouvé.')}</p>
           )}
           {question.type === 'NUMERIQUE' && devoile && (
-            <p className="direct-consigne-courte">Réponse attendue, et combien d’élèves l’ont trouvée :</p>
+            <p className="direct-consigne-courte">{t('Réponse attendue, et combien d’élèves l’ont trouvée :')}</p>
           )}
           <ul className="direct-reponses">
             {question.reponses.map((r, i) => (
@@ -92,7 +93,7 @@ export function QuestionDirect({ direct, session, agir, envoi, actions = true })
                 <span className="lettre-mini">{question.type === 'TROUS' ? i + 1 : question.type === 'SONDAGE' ? LETTRES[i] : question.type === 'ORDRE' ? (devoile ? i + 1 : '•') : devoile && r.estCorrecte ? <Icone nom="juste" taille={14} /> : LETTRES[i]}</span>
                 <span className="direct-texte" dir="auto"><ImageReponse src={r.image} />{question.type === 'NUMERIQUE' ? formaterNombre(r.texte, question.marge) : question.type === 'TROUS' ? variantes(r.texte) : <TexteMath texte={r.texte} />}</span>
                 {devoile && question.type !== 'ORDRE' && (
-                  <span className="direct-barre" aria-label={`${r.choisiePar} élève(s)`}>
+                  <span className="direct-barre" aria-label={t('{choisiePar} élève(s)', { choisiePar: r.choisiePar })}>
                     <span style={{ width: `${(r.choisiePar / maxChoix) * 100}%` }} />
                     <b>{r.choisiePar}</b>
                   </span>
@@ -106,7 +107,7 @@ export function QuestionDirect({ direct, session, agir, envoi, actions = true })
 
       {/* Le système a vu que toute la classe a répondu : inutile de demander aux élèves */}
       {pilotageCorrection && toutLeMonde && (
-        <p className="direct-tous" role="status"><Icone nom="juste" taille={18} /> Tout le monde a répondu : vous pouvez passer à la suite.</p>
+        <p className="direct-tous" role="status"><Icone nom="juste" taille={18} />{' '}{t('Tout le monde a répondu : vous pouvez passer à la suite.')}</p>
       )}
 
       {actions && <div className="direct-actions">
@@ -120,18 +121,18 @@ export function QuestionDirect({ direct, session, agir, envoi, actions = true })
         )}
         {direct.prochaineEtape !== null && !direct.pause && (
           <span className="aide">
-            {phase === 'CORRECTION' ? 'Classement' : direct.derniere ? 'Podium final' : 'Question suivante'} dans {direct.prochaineEtape} s
+            {phase === 'CORRECTION' ? t('Classement') : direct.derniere ? t('Podium final') : t('Question suivante')}{' '}{t('dans {s} s', { s: direct.prochaineEtape })}
           </span>
         )}
         {direct.pilote && phase === 'CLASSEMENT' && !direct.pause && (
-          <span className="aide">Vous pilotez : la salle attend que vous passiez à la suite.</span>
+          <span className="aide">{t('Vous pilotez : la salle attend que vous passiez à la suite.')}</span>
         )}
         {phase === 'QUESTION' && !direct.pause && (
           <span className="aide">{sansChrono
-            ? 'Pas de chrono : la réponse s’affiche quand toute la classe a répondu, ou quand vous cliquez sur « Afficher la réponse ».'
+            ? t('Pas de chrono : la réponse s’affiche quand toute la classe a répondu, ou quand vous cliquez sur « Afficher la réponse ».')
             : direct.pilote
-            ? 'La réponse s’affiche à la fin du chrono, quand toute la classe a répondu, ou quand vous cliquez sur « Afficher la réponse ». « +10 s » si la classe a besoin de plus de temps.'
-            : 'La réponse s’affiche quand le temps est écoulé ou que tout le monde a répondu.'}</span>
+            ? t('La réponse s’affiche à la fin du chrono, quand toute la classe a répondu, ou quand vous cliquez sur « Afficher la réponse ». « +10 s » si la classe a besoin de plus de temps.')
+            : t('La réponse s’affiche quand le temps est écoulé ou que tout le monde a répondu.')}</span>
         )}
       </div>}
     </section>

@@ -19,7 +19,7 @@ const TRANSITIONS = {
 
 export function listerQuiz(statut) {
   if (statut !== undefined && !STATUTS.includes(statut)) {
-    throw new ErreurApi(400, `Statut : ${STATUTS.join(', ')}`);
+    throw new ErreurApi(400, 'Statut : {v1}', undefined, { v1: STATUTS.join(', ') });
   }
   return depot.listerQuiz(statut ?? null);
 }
@@ -34,7 +34,7 @@ export async function obtenirQuiz(id) {
 export async function deciderQuiz(admin, id, { decision, motif } = {}) {      // BF-A01, BF-A02
   // Object.hasOwn : "constructor" ou "toString" ne doivent pas passer pour des décisions
   if (typeof decision !== 'string' || !Object.hasOwn(TRANSITIONS, decision)) {
-    throw new ErreurApi(400, `Décision : ${Object.keys(TRANSITIONS).join(', ')}`);
+    throw new ErreurApi(400, 'Décision : {v1}', undefined, { v1: Object.keys(TRANSITIONS).join(', ') });
   }
   const transition = TRANSITIONS[decision];
 
@@ -43,7 +43,7 @@ export async function deciderQuiz(admin, id, { decision, motif } = {}) {      //
 
   if (quiz.mode === 'EXAMEN') throw new ErreurApi(409, 'Un examen reste à son professeur');
   if (!transition.de.includes(quiz.statut)) {
-    throw new ErreurApi(409, `Impossible de « ${decision} » un quiz ${quiz.statut} (RG-01)`);
+    throw new ErreurApi(409, 'Impossible de « {decision} » un quiz {statut} (RG-01)', undefined, { decision, statut: quiz.statut });
   }
 
   let motifPropre = null;
@@ -68,8 +68,10 @@ async function prevenirRetrait(quiz, motif) {
   if (!auteur?.actif) return;
   await envoyerCourriel({
     a: auteur.email,
-    sujet: `Votre quiz « ${quiz.titre} » a été retiré du public`,
-    texte: `Bonjour ${auteur.pseudo},\n\nL'administration a retiré votre quiz « ${quiz.titre} » du catalogue.\n\nMotif : ${motif}\n\nVous pouvez le corriger puis le publier à nouveau : ${config.urlSite}/createur/quiz/${quiz.id}`,
+    langue: auteur.langue,
+    sujet: 'Votre quiz « {titre} » a été retiré du public',
+    texte: 'Bonjour {pseudo},\n\nL\'administration a retiré votre quiz « {titre} » du catalogue.\n\nMotif : {motif}\n\nVous pouvez le corriger puis le publier à nouveau : {urlSite}/createur/quiz/{id}',
+      valeurs: { titre: quiz.titre, pseudo: auteur.pseudo, motif, urlSite: config.urlSite, id: quiz.id },
   });
 }
 
@@ -106,7 +108,7 @@ const PAR_PAGE = 20;
 
 function parametre(valeur, nom) {
   if (valeur === undefined || valeur === '') return null;
-  if (typeof valeur !== 'string') throw new ErreurApi(400, `Le paramètre ${nom} ne doit apparaître qu'une fois`);
+  if (typeof valeur !== 'string') throw new ErreurApi(400, 'Le paramètre {nom} ne doit apparaître qu\'une fois', undefined, { nom });
   return valeur;
 }
 
@@ -114,7 +116,7 @@ export async function listerUtilisateurs(query) {
   const role = parametre(query.role, 'role');
   const q = parametre(query.q, 'q');
   const page = Number(parametre(query.page, 'page') ?? '1');
-  if (role !== null && !ROLES.includes(role)) throw new ErreurApi(400, `Rôle : ${ROLES.join(', ')}`);
+  if (role !== null && !ROLES.includes(role)) throw new ErreurApi(400, 'Rôle : {v1}', undefined, { v1: ROLES.join(', ') });
   if (q !== null && q.length > 100) throw new ErreurApi(400, 'Recherche : 100 caractères au maximum');
   if (!Number.isInteger(page) || page < 1 || page > 1000) throw new ErreurApi(400, 'Page : un entier de 1 à 1000');
 
@@ -128,7 +130,7 @@ export async function listerUtilisateurs(query) {
 // { role?, actif? } : promouvoir un joueur en créateur, désactiver un compte (RG-17)…
 export async function modifierUtilisateur(admin, id, { role, actif } = {}) {
   if (role === undefined && actif === undefined) throw new ErreurApi(400, 'Rien à modifier : role ou actif');
-  if (role !== undefined && !ROLES.includes(role)) throw new ErreurApi(400, `Rôle : ${ROLES.join(', ')}`);
+  if (role !== undefined && !ROLES.includes(role)) throw new ErreurApi(400, 'Rôle : {v1}', undefined, { v1: ROLES.join(', ') });
   if (actif !== undefined && typeof actif !== 'boolean') throw new ErreurApi(400, 'actif : true ou false');
   // Sinon le dernier admin pourrait s'enfermer dehors
   if (typeof id === 'string' && id.toLowerCase() === admin.id) throw new ErreurApi(409, 'Vous ne pouvez pas changer votre propre rôle ou statut');
@@ -146,7 +148,7 @@ export async function supprimerUtilisateur(admin, id) {
   const resultat = await depot.supprimerUtilisateur(id);
   if (!resultat) throw new ErreurApi(404, 'Utilisateur introuvable');
   if (resultat.quiz > 0) {
-    throw new ErreurApi(409, `Ce compte a créé ${resultat.quiz} quiz : désactivez-le plutôt, ses quiz resteraient sans auteur`);
+    throw new ErreurApi(409, 'Ce compte a créé {quiz} quiz : désactivez-le plutôt, ses quiz resteraient sans auteur', undefined, { quiz: resultat.quiz });
   }
 }
 

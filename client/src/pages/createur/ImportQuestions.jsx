@@ -6,8 +6,9 @@ import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { analyser, MAX_QUESTIONS, telechargerModele } from '../../outils/importQuestions.js'
 import { pluriel } from '../../outils/format.js'
 import { formaterNombre } from '../../outils/nombre.js'
+import { t } from '../../outils/langue.js'
 
-const TYPES = { QCM_UNIQUE: 'QCM', QCM_MULTIPLE: 'QCM multiple', VRAI_FAUX: 'Vrai/Faux', REPONSE_COURTE: 'Réponse courte', NUMERIQUE: 'Numérique', ORDRE: 'Ordre', TROUS: 'Texte à trous', SONDAGE: 'Sondage' }
+const TYPES = { QCM_UNIQUE: t('QCM'), QCM_MULTIPLE: t('QCM multiple'), VRAI_FAUX: t('Vrai/Faux'), REPONSE_COURTE: t('Réponse courte'), NUMERIQUE: t('Numérique'), ORDRE: t('Ordre'), TROUS: t('Texte à trous'), SONDAGE: t('Sondage') }
 
 // importer des questions depuis Excel, CSV ou JSON. On voit tout AVANT d'importer : les questions prêtes
 // et les lignes à corriger (ignorées). Les questions s'ajoutent à la suite de celles du quiz.
@@ -26,10 +27,10 @@ export function ImportQuestions({ quizId, fermer, importe }) {
     try {
       const r = await analyser(f)
       if (r.erreurEntete) setErreur(new Error(r.erreurEntete))
-      else if (r.lignes.length === 0) setErreur(new Error('Aucune question trouvée dans le fichier'))
+      else if (r.lignes.length === 0) setErreur(new Error(t('Aucune question trouvée dans le fichier')))
       else setResultat(r)
     } catch (err) {
-      setErreur(new Error(err.message || 'Fichier illisible : enregistrez-le en .xlsx, .csv, .html, .json ou .xml (Moodle)'))
+      setErreur(new Error(err.message || t('Fichier illisible : enregistrez-le en .xlsx, .csv, .html, .json ou .xml (Moodle)')))
     }
   }
 
@@ -53,39 +54,39 @@ export function ImportQuestions({ quizId, fermer, importe }) {
   return (
     <section className="carte import-questions" aria-labelledby="titre-import">
       <div className="titre-actions">
-        <h3 id="titre-import"><Icone nom="excel" taille={20} /> Importer des questions</h3>
-        <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={fermer}>Fermer</button>
+        <h3 id="titre-import"><Icone nom="excel" taille={20} />{' '}{t('Importer des questions')}</h3>
+        <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={fermer}>{t('Fermer')}</button>
       </div>
       <p className="aide">
-        Une ligne par question : <strong>Type</strong> (QCM, QCM multiple, Vrai/Faux), <strong>Question</strong>,
-        {' '}<strong>Réponse A</strong> à <strong>F</strong>, <strong>Bonne(s) réponse(s)</strong> (« B », « A,C » ou « Vrai »),
-        {' '}<strong>Explication</strong>, <strong>Code</strong>, <strong>Secondes</strong> (30 s par défaut) et <strong>Points</strong> (1 par défaut, 1,5 accepté), facultatifs. Le type peut rester vide : il est deviné. Pour une <strong>Réponse courte</strong>, mettez les mots acceptés dans Réponse A, B… Pour un <strong>Numérique</strong>, la valeur dans Réponse A et l'écart accepté dans <strong>Marge</strong>. Pour un <strong>Ordre</strong>, les éléments dans le bon ordre dans Réponse A, B, C… Pour un <strong>Texte à trous</strong>, les mots entre crochets dans la question. Pour un <strong>Sondage</strong>, les choix dans Réponse A, B…
-        {' '}Un fichier <strong>JSON</strong> exporté depuis un autre quiz s'importe aussi, ainsi qu'une page <strong>HTML</strong> contenant ce tableau (enregistrée depuis Word, Google Docs ou un site).
+        {t('Une ligne par question :')}{' '}<strong>{t('Type')}</strong>{' '}{t('(QCM, QCM multiple, Vrai/Faux),')}{' '}<strong>{t('Question')}</strong>,
+        {' '}<strong>{t('Réponse A')}</strong>{' '}{t('à')}{' '}<strong>{t('F')}</strong>, <strong>{t('Bonne(s) réponse(s)')}</strong>{' '}{t('(« B », « A,C » ou « Vrai »),')}
+        {' '}<strong>{t('Explication')}</strong>, <strong>{t('Code')}</strong>, <strong>{t('Secondes')}</strong>{' '}{t('(30 s par défaut) et')}{' '}<strong>{t('Points')}</strong>{' '}{t('(1 par défaut, 1,5 accepté), facultatifs. Le type peut rester vide : il est deviné. Pour une')}{' '}<strong>{t('Réponse courte')}</strong>{t(', mettez les mots acceptés dans Réponse A, B… Pour un')}{' '}<strong>{t('Numérique')}</strong>{t(', la valeur dans Réponse A et l\'écart accepté dans')}{' '}<strong>{t('Marge')}</strong>{t('. Pour un')}{' '}<strong>{t('Ordre')}</strong>{t(', les éléments dans le bon ordre dans Réponse A, B, C… Pour un')}{' '}<strong>{t('Texte à trous')}</strong>{t(', les mots entre crochets dans la question. Pour un')}{' '}<strong>{t('Sondage')}</strong>{t(', les choix dans Réponse A, B…')}
+        {' '}{t('Un fichier')}{' '}<strong>{t('JSON')}</strong>{' '}{t('exporté depuis un autre quiz s\'importe aussi, ainsi qu\'une page')}{' '}<strong>{t('HTML')}</strong>{' '}{t('contenant ce tableau (enregistrée depuis Word, Google Docs ou un site).')}
       </p>
       <p className="aide">
-        <strong>Depuis Moodle :</strong> dans la banque de questions, Exporter, « Format Moodle XML », puis choisissez le fichier .xml ici.
-        {' '}Les choix multiples, vrai/faux, réponses courtes et numériques sont repris avec leurs points et leur feedback ; les autres types sont signalés. <a href="/exemples/exemple-moodle.xml" download>Un exemple de fichier Moodle XML</a>.
+        <strong>{t('Depuis Moodle :')}</strong>{' '}{t('dans la banque de questions, Exporter, « Format Moodle XML », puis choisissez le fichier .xml ici.')}
+        {' '}{t('Les choix multiples, vrai/faux, réponses courtes et numériques sont repris avec leurs points et leur feedback ; les autres types sont signalés.')}{' '}<a href="/exemples/exemple-moodle.xml" download>{t('Un exemple de fichier Moodle XML')}</a>.
       </p>
-      <p className="aide">Un exemple pour chaque type de question : <Link to="/createur/guide">Guide du professeur</Link>.</p>
+      <p className="aide">{t('Un exemple pour chaque type de question :')}{' '}<Link to="/createur/guide">{t('Guide du professeur')}</Link>.</p>
       <div className="import-boutons">
-        <span>Le modèle à remplir :</span>
+        <span>{t('Le modèle à remplir :')}</span>
         <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={() => telechargerModele('xlsx')}>
-          <Icone nom="excel" taille={16} /> Excel
+          <Icone nom="excel" taille={16} />{' '}{t('Excel')}
         </button>
         <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={() => telechargerModele('csv')}>
-          <Icone nom="telecharger" taille={16} /> CSV
+          <Icone nom="telecharger" taille={16} />{' '}{t('CSV')}
         </button>
         <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={() => telechargerModele('html')}>
-          <Icone nom="telecharger" taille={16} /> HTML
+          <Icone nom="telecharger" taille={16} />{' '}{t('HTML')}
         </button>
         <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={() => telechargerModele('json')}>
-          <Icone nom="telecharger" taille={16} /> JSON
+          <Icone nom="telecharger" taille={16} />{' '}{t('JSON')}
         </button>
       </div>
 
       <label className="zone-fichier">
         <Icone nom="telecharger" taille={22} />
-        <span>{fichier ? fichier.name : 'Choisir un fichier .xlsx, .csv, .html, .json ou .xml (Moodle)'}</span>
+        <span>{fichier ? fichier.name : t('Choisir un fichier .xlsx, .csv, .html, .json ou .xml (Moodle)')}</span>
         <input type="file" accept=".xlsx,.csv,.html,.htm,text/html,.json,application/json,.xml,text/xml,application/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" onChange={choisir} />
       </label>
 
@@ -95,11 +96,11 @@ export function ImportQuestions({ quizId, fermer, importe }) {
         <>
           <p className={erreurs.length ? 'alerte alerte-info' : 'alerte alerte-succes'} role="status">
             {pluriel(pretes.length, 'question prête', 'questions prêtes')}
-            {erreurs.length > 0 && <> · {pluriel(erreurs.length, 'ligne à corriger', 'lignes à corriger')} (ignorée{erreurs.length > 1 ? 's' : ''})</>}
+            {erreurs.length > 0 && <> · {pluriel(erreurs.length, 'ligne à corriger', 'lignes à corriger')}{' '}{t('(ignorées)')}</>}
           </p>
           <div className="tableau-defilant">
             <table className="tableau-import">
-              <thead><tr><th>{fichier && /\.(json|xml)$/i.test(fichier.name) ? 'N°' : 'Ligne'}</th><th>Question</th><th>Type</th><th>Réponses</th></tr></thead>
+              <thead><tr><th>{fichier && /\.(json|xml)$/i.test(fichier.name) ? t('N°') : t('Ligne')}</th><th>{t('Question')}</th><th>{t('Type')}</th><th>{t('Réponses')}</th></tr></thead>
               <tbody>
                 {resultat.lignes.map((l) => (
                   <tr key={l.numero} className={l.erreur ? 'ligne-erreur' : undefined}>
@@ -120,9 +121,9 @@ export function ImportQuestions({ quizId, fermer, importe }) {
               </tbody>
             </table>
           </div>
-          {trop && <p className="alerte alerte-erreur">{MAX_QUESTIONS} questions au plus par import : coupez le fichier en plusieurs.</p>}
+          {trop && <p className="alerte alerte-erreur">{MAX_QUESTIONS}{' '}{t('questions au plus par import : coupez le fichier en plusieurs.')}</p>}
           <button type="button" className="bouton bouton-pilule bouton-citron" disabled={envoi || pretes.length === 0 || trop} onClick={importer}>
-            {envoi ? 'Import…' : `Importer ${pluriel(pretes.length, 'question')}`}
+            {envoi ? t('Import…') : `Importer ${pluriel(pretes.length, 'question')}`}
           </button>
         </>
       )}

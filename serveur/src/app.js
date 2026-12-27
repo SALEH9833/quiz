@@ -30,6 +30,7 @@ import { confianceProxy } from './securite/ipClient.js';
 import { clePersonne } from './securite/cleLimite.js';
 import { bloquerSondes, surveiller } from './securite/journal.js';
 import { apercuPage, injecter } from './partage.js';
+import { lireLangue } from './langue.js';
 export const app = express();
 
 app.disable('x-powered-by');                  // ne pas annoncer « Express » aux attaquants
@@ -89,6 +90,7 @@ app.use('/api', limiteApi);
 
 // 1. On remplit le routeur de l'API…
 const api = express.Router();
+api.use(lireLangue);                          // la langue du site (X-Langue) pour les messages
 api.use(lireSession);                         // d'abord : savoir qui est connecté
 api.use(routesComptes);
 api.use(routesQuiz);

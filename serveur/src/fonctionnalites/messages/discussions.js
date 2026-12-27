@@ -19,13 +19,13 @@ const limiteDiscussion = limite(60, 'Trop de messages, attendez quelques minutes
 const limiteSignalements = limite(10, 'Trop de signalements, attendez quelques minutes');
 
 function id(valeur, nom) {
-  if (typeof valeur !== 'string' || !UUID.test(valeur)) throw new ErreurApi(404, `${nom} introuvable`);
+  if (typeof valeur !== 'string' || !UUID.test(valeur)) throw new ErreurApi(404, '{nom} introuvable', undefined, { nom });
   return valeur;
 }
 function texte(valeur, max) {
   const t = typeof valeur === 'string' ? valeur.trim() : '';
   if (!t) throw new ErreurApi(400, 'Le message : vide');
-  if (t.length > max) throw new ErreurApi(400, `Le message : ${max} caractères au plus`);
+  if (t.length > max) throw new ErreurApi(400, 'Le message : {max} caractères au plus', undefined, { max });
   return t;
 }
 

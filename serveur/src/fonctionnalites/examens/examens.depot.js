@@ -62,7 +62,7 @@ export async function elevesDeLExamen(quizId) {
 // Un compte élève : un joueur actif, retrouvé par son pseudo ou son e-mail
 export async function trouverEleve(identifiant) {
   const { rows } = await requete(
-    `SELECT id, pseudo, email FROM utilisateur
+    `SELECT id, pseudo, email, langue FROM utilisateur
      WHERE actif AND role = 'JOUEUR' AND (lower(pseudo) = lower($1) OR lower(email) = lower($1))`,
     [identifiant]
   );
@@ -88,7 +88,7 @@ export async function inscrireClasse(quizId, classeId) {
     [quizId, classeId]
   );
   if (rows.length === 0) return [];
-  const { rows: eleves } = await requete('SELECT id, pseudo, email FROM utilisateur WHERE id = ANY($1::uuid[])', [rows.map((r) => r.eleve_id)]);
+  const { rows: eleves } = await requete('SELECT id, pseudo, email, langue FROM utilisateur WHERE id = ANY($1::uuid[])', [rows.map((r) => r.eleve_id)]);
   return eleves;
 }
 

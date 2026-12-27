@@ -11,12 +11,13 @@ import { Icone } from '../../composants/Icone.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { formaterDate, formaterDateCourte, formaterDuree, pluriel } from '../../outils/format.js'
 import { trier } from '../../outils/tri.js'
+import { t } from '../../outils/langue.js'
 
 const TRIS = [
-  { cle: 'date', libelle: 'Date', valeur: (p) => new Date(p.termineeLe).getTime(), sens: 'desc' },
-  { cle: 'score', libelle: 'Score', valeur: (p) => p.score, sens: 'desc' },
-  { cle: 'reussite', libelle: 'Réussite', valeur: (p) => (p.nombreQuestions ? p.bonnesReponses / p.nombreQuestions : 0), sens: 'desc' },
-  { cle: 'quiz', libelle: 'Quiz', valeur: (p) => p.quiz, sens: 'asc' },
+  { cle: 'date', libelle: t('Date'), valeur: (p) => new Date(p.termineeLe).getTime(), sens: 'desc' },
+  { cle: 'score', libelle: t('Score'), valeur: (p) => p.score, sens: 'desc' },
+  { cle: 'reussite', libelle: t('Réussite'), valeur: (p) => (p.nombreQuestions ? p.bonnesReponses / p.nombreQuestions : 0), sens: 'desc' },
+  { cle: 'quiz', libelle: t('Quiz'), valeur: (p) => p.quiz, sens: 'asc' },
 ]
 
 // BF-P10 : le tableau de bord du joueur — ses chiffres, puis toutes ses parties en cartes
@@ -29,16 +30,16 @@ export function TableauJoueur() {
   const bonnes = parties.reduce((t, p) => t + p.bonnesReponses, 0)
   const questions = parties.reduce((t, p) => t + p.nombreQuestions, 0)
   const chiffres = [
-    ['Parties jouées', parties.length],
-    ['Meilleur score', parties.reduce((m, p) => Math.max(m, p.score), 0)],
-    ['Points cumulés', parties.reduce((t, p) => t + p.score, 0)],
-    ['Bonnes réponses', `${questions ? Math.round((bonnes / questions) * 100) : 0} %`],
+    [t('Parties jouées'), parties.length],
+    [t('Meilleur score'), parties.reduce((m, p) => Math.max(m, p.score), 0)],
+    [t('Points cumulés'), parties.reduce((t, p) => t + p.score, 0)],
+    [t('Bonnes réponses'), `${questions ? Math.round((bonnes / questions) * 100) : 0} %`],
   ]
 
   return (
     <>
-      <EnTetePage titre={`Bonjour ${utilisateur.pseudo}`} resume={`Membre depuis le ${formaterDate(utilisateur.creeLe)}.`}>
-        <Link to="/" className="bouton bouton-pilule bouton-citron"><Icone nom="jouer" taille={16} /> Jouer un quiz</Link>
+      <EnTetePage titre={t('Bonjour {pseudo}', { pseudo: utilisateur.pseudo })} resume={t('Membre depuis le {v1}.', { v1: formaterDate(utilisateur.creeLe) })}>
+        <Link to="/" className="bouton bouton-pilule bouton-citron"><Icone nom="jouer" taille={16} />{' '}{t('Jouer un quiz')}</Link>
       </EnTetePage>
 
       <div className="cartes-chiffres">
@@ -48,12 +49,12 @@ export function TableauJoueur() {
       </div>
 
       <section className="carte">
-        <h2 className="titre-carte">Mes parties</h2>
+        <h2 className="titre-carte">{t('Mes parties')}</h2>
         {chargement && !donnees && <Chargement />}
         <MessageErreur erreur={erreur} reessayer={recharger} />
         {donnees && parties.length === 0 && (
-          <EtatVide icone="jouer" titre="Aucune partie terminée" texte="Vos parties apparaîtront ici, avec leur correction.">
-            <Link to="/" className="bouton bouton-pilule">Choisir un quiz</Link>
+          <EtatVide icone="jouer" titre={t('Aucune partie terminée')} texte={t('Vos parties apparaîtront ici, avec leur correction.')}>
+            <Link to="/" className="bouton bouton-pilule">{t('Choisir un quiz')}</Link>
           </EtatVide>
         )}
         {parties.length > 0 && (
@@ -67,13 +68,13 @@ export function TableauJoueur() {
                       <strong>{p.quiz}</strong>
                       <small>{formaterDateCourte(p.termineeLe)} · {formaterDuree(p.dureeSecondes)}</small>
                     </div>
-                    <span className="carte-joueur-score">{p.score}<small>pts</small></span>
+                    <span className="carte-joueur-score">{p.score}<small>{t('pts')}</small></span>
                   </div>
                   <BarreReussite bonnes={p.bonnesReponses} total={p.nombreQuestions} />
-                  {p.retireeDuClassement && <p className="alerte alerte-info">Retirée du classement par un administrateur.</p>}
+                  {p.retireeDuClassement && <p className="alerte alerte-info">{t('Retirée du classement par un administrateur.')}</p>}
                   <div className="carte-actions">
-                    <Link to={`/partie/${p.id}/resultat`} className="bouton bouton-petit">Correction</Link>
-                    <Link to={`/jouer/${p.quizId}`} className="bouton bouton-secondaire bouton-petit"><Icone nom="rejouer" taille={16} /> Rejouer</Link>
+                    <Link to={`/partie/${p.id}/resultat`} className="bouton bouton-petit">{t('Correction')}</Link>
+                    <Link to={`/jouer/${p.quizId}`} className="bouton bouton-secondaire bouton-petit"><Icone nom="rejouer" taille={16} />{' '}{t('Rejouer')}</Link>
                   </div>
                 </li>
               ))}

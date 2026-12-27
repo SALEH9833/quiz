@@ -30,7 +30,7 @@ Fait : Mesure d'audience avec Cloudflare Web Analytics
 
 [ ] Recette manuelle complète, avec de vrais téléphones ([docs/recette.md](docs/recette.md))
 
-En cours : Phase 9, interface en anglais et en arabe avec thème clair, sombre ou automatique (v2.21.0 : pages publiques, cours et jeu ; ensuite l'espace élève, puis l'espace professeur et l'administration, puis les messages du serveur et les e-mails)
+Fait : Phase 9 (v2.20.0 à v2.22.0) : aperçus des liens partagés, page sur les limites de la surveillance, thème clair, sombre ou automatique, tout le site en français, anglais et arabe (messages du serveur et e-mails compris)
 
 Prévu ensuite : publicité et contenus payants (phase 10).
 
@@ -57,6 +57,7 @@ Prévu ensuite : publicité et contenus payants (phase 10).
 | v2.9.2 | « Modifier mon profil » réservé au professeur connecté sur sa page ; connexion revérifiée au retour sur l'onglet ; exemples de cours et de fichier Moodle ; documentation à jour |
 | v2.9.3 | Nouvelle discussion : la liste des contacts défile dans sa carte, titre selon le compte ; cases à cocher qui ne rétrécissent plus |
 | v2.10.0 | Publication directe : le professeur publie lui-même après une vérification automatique, sans validation de l'administration ; l'administration retire un quiz avec un motif et crée des comptes |
+| v2.22.0 | Traduction complète : espace élève, espace professeur, administration et salle d'examen en anglais et en arabe ; messages d'erreur du serveur dans la langue du site (en-tête X-Langue) ; chaque compte retient sa langue (migration 046) et reçoit ses e-mails dans cette langue ; test de couverture des traductions du serveur |
 | v2.21.0 | Langues et thèmes : interface en français, anglais ou arabe (de droite à gauche), choisie dans l'en-tête, le menu ou le pied de page et retenue sur l'appareil ; thème clair, sombre ou automatique (comme l'appareil), sans éclair blanc au chargement ; pages publiques, cours, jeu et sessions traduits, catégories communes traduites ; vérification des traductions dans la CI (npm run traductions -w client) |
 | v2.20.0 | Liens partagés : un lien vers un quiz, un cours ou un professeur montre sur WhatsApp, Facebook ou LinkedIn son titre, une description et une image (image de partage du site, ou image du cours) ; nouvelle page publique « Surveillance des examens » (ce qui est détecté, ce qui ne peut pas l'être, conseils), liée depuis le pied de page, le guide et la création de session ; icône du site aux couleurs du logo |
 | v2.19.0 | Double authentification (TOTP) : QR code à scanner avec une application (Google Authenticator, 2FAS…), code à 6 chiffres demandé à la connexion, 8 codes de secours, désactivation avec mot de passe et code ; obligatoire pour l'administration en production ; clé gardée chiffrée en base |
@@ -199,6 +200,8 @@ Les fichiers .http du dossier tests restent utiles pour explorer l'API à la mai
 ## Traduire l'interface
 
 Le texte reste écrit en français dans le code, passé à la fonction t() de client/src/outils/langue.js, par exemple t('Se connecter') ou t('Bonjour {nom}', { nom }). La traduction est cherchée dans client/src/langues/en.js et ar.js ; sans traduction, le français s'affiche. Les mots qui suivent un nombre passent par pluriel(3, 'question') ; leur entrée donne chaque forme (one, other en anglais ; zero, one, two, few, many, other en arabe).
+
+Côté serveur, les messages d'ErreurApi et les e-mails restent écrits en français avec des {noms} ; leurs traductions sont dans serveur/src/langues/en.js et ar.js, et le test langue.test.js vérifie que chaque message d'erreur en a une.
 
 Après avoir ajouté ou changé un texte : npm run traductions -w client. La commande compte les textes traduits et échoue s'il en manque (ajouter -- --manquants pour la liste) ; la CI la lance aussi. Les quiz et les cours écrits par les professeurs ne sont pas traduits.
 

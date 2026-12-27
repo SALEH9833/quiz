@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api, SESSION_EXPIREE } from '../api.js'
 import { ContexteSession } from './contexte.js'
+import { t } from '../outils/langue.js'
 
 // Le navigateur se souvient qu'on était connecté (rien de secret : juste « oui ») pour expliquer
 // une déconnexion automatique (30 minutes sans activité) au lieu de la laisser passer inaperçue.
@@ -83,9 +84,9 @@ export function SessionProvider({ children }) {
     <ContexteSession.Provider value={valeur}>
       {expiree && (
         <div className="bandeau-expire" role="alert">
-          <span>Vous avez été déconnecté après 30 minutes sans activité. Reconnectez-vous pour continuer.</span>
-          <a className="bouton bouton-petit bouton-citron" href="/connexion" onClick={() => setExpiree(false)}>Se reconnecter</a>
-          <button type="button" className="bandeau-fermer" aria-label="Fermer" onClick={() => setExpiree(false)}>×</button>
+          <span>{t('Vous avez été déconnecté après 30 minutes sans activité. Reconnectez-vous pour continuer.')}</span>
+          <a className="bouton bouton-petit bouton-citron" href="/connexion" onClick={() => setExpiree(false)}>{t('Se reconnecter')}</a>
+          <button type="button" className="bandeau-fermer" aria-label={t('Fermer')} onClick={() => setExpiree(false)}>{t('×')}</button>
         </div>
       )}
       {children}

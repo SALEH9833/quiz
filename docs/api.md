@@ -444,3 +444,7 @@ Ce ne sont pas des routes de l'API : le serveur réécrit les balises title, des
 Seul ce qui est public est repris : quiz PUBLIE et PUBLIC, cours publié et non masqué, profil public d'un professeur actif. Sinon, et pour toutes les autres pages, l'aperçu reste celui de l'accueil, avec l'image client/public/images/partage.png (1200 x 630).
 Les textes sont échappés ; une image n'est reprise que si c'est une image du site (/api/v1/images/…) ou une adresse https. Si la base ne répond pas, la page part avec l'aperçu général.
 Après un changement, l'aperçu déjà gardé par Facebook ou LinkedIn se rafraîchit avec leurs outils (Facebook Sharing Debugger, LinkedIn Post Inspector) ; WhatsApp garde le sien quelque temps.
+
+## Langue de l'interface (v2.21.0)
+
+Chaque requête du site envoie l'en-tête X-Langue (fr, en ou ar), la langue choisie sur l'appareil. Le serveur ne s'en sert pas encore : ses messages d'erreur et ses e-mails restent en français jusqu'au lot qui les traduira.

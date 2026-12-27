@@ -11,6 +11,7 @@ import { RangerOrdre } from './RangerOrdre.jsx'
 import { SaisieTrous } from './SaisieTrous.jsx'
 import { motsTapes, variantes } from '../outils/trous.js'
 import { ImageReponse, TexteMath } from './TexteMath.jsx'
+import { pluriel, t } from '../outils/langue.js'
 
 const RAFRAICHISSEMENT = 1000      // en direct, l'écran suit la salle chaque seconde
 const LETTRES = 'ABCDEF'
@@ -93,7 +94,7 @@ export function JeuDirect({ partieId, imageQuiz = null, pause: pauseClasse, surF
     return (
       <section className="partie">
         <MessageErreur erreur={erreur} />
-        <article className="plateau plateau-partie direct-attente"><p>La première question arrive…</p></article>
+        <article className="plateau plateau-partie direct-attente"><p>{t('La première question arrive…')}</p></article>
       </section>
     )
   }
@@ -117,20 +118,21 @@ export function JeuDirect({ partieId, imageQuiz = null, pause: pauseClasse, surF
       {rattrapage && (
         <p className="bandeau-rattrapage" role="status">
           <Icone nom="eclair" taille={18} />
-          <span><strong>Rattrapage</strong> : encore {rattrapage.reste} question{rattrapage.reste > 1 ? 's' : ''} avant de rejoindre la classe
-            {vueClasse ? ` (elle est à la question ${vueClasse.rang})` : ''}.</span>
+          <span><strong>{t('Rattrapage')}</strong>{' '}{vueClasse
+            ? t(': encore {questions} avant de rejoindre la classe (elle est à la question {rang}).', { questions: pluriel(rattrapage.reste, 'question'), rang: vueClasse.rang })
+            : t(': encore {questions} avant de rejoindre la classe.', { questions: pluriel(rattrapage.reste, 'question') })}</span>
         </p>
       )}
       {flash && (
         <p key={flash.cle} className={`flash-rattrapage ${flash.correcte === null ? '' : flash.correcte ? 'verdict-juste' : 'verdict-faux'}`} role="status">
           <Icone nom={flash.correcte ? 'juste' : flash.correcte === null ? 'graphique' : 'faux'} taille={18} />
-          {flash.correcte ? <>Juste ! <strong>+{flash.points}</strong></> : flash.correcte === null ? 'Avis enregistré' : 'Raté'}
+          {flash.correcte ? <>{t('Juste !')}{' '}<strong>+{flash.points}</strong></> : flash.correcte === null ? t('Avis enregistré') : t('Raté')}
         </p>
       )}
       <article className={`plateau plateau-partie direct-plateau direct-${phase.toLowerCase()}${rattrapage ? ' plateau-rattrapage' : ''}`}>
         <div className="plateau-haut">
-          <span className="plateau-etape">Question {vue.rang} / {vue.nombre}</span>
-          <span className="plateau-score">{vue.moi?.score ?? 0} <small>pts</small></span>
+          <span className="plateau-etape">{t('Question {n} / {total}', { n: vue.rang, total: vue.nombre })}</span>
+          <span className="plateau-score">{vue.moi?.score ?? 0} <small>{t('pts')}</small></span>
         </div>
         <div className="plateau-progression" aria-hidden="true">
           {Array.from({ length: vue.nombre }, (_, i) => (
@@ -149,19 +151,19 @@ export function JeuDirect({ partieId, imageQuiz = null, pause: pauseClasse, surF
             {/* En haut les images (celle de tout le quiz, puis celle de la question), ensuite l'énoncé, puis les réponses */}
             {imageQuiz && <img className="illustration illustration-quiz" src={imageQuiz} alt="" />}
             {question.image && <img className="illustration" src={question.image} alt="" />}
-            <h1 className="plateau-question" dir="auto">{trous && phase === 'QUESTION' && !repondu ? 'Complétez le texte' : <TexteMath texte={question.enonce} />}</h1>
+            <h1 className="plateau-question" dir="auto">{trous && phase === 'QUESTION' && !repondu ? t('Complétez le texte') : <TexteMath texte={question.enonce} />}</h1>
             {trous && phase === 'QUESTION' && !repondu && (
               <SaisieTrous key={question.id} enonce={question.enonce} mots={mots} changer={setMots} bloque={envoi || pause} valider={() => repondre([])} />
             )}
-            {sondage && phase === 'QUESTION' && !repondu && <p className="consigne">Sondage : pas de bonne réponse, donnez votre avis.</p>}
+            {sondage && phase === 'QUESTION' && !repondu && <p className="consigne">{t('Sondage : pas de bonne réponse, donnez votre avis.')}</p>}
             {question.extraitCode && <pre className="code code-sombre"><code>{question.extraitCode}</code></pre>}
-            {phase === 'QUESTION' && multiple && !repondu && <p className="consigne">Plusieurs bonnes réponses : sélectionnez-les toutes, puis validez.</p>}
+            {phase === 'QUESTION' && multiple && !repondu && <p className="consigne">{t('Plusieurs bonnes réponses : sélectionnez-les toutes, puis validez.')}</p>}
 
             {courte && phase === 'QUESTION' && !repondu && (
               <SaisieCourte numerique={numerique} valeur={saisie} changer={setSaisie} bloque={envoi || pause} valider={() => repondre([], saisie)} />
             )}
             {courte && phase === 'CORRECTION' && (
-              <p className="direct-ma-saisie">Votre réponse : <strong>{vue.moi?.texte ?? '(aucune)'}</strong></p>
+              <p className="direct-ma-saisie">{t('Votre réponse :')}{' '}<strong>{vue.moi?.texte ?? t('(aucune)')}</strong></p>
             )}
 
             {ordre && phase === 'QUESTION' && !repondu && (
@@ -169,7 +171,7 @@ export function JeuDirect({ partieId, imageQuiz = null, pause: pauseClasse, surF
                 bloque={envoi || pause} valider={() => repondre(ordreActuel)} />
             )}
             {ordre && phase === 'CORRECTION' && (
-              <p className="direct-ma-saisie">Le bon ordre{vue.moi?.choix?.length ? ' (vert : à la bonne place chez vous)' : ''} :</p>
+              <p className="direct-ma-saisie">{t('Le bon ordre')}{vue.moi?.choix?.length ? t(' (vert : à la bonne place chez vous)') : ''} :</p>
             )}
 
             <div className={`plateau-reponses${question.reponses.some((r) => r.image) ? ' reponses-images' : ''}`}>
@@ -191,8 +193,8 @@ export function JeuDirect({ partieId, imageQuiz = null, pause: pauseClasse, surF
                     <span className="lettre">{ordre || trous ? i + 1 : sondage ? LETTRES[i] : phase === 'CORRECTION' && r.estCorrecte ? <Icone nom="juste" taille={16} /> : LETTRES[i]}</span>
                     <ImageReponse src={r.image} />
                     {(r.texte || numerique) && <span dir="auto" className="texte-reponse">{numerique ? formaterNombre(r.texte, question.marge) : trous ? variantes(r.texte) : <TexteMath texte={r.texte} />}</span>}
-                    {trous && <em className="direct-mon-mot">vous : {mesMots[i] || '…'}</em>}
-                    {phase === 'CORRECTION' && !ordre && <span className="choisie-par" title="Élèves qui ont choisi cette réponse">{r.choisiePar}</span>}
+                    {trous && <em className="direct-mon-mot">{t('vous :')}{' '}{mesMots[i] || '…'}</em>}
+                    {phase === 'CORRECTION' && !ordre && <span className="choisie-par" title={t('Élèves qui ont choisi cette réponse')}>{r.choisiePar}</span>}
                   </button>
                 )
               })}
@@ -200,16 +202,16 @@ export function JeuDirect({ partieId, imageQuiz = null, pause: pauseClasse, surF
 
             {phase === 'QUESTION' && !ordre && !courte && !trous && !repondu && (
               <button type="button" className="bouton bouton-pilule bouton-citron bouton-valider" disabled={envoi || pause || choix.length === 0} onClick={() => repondre(choix)}>
-                Valider ma réponse
+                {t('Valider ma réponse')}
               </button>
             )}
             {phase === 'QUESTION' && repondu && rattrapage && (
-              <p className="direct-envoye" role="status"><Icone nom="juste" taille={18} /> Réponse enregistrée : la question suivante arrive…</p>
+              <p className="direct-envoye" role="status"><Icone nom="juste" taille={18} />{' '}{t('Réponse enregistrée : la question suivante arrive…')}</p>
             )}
             {phase === 'QUESTION' && repondu && !rattrapage && (
-              <p className="direct-envoye" role="status"><Icone nom="juste" taille={18} /> Réponse envoyée. {vue.pilote && vue.chrono === null
-                ? 'La correction s’affiche quand toute la classe a répondu ou quand le professeur la montre'
-                : 'La correction s’affiche quand le temps est écoulé ou que toute la classe a répondu'} ({vue.repondus} / {vue.actifs}).</p>
+              <p className="direct-envoye" role="status"><Icone nom="juste" taille={18} />{' '}{t('Réponse envoyée.')}{' '}{vue.pilote && vue.chrono === null
+                ? t('La correction s’affiche quand toute la classe a répondu ou quand le professeur la montre')
+                : t('La correction s’affiche quand le temps est écoulé ou que toute la classe a répondu')} (<bdi dir="ltr">{vue.repondus} / {vue.actifs}</bdi>).</p>
             )}
             {phase === 'CORRECTION' && question.explication && <TexteMath as="p" className="direct-explication" dir="auto" texte={question.explication} />}
           </>
@@ -221,27 +223,27 @@ export function JeuDirect({ partieId, imageQuiz = null, pause: pauseClasse, surF
 
 function Verdict({ moi, sondage }) {
   if (!moi) return null
-  if (sondage) return <p className="direct-verdict" role="status"><Icone nom="graphique" taille={20} /> {moi.aRepondu ? 'Merci pour votre avis : voici les réponses de la classe' : 'Voici les réponses de la classe'}</p>
-  if (moi.correcte) return <p className="direct-verdict verdict-juste" role="status"><Icone nom="juste" taille={20} /> Bonne réponse ! <strong>+{moi.points}</strong></p>
-  if (!moi.aRepondu) return <p className="direct-verdict verdict-faux" role="status"><Icone nom="chrono" taille={20} /> Pas de réponse à temps</p>
-  return <p className="direct-verdict verdict-faux" role="status"><Icone nom="faux" taille={20} /> Raté, ce sera pour la prochaine</p>
+  if (sondage) return <p className="direct-verdict" role="status"><Icone nom="graphique" taille={20} /> {moi.aRepondu ? t('Merci pour votre avis : voici les réponses de la classe') : t('Voici les réponses de la classe')}</p>
+  if (moi.correcte) return <p className="direct-verdict verdict-juste" role="status"><Icone nom="juste" taille={20} />{' '}{t('Bonne réponse !')}{' '}<strong>+{moi.points}</strong></p>
+  if (!moi.aRepondu) return <p className="direct-verdict verdict-faux" role="status"><Icone nom="chrono" taille={20} />{' '}{t('Pas de réponse à temps')}</p>
+  return <p className="direct-verdict verdict-faux" role="status"><Icone nom="faux" taille={20} />{' '}{t('Raté, ce sera pour la prochaine')}</p>
 }
 
 function Classement({ lignes, monRang, score, derniere }) {
   return (
     <div className="direct-classement">
-      <h2><Icone nom="trophee" taille={22} /> {derniere ? 'Classement final' : 'Classement'}</h2>
+      <h2><Icone nom="trophee" taille={22} /> {derniere ? t('Classement final') : t('Classement')}</h2>
       <ol>
         {lignes.map((l) => (
           <li key={l.rang} className={l.moi ? 'moi' : ''}>
             <span className="rang">{l.rang}</span>
             <Personnage graine={l.avatar} taille={34} nom={l.nom} />
-            <strong>{l.nom}{l.moi ? ' (vous)' : ''}</strong>
+            <strong>{l.nom}{l.moi ? t(' (vous)') : ''}</strong>
             <span className="points">{l.score}</span>
           </li>
         ))}
       </ol>
-      {monRang > lignes.length && <p className="direct-mon-rang">Vous êtes <strong>{monRang}e</strong> avec {score} points.</p>}
+      {monRang > lignes.length && <p className="direct-mon-rang">{t('Vous êtes à la place {rang} avec {score} points.', { rang: monRang, score })}</p>}
     </div>
   )
 }

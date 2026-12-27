@@ -12,6 +12,7 @@ import { formaterDuree, pluriel } from '../../outils/format.js'
 import { RAISONS, pleinEcranPossible, quitterPleinEcran } from '../../outils/incidents.js'
 import { Fin } from './Fin.jsx'
 import { texteNote } from '../../outils/note.js'
+import { FRANCAIS } from '../../outils/langue.js'
 
 
 // La salle d'examen : une interface à part (ni en-tête ni barre latérale), en plein écran, surveillée.
@@ -21,7 +22,7 @@ export function SalleExamen() {
   const info = useApi(`/examens/${id}`)
 
   return (
-    <div className="salle-examen">
+    <div className="salle-examen" {...FRANCAIS}>
       <header className="salle-entete">
         <MarqueLogo taille={30} />
         <strong>{info.donnees?.titre ?? 'Examen'}</strong>

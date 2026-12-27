@@ -5,6 +5,7 @@ import { useEnvoi } from '../../hooks/useEnvoi.js'
 import { Icone } from '../../composants/Icone.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { copierTexte } from '../../outils/pressePapiers.js'
+import { LOCALE } from '../../outils/langue.js'
 
 // inviter des élèves avec un code (ou un lien, ou un QR code) au lieu de les ajouter un par un.
 // L'élève ouvre le lien, se connecte (ou crée son compte), et il est inscrit à l'examen.
@@ -46,7 +47,7 @@ export function InvitationExamen({ examen, recharger }) {
             <strong aria-label={`Code ${code}`}>{code.slice(0, 4)} {code.slice(4)}</strong>
             <span className="aide">
               {examen.codeExpireLe
-                ? `Valable jusqu’au ${new Date(examen.codeExpireLe).toLocaleDateString('fr-FR', { timeZone: 'UTC' })} inclus`
+                ? `Valable jusqu’au ${new Date(examen.codeExpireLe).toLocaleDateString(LOCALE, { timeZone: 'UTC' })} inclus`
                 : 'Valable tant que vous ne le désactivez pas'}
             </span>
             <div className="carte-actions">

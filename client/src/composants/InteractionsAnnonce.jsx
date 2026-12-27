@@ -6,9 +6,10 @@ import { Icone } from './Icone.jsx'
 import { MessageErreur } from './MessageErreur.jsx'
 import { garderNomVisiteur, lireNomVisiteur } from '../outils/visiteur.js'
 import { Avatar } from './Avatar.jsx'
+import { LOCALE, pluriel, t } from '../outils/langue.js'
 
-const DATE = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-const ROLES = { CREATEUR: ['Professeur', 'statut-publie'], ADMIN: ['Équipe', 'statut-publie'], VISITEUR: ['Sans compte', 'statut-brouillon'] }
+const DATE = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const ROLES = { CREATEUR: [t('Professeur'), 'statut-publie'], ADMIN: [t('Équipe'), 'statut-publie'], VISITEUR: [t('Sans compte'), 'statut-brouillon'] }
 
 
 // Sous une annonce : j'aime, je n'aime pas, et les commentaires (ouverts au clic)
@@ -36,7 +37,7 @@ export function InteractionsAnnonce({ annonceId, compteurs }) {
     action.envoyer(() => api.post(`/annonces/${annonceId}/commentaires`, corps)).then((r) => { setEtat(r); setTexte('') }).catch(() => {})
   }
   const effacer = (c) => {
-    if (!window.confirm('Effacer ce commentaire ?')) return
+    if (!window.confirm(t('Effacer ce commentaire ?'))) return
     action.envoyer(() => api.supprimer(`/annonces/${annonceId}/commentaires/${c.id}`))
       .then(() => api.get(`/annonces/${annonceId}/interactions`)).then(setEtat).catch(() => {})
   }
@@ -45,17 +46,17 @@ export function InteractionsAnnonce({ annonceId, compteurs }) {
     <div className="interactions-annonce">
       <div className="barre-reactions">
         <BoutonReaction actif={vu.maReaction === 1} occupe={action.envoi} reagir={() => reagir(1)}
-          icone="jaime" libelle="J’aime" nombre={vu.jaime} />
+          icone="jaime" libelle={t('J’aime')} nombre={vu.jaime} />
         <BoutonReaction actif={vu.maReaction === -1} occupe={action.envoi} reagir={() => reagir(-1)}
-          icone="jaimePas" libelle="Je n’aime pas" nombre={vu.jaimePas} />
+          icone="jaimePas" libelle={t('Je n’aime pas')} nombre={vu.jaimePas} />
         <button type="button" className={`bouton-reaction${ouvert ? ' actif' : ''}`} aria-expanded={ouvert} onClick={basculer}>
-          <Icone nom="commentaire" taille={16} /> <span>{nombreCommentaires}</span> commentaire{nombreCommentaires > 1 ? 's' : ''}
+          <Icone nom="commentaire" taille={16} /> <span>{pluriel(nombreCommentaires, 'commentaire')}</span>
         </button>
       </div>
       <MessageErreur erreur={action.erreur} />
       {ouvert && (
         <div className="commentaires">
-          {etat?.commentaires.length === 0 && <p className="aide">Pas encore de commentaire.</p>}
+          {etat?.commentaires.length === 0 && <p className="aide">{t('Pas encore de commentaire.')}</p>}
           <ul>
             {etat?.commentaires.map((c) => (
               <li key={c.id}>
@@ -64,7 +65,7 @@ export function InteractionsAnnonce({ annonceId, compteurs }) {
                   <strong dir="auto">{c.auteur}</strong>{ROLES[c.roleAuteur] && <span className={`badge ${ROLES[c.roleAuteur][1]}`}>{ROLES[c.roleAuteur][0]}</span>}
                   <small>{DATE.format(new Date(c.creeLe))}</small>
                   {c.supprimable && (
-                    <button type="button" className="bouton-icone" aria-label="Effacer ce commentaire" onClick={() => effacer(c)}><Icone nom="supprimer" taille={14} /></button>
+                    <button type="button" className="bouton-icone" aria-label={t('Effacer ce commentaire')} onClick={() => effacer(c)}><Icone nom="supprimer" taille={14} /></button>
                   )}
                 </p>
                 <p className="commentaire-texte" dir="auto">{c.texte}</p>
@@ -73,11 +74,11 @@ export function InteractionsAnnonce({ annonceId, compteurs }) {
           </ul>
           <form className="commentaire-saisie" onSubmit={commenter}>
             {!utilisateur && (
-              <input type="text" maxLength={40} placeholder="Votre nom (facultatif)" aria-label="Votre nom (facultatif)" autoComplete="nickname"
+              <input type="text" maxLength={40} placeholder={t('Votre nom (facultatif)')} aria-label={t('Votre nom (facultatif)')} autoComplete="nickname"
                 value={nom} onChange={(e) => setNom(e.target.value)} />
             )}
-            <textarea rows={2} maxLength={1000} placeholder="Votre commentaire…" aria-label="Votre commentaire" value={texte} onChange={(e) => setTexte(e.target.value)} />
-            <button type="submit" className="bouton bouton-pilule bouton-petit" disabled={action.envoi || texte.trim().length < 2}>Publier</button>
+            <textarea rows={2} maxLength={1000} placeholder={t('Votre commentaire…')} aria-label={t('Votre commentaire')} value={texte} onChange={(e) => setTexte(e.target.value)} />
+            <button type="submit" className="bouton bouton-pilule bouton-petit" disabled={action.envoi || texte.trim().length < 2}>{t('Publier')}</button>
           </form>
         </div>
       )}

@@ -1,21 +1,23 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { Icone } from './Icone.jsx'
+import { t } from '../outils/langue.js'
+import { nomCategorie } from '../outils/categories.js'
 
 // L'écran de jeu de l'accroche, animé : les questions défilent, le chrono descend, la bonne réponse
 // s'allume et le score monte. Purement décoratif (aria-hidden) ; immobile si le système demande moins de mouvements.
 const QUESTIONS = [
-  { categorie: 'JavaScript', texte: <>Que vaut <code>typeof null</code> ?</>, reponses: ['"null"', '"object"', '"undefined"', '"number"'], bonne: 1 },
-  { categorie: 'Cybersécurité', texte: <>Quelle défense bloque l’injection SQL ?</>, reponses: ['Le HTTPS', 'Requêtes paramétrées', 'Un pare-feu', 'Cacher les erreurs'], bonne: 1 },
-  { categorie: 'Mathématiques', texte: <>Combien vaut <code>2⁸</code> ?</>, reponses: ['128', '512', '256', '64'], bonne: 2 },
-  { categorie: 'Web', texte: <>Quelle balise crée un lien ?</>, reponses: ['<link>', '<a>', '<href>', '<url>'], bonne: 1 },
+  { categorie: 'JavaScript', texte: <>{t('Que vaut')}{' '}<code>typeof null</code> ?</>, reponses: ['"null"', '"object"', '"undefined"', '"number"'], bonne: 1 },
+  { categorie: 'Cybersécurité', texte: <>{t('Quelle défense bloque l’injection SQL ?')}</>, reponses: [t('Le HTTPS'), t('Requêtes paramétrées'), t('Un pare-feu'), t('Cacher les erreurs')], bonne: 1 },
+  { categorie: 'Mathématiques', texte: <>{t('Combien vaut')}{' '}<code>2⁸</code> ?</>, reponses: ['128', '512', '256', '64'], bonne: 2 },
+  { categorie: 'Web', texte: <>{t('Quelle balise crée un lien ?')}</>, reponses: ['<link>', '<a>', '<href>', '<url>'], bonne: 1 },
 ]
 const DUREE = 20          // secondes affichées par question
 const PAS = 120           // ms entre deux images de l'animation
 
 export function PlateauDemo() {
   const immobile = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  const [t, setT] = useState(0)                 // le temps de l'animation, en pas
+  const [tx, setT] = useState(0)                 // le temps de l'animation, en pas
   useEffect(() => {
     if (immobile) return
     const id = setInterval(() => setT((x) => x + 1), PAS)
@@ -23,27 +25,27 @@ export function PlateauDemo() {
   }, [immobile])
 
   const parQuestion = 42                          // ~5 s par question
-  const rang = Math.floor(t / parQuestion) % QUESTIONS.length
-  const phase = t % parQuestion                   // 0..41
+  const rang = Math.floor(tx / parQuestion) % QUESTIONS.length
+  const phase = tx % parQuestion                   // 0..41
   const q = QUESTIONS[rang]
   const devoile = immobile || phase >= 24         // la réponse s'allume après ~3 s
   const restant = Math.max(0, DUREE - Math.floor(phase / 3))
   const gain = 100 + Math.round((50 * (DUREE - 9)) / DUREE)
-  const tours = Math.floor(t / parQuestion)
+  const tours = Math.floor(tx / parQuestion)
   const score = 142 + tours * gain + (devoile && !immobile ? gain : 0)
 
   return (
     <div className="plateau plateau-demo" aria-hidden="true">
       <div className="plateau-haut">
-        <span className="plateau-etape">Question {rang + 1} / {QUESTIONS.length}</span>
+        <span className="plateau-etape">{t('Question {n} / {total}', { n: rang + 1, total: QUESTIONS.length })}</span>
         <span className={`plateau-chrono${restant <= 5 && !devoile ? ' urgent' : ''}`}><Icone nom="chrono" taille={16} /> {devoile ? '✓' : `${restant} s`}</span>
-        <span className="plateau-score" key={score}>{score} <small>pts</small></span>
+        <span className="plateau-score" key={score}>{score} <small>{t('pts')}</small></span>
       </div>
       <div className="plateau-progression">
         {QUESTIONS.map((_, i) => <i key={i} className={i < rang ? 'faite' : i === rang ? 'en-cours-anime' : ''} style={i === rang ? { '--avance': `${Math.min(100, (phase / 24) * 100)}%` } : undefined} />)}
       </div>
       <div className="plateau-demo-question" key={rang}>
-        <p className="plateau-categorie">{q.categorie}</p>
+        <p className="plateau-categorie">{nomCategorie(q.categorie)}</p>
         <p className="plateau-question">{q.texte}</p>
         <div className="plateau-reponses">
           {q.reponses.map((texte, i) => (
@@ -55,8 +57,8 @@ export function PlateauDemo() {
         </div>
       </div>
       <div className="plateau-actions">
-        <a href="#les-quiz" className="bouton bouton-pilule bouton-citron bouton-fleche">Jouer maintenant <Icone nom="fleche" taille={16} /></a>
-        <Link to="/rejoindre" className="bouton bouton-pilule bouton-transparent"><Icone nom="direct" taille={16} /> Rejoindre une classe</Link>
+        <a href="#les-quiz" className="bouton bouton-pilule bouton-citron bouton-fleche">{t('Jouer maintenant')}{' '}<Icone nom="fleche" taille={16} /></a>
+        <Link to="/rejoindre" className="bouton bouton-pilule bouton-transparent"><Icone nom="direct" taille={16} />{' '}{t('Rejoindre une classe')}</Link>
       </div>
     </div>
   )

@@ -1,6 +1,7 @@
 import { useContext, useId, useState } from 'react'
 import { ContexteTests, cleQuestion, lireQuestion, trouJuste } from '../outils/questionCours.js'
 import { Icone } from './Icone.jsx'
+import { t } from '../outils/langue.js'
 
 // Un petit test dans le cours : choisir ou compléter, « Vérifier », et la réponse tout de suite (voir questionCours.js)
 export function QuestionCours({ titre, texte, enLigne }) {
@@ -14,11 +15,11 @@ export function QuestionCours({ titre, texte, enLigne }) {
   const dejaReussie = tests?.reussis.includes(cle)
 
   if (q.genre === 'invalide') {
-    return <p className="alerte alerte-erreur">Test mal écrit : il faut au moins deux réponses « - [ ] » dont une bonne « - [x] », ou un trou [[réponse]].</p>
+    return <p className="alerte alerte-erreur">{t('Test mal écrit : il faut au moins deux réponses « - [ ] » dont une bonne « - [x] », ou un trou [[réponse]].')}</p>
   }
 
   const nombreTrous = q.genre === 'trous' ? q.morceaux.filter((m) => m.trou).length : 0
-  const rempli = q.genre === 'trous' ? Object.values(trous).filter((t) => t.trim()).length === nombreTrous : choix.length > 0
+  const rempli = q.genre === 'trous' ? Object.values(trous).filter((tx) => tx.trim()).length === nombreTrous : choix.length > 0
 
   function verifier() {
     let juste
@@ -37,10 +38,10 @@ export function QuestionCours({ titre, texte, enLigne }) {
 
   let indexTrou = 0
   return (
-    <section className={`test-cours${verdict ? ` test-${verdict}` : ''}`} aria-label="Testez-vous">
+    <section className={`test-cours${verdict ? ` test-${verdict}` : ''}`} aria-label={t('Testez-vous')}>
       <p className="test-entete">
-        <Icone nom="eclair" taille={16} /> Testez-vous
-        {dejaReussie && !verdict && <span className="test-deja"><Icone nom="juste" taille={14} /> déjà réussi</span>}
+        <Icone nom="eclair" taille={16} />{' '}{t('Testez-vous')}
+        {dejaReussie && !verdict && <span className="test-deja"><Icone nom="juste" taille={14} />{' '}{t('déjà réussi')}</span>}
       </p>
       {q.question && <p className="test-question" dir="auto">{enLigne(q.question, 'q')}</p>}
 
@@ -55,7 +56,7 @@ export function QuestionCours({ titre, texte, enLigne }) {
               <input key={i} className={`test-trou${bon === true ? ' bon' : bon === false ? ' mauvais' : ''}`} value={valeur} disabled={fige}
                 aria-label={`Trou ${n + 1}`} autoCapitalize="off" autoCorrect="off" spellCheck={false}
                 size={Math.max(4, ...m.trou.map((r) => r.length)) + 1}
-                onChange={(e) => setTrous((t) => ({ ...t, [n]: e.target.value }))}
+                onChange={(e) => setTrous((tx) => ({ ...tx, [n]: e.target.value }))}
                 onKeyDown={(e) => { if (e.key === 'Enter' && rempli && !fige) verifier() }} />
             )
           })}
@@ -73,24 +74,24 @@ export function QuestionCours({ titre, texte, enLigne }) {
               </label>
             )
           })}
-          {q.genre === 'plusieurs' && !fige && <small className="aide">Plusieurs réponses sont justes : cochez-les toutes.</small>}
+          {q.genre === 'plusieurs' && !fige && <small className="aide">{t('Plusieurs réponses sont justes : cochez-les toutes.')}</small>}
         </div>
       )}
 
       <div className="test-actions">
-        {!fige && <button type="button" className="bouton bouton-pilule bouton-petit" disabled={!rempli} onClick={verifier}>Vérifier</button>}
+        {!fige && <button type="button" className="bouton bouton-pilule bouton-petit" disabled={!rempli} onClick={verifier}>{t('Vérifier')}</button>}
         {verdict === 'faux' && (
           <>
-            <button type="button" className="bouton bouton-pilule bouton-secondaire bouton-petit" onClick={recommencer}><Icone nom="rejouer" taille={14} /> Réessayer</button>
-            <button type="button" className="bouton bouton-pilule bouton-secondaire bouton-petit" onClick={() => setVerdict('revele')}>Voir la réponse</button>
+            <button type="button" className="bouton bouton-pilule bouton-secondaire bouton-petit" onClick={recommencer}><Icone nom="rejouer" taille={14} />{' '}{t('Réessayer')}</button>
+            <button type="button" className="bouton bouton-pilule bouton-secondaire bouton-petit" onClick={() => setVerdict('revele')}>{t('Voir la réponse')}</button>
           </>
         )}
         {(verdict === 'juste' || verdict === 'revele') && (
-          <button type="button" className="bouton bouton-pilule bouton-secondaire bouton-petit" onClick={recommencer}><Icone nom="rejouer" taille={14} /> Recommencer</button>
+          <button type="button" className="bouton bouton-pilule bouton-secondaire bouton-petit" onClick={recommencer}><Icone nom="rejouer" taille={14} />{' '}{t('Recommencer')}</button>
         )}
       </div>
-      {verdict === 'juste' && <p className="test-verdict" role="status"><Icone nom="juste" taille={16} /> Bonne réponse !</p>}
-      {verdict === 'faux' && <p className="test-verdict" role="status"><Icone nom="faux" taille={16} /> Pas tout à fait. Relisez la partie au-dessus et réessayez.</p>}
+      {verdict === 'juste' && <p className="test-verdict" role="status"><Icone nom="juste" taille={16} />{' '}{t('Bonne réponse !')}</p>}
+      {verdict === 'faux' && <p className="test-verdict" role="status"><Icone nom="faux" taille={16} />{' '}{t('Pas tout à fait. Relisez la partie au-dessus et réessayez.')}</p>}
       {(verdict === 'juste' || verdict === 'revele') && q.explication && <p className="test-explication" dir="auto">{enLigne(q.explication, 'e')}</p>}
     </section>
   )

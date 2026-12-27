@@ -13,6 +13,7 @@ import { Pagination } from '../../composants/Pagination.jsx'
 import { formaterDateCourte, pluriel } from '../../outils/format.js'
 import { EtatVide } from '../../composants/EtatVide.jsx'
 import { copierTexte } from '../../outils/pressePapiers.js'
+import { LOCALE } from '../../outils/langue.js'
 
 const ROLES = [
   { valeur: 'JOUEUR', libelle: 'Joueur' },
@@ -75,7 +76,7 @@ export function Utilisateurs() {
       {lien && (
         <div className="carte lien-reinit" role="status">
           <strong>{lien.titre}</strong>
-          <span className="aide">Valable jusqu’au {new Date(lien.expireLe).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}, une seule fois. Transmettez-le à la personne, à elle seule.</span>
+          <span className="aide">Valable jusqu’au {new Date(lien.expireLe).toLocaleString(LOCALE, { dateStyle: 'short', timeStyle: 'short' })}, une seule fois. Transmettez-le à la personne, à elle seule.</span>
           <div className="lien-reinit-ligne">
             <input readOnly value={lien.lien} aria-label="Lien de réinitialisation" onFocus={(e) => e.target.select()} />
             <button type="button" className="bouton bouton-petit" onClick={copierLien}>{lien.copie ? 'Copié' : 'Copier'}</button>

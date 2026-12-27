@@ -1,5 +1,6 @@
 // Le seul endroit qui parle au serveur : toutes les pages passent par ici.
 // Les cookies httpOnly (session, partie) sont envoyés automatiquement : même origine grâce au proxy Vite.
+import { LANGUE } from './outils/langue.js'
 
 const BASE = '/api/v1'
 export const SESSION_EXPIREE = 'quiz:session-expiree'
@@ -17,7 +18,7 @@ export class ErreurApi extends Error {
 }
 
 async function requete(methode, chemin, corps, { signal } = {}) {
-  const options = { method: methode, credentials: 'same-origin', signal, headers: {} }
+  const options = { method: methode, credentials: 'same-origin', signal, headers: { 'X-Langue': LANGUE } }
   if (corps instanceof Blob) {
     // Un fichier (une image) : envoyé tel quel, avec son type
     options.headers['Content-Type'] = corps.type

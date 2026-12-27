@@ -17,6 +17,8 @@ import { suivreSouris } from '../outils/souris.js'
 import { NIVEAUX, pluriel } from '../outils/format.js'
 import { Link } from 'react-router'
 import { Icone } from '../composants/Icone.jsx'
+import { t } from '../outils/langue.js'
+import { nomCategorie } from '../outils/categories.js'
 
 // BF-P01, BF-P02 : les filtres vivent dans l'URL (?categorie=…&niveau=…&q=…&page=…)
 // → on peut partager un lien filtré, et le bouton « Retour » du navigateur fonctionne.
@@ -59,7 +61,7 @@ export function Catalogue() {
       <ALaUne />
     <section className="feuille" id="les-quiz">
       <div className="feuille-entete">
-        <h2 className="feuille-titre">Les quiz</h2>
+        <h2 className="feuille-titre">{t('Les quiz')}</h2>
         {catalogue.donnees && <span className="feuille-compte">{pluriel(catalogue.donnees.total, 'quiz publié', 'quiz publiés')}</span>}
       </div>
 
@@ -67,17 +69,17 @@ export function Catalogue() {
         <Recherche valeurUrl={filtres.q} changer={(q) => changer({ q })} />
 
         <label className="champ">
-          <span>Catégorie</span>
+          <span>{t('Catégorie')}</span>
           <select value={filtres.categorie} onChange={(e) => changer({ categorie: e.target.value })}>
-            <option value="">Toutes</option>
-            {categories.donnees?.map((c) => <option key={c.id} value={c.id}>{c.nom}</option>)}
+            <option value="">{t('Toutes')}</option>
+            {categories.donnees?.map((c) => <option key={c.id} value={c.id}>{nomCategorie(c.nom)}</option>)}
           </select>
         </label>
 
         <label className="champ">
-          <span>Niveau</span>
+          <span>{t('Niveau')}</span>
           <select value={filtres.niveau} onChange={(e) => changer({ niveau: e.target.value })}>
-            <option value="">Tous</option>
+            <option value="">{t('Tous')}</option>
             {NIVEAUX.map((n) => <option key={n.valeur} value={n.valeur}>{n.libelle}</option>)}
           </select>
         </label>
@@ -91,9 +93,9 @@ export function Catalogue() {
           <p className="resultats" aria-live="polite">{pluriel(donnees.total, 'quiz trouvé', 'quiz trouvés')}</p>
           {donnees.quiz.length === 0 ? (
             <div className="vide">
-              <p>Aucun quiz ne correspond à ces critères.</p>
+              <p>{t('Aucun quiz ne correspond à ces critères.')}</p>
               <button type="button" className="bouton bouton-secondaire" onClick={() => setUrl({})}>
-                Effacer les filtres
+                {t('Effacer les filtres')}
               </button>
             </div>
           ) : (
@@ -129,19 +131,17 @@ function Accroche({ total }) {
     <section className="accroche">
       <div className="accroche-grille">
         <div className="accroche-texte">
-          <p className="pastille-nouveau"><span>Nouveau</span> Les cours des professeurs, avec leurs quiz pour s’entraîner</p>
-          <h1 className="titre-geant">Apprendre, s’entraîner et se tester <MotTournant mots={['en jouant', 'en classe', 'à son rythme', 'en direct']} /></h1>
+          <p className="pastille-nouveau"><span>{t('Nouveau')}</span>{' '}{t('Les cours des professeurs, avec leurs quiz pour s’entraîner')}</p>
+          <h1 className="titre-geant">{t('Apprendre, s’entraîner et se tester')}{' '}<MotTournant mots={[t('en jouant'), t('en classe'), t('à son rythme'), t('en direct')]} /></h1>
           <p className="introduction">
-            Programmation, web, mathématiques et cybersécurité. Suivez un cours, vérifiez
-            ce que vous avez compris avec un quiz, puis mesurez votre niveau face aux autres.
-            Professeurs : publiez vos cours et faites jouer toute votre classe en direct.
+            {t('Programmation, web, mathématiques et cybersécurité. Suivez un cours, vérifiez ce que vous avez compris avec un quiz, puis mesurez votre niveau face aux autres. Professeurs : publiez vos cours et faites jouer toute votre classe en direct.')}
           </p>
           <dl className="faits">
-            <div><dt>Quiz publiés</dt><dd><Compteur valeur={total} /></dd></div>
-            <div><dt>Cours publiés</dt><dd><Compteur valeur={totalCours} /></dd></div>
-            <div><dt>Bonne réponse</dt><dd>100 points</dd></div>
-            <div><dt>Bonus de rapidité</dt><dd>jusqu’à 50 points</dd></div>
-            <div><dt>Sans compte</dt><dd>possible, hors classement</dd></div>
+            <div><dt>{t('Quiz publiés')}</dt><dd><Compteur valeur={total} /></dd></div>
+            <div><dt>{t('Cours publiés')}</dt><dd><Compteur valeur={totalCours} /></dd></div>
+            <div><dt>{t('Bonne réponse')}</dt><dd>{t('100 points')}</dd></div>
+            <div><dt>{t('Bonus de rapidité')}</dt><dd>{t('jusqu’à 50 points')}</dd></div>
+            <div><dt>{t('Sans compte')}</dt><dd>{t('possible, hors classement')}</dd></div>
           </dl>
         </div>
         <PlateauDemo />
@@ -152,16 +152,16 @@ function Accroche({ total }) {
 
 // Juste sous l'accroche : « que voulez-vous faire ? ». Le site n'est pas qu'une liste de quiz.
 const PORTES = [
-  { vers: '/#les-quiz', icone: 'trophee', titre: 'Tester mon niveau', texte: 'Un quiz chronométré, un score, et votre place au classement.' },
-  { vers: '/cours', icone: 'guide', titre: 'Apprendre avec un cours', texte: 'Des cours écrits par des professeurs, avec des quiz pour vérifier ce que vous avez compris.' },
-  { vers: '/rejoindre', icone: 'direct', titre: 'Rejoindre ma classe', texte: 'Votre professeur vous donne un code : entrez-le, et c’est parti.' },
-  { vers: '/devenir-professeur', icone: 'examen', titre: 'Je suis professeur', texte: 'Créez vos quiz et vos cours, faites des examens surveillés, suivez vos élèves.' },
+  { vers: '/#les-quiz', icone: 'trophee', titre: t('Tester mon niveau'), texte: t('Un quiz chronométré, un score, et votre place au classement.') },
+  { vers: '/cours', icone: 'guide', titre: t('Apprendre avec un cours'), texte: t('Des cours écrits par des professeurs, avec des quiz pour vérifier ce que vous avez compris.') },
+  { vers: '/rejoindre', icone: 'direct', titre: t('Rejoindre ma classe'), texte: t('Votre professeur vous donne un code : entrez-le, et c’est parti.') },
+  { vers: '/devenir-professeur', icone: 'examen', titre: t('Je suis professeur'), texte: t('Créez vos quiz et vos cours, faites des examens surveillés, suivez vos élèves.') },
 ]
 
 function Portes() {
   return (
     <section className="portes" aria-labelledby="titre-portes">
-      <h2 id="titre-portes" className="portes-titre">Que voulez-vous faire ?</h2>
+      <h2 id="titre-portes" className="portes-titre">{t('Que voulez-vous faire ?')}</h2>
       <div className="portes-grille">
         {PORTES.map((p) => (
           <Link key={p.vers} to={p.vers} className="porte">
@@ -195,12 +195,12 @@ function Recherche({ valeurUrl, changer }) {
 
   return (
     <label className="champ champ-large">
-      <span>Rechercher</span>
+      <span>{t('Rechercher')}</span>
       <input
         type="search"
         value={texte}
         maxLength={100}
-        placeholder="Titre du quiz…"
+        placeholder={t('Titre du quiz…')}
         onChange={(e) => setTexte(e.target.value)}
       />
     </label>

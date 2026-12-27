@@ -18,6 +18,7 @@ import { autreGraine, REACTIONS } from '../../outils/personnages.js'
 import { Fin } from './Fin.jsx'
 import { formaterEcheance } from '../../outils/echeance.js'
 import { idUnique } from '../../outils/id.js'
+import { t } from '../../outils/langue.js'
 
 // Le navigateur est-il en plein écran ? (se met à jour tout seul)
 const ecouterPleinEcran = (rappel) => { document.addEventListener('fullscreenchange', rappel); return () => document.removeEventListener('fullscreenchange', rappel) }
@@ -29,7 +30,7 @@ function AutreSession({ className = 'bouton bouton-pilule' }) {
   const naviguer = useNavigate()
   return (
     <button type="button" className={className} onClick={() => naviguer('/rejoindre', { state: { nouvelle: idUnique() } })}>
-      Rejoindre une autre session
+      {t('Rejoindre une autre session')}
     </button>
   )
 }
@@ -158,10 +159,10 @@ function Salle() {
         {derniere && (
           <section className="carte derniere-session">
             <Icone nom="trophee" taille={22} />
-            <span>Votre dernière session : <strong>{derniere.titre}</strong></span>
+            <span>{t('Votre dernière session :')}{' '}<strong>{derniere.titre}</strong></span>
             <button type="button" className="bouton bouton-pilule bouton-secondaire bouton-petit"
               onClick={() => { setSession(derniere); finie.current = true; setEtape('suivi') }}>
-              Revoir le classement
+              {t('Revoir le classement')}
             </button>
           </section>
         )}
@@ -182,13 +183,13 @@ function Salle() {
         <p className={`avertissement-triche${avertissement.numero ? ' avertissement-grave' : ''}`} role="alert">
           <Icone nom="alerte" taille={18} />
           <span>
-            {avertissement.numero ? <strong>Avertissement {avertissement.numero} : </strong> : null}
-            {AVERTISSEMENTS[avertissement.type] ?? 'Vous avez quitté le test.'}
+            {avertissement.numero ? <strong>{t('Avertissement')}{' '}{avertissement.numero} : </strong> : null}
+            {AVERTISSEMENTS[avertissement.type] ?? t('Vous avez quitté le test.')}
             {avertissement.numero
               ? (avertissement.restants > 0
-                ? ` Encore ${avertissement.restants} avertissement avant l’exclusion.`
-                : ' Au prochain écart, vous serez exclu.')
-              : ' Le professeur a été prévenu.'}
+                ? t(' Encore {restants} avertissement avant l’exclusion.', { restants: avertissement.restants })
+                : t(' Au prochain écart, vous serez exclu.'))
+              : t(' Le professeur a été prévenu.')}
           </span>
         </p>
       )}
@@ -196,8 +197,8 @@ function Salle() {
         <div className="voile-pause" role="status">
           <div className="carte">
             <Icone nom="pause" taille={34} />
-            <h2>Pause</h2>
-            <p>Le professeur a arrêté le chrono. Le test reprend tout seul : restez sur cette page.</p>
+            <h2>{t('Pause')}</h2>
+            <p>{t('Le professeur a arrêté le chrono. Le test reprend tout seul : restez sur cette page.')}</p>
           </div>
         </div>
       )}
@@ -205,14 +206,14 @@ function Salle() {
         <div className="voile-plein-ecran" role="dialog" aria-modal="true" aria-labelledby="titre-voile">
           <div className="carte">
             <Icone nom="projeter" taille={30} />
-            <h2 id="titre-voile">Passez en plein écran pour voir les questions</h2>
-            <p>Le chronomètre tourne. Ensuite, quitter le plein écran vous exclut.</p>
-            <button type="button" className="bouton bouton-pilule bouton-citron bouton-grand" onClick={passerEnPleinEcran}>Passer en plein écran</button>
+            <h2 id="titre-voile">{t('Passez en plein écran pour voir les questions')}</h2>
+            <p>{t('Le chronomètre tourne. Ensuite, quitter le plein écran vous exclut.')}</p>
+            <button type="button" className="bouton bouton-pilule bouton-citron bouton-grand" onClick={passerEnPleinEcran}>{t('Passer en plein écran')}</button>
           </div>
         </div>
       )}
-      {pouls.annonce && <p className="annonce-temps" role="status"><Icone nom="chrono" taille={18} /> +{pouls.annonce} s ajoutées par le professeur</p>}
-      {pouls.horsLigne && <p className="alerte alerte-info" role="status">Connexion perdue : on se reconnecte… Restez sur cette page.</p>}
+      {pouls.annonce && <p className="annonce-temps" role="status"><Icone nom="chrono" taille={18} /> {t('+{s} s ajoutées par le professeur', { s: pouls.annonce })}</p>}
+      {pouls.horsLigne && <p className="alerte alerte-info" role="status">{t('Connexion perdue : on se reconnecte… Restez sur cette page.')}</p>}
       {partie.direct ? (
         <JeuDirect key={partie.partieId} partieId={partie.partieId} imageQuiz={partie.quiz?.image} pause={pouls.pause} surRattrapage={setRattrape}
           surFin={() => { finie.current = true; setEtape('suivi'); quitterPleinEcran() }}
@@ -228,15 +229,15 @@ function Salle() {
     contenu = <SuiviSession session={session} raisonLocale={raison} revenir={() => { finie.current = false; setRaison(null); setEtape('attente') }} />
   } else if (etape === 'delai') {
     contenu = (
-      <Fin icone="chrono" titre="La date limite du devoir est passée" retour={null}
-        texte="Le devoir n’accepte plus de réponses. Celles que vous avez déjà envoyées sont gardées. Besoin de plus de temps ? Demandez au professeur de prolonger pour vous.">
+      <Fin icone="chrono" titre={t('La date limite du devoir est passée')} retour={null}
+        texte={t('Le devoir n’accepte plus de réponses. Celles que vous avez déjà envoyées sont gardées. Besoin de plus de temps ? Demandez au professeur de prolonger pour vous.')}>
         <AutreSession />
       </Fin>
     )
   } else if (etape === 'retire') {
-    contenu = <Fin icone="alerte" danger titre="Vous avez été retiré de la session" texte="Le professeur vous a retiré de la salle. Demandez-lui le code si c’est une erreur." retour={null}><AutreSession /></Fin>
+    contenu = <Fin icone="alerte" danger titre={t('Vous avez été retiré de la session')} texte={t('Le professeur vous a retiré de la salle. Demandez-lui le code si c’est une erreur.')} retour={null}><AutreSession /></Fin>
   } else {
-    contenu = <Fin icone="alerte" titre="Session terminée" texte="Le professeur a terminé cette session." retour={null}><AutreSession /></Fin>
+    contenu = <Fin icone="alerte" titre={t('Session terminée')} texte={t('Le professeur a terminé cette session.')} retour={null}><AutreSession /></Fin>
   }
 
   return (
@@ -245,11 +246,11 @@ function Salle() {
         {/* Pendant le test, pas de sortie par le logo (ce serait un écart) ; sinon, il ramène à l'accueil */}
         {etape === 'en-cours'
           ? <MarqueLogo taille={30} />
-          : <Link to="/" className="salle-logo" aria-label="Retour à l’accueil" title="Retour à l’accueil"><MarqueLogo taille={30} /></Link>}
-        <strong>{session?.titre ?? 'Rejoindre une session'}</strong>
-        {session?.surveillee && <span className="salle-badge"><Icone nom="surveille" taille={16} /> Surveillée</span>}
-        {session?.devoir && <span className="salle-badge salle-badge-direct"><Icone nom="accueil" taille={16} /> Devoir</span>}
-        {session && !session.surveillee && !session.devoir && <span className="salle-badge salle-badge-direct"><Icone nom="direct" taille={16} /> En direct</span>}
+          : <Link to="/" className="salle-logo" aria-label={t('Retour à l’accueil')} title={t('Retour à l’accueil')}><MarqueLogo taille={30} /></Link>}
+        <strong>{session?.titre ?? t('Rejoindre une session')}</strong>
+        {session?.surveillee && <span className="salle-badge"><Icone nom="surveille" taille={16} />{' '}{t('Surveillée')}</span>}
+        {session?.devoir && <span className="salle-badge salle-badge-direct"><Icone nom="accueil" taille={16} />{' '}{t('Devoir')}</span>}
+        {session && !session.surveillee && !session.devoir && <span className="salle-badge salle-badge-direct"><Icone nom="direct" taille={16} />{' '}{t('En direct')}</span>}
       </header>
       <main className="salle-contenu">{contenu}</main>
     </div>
@@ -326,13 +327,13 @@ function SaisieCode({ codeInitial, trouve }) {
   return (
     <form className="carte salle-code" onSubmit={chercher}>
       <span className="icone-tuile icone-tuile-grande"><Icone nom="direct" taille={30} /></span>
-      <h1>Rejoindre une session</h1>
-      <p>Entrez le code à 6 chiffres affiché par votre professeur. Pas besoin de compte.</p>
+      <h1>{t('Rejoindre une session')}</h1>
+      <p>{t('Entrez le code à 6 chiffres affiché par votre professeur. Pas besoin de compte.')}</p>
       <input className="champ-code" inputMode="numeric" autoComplete="off" maxLength={6} placeholder="123456"
-        aria-label="Code de la session" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} autoFocus />
+        aria-label={t('Code de la session')} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} autoFocus />
       <MessageErreur erreur={erreur} />
       <button type="submit" className="bouton bouton-pilule bouton-citron bouton-grand" disabled={code.length !== 6 || recherche}>
-        {recherche ? 'Recherche…' : 'Continuer'} <Icone nom="fleche" taille={18} />
+        {recherche ? t('Recherche…') : t('Continuer')} <Icone nom="fleche" taille={18} />
       </button>
     </form>
   )
@@ -364,67 +365,65 @@ function SaisieNom({ session, entre }) {
 
   return (
     <form className="carte salle-regles" onSubmit={rejoindre}>
-      <p className="sur-titre">Session de {session.hote} · code {session.code}</p>
+      <p className="sur-titre">{t('Session de')}{' '}{session.hote}{' '}{t('· code')}{' '}{session.code}</p>
       <h1>{session.titre}</h1>
       <ul className="liste-icones">
         <li><span className="icone-tuile"><Icone nom="quiz" /></span>{pluriel(session.nombreQuestions, 'question')}</li>
         <li><span className="icone-tuile"><Icone nom="chrono" /></span>{session.direct
-          ? 'En direct : toute la classe répond à la même question, en même temps'
-          : `${formaterDuree(session.dureeTotale)} au maximum, à votre rythme`}</li>
+          ? t('En direct : toute la classe répond à la même question, en même temps')
+          : t('{v1} au maximum, à votre rythme', { v1: formaterDuree(session.dureeTotale) })}</li>
         <li>
           <span className="icone-tuile"><Icone nom={appareil} /></span>
-          {session.appareils.length === 3 ? 'Tous les appareils sont acceptés' : `Uniquement sur ${listeAppareils(session.appareils)}`}
+          {session.appareils.length === 3 ? t('Tous les appareils sont acceptés') : t('Uniquement sur {v1}', { v1: listeAppareils(session.appareils) })}
         </li>
       </ul>
 
       {!permis ? (
         <p className="alerte alerte-erreur">
-          Cette session se passe uniquement sur {listeAppareils(session.appareils)} :
-          vous êtes sur {LIBELLES_APPAREILS[appareil].toLowerCase()}. Rejoignez-la avec le bon appareil.
+          {t('Cette session se passe uniquement sur')}{' '}{listeAppareils(session.appareils)}{' '}{t(': vous êtes sur')}{' '}{LIBELLES_APPAREILS[appareil].toLowerCase()}{t('. Rejoignez-la avec le bon appareil.')}
         </p>
       ) : (
         <>
           {session.surveillee && (
             <div className="alerte alerte-erreur salle-avertissement">
-              <strong>Session surveillée : pendant le test, vous serez exclu si</strong>
+              <strong>{t('Session surveillée : pendant le test, vous serez exclu si')}</strong>
               <ul>
-                <li>vous changez d’onglet, de fenêtre ou d’application ;</li>
-                {pleinEcranPossible() && <li>vous quittez le plein écran ;</li>}
-                <li>vous rechargez ou fermez la page.</li>
+                <li>{t('vous changez d’onglet, de fenêtre ou d’application ;')}</li>
+                {pleinEcranPossible() && <li>{t('vous quittez le plein écran ;')}</li>}
+                <li>{t('vous rechargez ou fermez la page.')}</li>
               </ul>
             </div>
           )}
           {!session.surveillee && (
             <p className="alerte alerte-info">
-              <strong>Anti-triche :</strong> si vous changez d’onglet ou d’application, ou essayez de copier,
-              le professeur le voit en direct.
+              <strong>{t('Anti-triche :')}</strong>{' '}{t('si vous changez d’onglet ou d’application, ou essayez de copier, le professeur le voit en direct.')}
             </p>
           )}
           <label className="champ">
-            <span>Votre nom (visible par le professeur et les autres participants)</span>
-            <input required minLength={2} maxLength={30} autoComplete="off" placeholder="Prénom et initiale du nom"
+            <span>{t('Votre nom (visible par le professeur et les autres participants)')}</span>
+            <input required minLength={2} maxLength={30} autoComplete="off" placeholder={t('Prénom et initiale du nom')}
               value={nom} onChange={(e) => setNom(e.target.value)} />
           </label>
           {session.devoir && (session.delaiDepasse ? (
             <p className="alerte alerte-erreur">
-              <strong>La date limite de ce devoir est passée{session.echeance ? ` (${formaterEcheance(session.echeance)})` : ''}.</strong>
-              {' '}Demandez au professeur de prolonger si vous avez besoin de plus de temps.
+              <strong>{t('La date limite de ce devoir est passée')}{session.echeance ? ` (${formaterEcheance(session.echeance)})` : ''}.</strong>
+              {' '}{t('Demandez au professeur de prolonger si vous avez besoin de plus de temps.')}
             </p>
           ) : (
             <p className="alerte alerte-info">
-              <strong>Devoir à la maison{session.echeance ? `, à faire avant le ${formaterEcheance(session.echeance)}` : ', sans date limite'}.</strong>
-              {' '}Il commence dès que vous entrez : {pluriel(session.nombreQuestions, 'question')}, environ {formaterDuree(session.dureeTotale)}. Faites-le d’une traite, au calme.
+              <strong>{t('Devoir à la maison')}{session.echeance ? t(', à faire avant le {v1}', { v1: formaterEcheance(session.echeance) }) : t(', sans date limite')}.</strong>
+              {' '}{t('Il commence dès que vous entrez :')}{' '}{pluriel(session.nombreQuestions, 'question')}{t(', environ')}{' '}{formaterDuree(session.dureeTotale)}{t('. Faites-le d’une traite, au calme.')}
             </p>
           ))}
           {session.demandeAcces && (
             <p className="alerte alerte-info">
-              <strong>Le test a déjà commencé.</strong> Envoyez votre demande : vous entrerez dès que {session.hote} l’aura acceptée,
-              {session.direct ? ' et vous rattraperez les questions déjà passées avant de rejoindre la classe.' : ' et vous commencerez votre test.'}
+              <strong>{t('Le test a déjà commencé.')}</strong>{' '}{t('Envoyez votre demande : vous entrerez dès que')}{' '}{session.hote}{' '}{t('l’aura acceptée,')}
+              {session.direct ? t(' et vous rattraperez les questions déjà passées avant de rejoindre la classe.') : t(' et vous commencerez votre test.')}
             </p>
           )}
           <MessageErreur erreur={erreur} />
           <button type="submit" className="bouton bouton-pilule bouton-citron bouton-grand" disabled={nom.trim().length < 2 || envoi || (session.devoir && session.delaiDepasse)}>
-            {envoi ? 'Connexion…' : session.devoir ? 'Commencer le devoir' : session.demandeAcces ? 'Demander à rejoindre' : 'Entrer dans la salle'} <Icone nom="fleche" taille={18} />
+            {envoi ? t('Connexion…') : session.devoir ? t('Commencer le devoir') : session.demandeAcces ? t('Demander à rejoindre') : t('Entrer dans la salle')} <Icone nom="fleche" taille={18} />
           </button>
         </>
       )}
@@ -500,16 +499,16 @@ function SalleAttente({ session, commencer, erreur, changer }) {
         <Personnage graine={monAvatarDe(graine, etat)} taille={110} nom={etat.nom} />
         {refuse ? (
           <>
-            <h1>Le professeur n’a pas accepté votre demande</h1>
-            <p>Demandez-lui directement si c’est une erreur.</p>
+            <h1>{t('Le professeur n’a pas accepté votre demande')}</h1>
+            <p>{t('Demandez-lui directement si c’est une erreur.')}</p>
             <AutreSession />
           </>
         ) : (
           <>
-            <h1>Demande envoyée, {etat.nom} !</h1>
-            <p className="attente-texte"><span className="points-attente" aria-hidden="true"><i /><i /><i /></span> Le test a déjà commencé : vous entrerez dès que {session.hote} acceptera votre demande.</p>
-            {session.direct && <p className="aide">Vous rattraperez d’abord les questions déjà passées, avec le même chrono que la classe, puis vous suivrez la classe.</p>}
-            <p className="aide">Gardez cette page ouverte.</p>
+            <h1>{t('Demande envoyée,')}{' '}{etat.nom} !</h1>
+            <p className="attente-texte"><span className="points-attente" aria-hidden="true"><i /><i /><i /></span>{' '}{t('Le test a déjà commencé : vous entrerez dès que')}{' '}{session.hote}{' '}{t('acceptera votre demande.')}</p>
+            {session.direct && <p className="aide">{t('Vous rattraperez d’abord les questions déjà passées, avec le même chrono que la classe, puis vous suivrez la classe.')}</p>}
+            <p className="aide">{t('Gardez cette page ouverte.')}</p>
           </>
         )}
       </section>
@@ -525,15 +524,15 @@ function SalleAttente({ session, commencer, erreur, changer }) {
       {arrivees.length > 0 && (
         <ul className="arrivees" aria-live="polite">
           {arrivees.map((p) => (
-            <li key={p.cle}><Personnage graine={p.avatar} taille={28} nom={p.nom} /> <strong>{p.nom}</strong> a rejoint la salle</li>
+            <li key={p.cle}><Personnage graine={p.avatar} taille={28} nom={p.nom} /> <strong>{p.nom}</strong>{' '}{t('a rejoint la salle')}</li>
           ))}
         </ul>
       )}
       {lancee ? (
         <>
           <Personnage graine={monAvatar} taille={110} nom={etat.nom} />
-          <h1>C’est parti, {etat.nom} !</h1>
-          <Chargement texte="Le test commence…" />
+          <h1>{t('C’est parti,')}{' '}{etat.nom} !</h1>
+          <Chargement texte={t('Le test commence…')} />
           <MessageErreur erreur={erreur} />
         </>
       ) : (
@@ -541,24 +540,24 @@ function SalleAttente({ session, commencer, erreur, changer }) {
           <div className="moi-perso">
             <Personnage graine={monAvatar} taille={120} nom={etat.nom} reaction={maReaction?.cle} cleReaction={maReaction?.quand} />
             <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={changerPersonnage}>
-              <Icone nom="de" taille={16} /> Changer de personnage
+              <Icone nom="de" taille={16} />{' '}{t('Changer de personnage')}
             </button>
           </div>
-          <h1>Vous êtes dans la salle, {etat.nom} !</h1>
+          <h1>{t('Vous êtes dans la salle,')}{' '}{etat.nom} !</h1>
           {!etat.appareilAutorise && (
             <p className="alerte alerte-erreur" role="alert">
-              Le professeur a changé les appareils : cette session se passe maintenant sur {listeAppareils(etat.session.appareils)}.
-              {' '}Vous ne pourrez pas commencer sur {LIBELLES_APPAREILS[etat.appareil]?.toLowerCase() ?? 'cet appareil'} : rejoignez-la avec le bon appareil.
+              {t('Le professeur a changé les appareils : cette session se passe maintenant sur')}{' '}{listeAppareils(etat.session.appareils)}.
+              {' '}{t('Vous ne pourrez pas commencer sur')}{' '}{LIBELLES_APPAREILS[etat.appareil]?.toLowerCase() ?? t('cet appareil')}{' '}{t(': rejoignez-la avec le bon appareil.')}
             </p>
           )}
-          <p className="attente-texte"><span className="points-attente" aria-hidden="true"><i /><i /><i /></span> Le test commencera tout seul quand {session.hote} le lancera</p>
+          <p className="attente-texte"><span className="points-attente" aria-hidden="true"><i /><i /><i /></span>{' '}{t('Le test commencera tout seul quand')}{' '}{session.hote}{' '}{t('le lancera')}</p>
           {session.surveillee && pleinEcranPossible() && !pleinEcran && (
             <p className="alerte alerte-info rappel-plein-ecran">
-              Session surveillée : le test se passe en plein écran.
-              <button type="button" className="bouton bouton-petit" onClick={passerEnPleinEcran}><Icone nom="projeter" taille={15} /> Passer en plein écran</button>
+              {t('Session surveillée : le test se passe en plein écran.')}
+              <button type="button" className="bouton bouton-petit" onClick={passerEnPleinEcran}><Icone nom="projeter" taille={15} />{' '}{t('Passer en plein écran')}</button>
             </p>
           )}
-          <div className="reactions" role="group" aria-label="Envoyer une réaction à la salle">
+          <div className="reactions" role="group" aria-label={t('Envoyer une réaction à la salle')}>
             {REACTIONS.map((r) => (
               <button key={r.cle} type="button" className="reaction" title={r.libelle} aria-label={r.libelle} onClick={() => reagir(r.cle)}>{r.symbole}</button>
             ))}
@@ -566,7 +565,7 @@ function SalleAttente({ session, commencer, erreur, changer }) {
         </>
       )}
       <div className="attente-noms">
-        <strong>{pluriel(etat.participants.length, 'participant')} dans la salle</strong>
+        <strong>{pluriel(etat.participants.length, 'participant')}{' '}{t('dans la salle')}</strong>
         <ul className="grille-persos">
           {salle.map((p) => {
             const moi = p.nom === etat.nom
@@ -574,12 +573,12 @@ function SalleAttente({ session, commencer, erreur, changer }) {
               <li key={p.nom} className={moi ? 'moi' : ''}>
                 <Personnage graine={moi ? monAvatar : p.avatar} taille={56} nom={p.nom}
                   reaction={moi ? maReaction?.cle : p.reaction} cleReaction={moi ? maReaction?.quand : p.reactionLe} />
-                <span>{moi ? 'Vous' : p.nom}</span>
+                <span>{moi ? t('Vous') : p.nom}</span>
               </li>
             )
           })}
         </ul>
-        {salle.length === 1 && <p>Les autres apparaîtront ici dès qu’ils arriveront.</p>}
+        {salle.length === 1 && <p>{t('Les autres apparaîtront ici dès qu’ils arriveront.')}</p>}
       </div>
     </section>
   )
@@ -614,9 +613,9 @@ function SuiviSession({ session, raisonLocale, revenir }) {
   const classes = etat.participants.filter((p) => p.commence && !p.exclu)
   const raison = RAISONS[etat.raison ?? raisonLocale]
   const statut = (p) => {
-    if (!p.commence) return 'Pas commencé'
+    if (!p.commence) return t('Pas commencé')
     if (p.exclu) return 'Exclu'
-    return p.termine ? 'Terminé' : 'En cours'
+    return p.termine ? t('Terminé') : t('En cours')
   }
 
   return (
@@ -625,18 +624,18 @@ function SuiviSession({ session, raisonLocale, revenir }) {
         <section className="carte suivi-moi suivi-exclu">
           <Personnage graine={etat.avatar} taille={72} nom={etat.nom} />
           <div>
-            <h1>Vous avez été exclu</h1>
-            <p>{raison ?? 'Vous avez quitté l’interface.'} Le professeur a été prévenu. Vous pouvez suivre la fin de la session.</p>
+            <h1>{t('Vous avez été exclu')}</h1>
+            <p>{raison ?? t('Vous avez quitté l’interface.')}{' '}{t('Le professeur a été prévenu. Vous pouvez suivre la fin de la session.')}</p>
             {!fermee && !etat.retour && (
               <>
-                <p className="aide">Ce n’était pas volontaire (appel, écran verrouillé…) ? Demandez au professeur de vous laisser revenir. Une seule demande possible.</p>
+                <p className="aide">{t('Ce n’était pas volontaire (appel, écran verrouillé…) ? Demandez au professeur de vous laisser revenir. Une seule demande possible.')}</p>
                 <button type="button" className="bouton bouton-pilule bouton-citron bouton-petit" disabled={demande.envoi} onClick={demanderRetour}>
-                  Demander à revenir au test
+                  {t('Demander à revenir au test')}
                 </button>
               </>
             )}
-            {etat.retour === 'EN_ATTENTE' && <p className="pastille-attente retour-statut">Demande envoyée : le professeur va répondre…</p>}
-            {etat.retour === 'REFUSE' && <p className="retour-statut retour-refuse">Le professeur a refusé votre retour. Votre score est gardé : {etat.score} pts.</p>}
+            {etat.retour === 'EN_ATTENTE' && <p className="pastille-attente retour-statut">{t('Demande envoyée : le professeur va répondre…')}</p>}
+            {etat.retour === 'REFUSE' && <p className="retour-statut retour-refuse">{t('Le professeur a refusé votre retour. Votre score est gardé :')}{' '}{etat.score}{' '}{t('pts.')}</p>}
             <MessageErreur erreur={demande.erreur} />
           </div>
         </section>
@@ -644,11 +643,11 @@ function SuiviSession({ session, raisonLocale, revenir }) {
         <section className="carte suivi-moi">
           <Personnage graine={etat.avatar} taille={72} nom={etat.nom} />
           <div>
-            <h1>{fermee ? 'Session terminée' : 'Terminé !'}</h1>
-            <p>Votre score : <strong>{etat.score} pts</strong>.{!fermee && ' Les autres jouent encore : suivez leur progression.'}</p>
+            <h1>{fermee ? t('Session terminée') : t('Terminé !')}</h1>
+            <p>{t('Votre score :')}{' '}<strong>{etat.score}{' '}{t('pts')}</strong>.{!fermee && t(' Les autres jouent encore : suivez leur progression.')}</p>
           </div>
           {!session.examen && etat.partieId && (
-            <Link to={`/partie/${etat.partieId}/resultat`} className="bouton bouton-pilule bouton-secondaire bouton-petit">Voir la correction</Link>
+            <Link to={`/partie/${etat.partieId}/resultat`} className="bouton bouton-pilule bouton-secondaire bouton-petit">{t('Voir la correction')}</Link>
           )}
         </section>
       )}
@@ -660,16 +659,16 @@ function SuiviSession({ session, raisonLocale, revenir }) {
       )}
 
       <section className="carte">
-        <h2 className="titre-carte">{fermee ? 'Classement final' : <><span className="pastille-direct"><i /> En direct</span> Progression de la salle</>}</h2>
+        <h2 className="titre-carte">{fermee ? t('Classement final') : <><span className="pastille-direct"><i />{' '}{t('En direct')}</span>{' '}{t('Progression de la salle')}</>}</h2>
         <ol className="tableau-direct">
           {etat.participants.map((p) => (
             <li key={p.nom} className={`ligne-direct${p.exclu ? ' statut-exclu' : ''}${p.nom === etat.nom ? ' ligne-moi' : ''}`}>
               <span className="ligne-rang">{p.commence && !p.exclu ? classes.indexOf(p) + 1 : '–'}</span>
               <span className="ligne-nom ligne-avec-perso">
                 <Personnage graine={p.avatar} taille={34} nom={p.nom} />
-                <span><strong>{p.nom}{p.nom === etat.nom && ' (vous)'}</strong><small>{statut(p)}</small></span>
+                <span><strong>{p.nom}{p.nom === etat.nom && t(' (vous)')}</strong><small>{statut(p)}</small></span>
               </span>
-              <span className="ligne-progression" aria-label={`${p.repondues} sur ${n} questions`}>
+              <span className="ligne-progression" aria-label={t('{repondues} sur {n} questions', { repondues: p.repondues, n })}>
                 <span style={{ width: `${Math.min(100, ((p.repondues ?? 0) / n) * 100)}%` }} />
               </span>
               <span className="ligne-score">{p.score}</span>
@@ -678,10 +677,10 @@ function SuiviSession({ session, raisonLocale, revenir }) {
         </ol>
       </section>
       <div className="suivi-actions">
-        <Link to="/" className="bouton bouton-pilule bouton-citron"><Icone nom="accueil" taille={18} /> Retour à l’accueil</Link>
+        <Link to="/" className="bouton bouton-pilule bouton-citron"><Icone nom="accueil" taille={18} />{' '}{t('Retour à l’accueil')}</Link>
         <AutreSession className="bouton bouton-pilule bouton-secondaire" />
       </div>
-      {!fermee && <p className="aide suivi-aide">Vous pouvez quitter cette page : en revenant sur « Rejoindre », vous retrouverez la progression de la salle.</p>}
+      {!fermee && <p className="aide suivi-aide">{t('Vous pouvez quitter cette page : en revenant sur « Rejoindre », vous retrouverez la progression de la salle.')}</p>}
     </div>
   )
 }

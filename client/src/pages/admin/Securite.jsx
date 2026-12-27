@@ -7,6 +7,7 @@ import { EnTetePage } from '../../composants/EnTetePage.jsx'
 import { EtatVide } from '../../composants/EtatVide.jsx'
 import { Icone } from '../../composants/Icone.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
+import { LOCALE } from '../../outils/langue.js'
 
 const TYPES = {
   CONNEXION_ECHOUEE: { libelle: 'Connexions échouées', court: 'Connexion échouée', icone: 'cle', aide: 'Mauvais mot de passe ou compte inconnu' },
@@ -15,7 +16,7 @@ const TYPES = {
   SONDE: { libelle: 'Sondes de robots', court: 'Sonde', icone: 'alerte', aide: 'Adresses comme /.env ou /wp-login.php' },
 }
 const FILTRES = [{ valeur: '', libelle: 'Tout' }, ...Object.entries(TYPES).map(([valeur, t]) => ({ valeur, libelle: t.libelle }))]
-const quand = (d) => new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+const quand = (d) => new Date(d).toLocaleString(LOCALE, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
 
 // Le journal de sécurité : ce qui ressemble à une attaque, sur les 30 derniers jours
 export function Securite() {

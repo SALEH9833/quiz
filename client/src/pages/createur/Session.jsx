@@ -23,6 +23,7 @@ import { formaterDuree, pluriel } from '../../outils/format.js'
 import { LIBELLES_INCIDENT } from '../../outils/incidents.js'
 import { copierTexte } from '../../outils/pressePapiers.js'
 import { formaterPoints, noteSur20 } from '../../outils/note.js'
+import { LOCALE } from '../../outils/langue.js'
 
 const RAFRAICHISSEMENT = 2000      // l'écran se met à jour toutes les 2 secondes
 const RAFRAICHISSEMENT_DIRECT = 1000   // en direct (même question pour tous) : chaque seconde
@@ -694,7 +695,7 @@ function ecrireVoirTriche(voir) {
   try { localStorage.setItem(CLE_VOIR, voir ? 'oui' : 'non') } catch { /* stockage indisponible : tant pis */ }
 }
 
-const heure = (date) => new Date(date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+const heure = (date) => new Date(date).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 const signale = (p) => !p.exclu && p.incidents.length > 0
 
 function BadgeTriche({ p }) {

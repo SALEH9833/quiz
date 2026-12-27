@@ -1,4 +1,5 @@
 import { formaterPoints, noteSur20 } from './note.js'
+import { LOCALE } from './langue.js'
 // Export d'une liste de parties en CSV, Excel ou PDF, dans l'ordre affiché à l'écran.
 // Excel et PDF utilisent des bibliothèques lourdes : elles ne sont téléchargées qu'au clic (import()).
 
@@ -37,7 +38,7 @@ const colonnes = (groupe, examen) => [
   ...(examen ? COLONNES_EXAMEN : []),
 ]
 
-const dateFr = (d) => d.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
+const dateFr = (d) => d.toLocaleString(LOCALE, { dateStyle: 'short', timeStyle: 'short' })
 
 // « Les bases de JavaScript » → « les-bases-de-javascript »
 function nomDeFichier(titre, extension) {
@@ -61,7 +62,7 @@ const sansFormule = (texte) => (/^[=+\-@\t\r]/.test(texte) ? `'${texte}` : texte
 
 // Dans un CSV, une date « 10/12/2026 18:51 » est convertie par Excel en date… dans une colonne trop étroite,
 // d'où « ######## ». Écrite « le 10/12/2026 à 18:51 », elle reste un texte lisible.
-const dateCsv = (d) => `le ${d.toLocaleDateString('fr-FR')} à ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
+const dateCsv = (d) => `le ${d.toLocaleDateString(LOCALE)} à ${d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })}`
 
 export function exporterCsv(parties, titreQuiz, { groupe = false, examen = false } = {}) {
   const COLONNES = colonnes(groupe, examen)

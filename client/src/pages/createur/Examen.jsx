@@ -17,6 +17,7 @@ import { trier } from '../../outils/tri.js'
 import { LIBELLES_INCIDENT } from '../../outils/incidents.js'
 import { InvitationExamen } from './InvitationExamen.jsx'
 import { Note } from '../../composants/Note.jsx'
+import { LOCALE } from '../../outils/langue.js'
 
 const STATUTS = {
   A_PASSER: { libelle: 'À passer', classe: 'statut-brouillon' },
@@ -167,7 +168,7 @@ export function Examen() {
                       {e.incidents.map((i) => (
                         <li key={i.survenuLe} className={i.vu ? '' : 'nouveau'}>
                           <Icone nom="alerte" taille={14} />
-                          <span>{new Date(i.survenuLe).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'medium' })} : {LIBELLES_INCIDENT[i.type]}</span>
+                          <span>{new Date(i.survenuLe).toLocaleString(LOCALE, { dateStyle: 'short', timeStyle: 'medium' })} : {LIBELLES_INCIDENT[i.type]}</span>
                         </li>
                       ))}
                     </ul>

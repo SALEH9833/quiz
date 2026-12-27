@@ -1,3 +1,4 @@
+import { LOCALE } from './langue.js'
 // Importer un cours depuis un fichier (PDF, texte, Markdown, HTML) ou un texte collé, et le découper en chapitres.
 // Tout se passe dans le navigateur : le fichier n'est pas envoyé au serveur, seul le texte obtenu l'est.
 //
@@ -113,7 +114,7 @@ export function decouperEnChapitres(texteBrut) {
     const niveauEcrit = c.contenu.match(/^\s*niveau\s*:\s*(facile|moyen|difficile)\s*(?:\n|$)/i)
     if (niveauEcrit) { c.niveauEcrit = niveauEcrit[1].toUpperCase(); c.contenu = c.contenu.slice(niveauEcrit[0].length).trim() }
     if (c.contenu.length > CHAPITRE_MAX) {
-      avertissements.push(`Chapitre ${i + 1} « ${c.titre} » : trop long, coupé à ${CHAPITRE_MAX.toLocaleString('fr-FR')} caractères.`)
+      avertissements.push(`Chapitre ${i + 1} « ${c.titre} » : trop long, coupé à ${CHAPITRE_MAX.toLocaleString(LOCALE)} caractères.`)
       c.contenu = c.contenu.slice(0, CHAPITRE_MAX)
     }
     c.niveau = c.niveauEcrit ?? niveauPropose(c.titre, i, chapitres.length)

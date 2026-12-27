@@ -15,6 +15,7 @@ import { Recommandations } from '../composants/Recommandations.jsx'
 import { suivreSouris } from '../outils/souris.js'
 import { pluriel } from '../outils/format.js'
 import { useSession } from '../session/useSession.js'
+import { t } from '../outils/langue.js'
 
 // La page publique d'un professeur : qui il est, comment le contacter, ses quiz publics, et s'abonner
 export function ProfilProf() {
@@ -39,11 +40,11 @@ export function ProfilProf() {
 
   return (
     <section className="page-prof">
-      <LienRetour to="/cours?vue=profs">Professeurs</LienRetour>
+      <LienRetour to="/cours?vue=profs">{t('Professeurs')}</LienRetour>
       <header className="carte entete-prof">
         <Avatar utilisateur={p} grand />
         <div className="entete-prof-texte">
-          <p className="sur-titre">Professeur</p>
+          <p className="sur-titre">{t('Professeur')}</p>
           <h1>{p.pseudo}</h1>
           {(p.matiere || p.etablissement) && <p className="meta" dir="auto">{[p.matiere, p.etablissement].filter(Boolean).join(' · ')}</p>}
           {p.bio && <p className="entete-prof-bio" dir="auto">{p.bio}</p>}
@@ -58,19 +59,19 @@ export function ProfilProf() {
         </div>
         <div className="entete-prof-actions">
           {p.moi
-            ? <Link to="/createur/profil" className="bouton bouton-pilule bouton-secondaire"><Icone nom="modifier" taille={16} /> Modifier mon profil</Link>
+            ? <Link to="/createur/profil" className="bouton bouton-pilule bouton-secondaire"><Icone nom="modifier" taille={16} />{' '}{t('Modifier mon profil')}</Link>
             : <BoutonAbonnement pseudo={p.pseudo} etat={etat} changer={setAbonnement} />}
         </div>
       </header>
 
       {aContact && (
         <section className="carte contact-prof" aria-labelledby="titre-contact">
-          <h2 id="titre-contact">Contacter {p.pseudo}</h2>
+          <h2 id="titre-contact">{t('Contacter')}{' '}{p.pseudo}</h2>
           <div className="contact-prof-liens">
             {contact.courriel && <a href={`mailto:${contact.courriel}`} className="bouton bouton-secondaire bouton-petit"><Icone nom="courriel" taille={15} /> {contact.courriel}</a>}
             {contact.whatsapp && (
               <a href={`https://wa.me/${contact.whatsapp.replace('+', '')}`} target="_blank" rel="noopener noreferrer" className="bouton bouton-secondaire bouton-petit">
-                <Icone nom="commentaire" taille={15} /> WhatsApp
+                <Icone nom="commentaire" taille={15} />{' '}{t('WhatsApp')}
               </a>
             )}
             {contact.lien && (
@@ -85,7 +86,7 @@ export function ProfilProf() {
       {p.cours.length > 0 && (
         <section className="feuille" aria-labelledby="titre-cours-prof">
           <div className="feuille-entete">
-            <h2 className="feuille-titre" id="titre-cours-prof">Ses cours</h2>
+            <h2 className="feuille-titre" id="titre-cours-prof">{t('Ses cours')}</h2>
           </div>
           <div className="grille" onPointerMove={suivreSouris}>
             {p.cours.map((c, i) => <CarteCours key={c.id} cours={c} rang={i} sansProf />)}
@@ -95,10 +96,10 @@ export function ProfilProf() {
 
       <section className="feuille" aria-labelledby="titre-quiz-prof">
         <div className="feuille-entete">
-          <h2 className="feuille-titre" id="titre-quiz-prof">Ses quiz</h2>
+          <h2 className="feuille-titre" id="titre-quiz-prof">{t('Ses quiz')}</h2>
         </div>
         {p.quiz.length === 0
-          ? <EtatVide icone="quiz" titre="Pas encore de quiz public" texte="Abonnez-vous : vous verrez ses prochains quiz dans votre espace." />
+          ? <EtatVide icone="quiz" titre={t('Pas encore de quiz public')} texte={t('Abonnez-vous : vous verrez ses prochains quiz dans votre espace.')} />
           : (
             <div className="grille" onPointerMove={suivreSouris}>
               {p.quiz.map((q, i) => <CarteQuiz key={q.id} quiz={{ ...q, createur: p.pseudo }} rang={i} sansProf />)}

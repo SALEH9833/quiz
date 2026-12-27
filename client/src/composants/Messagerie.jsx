@@ -10,9 +10,10 @@ import { EnTetePage } from './EnTetePage.jsx'
 import { EtatVide } from './EtatVide.jsx'
 import { Icone } from './Icone.jsx'
 import { MessageErreur } from './MessageErreur.jsx'
+import { LOCALE } from '../outils/langue.js'
 
 const ROLES = { JOUEUR: 'Élève', CREATEUR: 'Professeur', ADMIN: 'Administration' }
-const HEURE = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const HEURE = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 // La messagerie : à gauche, les discussions de classe puis les conversations privées ; à droite, celle qui est
 // ouverte (sur téléphone, l'une puis l'autre). « Nouvelle discussion » : un contact proposé (sa classe, ses

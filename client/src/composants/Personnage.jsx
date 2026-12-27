@@ -1,22 +1,23 @@
 import { SYMBOLES_REACTION, traits } from '../outils/personnages.js'
+import { t } from '../outils/langue.js'
 
 const TRAIT = { stroke: 'var(--accent)', strokeWidth: 3, strokeLinejoin: 'round', strokeLinecap: 'round' }
 
 // Un petit personnage dessiné en SVG à partir d'un nombre : couleur, forme, yeux, bouche et accessoire
 export function Personnage({ graine, taille = 56, reaction, cleReaction, nom }) {
-  const t = traits(graine)
+  const tx = traits(graine)
   return (
     <span className="personnage" style={{ width: taille, height: taille }}>
-      <svg viewBox="0 0 100 100" width={taille} height={taille} role="img" aria-label={nom ? `Personnage de ${nom}` : 'Personnage'}>
-        <Corps forme={t.corps} couleur={t.couleur} antennes={t.accessoire === 0 || t.accessoire === 3} />
+      <svg viewBox="0 0 100 100" width={taille} height={taille} role="img" aria-label={nom ? t('Personnage de {nom}', { nom }) : t('Personnage')}>
+        <Corps forme={tx.corps} couleur={tx.couleur} antennes={tx.accessoire === 0 || tx.accessoire === 3} />
         <circle cx="31" cy="62" r="4.5" fill="#f28fb5" opacity="0.6" />
         <circle cx="69" cy="62" r="4.5" fill="#f28fb5" opacity="0.6" />
-        <Yeux type={t.yeux} />
-        <Bouche type={t.bouche} />
-        <Accessoire type={t.accessoire} />
+        <Yeux type={tx.yeux} />
+        <Bouche type={tx.bouche} />
+        <Accessoire type={tx.accessoire} />
       </svg>
       {reaction && SYMBOLES_REACTION[reaction] && (
-        <span key={cleReaction ?? reaction} className="bulle-reaction" aria-label={`réagit : ${reaction}`}>{SYMBOLES_REACTION[reaction]}</span>
+        <span key={cleReaction ?? reaction} className="bulle-reaction" aria-label={t('réagit : {reaction}', { reaction })}>{SYMBOLES_REACTION[reaction]}</span>
       )}
     </span>
   )

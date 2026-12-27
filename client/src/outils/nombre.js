@@ -1,3 +1,4 @@
+import { LOCALE } from './langue.js'
 // Type « Numérique » : lire un nombre tapé (virgule ou point, espaces) et l'afficher à la française.
 // La même lecture que le serveur (serveur, src/nombre.js), qui revérifie tout.
 export function lireNombre(texte) {
@@ -15,7 +16,7 @@ export function lireNombre(texte) {
 export function formaterNombre(valeur, marge) {
   const n = typeof valeur === 'number' ? valeur : lireNombre(valeur)
   // Espace des milliers seulement à partir de 10 000 (une année reste « 2008 »)
-  const ecrire = (x) => x.toLocaleString('fr-FR', { maximumFractionDigits: 10, useGrouping: Math.abs(x) >= 10000 })
+  const ecrire = (x) => x.toLocaleString(LOCALE, { maximumFractionDigits: 10, useGrouping: Math.abs(x) >= 10000 })
   const texte = n === null ? String(valeur ?? '') : ecrire(n)
   return marge ? `${texte} (± ${ecrire(Number(marge))})` : texte
 }

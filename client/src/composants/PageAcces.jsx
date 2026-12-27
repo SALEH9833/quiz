@@ -1,13 +1,14 @@
 import { Icone } from './Icone.jsx'
+import { t } from '../outils/langue.js'
 
 const AVANTAGES = [
-  ['trophee', 'Votre pseudo dans le classement de chaque quiz'],
-  ['graphique', 'L’historique de vos parties et de vos scores'],
-  ['chrono', 'Les invités peuvent jouer sans compte, hors classement'],
+  ['trophee', t('Votre pseudo dans le classement de chaque quiz')],
+  ['graphique', t('L’historique de vos parties et de vos scores')],
+  ['chrono', t('Les invités peuvent jouer sans compte, hors classement')],
 ]
 
 // Gabarit commun à la connexion et à l'inscription : le formulaire, et à côté ce qu'apporte un compte
-export function PageAcces({ titre, children, avantages = AVANTAGES, titreAvantages = 'Avec un compte' }) {
+export function PageAcces({ titre, children, avantages = AVANTAGES, titreAvantages = t('Avec un compte') }) {
   return (
     <section className="page-acces">
       <div className="acces-formulaire">

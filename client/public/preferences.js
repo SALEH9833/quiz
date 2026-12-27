@@ -10,5 +10,5 @@
       racine.lang = langue
       racine.dir = langue === 'ar' ? 'rtl' : 'ltr'
     }
-  } catch (e) { racine.setAttribute('data-theme', 'clair') }
+  } catch { racine.setAttribute('data-theme', 'clair') }
 })()

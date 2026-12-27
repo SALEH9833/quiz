@@ -2,6 +2,7 @@
 // traduction anglaise et arabe. Usage : npm run traductions -w client  (--manquants pour les lister)
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import process from 'node:process'
 import { parse } from '@babel/parser'
 
 const racine = new URL('../src/', import.meta.url).pathname

@@ -19,12 +19,12 @@ const MODIFIABLES = ['BROUILLON', 'REFUSE'];   // RG-04
 function texte(valeur, nom, { min = 1, max, optionnel = false }) {
   if (valeur === undefined || valeur === null || valeur === '') {
     if (optionnel) return null;
-    throw new ErreurApi(400, `${nom} est obligatoire`);
+    throw new ErreurApi(400, '{nom} est obligatoire', undefined, { nom });
   }
-  if (typeof valeur !== 'string') throw new ErreurApi(400, `${nom} doit être un texte`);
+  if (typeof valeur !== 'string') throw new ErreurApi(400, '{nom} doit être un texte', undefined, { nom });
   const propre = valeur.trim();
   if (propre.length < min || propre.length > max) {
-    throw new ErreurApi(400, `${nom} : de ${min} à ${max} caractères`);
+    throw new ErreurApi(400, '{nom} : de {min} à {max} caractères', undefined, { nom, min, max });
   }
   return propre;
 }
@@ -38,7 +38,7 @@ function validerQuiz(d, partiel = false) {
     champs.description = texte(d.description, 'La description', { max: 1000, optionnel: true });
   }
   if (present('niveau')) {
-    if (!NIVEAUX.includes(d.niveau)) throw new ErreurApi(400, `Niveau : ${NIVEAUX.join(', ')}`);
+    if (!NIVEAUX.includes(d.niveau)) throw new ErreurApi(400, 'Niveau : {v1}', undefined, { v1: NIVEAUX.join(', ') });
     champs.niveau = d.niveau;
   }
   // La catégorie : facultative (null ou '' = « Sans catégorie »)
@@ -54,7 +54,7 @@ function validerQuiz(d, partiel = false) {
     else champs.image = d.image;
   }
   if (d.mode !== undefined) {
-    if (!MODES.includes(d.mode)) throw new ErreurApi(400, `Mode : ${MODES.join(' ou ')}`);
+    if (!MODES.includes(d.mode)) throw new ErreurApi(400, 'Mode : {v1}', undefined, { v1: MODES.join(' ou ') });
     champs.mode = d.mode;
   }
   return champs;
@@ -66,7 +66,7 @@ const TEMPS_MAX = 300;
 function tempsQuestion(t, optionnel = false) {
   if ((t === undefined || t === null) && optionnel) return null;
   if (!Number.isInteger(t) || t < TEMPS_MIN || t > TEMPS_MAX) {
-    throw new ErreurApi(400, `Temps : un entier de ${TEMPS_MIN} à ${TEMPS_MAX} secondes`);
+    throw new ErreurApi(400, 'Temps : un entier de {TEMPS_MIN} à {TEMPS_MAX} secondes', undefined, { TEMPS_MIN, TEMPS_MAX });
   }
   return t;
 }
@@ -77,7 +77,7 @@ function baremeQuestion(b, optionnel = false) {
   if ((b === undefined || b === null || b === '') && optionnel) return null;
   const n = typeof b === 'string' ? Number(b.replace(',', '.')) : b;
   if (typeof n !== 'number' || !Number.isFinite(n) || n < 0 || n > BAREME_MAX || !Number.isInteger(n * 4)) {
-    throw new ErreurApi(400, `Points : un nombre de 0 à ${BAREME_MAX} (par quarts de point, ex. 1, 1,5 ou 2,25)`);
+    throw new ErreurApi(400, 'Points : un nombre de 0 à {BAREME_MAX} (par quarts de point, ex. 1, 1,5 ou 2,25)', undefined, { BAREME_MAX });
   }
   return n;
 }
@@ -87,7 +87,7 @@ function baremeQuestion(b, optionnel = false) {
 const AVEC_IMAGES = ['QCM_UNIQUE', 'QCM_MULTIPLE', 'SONDAGE'];
 function imageReponse(r, nom) {
   const image = texte(r?.image, `L'image de ${nom}`, { max: 80, optionnel: true });
-  if (image && !URL_IMAGE.test(image)) throw new ErreurApi(400, `L'image de ${nom} doit être une image envoyée depuis l'appareil`);
+  if (image && !URL_IMAGE.test(image)) throw new ErreurApi(400, 'L\'image de {nom} doit être une image envoyée depuis l\'appareil', undefined, { nom });
   return image;
 }
 function choix(r, nom, avecImage, max = 300) {
@@ -97,7 +97,7 @@ function choix(r, nom, avecImage, max = 300) {
 }
 
 function validerQuestion(d) {
-  if (!TYPES.includes(d.type)) throw new ErreurApi(400, `Type : ${TYPES.join(', ')}`);
+  if (!TYPES.includes(d.type)) throw new ErreurApi(400, 'Type : {v1}', undefined, { v1: TYPES.join(', ') });
   const question = {
     type: d.type,
     enonce: texte(d.enonce, "L'énoncé", { max: 1000 }),
@@ -358,12 +358,12 @@ export const IMPORT_MAX = 200;
 export async function importerQuestions(utilisateur, quizId, { questions } = {}) {
   await quizModifiable(quizId, utilisateur);
   if (!Array.isArray(questions) || questions.length === 0) throw new ErreurApi(400, 'Aucune question à importer');
-  if (questions.length > IMPORT_MAX) throw new ErreurApi(400, `${IMPORT_MAX} questions au plus par import`);
+  if (questions.length > IMPORT_MAX) throw new ErreurApi(400, '{IMPORT_MAX} questions au plus par import', undefined, { IMPORT_MAX });
   const valides = questions.map((q, i) => {
     try {
       return validerQuestion(q ?? {});
     } catch (err) {
-      if (err instanceof ErreurApi) throw new ErreurApi(400, `Question ${i + 1} : ${err.message}`);
+      if (err instanceof ErreurApi) throw new ErreurApi(400, 'Question {v1} : {message}', undefined, { v1: i + 1, message: err.message });
       throw err;
     }
   });
@@ -412,7 +412,7 @@ export async function publier(utilisateur, id) {
   }
   const problemes = await verifierQuiz(quiz);
   if (problemes.length) {
-    throw new ErreurApi(409, `Le quiz n’est pas encore prêt : ${problemes.join(' ')}`, 'VERIFICATION');
+    throw new ErreurApi(409, 'Le quiz n’est pas encore prêt : {v1}', 'VERIFICATION', { v1: problemes.join(' ') });
   }
   const publie = await depot.publierQuiz(id);
   if (!publie) throw new ErreurApi(409, 'Le quiz a changé entre-temps : rechargez la page');
@@ -473,7 +473,7 @@ const PAR_PAGE = 12;
 // ?niveau=A&niveau=B donne un tableau : on n'accepte qu'une seule valeur texte
 function parametre(valeur, nom) {
   if (valeur === undefined || valeur === '') return null;
-  if (typeof valeur !== 'string') throw new ErreurApi(400, `Le paramètre ${nom} ne doit apparaître qu'une fois`);
+  if (typeof valeur !== 'string') throw new ErreurApi(400, 'Le paramètre {nom} ne doit apparaître qu\'une fois', undefined, { nom });
   return valeur;
 }
 
@@ -489,7 +489,7 @@ export async function listerQuizPublics(query) {
   const pageTexte = parametre(query.page, 'page') ?? '1';
 
   if (niveau !== null && !NIVEAUX.includes(niveau)) {
-    throw new ErreurApi(400, `Niveau : ${NIVEAUX.join(', ')}`);
+    throw new ErreurApi(400, 'Niveau : {v1}', undefined, { v1: NIVEAUX.join(', ') });
   }
   const recherche = q === null ? null : q.trim();
   if (recherche !== null && recherche.length > 100) {

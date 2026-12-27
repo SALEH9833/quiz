@@ -31,7 +31,7 @@ routesImages.post('/createur/images', exigerRole('CREATEUR', 'ADMIN'),
     const type = formatReel(octets);
     if (!type || type !== req.get('content-type')) throw new ErreurApi(400, 'Ce fichier n’est pas une image PNG, JPEG ou WebP');
     const { rows: [n] } = await requete('SELECT count(*)::int AS nombre FROM image WHERE createur_id = $1', [req.utilisateur.id]);
-    if (n.nombre >= IMAGES_MAX) throw new ErreurApi(409, `${IMAGES_MAX} images au plus par professeur`);
+    if (n.nombre >= IMAGES_MAX) throw new ErreurApi(409, '{IMAGES_MAX} images au plus par professeur', undefined, { IMAGES_MAX });
     const { rows: [image] } = await requete(
       'INSERT INTO image (createur_id, type, donnees) VALUES ($1, $2, $3) RETURNING id', [req.utilisateur.id, type, octets]
     );

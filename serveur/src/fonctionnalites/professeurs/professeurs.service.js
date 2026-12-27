@@ -11,7 +11,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function texte(valeur, nom, min, max) {
   const t = typeof valeur === 'string' ? valeur.trim() : '';
-  if (t.length < min || t.length > max) throw new ErreurApi(400, `${nom} : ${min} à ${max} caractères`);
+  if (t.length < min || t.length > max) throw new ErreurApi(400, '{nom} : {min} à {max} caractères', undefined, { nom, min, max });
   return t;
 }
 
@@ -36,7 +36,7 @@ function validerEnseignement({ etablissement, matiere, message, lien } = {}) {
 
 // Déposer une demande. Aucun compte n'est créé ici : seulement la demande, que l'admin acceptera ou refusera.
 // Un joueur connecté la dépose avec son propre compte (accepté, ce même compte devient professeur).
-export async function deposer(utilisateur, corps = {}) {
+export async function deposer(utilisateur, corps = {}, langue = 'fr') {
   // Un élève (inscrit dans une classe) ne demande pas : c'est l'administration qui désigne les professeurs
   if (utilisateur?.classe) throw new ErreurApi(403, 'Un compte élève ne demande pas de compte professeur : c’est l’administration qui désigne les professeurs', 'COMPTE_ELEVE');
   const infos = validerEnseignement(corps);
@@ -59,14 +59,18 @@ export async function deposer(utilisateur, corps = {}) {
 
   await envoyerCourriel({
     a: email,
+    langue,
     sujet: 'Votre demande de compte professeur est bien reçue',
-    texte: `Bonjour ${pseudo},\n\nNous avons bien reçu votre demande de compte professeur (${infos.etablissement}, ${infos.matiere}).\n\nVous recevrez un e-mail dès qu'elle sera traitée.`,
+    texte: 'Bonjour {pseudo},\n\nNous avons bien reçu votre demande de compte professeur ({etablissement}, {matiere}).\n\nVous recevrez un e-mail dès qu\'elle sera traitée.',
+      valeurs: { pseudo, etablissement: infos.etablissement, matiere: infos.matiere },
   });
   const admins = await depot.courrielsAdmins();
-  await Promise.all(admins.map((a) => envoyerCourriel({
-    a,
-    sujet: `Nouvelle demande de compte professeur : ${pseudo}`,
-    texte: `${pseudo} (${email}) demande un compte professeur.\n\nÉtablissement : ${infos.etablissement}\nMatière : ${infos.matiere}\n\nPour accepter ou refuser :\n${config.urlSite}/admin/demandes`,
+  await Promise.all(admins.map((admin) => envoyerCourriel({
+    a: admin.email,
+    langue: admin.langue,
+    sujet: 'Nouvelle demande de compte professeur : {pseudo}',
+    texte: '{pseudo} ({email}) demande un compte professeur.\n\nÉtablissement : {etablissement}\nMatière : {matiere}\n\nPour accepter ou refuser :\n{urlSite}/admin/demandes',
+      valeurs: { pseudo, email, etablissement: infos.etablissement, matiere: infos.matiere, urlSite: config.urlSite },
   })));
   return demande;
 }
@@ -89,7 +93,8 @@ async function envoyerActivation(compteId, pseudo, email) {
   await envoyerCourriel({
     a: email,
     sujet: 'Votre compte professeur a été créé',
-    texte: `Bonjour ${pseudo},\n\nVotre demande est acceptée : votre compte professeur a été créé.\n\nPour confirmer qu'il s'agit bien de vous et choisir votre mot de passe, ouvrez ce lien (valable ${DUREE_ACTIVATION_JOURS} jours, une seule fois) :\n${lien}\n\nVotre pseudo : ${pseudo}\n\nSi vous n'avez rien demandé, ignorez ce message.`,
+    texte: 'Bonjour {pseudo},\n\nVotre demande est acceptée : votre compte professeur a été créé.\n\nPour confirmer qu\'il s\'agit bien de vous et choisir votre mot de passe, ouvrez ce lien (valable {DUREE_ACTIVATION_JOURS} jours, une seule fois) :\n{lien}\n\nVotre pseudo : {pseudo}\n\nSi vous n\'avez rien demandé, ignorez ce message.',
+      valeurs: { pseudo, DUREE_ACTIVATION_JOURS, lien },
   });
 }
 
@@ -105,7 +110,8 @@ export async function decider(admin, id, { decision, motif } = {}) {
     await envoyerCourriel({
       a: demande.email,
       sujet: 'Votre demande de compte professeur',
-      texte: `Bonjour ${demande.pseudo},\n\nVotre demande de compte professeur n'a pas été acceptée.\n\nMotif : ${raison}\n\nVous pouvez déposer une nouvelle demande :\n${config.urlSite}/devenir-professeur`,
+      texte: 'Bonjour {pseudo},\n\nVotre demande de compte professeur n\'a pas été acceptée.\n\nMotif : {raison}\n\nVous pouvez déposer une nouvelle demande :\n{urlSite}/devenir-professeur',
+      valeurs: { pseudo: demande.pseudo, raison, urlSite: config.urlSite },
     });
   } else if (compte.cree) {
     await envoyerActivation(compte.id, compte.pseudo, demande.email);
@@ -113,7 +119,8 @@ export async function decider(admin, id, { decision, motif } = {}) {
     await envoyerCourriel({
       a: demande.email,
       sujet: 'Votre compte est maintenant un compte professeur',
-      texte: `Bonjour ${compte.pseudo},\n\nVotre demande est acceptée : votre compte a maintenant les droits de professeur (quiz, examens surveillés, sessions en direct).\n\nConnectez-vous avec votre mot de passe habituel :\n${config.urlSite}/connexion`,
+      texte: 'Bonjour {pseudo},\n\nVotre demande est acceptée : votre compte a maintenant les droits de professeur (quiz, examens surveillés, sessions en direct).\n\nConnectez-vous avec votre mot de passe habituel :\n{urlSite}/connexion',
+      valeurs: { pseudo: compte.pseudo, urlSite: config.urlSite },
     });
   }
   return depot.trouver(id);

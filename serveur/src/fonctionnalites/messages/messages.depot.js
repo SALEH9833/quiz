@@ -114,7 +114,7 @@ export async function conversations(utilisateurId) {
 }
 
 export async function partenaire(id) {
-  const { rows } = await requete('SELECT id, pseudo, role, avatar, email, actif FROM utilisateur WHERE id = $1', [id]);
+  const { rows } = await requete('SELECT id, pseudo, role, avatar, email, actif, langue FROM utilisateur WHERE id = $1', [id]);
   return rows[0] ?? null;
 }
 
@@ -185,7 +185,7 @@ export async function supprimerAvis(classeId, avisId) {
 
 export async function courrielsDeLaClasse(classeId) {
   const { rows } = await requete(
-    `SELECT u.email, u.pseudo FROM classe_eleve ce JOIN utilisateur u ON u.id = ce.eleve_id WHERE ce.classe_id = $1 AND u.actif`,
+    `SELECT u.email, u.pseudo, u.langue FROM classe_eleve ce JOIN utilisateur u ON u.id = ce.eleve_id WHERE ce.classe_id = $1 AND u.actif`,
     [classeId]
   );
   return rows;

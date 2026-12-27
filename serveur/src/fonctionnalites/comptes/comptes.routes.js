@@ -85,7 +85,7 @@ routesComptes.post('/comptes/moi/deux-facteurs/codes-secours', exigerConnexion, 
 });
 
 routesComptes.post('/comptes/mot-de-passe-oublie', limiteEssais, async (req, res) => {
-  await service.motDePasseOublie(req.body ?? {});
+  await service.motDePasseOublie(req.body ?? {}, req.get('x-langue') ? req.langue : undefined);
   res.status(204).end();
 });
 

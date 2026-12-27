@@ -23,6 +23,7 @@ import { dureesAvec } from '../../outils/duree.js'
 import { formaterDuree } from '../../outils/format.js'
 import { formaterPoints, lirePoints } from '../../outils/note.js'
 import { ImageReponse, TexteMath } from '../../composants/TexteMath.jsx'
+import { t, pluriel, forme } from '../../outils/langue.js'
 
 // BF-C01 à BF-C04 : modifier un quiz, gérer ses questions, le publier (après la vérification automatique)
 export function EditeurQuiz() {
@@ -44,8 +45,8 @@ export function EditeurQuiz() {
   if (erreur?.statut === 404 || erreur?.statut === 400) {
     return (
       <section className="page">
-        <h1>Quiz introuvable</h1>
-        <LienRetour to="/createur">Mes quiz</LienRetour>
+        <h1>{t('Quiz introuvable')}</h1>
+        <LienRetour to="/createur">{t('Mes quiz')}</LienRetour>
       </section>
     )
   }
@@ -87,14 +88,14 @@ export function EditeurQuiz() {
   }
 
   function supprimerQuiz() {
-    if (!window.confirm(`Supprimer définitivement « ${quiz.titre} » ?`)) return
+    if (!window.confirm(t('Supprimer définitivement « {titre} » ?', { titre: quiz.titre }))) return
     action.envoyer(() => api.supprimer(`/createur/quiz/${id}`)).then(() => naviguer('/createur', { replace: true })).catch(() => {})
   }
 
   return (
     <section>
-      <LienRetour to="/createur">Mes quiz</LienRetour>
-      <EnTetePage titre={quiz.titre} surTitre="Modifier un quiz">
+      <LienRetour to="/createur">{t('Mes quiz')}</LienRetour>
+      <EnTetePage titre={quiz.titre} surTitre={t('Modifier un quiz')}>
         <BadgeStatut statut={quiz.statut} />
       </EnTetePage>
 
@@ -105,12 +106,12 @@ export function EditeurQuiz() {
       {modifiable && quiz.mode === 'EXAMEN' && (
         <div className="carte carte-progression">
           <div className="progression-texte">
-            <strong>{questions.length} question{questions.length > 1 ? 's' : ''}</strong>
-            <span>Un examen reste privé : vous l’ouvrez à vos élèves depuis sa page.</span>
+            <strong>{pluriel(questions.length, 'question')}</strong>
+            <span>{t('Un examen reste privé : vous l’ouvrez à vos élèves depuis sa page.')}</span>
           </div>
           <div className="actions-gauche">
             <Link to={`/createur/examens/${id}`} className="bouton bouton-pilule">
-              <Icone nom="examen" taille={16} /> Élèves et ouverture de l’examen
+              <Icone nom="examen" taille={16} />{' '}{t('Élèves et ouverture de l’examen')}
             </Link>
           </div>
         </div>
@@ -118,33 +119,33 @@ export function EditeurQuiz() {
       {modifiable && quiz.mode !== 'EXAMEN' && (
         <Publication quiz={quiz} questions={questions}
           manque={manque} occupe={action.envoi || edition !== null}
-          publier={() => agir(() => api.post(`/createur/quiz/${id}/publier`), { confirmation: 'Publier ce quiz ? Il sera visible par tout le monde (catalogue, classements, votre page). Ses questions ne seront plus modifiables.' })} />
+          publier={() => agir(() => api.post(`/createur/quiz/${id}/publier`), { confirmation: t('Publier ce quiz ? Il sera visible par tout le monde (catalogue, classements, votre page). Ses questions ne seront plus modifiables.') })} />
       )}
 
       {modifiable && (
         <>
-          <h2 className="titre-section">Informations</h2>
-          <FormulaireQuiz quiz={quiz} libelle="Enregistrer"
+          <h2 className="titre-section">{t('Informations')}</h2>
+          <FormulaireQuiz quiz={quiz} libelle={t('Enregistrer')}
             enregistrer={(champs) => api.patch(`/createur/quiz/${id}`, champs).then(recharger)} />
         </>
       )}
 
       <div className="titre-actions titre-section">
-        <h2>Questions <span className="segments-nombre">{questions.length}</span></h2>
+        <h2>{t('Questions')}{' '}<span className="segments-nombre">{questions.length}</span></h2>
         {edition === null && (
           <span className="titre-boutons">
             {questions.length > 0 && (
               <button type="button" className="bouton bouton-secondaire bouton-pilule" disabled={action.envoi}
-                title="Jouez votre quiz comme un élève pour vérifier que tout fonctionne : rien n’est compté"
+                title={t('Jouez votre quiz comme un élève pour vérifier que tout fonctionne : rien n’est compté')}
                 onClick={() => action.envoyer(() => api.post('/parties/essai', { quizId: id })).then((p) => naviguer(`/partie/${p.partieId}`)).catch(() => {})}>
-                <Icone nom="jouer" taille={16} /> Essayer le quiz
+                <Icone nom="jouer" taille={16} />{' '}{t('Essayer le quiz')}
               </button>
             )}
             {questions.length > 0 && (
               <details className="menu-export">
-                <summary className="bouton bouton-secondaire bouton-pilule"><Icone nom="telecharger" taille={16} /> Exporter</summary>
+                <summary className="bouton bouton-secondaire bouton-pilule"><Icone nom="telecharger" taille={16} />{' '}{t('Exporter')}</summary>
                 <div className="menu-export-choix">
-                  {[['xlsx', 'Excel (.xlsx)'], ['csv', 'CSV'], ['html', 'HTML (à imprimer)'], ['json', 'JSON']].map(([format, libelle]) => (
+                  {[['xlsx', t('Excel (.xlsx)')], ['csv', t('CSV')], ['html', t('HTML (à imprimer)')], ['json', t('JSON')]].map(([format, libelle]) => (
                     <button key={format} type="button" className="bouton bouton-secondaire bouton-petit"
                       onClick={(e) => { e.currentTarget.closest('details').open = false; exporterQuestions(quiz.titre, questions, format) }}>
                       {libelle}
@@ -155,16 +156,16 @@ export function EditeurQuiz() {
             )}
             {modifiable && (<>
             <button type="button" className="bouton bouton-secondaire bouton-pilule" onClick={() => { setImportees(0); setEdition('import') }}>
-              <Icone nom="excel" taille={16} /> Importer (Excel, CSV, JSON, Moodle)
+              <Icone nom="excel" taille={16} />{' '}{t('Importer (Excel, CSV, JSON, Moodle)')}
             </button>
             <button type="button" className="bouton bouton-pilule" onClick={() => setEdition('nouvelle')}>
-              <Icone nom="plus" taille={16} /> Ajouter une question
+              <Icone nom="plus" taille={16} />{' '}{t('Ajouter une question')}
             </button>
             </>)}
           </span>
         )}
       </div>
-      {importees > 0 && <p className="alerte alerte-succes" role="status">{importees} question{importees > 1 ? 's' : ''} importée{importees > 1 ? 's' : ''}.</p>}
+      {importees > 0 && <p className="alerte alerte-succes" role="status">{pluriel(importees, 'question importée', 'questions importées')}.</p>}
       {edition === 'import' && (
         <ImportQuestions quizId={id} fermer={() => setEdition(null)}
           importe={(n) => { setImportees(n); setEdition(null); recharger() }} />
@@ -179,7 +180,7 @@ export function EditeurQuiz() {
       {questions.length > 0 && <BaremeTotal questions={questions} />}
 
       {modifiable && edition === null && questions.length > 1 && (
-        <p className="aide-glisser"><Icone nom="poignee" taille={16} /> Glissez une question pour changer sa place (appui long sur téléphone).</p>
+        <p className="aide-glisser"><Icone nom="poignee" taille={16} />{' '}{t('Glissez une question pour changer sa place (appui long sur téléphone).')}</p>
       )}
 
       <DndContext sensors={capteurs} collisionDetection={closestCenter} onDragEnd={deposer} accessibility={{ announcements: ANNONCES, screenReaderInstructions: CONSIGNES }}>
@@ -197,14 +198,14 @@ export function EditeurQuiz() {
                   modifier={() => setEdition(q.id)}
                   changerTemps={(temps) => agir(() => api.put(`/createur/questions/${q.id}/temps`, { temps }))}
                   changerBareme={(bareme) => agir(() => api.put(`/createur/questions/${q.id}/bareme`, { bareme }))}
-                  supprimer={() => agir(() => api.supprimer(`/createur/questions/${q.id}`), { confirmation: `Supprimer la question ${i + 1} ?` })} />
+                  supprimer={() => agir(() => api.supprimer(`/createur/questions/${q.id}`), { confirmation: t('Supprimer la question {v1} ?', { v1: i + 1 }) })} />
               )
             ))}
             {modifiable && edition === null && (
               <li>
                 <button type="button" className="carte-ajout" onClick={() => setEdition('nouvelle')}>
                   <span className="icone-tuile"><Icone nom="plus" /></span>
-                  Ajouter une question
+                  {t('Ajouter une question')}
                 </button>
               </li>
             )}
@@ -215,13 +216,13 @@ export function EditeurQuiz() {
       {edition === 'nouvelle' && <div className="carte-pleine-largeur"><EditeurQuestion enregistrer={enregistrerQuestion} annuler={() => setEdition(null)} /></div>}
 
       {quiz.statut === 'REFUSE' && (
-        <p className="alerte alerte-info">Corrigez le quiz en tenant compte du motif, puis publiez-le à nouveau : la vérification se refait d’elle-même.</p>
+        <p className="alerte alerte-info">{t('Corrigez le quiz en tenant compte du motif, puis publiez-le à nouveau : la vérification se refait d’elle-même.')}</p>
       )}
 
       {modifiable && (
         <div className="zone-danger">
           <button type="button" className="bouton bouton-danger" disabled={action.envoi} onClick={supprimerQuiz}>
-            <Icone nom="supprimer" taille={16} /> Supprimer ce quiz
+            <Icone nom="supprimer" taille={16} />{' '}{t('Supprimer ce quiz')}
           </button>
         </div>
       )}
@@ -245,23 +246,23 @@ function Publication({ quiz, questions, manque, occupe, publier }) {
   return (
     <div className="carte carte-progression carte-publication">
       <div className="progression-texte">
-        <strong>Brouillon privé · {questions.length} / {MINIMUM_QUESTIONS} questions minimum</strong>
+        <strong>{t('Brouillon privé ·')}{' '}{questions.length} / {MINIMUM_QUESTIONS}{' '}{t('questions minimum')}</strong>
         <span>
-          Personne ne le voit encore, mais vous l’utilisez déjà en classe (sessions en direct, devoirs).
-          {manque > 0 ? ` Encore ${manque} question${manque > 1 ? 's' : ''} avant de pouvoir le publier.` : ' Publiez-le quand vous voulez : il deviendra public tout de suite.'}
+          {t('Personne ne le voit encore, mais vous l’utilisez déjà en classe (sessions en direct, devoirs).')}
+          {manque > 0 ? t(' Encore {questions} avant de pouvoir le publier.', { questions: pluriel(manque, 'question') }) : t(' Publiez-le quand vous voulez : il deviendra public tout de suite.')}
         </span>
         <span className="progression-barre"><span style={{ width: `${Math.min(100, (questions.length / MINIMUM_QUESTIONS) * 100)}%` }} /></span>
         {problemes?.length > 0 && (
           <details className="verification" open={manque === 0}>
-            <summary>À corriger avant de publier ({problemes.length})</summary>
+            <summary>{t('À corriger avant de publier (')}{problemes.length})</summary>
             <ul>{problemes.map((p) => <li key={p}>{p}</li>)}</ul>
           </details>
         )}
-        {pret && <span className="verification-ok"><Icone nom="juste" taille={15} /> Vérification réussie : le quiz est prêt.</span>}
+        {pret && <span className="verification-ok"><Icone nom="juste" taille={15} />{' '}{t('Vérification réussie : le quiz est prêt.')}</span>}
       </div>
       <div className="actions-gauche">
         <button type="button" className="bouton bouton-pilule bouton-citron" disabled={!pret || occupe} onClick={publier}>
-          <Icone nom="site" taille={16} /> Publier
+          <Icone nom="site" taille={16} />{' '}{t('Publier')}
         </button>
       </div>
     </div>
@@ -276,15 +277,15 @@ function Visibilite({ quiz, agir, envoi }) {
     <div className="carte carte-visibilite">
       <span className="icone-tuile"><Icone nom={prive ? 'cadenas' : 'site'} /></span>
       <div>
-        <strong>{prive ? 'Quiz privé' : 'Quiz public'}</strong>
+        <strong>{prive ? t('Quiz privé') : t('Quiz public')}</strong>
         <p className="aide">{prive
-          ? 'Il n’apparaît ni dans le catalogue, ni dans les classements, ni sur votre page. Vous l’utilisez toujours en classe (sessions, devoirs).'
-          : 'Tout le monde le voit et y joue. Rendez-le privé pour le garder à vos classes.'}</p>
+          ? t('Il n’apparaît ni dans le catalogue, ni dans les classements, ni sur votre page. Vous l’utilisez toujours en classe (sessions, devoirs).')
+          : t('Tout le monde le voit et y joue. Rendez-le privé pour le garder à vos classes.')}</p>
       </div>
       <button type="button" className="bouton bouton-pilule bouton-secondaire" disabled={envoi}
         onClick={() => agir(() => api.put(`/createur/quiz/${quiz.id}/visibilite`, { prive: !prive }),
-          { confirmation: prive ? 'Rendre ce quiz public ?' : 'Rendre ce quiz privé ? Il disparaîtra du catalogue et des classements.' })}>
-        <Icone nom={prive ? 'site' : 'cadenas'} taille={16} /> {prive ? 'Rendre public' : 'Rendre privé'}
+          { confirmation: prive ? t('Rendre ce quiz public ?') : t('Rendre ce quiz privé ? Il disparaîtra du catalogue et des classements.') })}>
+        <Icone nom={prive ? 'site' : 'cadenas'} taille={16} /> {prive ? t('Rendre public') : t('Rendre privé')}
       </button>
     </div>
   )
@@ -294,22 +295,22 @@ function Bandeau({ quiz }) {
   if (quiz.mode === 'EXAMEN' && quiz.statut !== 'BROUILLON') {
     return (
       <p className="alerte alerte-info">
-        Examen {quiz.statut === 'PUBLIE' ? 'ouvert' : 'fermé'} : les questions ne sont plus modifiables.{' '}
-        <Link to={`/createur/examens/${quiz.id}`}>Élèves et résultats</Link>
+        {t('Examen')}{' '}{quiz.statut === 'PUBLIE' ? t('ouvert') : t('fermé')}{' '}{t(': les questions ne sont plus modifiables.')}{' '}
+        <Link to={`/createur/examens/${quiz.id}`}>{t('Élèves et résultats')}</Link>
       </p>
     )
   }
   if (quiz.statut === 'REFUSE') {
-    return <p className="alerte alerte-erreur"><span><strong>Retiré par l’administration :</strong> {quiz.motifRefus}</span></p>
+    return <p className="alerte alerte-erreur"><span><strong>{t('Retiré par l’administration :')}</strong> {quiz.motifRefus}</span></p>
   }
   if (quiz.statut === 'PUBLIE') {
     return (
       <p className="alerte alerte-info">
-        Publié : ses questions ne sont plus modifiables. <Link to={`/createur/quiz/${quiz.id}/statistiques`}>Voir le rapport</Link>
+        {t('Publié : ses questions ne sont plus modifiables.')}{' '}<Link to={`/createur/quiz/${quiz.id}/statistiques`}>{t('Voir le rapport')}</Link>
       </p>
     )
   }
-  if (quiz.statut === 'ARCHIVE') return <p className="alerte alerte-info">Archivé : il n’apparaît plus dans le catalogue.</p>
+  if (quiz.statut === 'ARCHIVE') return <p className="alerte alerte-info">{t('Archivé : il n’apparaît plus dans le catalogue.')}</p>
   return null
 }
 
@@ -327,11 +328,11 @@ function CarteQuestion({ question: q, numero, total, actions, occupe, monter, de
   return (
     <li ref={setNodeRef} style={style} className={`carte-element${isDragging ? ' en-deplacement' : ''}`}>
       <div className={`carte-element-haut${actions ? ' poignee-carte' : ''}`} {...(actions ? { ...attributes, ...listeners } : {})}
-        aria-label={actions ? `Question ${numero} : ${q.enonce}. Espace pour la déplacer.` : undefined}>
+        aria-label={actions ? t('Question {numero} : {enonce}. Espace pour la déplacer.', { numero, enonce: q.enonce }) : undefined}>
         <span className="icone-tuile numero-question">{numero}</span>
         <div className="carte-element-titre">
           <TexteMath as="strong" dir="auto" texte={q.enonce} />
-          <small>{TYPES_QUESTION.find((t) => t.valeur === q.type)?.libelle}</small>
+          <small>{TYPES_QUESTION.find((tx) => tx.valeur === q.type)?.libelle}</small>
         </div>
         {actions && <Icone nom="poignee" taille={18} className="icone-poignee" />}
       </div>
@@ -347,21 +348,21 @@ function CarteQuestion({ question: q, numero, total, actions, occupe, monter, de
       <div className="reglages-question">
         <TempsQuestion temps={q.temps} modifiable={actions} occupe={occupe} changer={changerTemps} numero={numero} />
         {q.type === 'SONDAGE'
-          ? <p className="points-question hors-note">Hors note</p>
+          ? <p className="points-question hors-note">{t('Hors note')}</p>
           : <PointsQuestion bareme={q.bareme ?? 1} modifiable={actions} occupe={occupe} changer={changerBareme} numero={numero} />}
       </div>
       {actions && (
         <div className="carte-actions">
           <button type="button" className="bouton-icone" disabled={numero === 1 || occupe} onClick={monter}
-            aria-label={`Monter la question ${numero}`} title="Monter"><Icone nom="triMonte" taille={16} /></button>
+            aria-label={t('Monter la question {numero}', { numero })} title={t('Monter')}><Icone nom="triMonte" taille={16} /></button>
           <button type="button" className="bouton-icone" disabled={numero === total || occupe} onClick={descendre}
-            aria-label={`Descendre la question ${numero}`} title="Descendre"><Icone nom="triDescend" taille={16} /></button>
+            aria-label={t('Descendre la question {numero}', { numero })} title={t('Descendre')}><Icone nom="triDescend" taille={16} /></button>
           <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={modifier}>
-            <Icone nom="modifier" taille={16} /> Modifier
+            <Icone nom="modifier" taille={16} />{' '}{t('Modifier')}
           </button>
           <button type="button" className="bouton bouton-danger bouton-petit pousse-droite"
-            aria-label={`Supprimer la question ${numero}`} onClick={supprimer}>
-            <Icone nom="supprimer" taille={16} /> Supprimer
+            aria-label={t('Supprimer la question {numero}', { numero })} onClick={supprimer}>
+            <Icone nom="supprimer" taille={16} />{' '}{t('Supprimer')}
           </button>
         </div>
       )}
@@ -372,16 +373,16 @@ function CarteQuestion({ question: q, numero, total, actions, occupe, monter, de
 // Le temps pour répondre à une question : modifiable sur la carte (en minutes au-delà de 60 s)
 function TempsQuestion({ temps, modifiable, occupe, changer, numero }) {
   if (!modifiable) {
-    return <p className="temps-question"><Icone nom="chrono" taille={16} /> {formaterDuree(temps)} pour répondre</p>
+    return <p className="temps-question"><Icone nom="chrono" taille={16} /> {formaterDuree(temps)}{' '}{t('pour répondre')}</p>
   }
   return (
     <label className="temps-question">
       <Icone nom="chrono" taille={16} />
-      <select value={String(temps)} disabled={occupe} aria-label={`Temps pour répondre à la question ${numero}`}
+      <select value={String(temps)} disabled={occupe} aria-label={t('Temps pour répondre à la question {numero}', { numero })}
         onChange={(e) => { const n = Number(e.target.value); if (n !== temps) changer(n) }}>
         {dureesAvec(temps).map((d) => <option key={d} value={d}>{formaterDuree(d)}</option>)}
       </select>
-      pour répondre
+      {t('pour répondre')}
     </label>
   )
 }
@@ -403,7 +404,7 @@ function PointsQuestion({ bareme, modifiable, occupe, changer, numero }) {
     <label className="points-question">
       <Icone nom="etoile" taille={16} />
       <input type="text" inputMode="decimal" value={valeur} disabled={occupe}
-        aria-label={`Points de la question ${numero}`}
+        aria-label={t('Points de la question {numero}', { numero })}
         onChange={(e) => setValeur(e.target.value)} onBlur={valider}
         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } }} />
       {unite(bareme)}
@@ -423,27 +424,27 @@ function ReglageGlobal({ occupe, appliquer }) {
     if (rien || pointsFaux) return
     const reglage = { ...(temps !== '' ? { temps: Number(temps) } : {}), ...(n !== null ? { bareme: n } : {}) }
     const quoi = [temps !== '' && formaterDuree(Number(temps)), n !== null && `${formaterPoints(n)} point${n > 1 ? 's' : ''}`].filter(Boolean).join(' et ')
-    appliquer(reglage, `Mettre ${quoi} à toutes les questions ?`)
+    appliquer(reglage, t('Mettre {quoi} à toutes les questions ?', { quoi }))
     setTemps(''); setPoints('')
   }
   return (
     <form className="carte reglage-global" onSubmit={envoyer}>
-      <strong>Pour toutes les questions</strong>
+      <strong>{t('Pour toutes les questions')}</strong>
       <label className="temps-question">
         <Icone nom="chrono" taille={16} />
-        <select value={temps} onChange={(e) => setTemps(e.target.value)} aria-label="Temps pour toutes les questions">
-          <option value="">Temps inchangé</option>
+        <select value={temps} onChange={(e) => setTemps(e.target.value)} aria-label={t('Temps pour toutes les questions')}>
+          <option value="">{t('Temps inchangé')}</option>
           {dureesAvec(null).map((d) => <option key={d} value={d}>{formaterDuree(d)}</option>)}
         </select>
       </label>
       <label className="points-question">
         <Icone nom="etoile" taille={16} />
         <input type="text" inputMode="decimal" placeholder="—" value={points} onChange={(e) => setPoints(e.target.value)}
-          aria-label="Points pour toutes les questions" aria-invalid={pointsFaux} />
-        points
+          aria-label={t('Points pour toutes les questions')} aria-invalid={pointsFaux} />
+        {t('points')}
       </label>
-      <button type="submit" className="bouton bouton-pilule bouton-petit" disabled={occupe || rien || pointsFaux}>Appliquer à toutes les questions</button>
-      {pointsFaux && <small className="aide aide-erreur">Points : de 0 à 100, par quarts de point (1 ; 1,5 ; 2,25).</small>}
+      <button type="submit" className="bouton bouton-pilule bouton-petit" disabled={occupe || rien || pointsFaux}>{t('Appliquer à toutes les questions')}</button>
+      {pointsFaux && <small className="aide aide-erreur">{t('Points : de 0 à 100, par quarts de point (1 ; 1,5 ; 2,25).')}</small>}
     </form>
   )
 }
@@ -451,21 +452,21 @@ function ReglageGlobal({ occupe, appliquer }) {
 // Le barème du quiz : la somme des points (les sondages ne comptent pas)
 function BaremeTotal({ questions }) {
   const notees = questions.filter((q) => q.type !== 'SONDAGE')
-  const total = notees.reduce((t, q) => t + (q.bareme ?? 1), 0)
+  const total = notees.reduce((tx, q) => tx + (q.bareme ?? 1), 0)
   const uniforme = notees.every((q) => (q.bareme ?? 1) === (notees[0]?.bareme ?? 1))
   return (
     <p className="bareme-total">
       <Icone nom="etoile" taille={16} />
-      <span>Barème : <strong>{formaterPoints(total)} point{total > 1 ? 's' : ''}</strong>{notees.length > 0 && !uniforme ? ' (les questions ne valent pas toutes autant)' : ''}. La note de l’élève est ramenée sur 20.</span>
+      <span>{t('Barème :')}{' '}<strong>{formaterPoints(total)}{' '}{forme(total, 'point')}</strong>{notees.length > 0 && !uniforme ? t(' (les questions ne valent pas toutes autant)') : ''}{t('. La note de l’élève est ramenée sur 20.')}</span>
     </p>
   )
 }
 
 // Ce que lit un lecteur d'écran pendant un déplacement au clavier
-const CONSIGNES = { draggable: 'Pour déplacer une question : Espace pour la prendre, flèches pour la déplacer, Espace pour la poser, Échap pour annuler.' }
+const CONSIGNES = { draggable: t('Pour déplacer une question : Espace pour la prendre, flèches pour la déplacer, Espace pour la poser, Échap pour annuler.') }
 const ANNONCES = {
-  onDragStart: () => 'Question prise.',
-  onDragOver: ({ over }) => (over ? 'Nouvelle place choisie.' : 'Hors de la liste.'),
-  onDragEnd: ({ over }) => (over ? 'Question posée à sa nouvelle place.' : 'Question reposée à sa place.'),
-  onDragCancel: () => 'Déplacement annulé.',
+  onDragStart: () => t('Question prise.'),
+  onDragOver: ({ over }) => (over ? t('Nouvelle place choisie.') : t('Hors de la liste.')),
+  onDragEnd: ({ over }) => (over ? t('Question posée à sa nouvelle place.') : t('Question reposée à sa place.')),
+  onDragCancel: () => t('Déplacement annulé.'),
 }

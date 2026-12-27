@@ -18,7 +18,7 @@ const limiteDemandes = rateLimit({
 });
 
 routesProfesseurs.post('/professeurs/demandes', limiteDemandes, async (req, res) => {
-  res.status(201).json(await service.deposer(req.utilisateur, req.body ?? {}));
+  res.status(201).json(await service.deposer(req.utilisateur, req.body ?? {}, req.langue));
 });
 
 routesProfesseurs.get('/professeurs/demandes/moi', exigerConnexion, async (req, res) => {

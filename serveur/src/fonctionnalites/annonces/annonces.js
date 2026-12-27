@@ -13,9 +13,9 @@ const COLONNES = 'id, titre, texte, lien, bouton, image, active, reactions, cree
 
 function texteOuNull(v, max, nom) {
   if (v === undefined || v === null) return null;
-  if (typeof v !== 'string') throw new ErreurApi(400, `${nom} : un texte est attendu`);
+  if (typeof v !== 'string') throw new ErreurApi(400, '{nom} : un texte est attendu', undefined, { nom });
   const t = v.trim();
-  if (t.length > max) throw new ErreurApi(400, `${nom} : ${max} caractères au plus`);
+  if (t.length > max) throw new ErreurApi(400, '{nom} : {max} caractères au plus', undefined, { nom, max });
   return t || null;
 }
 
@@ -72,7 +72,7 @@ admin.get('/annonces', async (req, res) => {
 admin.post('/annonces', async (req, res) => {
   const a = valider(req.body ?? {});
   const { rows: [n] } = await requete('SELECT count(*)::int AS nombre FROM annonce');
-  if (n.nombre >= ANNONCES_MAX) throw new ErreurApi(409, `${ANNONCES_MAX} annonces au plus : supprimez-en une`);
+  if (n.nombre >= ANNONCES_MAX) throw new ErreurApi(409, '{ANNONCES_MAX} annonces au plus : supprimez-en une', undefined, { ANNONCES_MAX });
   const { rows: [annonce] } = await requete(
     `INSERT INTO annonce (titre, texte, lien, bouton, image, active, reactions) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING ${COLONNES}`,
     [a.titre, a.texte, a.lien, a.bouton, a.image, a.active, a.reactions]

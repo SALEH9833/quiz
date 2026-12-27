@@ -10,11 +10,12 @@ import { categoriesDe, idCategorie } from '../../outils/categories.js'
 import { parametres } from '../../api.js'
 import { LIBELLES_TYPE } from '../../outils/export.js'
 import { RapportQuiz } from './RapportQuiz.jsx'
+import { t } from '../../outils/langue.js'
 
 // Mes rapports : je choisis une catégorie (parmi celles de MES quiz), un type (quiz en ligne, examen, session
 // en direct) et une période, j'exporte tout d'un coup, ou j'ouvre le rapport détaillé d'un quiz.
 // Le serveur ne renvoie jamais les parties des quiz d'un autre.
-const TYPES = [{ valeur: '', libelle: 'Tous' }, ...Object.entries(LIBELLES_TYPE).map(([valeur, libelle]) => ({ valeur, libelle }))]
+const TYPES = [{ valeur: '', libelle: t('Tous') }, ...Object.entries(LIBELLES_TYPE).map(([valeur, libelle]) => ({ valeur, libelle }))]
 
 export function Rapports() {
   const [url, setUrl] = useSearchParams()
@@ -39,35 +40,35 @@ export function Rapports() {
     setUrl(suivant)
   }
   const periode = du || au ? ` · ${du ? `du ${du.split('-').reverse().join('/')}` : ''}${au ? ` au ${au.split('-').reverse().join('/')}` : ''}` : ''
-  const nomExport = `${categorie ? categorie.nom : 'toutes mes catégories'}${type ? ` · ${LIBELLES_TYPE[type]}` : ''}${periode}`
+  const nomExport = `${categorie ? categorie.nom : t('toutes mes catégories')}${type ? ` · ${LIBELLES_TYPE[type]}` : ''}${periode}`
 
   return (
     <>
-      <EnTetePage titre="Rapports" resume="Filtrez par catégorie, type et période, puis exportez toutes les parties, ou ouvrez le rapport détaillé d’un quiz." />
+      <EnTetePage titre={t('Rapports')} resume={t('Filtrez par catégorie, type et période, puis exportez toutes les parties, ou ouvrez le rapport détaillé d’un quiz.')} />
       {chargement && !donnees && <Chargement />}
       <MessageErreur erreur={erreur} reessayer={recharger} />
       {donnees && jouables.length === 0 && (
-        <EtatVide icone="rapport" titre="Pas encore de rapport" texte="Un rapport apparaît dès que vous avez créé un quiz." />
+        <EtatVide icone="rapport" titre={t('Pas encore de rapport')} texte={t('Un rapport apparaît dès que vous avez créé un quiz.')} />
       )}
       {jouables.length > 0 && (
         <>
           <div className="barre-outils">
-            <Segments libelle="Catégorie" valeur={categorieId} changer={(c) => changer('categorie', c)}
-              options={[{ valeur: '', libelle: 'Toutes', nombre: jouables.length },
+            <Segments libelle={t('Catégorie')} valeur={categorieId} changer={(c) => changer('categorie', c)}
+              options={[{ valeur: '', libelle: t('Toutes'), nombre: jouables.length },
                 ...categories.map((c) => ({ valeur: c.id, libelle: c.nom, nombre: c.nombre }))]} />
           </div>
           <div className="barre-outils filtres-rapport">
-            <Segments libelle="Type" valeur={type} changer={(t) => changer('type', t)} options={TYPES} />
-            <label className="champ-date">Du
+            <Segments libelle={t('Type')} valeur={type} changer={(t) => changer('type', t)} options={TYPES} />
+            <label className="champ-date">{t('Du')}
               <input type="date" value={du} max={au || undefined} onChange={(e) => changer('du', e.target.value)} />
             </label>
-            <label className="champ-date">au
+            <label className="champ-date">{t('au')}
               <input type="date" value={au} min={du || undefined} onChange={(e) => changer('au', e.target.value)} />
             </label>
             {(type || du || au) && (
               <button type="button" className="bouton bouton-secondaire bouton-petit"
                 onClick={() => setUrl(Object.fromEntries([...url.entries()].filter(([k]) => !['type', 'du', 'au'].includes(k))))}>
-                Effacer les filtres
+                {t('Effacer les filtres')}
               </button>
             )}
           </div>
@@ -75,9 +76,9 @@ export function Rapports() {
           <ExportGroupe key={filtres || 'toutes'}
             chemin={`/createur/parties${filtres}`}
             nom={nomExport}
-            description="vos quiz uniquement, triés par catégorie, quiz puis score" />
+            description={t('vos quiz uniquement, triés par catégorie, quiz puis score')} />
 
-          <div className="filtres-boutons" role="tablist" aria-label="Choisir un quiz">
+          <div className="filtres-boutons" role="tablist" aria-label={t('Choisir un quiz')}>
             {dansCategorie.map((q) => (
               <button key={q.id} type="button" role="tab" aria-selected={q.id === quizId}
                 className={`pastille-bouton${q.id === quizId ? ' actif' : ''}`}

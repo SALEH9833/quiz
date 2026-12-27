@@ -4,6 +4,7 @@ import { Chargement } from '../../composants/Chargement.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { ListeParties } from '../../composants/ListeParties.jsx'
 import { formaterDuree } from '../../outils/format.js'
+import { t, pluriel } from '../../outils/langue.js'
 
 // BF-C05 : le rapport complet d'un quiz — chiffres, réussite par question, et qui l'a passé
 // filtres : « ?type=…&du=…&au=… » appliqués à la liste des joueurs (les chiffres restent ceux de tout le quiz)
@@ -17,12 +18,12 @@ export function RapportQuiz({ quizId, titreQuiz, filtres = '' }) {
 
   const s = stats.donnees
   const chiffres = [
-    ['Parties terminées', s.parties],
-    ['Joueurs inscrits', s.joueurs],
-    ['En invité', s.partiesInvites],
-    ['Score moyen', s.scoreMoyen],
-    ['Meilleur score', s.meilleurScore],
-    ['Durée moyenne', formaterDuree(s.dureeMoyenneSecondes)],
+    [t('Parties terminées'), s.parties],
+    [t('Joueurs inscrits'), s.joueurs],
+    [t('En invité'), s.partiesInvites],
+    [t('Score moyen'), s.scoreMoyen],
+    [t('Meilleur score'), s.meilleurScore],
+    [t('Durée moyenne'), formaterDuree(s.dureeMoyenneSecondes)],
   ]
 
   return (
@@ -34,7 +35,7 @@ export function RapportQuiz({ quizId, titreQuiz, filtres = '' }) {
       </div>
 
       <section className="carte">
-        <h2 className="titre-carte">Les joueurs{filtres && <small className="titre-filtre"> · filtrés</small>}</h2>
+        <h2 className="titre-carte">{t('Les joueurs')}{filtres && <small className="titre-filtre">{' '}{t('· filtrés')}</small>}</h2>
         <ListeParties parties={parties.donnees.parties} titreQuiz={titreQuiz} />
       </section>
 
@@ -42,18 +43,18 @@ export function RapportQuiz({ quizId, titreQuiz, filtres = '' }) {
 
       <div className="rapport-grille">
         <section className="carte">
-          <h2 className="titre-carte">Réussite par question</h2>
-          {s.parties === 0 ? <p className="vide">Pas encore de réponses.</p> : (
+          <h2 className="titre-carte">{t('Réussite par question')}</h2>
+          {s.parties === 0 ? <p className="vide">{t('Pas encore de réponses.')}</p> : (
             <>
-              <p className="aide">Touchez une question pour voir ce que les élèves ont répondu.</p>
+              <p className="aide">{t('Touchez une question pour voir ce que les élèves ont répondu.')}</p>
               <ol className="taux">
                 {s.questions.map((q) => (
                   <li key={q.id}>
                     <details className="taux-detail">
                       <summary>
-                        <div className="taux-texte"><span dir="auto">{q.ordre}. {q.enonce}</span><strong>{q.type === 'SONDAGE' ? 'sondage' : `${q.tauxReussite} %`}</strong></div>
+                        <div className="taux-texte"><span dir="auto">{q.ordre}. {q.enonce}</span><strong>{q.type === 'SONDAGE' ? t('sondage') : `${q.tauxReussite} %`}</strong></div>
                         {q.type !== 'SONDAGE' && (
-                          <div className="taux-barre" role="img" aria-label={`${q.tauxReussite} % de bonnes réponses sur ${q.reponses}`}>
+                          <div className="taux-barre" role="img" aria-label={t('{tauxReussite} % de bonnes réponses sur {reponses}', { tauxReussite: q.tauxReussite, reponses: q.reponses })}>
                             <div className={`taux-remplissage${q.tauxReussite < 40 ? ' taux-faible' : ''}`} style={{ width: `${q.tauxReussite}%` }} />
                           </div>
                         )}
@@ -66,7 +67,7 @@ export function RapportQuiz({ quizId, titreQuiz, filtres = '' }) {
             </>
           )}
           {s.questions.some((q) => q.reponses > 0 && q.tauxReussite < 40 && q.type !== 'SONDAGE') && (
-            <p className="aide">En brique : moins de 40 % de réussite. La question est peut-être ambiguë ou trop difficile.</p>
+            <p className="aide">{t('En brique : moins de 40 % de réussite. La question est peut-être ambiguë ou trop difficile.')}</p>
           )}
         </section>
       </div>
@@ -92,17 +93,17 @@ function ARetravailler({ questions }) {
     .sort((a, b) => a.tauxReussite - b.tauxReussite).slice(0, 3)
   return (
     <section className="carte a-retravailler">
-      <h2 className="titre-carte"><Icone nom="alerte" taille={18} /> À retravailler</h2>
-      {ratees.length === 0 ? <p className="vide">Toutes les questions sont réussies par au moins 70 % des élèves. Bravo à votre classe !</p> : (
+      <h2 className="titre-carte"><Icone nom="alerte" taille={18} />{' '}{t('À retravailler')}</h2>
+      {ratees.length === 0 ? <p className="vide">{t('Toutes les questions sont réussies par au moins 70 % des élèves. Bravo à votre classe !')}</p> : (
         <ul>
           {ratees.map((q) => {
             const e = erreurPrincipale(q)
             return (
               <li key={q.id}>
-                <p className="a-retravailler-question" dir="auto"><strong>Question {q.ordre} : {q.enonce}</strong> <span className="badge-taux">{q.tauxReussite} % de réussite</span></p>
+                <p className="a-retravailler-question" dir="auto"><strong>{t('Question')}{' '}{q.ordre} : {q.enonce}</strong> <span className="badge-taux">{q.tauxReussite}{' '}{t('% de réussite')}</span></p>
                 {e && (e.texte === null
-                  ? <p className="aide">{pourcent(e.nombre, q.reponses)} % n’ont pas répondu à temps : la question est peut-être trop longue pour le chrono.</p>
-                  : <p className="aide" dir="auto">Erreur la plus fréquente : <strong>« {e.texte} »</strong>, pour {pourcent(e.nombre, q.reponses)} % des élèves ({e.nombre}).</p>)}
+                  ? <p className="aide">{pourcent(e.nombre, q.reponses)}{' '}{t('% n’ont pas répondu à temps : la question est peut-être trop longue pour le chrono.')}</p>
+                  : <p className="aide" dir="auto">{t('Erreur la plus fréquente :')}{' '}<strong>« {e.texte} »</strong>{t(', pour')}{' '}{pourcent(e.nombre, q.reponses)}{' '}{t('% des élèves (')}{e.nombre}).</p>)}
               </li>
             )
           })}
@@ -114,7 +115,7 @@ function ARetravailler({ questions }) {
 
 // Ce que les élèves ont répondu à une question : chaque réponse et sa part, ou les erreurs tapées
 function DetailQuestion({ q }) {
-  if (q.reponses === 0) return <p className="vide">Personne n’a encore répondu.</p>
+  if (q.reponses === 0) return <p className="vide">{t('Personne n’a encore répondu.')}</p>
   return (
     <div className="detail-question">
       {q.choix && (
@@ -122,7 +123,7 @@ function DetailQuestion({ q }) {
           {q.choix.map((c) => (
             <li key={c.id} className={c.correcte ? 'juste' : ''}>
               <span className="repartition-texte" dir="auto">
-                {c.correcte && <Icone nom="juste" taille={14} />} {c.texte || (c.image ? 'Image' : '')}
+                {c.correcte && <Icone nom="juste" taille={14} />} {c.texte || (c.image ? t('Image') : '')}
               </span>
               <span className="repartition-barre"><span style={{ width: `${pourcent(c.choisie, q.reponses)}%` }} /></span>
               <span className="repartition-nombre">{pourcent(c.choisie, q.reponses)} % <small>({c.choisie})</small></span>
@@ -132,14 +133,14 @@ function DetailQuestion({ q }) {
       )}
       {q.erreursSaisies && (
         <>
-          <p className="aide">Mauvaises réponses les plus tapées :</p>
+          <p className="aide">{t('Mauvaises réponses les plus tapées :')}</p>
           <ul className="erreurs-tapees">
-            {q.erreursSaisies.map((e) => <li key={e.texte} dir="auto"><code>{e.texte}</code> × {e.nombre}</li>)}
+            {q.erreursSaisies.map((e) => <li key={e.texte} dir="auto"><code>{e.texte}</code>{' '}{t('×')}{' '}{e.nombre}</li>)}
           </ul>
         </>
       )}
-      {q.sansReponse > 0 && <p className="aide">{q.sansReponse} élève{q.sansReponse > 1 ? 's n’ont' : ' n’a'} rien répondu avant la fin du chrono.</p>}
-      {q.type === 'QCM_MULTIPLE' && <p className="aide">Plusieurs réponses à cocher : les pourcentages ne font pas 100 %.</p>}
+      {q.sansReponse > 0 && <p className="aide">{pluriel(q.sansReponse, 'élève n’a rien répondu avant la fin du chrono.', 'élèves n’ont rien répondu avant la fin du chrono.')}</p>}
+      {q.type === 'QCM_MULTIPLE' && <p className="aide">{t('Plusieurs réponses à cocher : les pourcentages ne font pas 100 %.')}</p>}
     </div>
   )
 }

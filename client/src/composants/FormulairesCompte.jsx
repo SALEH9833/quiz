@@ -7,6 +7,7 @@ import { MessageErreur } from './MessageErreur.jsx'
 import { Avatar } from './Avatar.jsx'
 import { Icone } from './Icone.jsx'
 import { preparerPhoto } from '../outils/images.js'
+import { t } from '../outils/langue.js'
 
 // Les trois formulaires du compte, partagés par le profil joueur et la page « Mon compte » de l'équipe
 export function FormulairesCompte() {
@@ -52,27 +53,27 @@ function FormulairePhoto() {
     try {
       await action.envoyer(async () => api.post('/comptes/moi/photo', await preparerPhoto(fichier)))
       await actualiser()
-      setSucces('Photo enregistrée')
+      setSucces(t('Photo enregistrée'))
     } catch { /* l'erreur s'affiche */ }
   }
   function retirer() {
     setSucces('')
-    action.envoyer(() => api.supprimer('/comptes/moi/photo')).then(actualiser).then(() => setSucces('Photo retirée')).catch(() => {})
+    action.envoyer(() => api.supprimer('/comptes/moi/photo')).then(actualiser).then(() => setSucces(t('Photo retirée'))).catch(() => {})
   }
   return (
     <div className="carte formulaire formulaire-photo">
-      <h3>Photo de profil</h3>
+      <h3>{t('Photo de profil')}</h3>
       <MessageErreur erreur={action.erreur} />
       <Succes texte={succes} />
       <div className="photo-profil">
         <Avatar utilisateur={utilisateur} grand />
         <div className="photo-profil-actions">
           <label className="bouton bouton-pilule bouton-citron">
-            <Icone nom="image" taille={16} /> {action.envoi ? 'Envoi…' : utilisateur.avatar ? 'Changer la photo' : 'Choisir une photo'}
+            <Icone nom="image" taille={16} /> {action.envoi ? t('Envoi…') : utilisateur.avatar ? t('Changer la photo') : t('Choisir une photo')}
             <input type="file" accept="image/*" hidden disabled={action.envoi} onChange={choisir} />
           </label>
-          {utilisateur.avatar && <button type="button" className="bouton bouton-pilule bouton-secondaire" disabled={action.envoi} onClick={retirer}>Retirer</button>}
-          <small className="aide">Depuis votre téléphone ou votre ordinateur. Elle s’affiche à côté de votre pseudo : classements, messages, commentaires, classe.</small>
+          {utilisateur.avatar && <button type="button" className="bouton bouton-pilule bouton-secondaire" disabled={action.envoi} onClick={retirer}>{t('Retirer')}</button>}
+          <small className="aide">{t('Depuis votre téléphone ou votre ordinateur. Elle s’affiche à côté de votre pseudo : classements, messages, commentaires, classe.')}</small>
         </div>
       </div>
     </div>
@@ -87,16 +88,16 @@ function FormulaireInfos() {
   function soumettre(e) {
     e.preventDefault()
     if (pseudo === utilisateur.pseudo) return
-    modifier({ pseudo }, 'Pseudo enregistré').catch(() => {})
+    modifier({ pseudo }, t('Pseudo enregistré')).catch(() => {})
   }
 
   return (
     <form className="carte formulaire" onSubmit={soumettre}>
-      <h3>Pseudo</h3>
+      <h3>{t('Pseudo')}</h3>
       <MessageErreur erreur={erreur} />
       <Succes texte={succes} />
-      <Champ label="Pseudo" required minLength={3} maxLength={30} pattern="[A-Za-z0-9_]{3,30}" aide="Lettres, chiffres ou _." value={pseudo} onChange={(e) => setPseudo(e.target.value)} />
-      <button type="submit" className="bouton bouton-pilule" disabled={envoi}>Enregistrer</button>
+      <Champ label={t('Pseudo')} required minLength={3} maxLength={30} pattern="[A-Za-z0-9_]{3,30}" aide={t('Lettres, chiffres ou _.')} value={pseudo} onChange={(e) => setPseudo(e.target.value)} />
+      <button type="submit" className="bouton bouton-pilule" disabled={envoi}>{t('Enregistrer')}</button>
     </form>
   )
 }
@@ -105,20 +106,20 @@ function FormulaireInfos() {
 function FormulaireMessages() {
   const { utilisateur } = useSession()
   const { modifier, envoi, erreur, succes } = useModifierProfil()
-  const choisir = (e) => modifier({ messagesDe: e.target.value }, 'Réglage enregistré').catch(() => {})
+  const choisir = (e) => modifier({ messagesDe: e.target.value }, t('Réglage enregistré')).catch(() => {})
   return (
     <div className="carte formulaire">
-      <h3>Qui peut m’écrire ?</h3>
+      <h3>{t('Qui peut m’écrire ?')}</h3>
       <MessageErreur erreur={erreur} />
       <Succes texte={succes} />
       <label className="champ">
-        <span>Messages privés</span>
+        <span>{t('Messages privés')}</span>
         <select value={utilisateur.messagesDe ?? 'TOUS'} disabled={envoi} onChange={choisir}>
-          <option value="TOUS">Tout le monde</option>
-          <option value="CLASSE">Seulement ma classe et mes professeurs</option>
+          <option value="TOUS">{t('Tout le monde')}</option>
+          <option value="CLASSE">{t('Seulement ma classe et mes professeurs')}</option>
         </select>
       </label>
-      <small className="aide">Vous pouvez aussi bloquer quelqu’un depuis la conversation. L’administration peut toujours vous écrire.</small>
+      <small className="aide">{t('Vous pouvez aussi bloquer quelqu’un depuis la conversation. L’administration peut toujours vous écrire.')}</small>
     </div>
   )
 }
@@ -130,7 +131,7 @@ function FormulaireEmail() {
 
   function soumettre(e) {
     e.preventDefault()
-    modifier({ email, motDePasseActuel }, 'E-mail modifié')
+    modifier({ email, motDePasseActuel }, t('E-mail modifié'))
       .then(() => setEmail(''))
       .catch(() => {})
       .finally(() => setMotDePasseActuel(''))
@@ -138,12 +139,12 @@ function FormulaireEmail() {
 
   return (
     <form className="carte formulaire" onSubmit={soumettre}>
-      <h3>Changer d’e-mail</h3>
+      <h3>{t('Changer d’e-mail')}</h3>
       <MessageErreur erreur={erreur} />
       <Succes texte={succes} />
-      <Champ label="Nouvel e-mail" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-      <Champ label="Mot de passe actuel" type="password" autoComplete="current-password" required value={motDePasseActuel} onChange={(e) => setMotDePasseActuel(e.target.value)} />
-      <button type="submit" className="bouton bouton-pilule" disabled={envoi}>Changer l’e-mail</button>
+      <Champ label={t('Nouvel e-mail')} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+      <Champ label={t('Mot de passe actuel')} type="password" autoComplete="current-password" required value={motDePasseActuel} onChange={(e) => setMotDePasseActuel(e.target.value)} />
+      <button type="submit" className="bouton bouton-pilule" disabled={envoi}>{t('Changer l’e-mail')}</button>
     </form>
   )
 }
@@ -158,24 +159,24 @@ function FormulaireMotDePasse() {
   function soumettre(e) {
     e.preventDefault()
     if (form.nouveau !== form.confirmation) {
-      setErreurLocale(new Error('Les deux nouveaux mots de passe ne sont pas identiques'))
+      setErreurLocale(new Error(t('Les deux nouveaux mots de passe ne sont pas identiques')))
       return
     }
     setErreurLocale(null)
-    modifier({ nouveauMotDePasse: form.nouveau, motDePasseActuel: form.actuel }, 'Mot de passe modifié')
+    modifier({ nouveauMotDePasse: form.nouveau, motDePasseActuel: form.actuel }, t('Mot de passe modifié'))
       .catch(() => {})
       .finally(() => setForm(vide))
   }
 
   return (
     <form className="carte formulaire" onSubmit={soumettre}>
-      <h3>Changer de mot de passe</h3>
+      <h3>{t('Changer de mot de passe')}</h3>
       <MessageErreur erreur={erreurLocale ?? erreur} />
       <Succes texte={succes} />
-      <Champ label="Nouveau mot de passe" type="password" autoComplete="new-password" required minLength={10} aide="Au moins 10 caractères." value={form.nouveau} onChange={changer('nouveau')} />
-      <Champ label="Confirmer" type="password" autoComplete="new-password" required minLength={10} value={form.confirmation} onChange={changer('confirmation')} />
-      <Champ label="Mot de passe actuel" type="password" autoComplete="current-password" required value={form.actuel} onChange={changer('actuel')} />
-      <button type="submit" className="bouton bouton-pilule" disabled={envoi}>Changer le mot de passe</button>
+      <Champ label={t('Nouveau mot de passe')} type="password" autoComplete="new-password" required minLength={10} aide={t('Au moins 10 caractères.')} value={form.nouveau} onChange={changer('nouveau')} />
+      <Champ label={t('Confirmer')} type="password" autoComplete="new-password" required minLength={10} value={form.confirmation} onChange={changer('confirmation')} />
+      <Champ label={t('Mot de passe actuel')} type="password" autoComplete="current-password" required value={form.actuel} onChange={changer('actuel')} />
+      <button type="submit" className="bouton bouton-pilule" disabled={envoi}>{t('Changer le mot de passe')}</button>
     </form>
   )
 }

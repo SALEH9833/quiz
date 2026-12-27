@@ -30,10 +30,10 @@ const echapper = (t) => t?.replace(/[\\%_]/g, (x) => `\\${x}`) ?? null;
 
 function texte(v, max, nom, min = 0) {
   if (v === undefined || v === null) v = '';
-  if (typeof v !== 'string') throw new ErreurApi(400, `${nom} : un texte est attendu`);
+  if (typeof v !== 'string') throw new ErreurApi(400, '{nom} : un texte est attendu', undefined, { nom });
   const t = v.trim();
-  if (t.length > max) throw new ErreurApi(400, `${nom} : ${max} caractères au plus`);
-  if (t.length < min) throw new ErreurApi(400, `${nom} : ${min} caractères au moins`);
+  if (t.length > max) throw new ErreurApi(400, '{nom} : {max} caractères au plus', undefined, { nom, max });
+  if (t.length < min) throw new ErreurApi(400, '{nom} : {min} caractères au moins', undefined, { nom, min });
   return t;
 }
 const filtre = (v, max) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
@@ -163,7 +163,7 @@ function valider(corps) {
   if (publie && longueur < 50) throw new ErreurApi(400, 'Pour publier, écrivez au moins 50 caractères de contenu');
   const quizIds = c.quizIds ?? [];
   if (!Array.isArray(quizIds) || quizIds.length > QUIZ_MAX || quizIds.some((id) => typeof id !== 'string' || !UUID.test(id))) {
-    throw new ErreurApi(400, `Quiz : une liste de ${QUIZ_MAX} identifiants au plus`);
+    throw new ErreurApi(400, 'Quiz : une liste de {QUIZ_MAX} identifiants au plus', undefined, { QUIZ_MAX });
   }
   if (new Set(quizIds).size !== quizIds.length) throw new ErreurApi(400, 'Quiz : chacun une seule fois');
   return { titre, resume, module, niveau: c.niveau ?? 'FACILE', image, contenu, publie, quizIds, categorieId, chapitres };
@@ -172,15 +172,15 @@ function valider(corps) {
 // Les chapitres, dans l'ordre : titre, niveau, texte et mini-quiz facultatif
 function validerChapitres(liste) {
   if (liste === undefined || liste === null) return [];
-  if (!Array.isArray(liste) || liste.length > CHAPITRES_MAX) throw new ErreurApi(400, `Chapitres : ${CHAPITRES_MAX} au plus`);
+  if (!Array.isArray(liste) || liste.length > CHAPITRES_MAX) throw new ErreurApi(400, 'Chapitres : {CHAPITRES_MAX} au plus', undefined, { CHAPITRES_MAX });
   return liste.map((ch, i) => {
-    if (!ch || typeof ch !== 'object') throw new ErreurApi(400, `Chapitre ${i + 1} : invalide`);
+    if (!ch || typeof ch !== 'object') throw new ErreurApi(400, 'Chapitre {v1} : invalide', undefined, { v1: i + 1 });
     const titre = texte(ch.titre, 120, `Chapitre ${i + 1}, titre`, 2);
     const niveau = ch.niveau ?? 'FACILE';
-    if (!NIVEAUX.includes(niveau)) throw new ErreurApi(400, `Chapitre ${i + 1} : niveau FACILE, MOYEN ou DIFFICILE`);
+    if (!NIVEAUX.includes(niveau)) throw new ErreurApi(400, 'Chapitre {v1} : niveau FACILE, MOYEN ou DIFFICILE', undefined, { v1: i + 1 });
     const contenu = texte(ch.contenu, CHAPITRE_MAX, `Chapitre ${i + 1}, contenu`);
     const quizId = ch.quizId ?? null;
-    if (quizId !== null && (typeof quizId !== 'string' || !UUID.test(quizId))) throw new ErreurApi(400, `Chapitre ${i + 1} : mini-quiz invalide`);
+    if (quizId !== null && (typeof quizId !== 'string' || !UUID.test(quizId))) throw new ErreurApi(400, 'Chapitre {v1} : mini-quiz invalide', undefined, { v1: i + 1 });
     return { titre, niveau, contenu, quizId };
   });
 }
@@ -324,17 +324,17 @@ export async function prevenirAbonnesCours(coursId) {
   );
   if (!c) return 0;
   const { rows: abonnes } = await requete(
-    `SELECT u.email FROM abonnement a JOIN utilisateur u ON u.id = a.abonne_id
+    `SELECT u.email, u.langue FROM abonnement a JOIN utilisateur u ON u.id = a.abonne_id
      WHERE a.professeur_id = $1 AND a.courriels AND u.actif ORDER BY a.cree_le LIMIT ${COURRIELS_MAX}`,
     [c.professeur_id]
   );
-  for (const { email } of abonnes) {
+  for (const { email, langue } of abonnes) {
     await envoyerCourriel({
       a: email,
-      sujet: `Nouveau cours de ${c.pseudo} : ${c.titre}`,
-      texte: `Bonjour,\n\n${c.pseudo} vient de publier un nouveau cours : « ${c.titre} ».\n\n`
-        + `Pour le lire : ${config.urlSite}/cours/${c.id}\n\n`
-        + `Vous recevez cet e-mail parce que vous suivez ${c.pseudo}. Pour ne plus en recevoir : ${config.urlSite}/profil/abonnements`,
+      langue,
+      sujet: 'Nouveau cours de {pseudo} : {titre}',
+      texte: 'Bonjour,\n\n{pseudo} vient de publier un nouveau cours : « {titre} ».\n\nPour le lire : {urlSite}/cours/{id}\n\nVous recevez cet e-mail parce que vous suivez {pseudo}. Pour ne plus en recevoir : {urlSite}/profil/abonnements',
+      valeurs: { pseudo: c.pseudo, titre: c.titre, urlSite: config.urlSite, id: c.id },
     });
   }
   return abonnes.length;

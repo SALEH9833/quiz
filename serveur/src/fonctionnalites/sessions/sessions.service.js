@@ -8,7 +8,7 @@ const APPAREILS = ['ORDINATEUR', 'TABLETTE', 'TELEPHONE'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function identifiant(valeur, nom) {
-  if (typeof valeur !== 'string' || !UUID.test(valeur)) throw new ErreurApi(400, `${nom} : identifiant invalide`);
+  if (typeof valeur !== 'string' || !UUID.test(valeur)) throw new ErreurApi(400, '{nom} : identifiant invalide', undefined, { nom });
   return valeur;
 }
 
@@ -24,7 +24,7 @@ async function maSession(utilisateur, id) {
 function appareilsChoisis(appareils) {
   const choisis = Array.isArray(appareils) ? [...new Set(appareils)] : [];
   if (choisis.length === 0 || choisis.some((a) => !APPAREILS.includes(a))) {
-    throw new ErreurApi(400, `appareils : au moins un parmi ${APPAREILS.join(', ')}`);
+    throw new ErreurApi(400, 'appareils : au moins un parmi {v1}', undefined, { v1: APPAREILS.join(', ') });
   }
   return choisis;
 }
@@ -46,7 +46,7 @@ const UN_AN = 366 * 24 * 3600 * 1000;
 function echeanceValide(echeance, nom = 'echeance') {
   if (echeance === null) return null;
   const d = typeof echeance === 'string' ? new Date(echeance) : null;
-  if (!d || Number.isNaN(d.getTime())) throw new ErreurApi(400, `${nom} : une date (ISO 8601) ou null (sans date limite)`);
+  if (!d || Number.isNaN(d.getTime())) throw new ErreurApi(400, '{nom} : une date (ISO 8601) ou null (sans date limite)', undefined, { nom });
   if (d.getTime() <= Date.now()) throw new ErreurApi(400, 'La date limite doit être dans le futur');
   if (d.getTime() > Date.now() + UN_AN) throw new ErreurApi(400, 'La date limite : dans un an au plus');
   return d;

@@ -6,39 +6,39 @@ import { EnTetePage } from '../../composants/EnTetePage.jsx'
 import { Icone } from '../../composants/Icone.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { STATUTS } from '../../outils/statuts.js'
-import { LOCALE } from '../../outils/langue.js'
+import { LOCALE, t, pluriel } from '../../outils/langue.js'
 
-const ROLES = { JOUEUR: 'Joueurs', CREATEUR: 'Créateurs', ADMIN: 'Admins' }
+const ROLES = { JOUEUR: t('Joueurs'), CREATEUR: t('Créateurs'), ADMIN: t('Admins') }
 
 // BF-A05 : la vue d'ensemble, et ce qui attend une décision
 export function TableauDeBord() {
   const { utilisateur } = useSession()
-  const { donnees: t, erreur, chargement, recharger } = useApi('/admin/tableau-de-bord')
-  if (chargement && !t) return <Chargement />
+  const { donnees: tx, erreur, chargement, recharger } = useApi('/admin/tableau-de-bord')
+  if (chargement && !tx) return <Chargement />
   if (erreur) return <MessageErreur erreur={erreur} reessayer={recharger} />
 
   const aujourdhui = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())
-  const resume = `${aujourdhui}. Les professeurs publient eux-mêmes leurs quiz : relisez-les dans « Quiz publiés ».`
+  const resume = t('{aujourdhui}. Les professeurs publient eux-mêmes leurs quiz : relisez-les dans « Quiz publiés ».', { aujourdhui })
 
   const chiffres = [
-    ['Comptes', t.utilisateurs.total, `${t.utilisateurs.actifs} actifs`],
-    ['Quiz publiés', t.quiz.parStatut.PUBLIE, `${t.quiz.total} au total`],
-    ['Parties, 7 jours', t.parties.septDerniersJours, `${t.parties.total} depuis le début`],
-    ['Parties terminées', t.parties.terminees, `dont ${t.parties.invites} en invité`],
+    ['Comptes', tx.utilisateurs.total, `${tx.utilisateurs.actifs} actifs`],
+    [t('Quiz publiés'), tx.quiz.parStatut.PUBLIE, t('{total} au total', { total: tx.quiz.total })],
+    [t('Parties, 7 jours'), tx.parties.septDerniersJours, t('{total} depuis le début', { total: tx.parties.total })],
+    [t('Parties terminées'), tx.parties.terminees, t('dont {invites} en invité', { invites: tx.parties.invites })],
   ]
 
   const aTraiter = [
-    t.demandesProfesseur > 0 && { lien: '/admin/demandes', icone: 'verifie', titre: `${t.demandesProfesseur} demande${t.demandesProfesseur > 1 ? 's' : ''} de compte professeur`, detail: 'Accepter ou refuser avec un motif' },
-    t.parties.retirees > 0 && { lien: '/admin/parties', icone: 'liste', titre: `${t.parties.retirees} score${t.parties.retirees > 1 ? 's' : ''} retiré${t.parties.retirees > 1 ? 's' : ''} du classement`, detail: 'À revoir si besoin' },
-    { lien: '/admin/utilisateurs', icone: 'utilisateurs', titre: `${t.utilisateurs.parRole.CREATEUR} créateur${t.utilisateurs.parRole.CREATEUR > 1 ? 's' : ''}`, detail: 'Gérer les rôles et les comptes' },
+    tx.demandesProfesseur > 0 && { lien: '/admin/demandes', icone: 'verifie', titre: pluriel(tx.demandesProfesseur, 'demande de compte professeur', 'demandes de compte professeur'), detail: t('Accepter ou refuser avec un motif') },
+    tx.parties.retirees > 0 && { lien: '/admin/parties', icone: 'liste', titre: pluriel(tx.parties.retirees, 'score retiré du classement', 'scores retirés du classement'), detail: t('À revoir si besoin') },
+    { lien: '/admin/utilisateurs', icone: 'utilisateurs', titre: pluriel(tx.utilisateurs.parRole.CREATEUR, 'créateur'), detail: t('Gérer les rôles et les comptes') },
   ].filter(Boolean)
 
-  const max = Math.max(1, ...Object.values(t.quiz.parStatut))
+  const max = Math.max(1, ...Object.values(tx.quiz.parStatut))
 
   return (
     <>
       <EnTetePage titre={`Bonjour ${utilisateur.pseudo}`} resume={resume}>
-        <Link to="/createur/nouveau" className="bouton bouton-pilule"><Icone nom="plus" taille={16} /> Nouveau quiz</Link>
+        <Link to="/createur/nouveau" className="bouton bouton-pilule"><Icone nom="plus" taille={16} />{' '}{t('Nouveau quiz')}</Link>
       </EnTetePage>
 
       <div className="cartes-chiffres">
@@ -53,9 +53,9 @@ export function TableauDeBord() {
 
       <div className="rapport-grille grille-deux">
         <section className="carte">
-          <h2 className="titre-carte">Quiz par statut</h2>
+          <h2 className="titre-carte">{t('Quiz par statut')}</h2>
           <ul className="barres-statut">
-            {Object.entries(t.quiz.parStatut).map(([statut, n]) => (
+            {Object.entries(tx.quiz.parStatut).map(([statut, n]) => (
               <li key={statut}>
                 <span>{STATUTS[statut].libelle}</span>
                 <span className="barre-statut"><span className={STATUTS[statut].classe} style={{ width: `${(n / max) * 100}%` }} /></span>
@@ -63,16 +63,16 @@ export function TableauDeBord() {
               </li>
             ))}
           </ul>
-          <h2 className="titre-carte">Comptes par rôle</h2>
+          <h2 className="titre-carte">{t('Comptes par rôle')}</h2>
           <ul className="roles">
-            {Object.entries(t.utilisateurs.parRole).map(([role, n]) => (
+            {Object.entries(tx.utilisateurs.parRole).map(([role, n]) => (
               <li key={role}><strong>{n}</strong> {ROLES[role]}</li>
             ))}
           </ul>
         </section>
 
         <section className="carte">
-          <h2 className="titre-carte">À traiter</h2>
+          <h2 className="titre-carte">{t('À traiter')}</h2>
           <ul className="a-traiter">
             {aTraiter.map((x) => (
               <li key={x.lien}>

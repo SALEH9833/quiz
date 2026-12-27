@@ -1,21 +1,22 @@
 import { formaterDuree } from '../outils/format.js'
 import { Avatar } from './Avatar.jsx'
+import { t } from '../outils/langue.js'
 
 const MEDAILLES = { 1: '🥇', 2: '🥈', 3: '🥉' }
 
 // colonnes : la dernière colonne change selon le classement (durée d'un quiz, ou nombre de quiz joués)
 export function TableauClassement({ lignes, derniereColonne }) {
   if (lignes.length === 0) {
-    return <p className="vide">Personne n’est encore classé.</p>
+    return <p className="vide">{t('Personne n’est encore classé.')}</p>
   }
   return (
     <table className="tableau">
       <thead>
         <tr>
-          <th scope="col">Rang</th>
-          <th scope="col">Joueur</th>
-          <th scope="col" className="nombre">Score</th>
-          <th scope="col" className="nombre">{derniereColonne === 'duree' ? 'Durée' : 'Quiz joués'}</th>
+          <th scope="col">{t('Rang')}</th>
+          <th scope="col">{t('Joueur')}</th>
+          <th scope="col" className="nombre">{t('Score')}</th>
+          <th scope="col" className="nombre">{derniereColonne === 'duree' ? t('Durée') : t('Quiz joués')}</th>
         </tr>
       </thead>
       <tbody>

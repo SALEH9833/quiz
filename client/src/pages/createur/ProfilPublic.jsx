@@ -10,6 +10,7 @@ import { EnTetePage } from '../../composants/EnTetePage.jsx'
 import { Icone } from '../../composants/Icone.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { pluriel } from '../../outils/format.js'
+import { t } from '../../outils/langue.js'
 
 const CHAMPS = ['bio', 'matiere', 'etablissement', 'contactCourriel', 'contactWhatsapp', 'contactLien']
 
@@ -40,33 +41,33 @@ function Formulaire({ initial }) {
 
   return (
     <>
-      <EnTetePage titre="Mon profil public" resume={`Ce que voient les élèves sur votre page. ${pluriel(initial.abonnes, 'abonné')} pour l’instant.`}>
-        <Link to={`/prof/${initial.pseudo}`} className="bouton bouton-pilule bouton-secondaire"><Icone nom="surveille" taille={16} /> Voir ma page</Link>
+      <EnTetePage titre={t('Mon profil public')} resume={t('Ce que voient les élèves sur votre page. {v1} pour l’instant.', { v1: pluriel(initial.abonnes, 'abonné') })}>
+        <Link to={`/prof/${initial.pseudo}`} className="bouton bouton-pilule bouton-secondaire"><Icone nom="surveille" taille={16} />{' '}{t('Voir ma page')}</Link>
       </EnTetePage>
       <form className="feuille formulaire-profil" onSubmit={enregistrer}>
-        <ZoneTexte label="Présentation" maxLength={500} value={form.bio} onChange={changer('bio')}
-          placeholder="Ce que vous enseignez, depuis quand, à qui…" aide={`${form.bio.length} / 500`} />
+        <ZoneTexte label={t('Présentation')} maxLength={500} value={form.bio} onChange={changer('bio')}
+          placeholder={t('Ce que vous enseignez, depuis quand, à qui…')} aide={`${form.bio.length} / 500`} />
         <div className="grille-deux-champs">
-          <Champ label="Matière" maxLength={100} value={form.matiere} onChange={changer('matiere')} placeholder="Ex. Réseaux, Mathématiques" />
-          <Champ label="Établissement" maxLength={150} value={form.etablissement} onChange={changer('etablissement')} placeholder="Ex. EST Safi" />
+          <Champ label={t('Matière')} maxLength={100} value={form.matiere} onChange={changer('matiere')} placeholder={t('Ex. Réseaux, Mathématiques')} />
+          <Champ label={t('Établissement')} maxLength={150} value={form.etablissement} onChange={changer('etablissement')} placeholder={t('Ex. EST Safi')} />
         </div>
         <fieldset className="groupe-champs">
-          <legend>Contact (facultatif, seulement ce que vous voulez montrer)</legend>
-          <Champ label="E-mail de contact" type="email" maxLength={255} value={form.contactCourriel} onChange={changer('contactCourriel')}
-            aide="Il sera visible par tous : une adresse de travail plutôt que personnelle." />
-          <Champ label="WhatsApp" type="tel" maxLength={20} value={form.contactWhatsapp} onChange={changer('contactWhatsapp')} placeholder="+212600000000" />
-          <Champ label="Lien (site, chaîne, LinkedIn)" type="url" maxLength={500} value={form.contactLien} onChange={changer('contactLien')} placeholder="https://…" />
+          <legend>{t('Contact (facultatif, seulement ce que vous voulez montrer)')}</legend>
+          <Champ label={t('E-mail de contact')} type="email" maxLength={255} value={form.contactCourriel} onChange={changer('contactCourriel')}
+            aide={t('Il sera visible par tous : une adresse de travail plutôt que personnelle.')} />
+          <Champ label={t('WhatsApp')} type="tel" maxLength={20} value={form.contactWhatsapp} onChange={changer('contactWhatsapp')} placeholder="+212600000000" />
+          <Champ label={t('Lien (site, chaîne, LinkedIn)')} type="url" maxLength={500} value={form.contactLien} onChange={changer('contactLien')} placeholder={t('https://…')} />
         </fieldset>
         <label className="interrupteur">
           <input type="checkbox" role="switch" checked={form.profilPublic} onChange={changer('profilPublic')} />
           <span className="interrupteur-piste" aria-hidden="true" />
-          Afficher ma page dans la liste des professeurs
+          {t('Afficher ma page dans la liste des professeurs')}
         </label>
-        {!form.profilPublic && <small className="aide">Votre page est cachée, et vos abonnés ne reçoivent plus d’e-mail à vos nouveaux quiz.</small>}
+        {!form.profilPublic && <small className="aide">{t('Votre page est cachée, et vos abonnés ne reçoivent plus d’e-mail à vos nouveaux quiz.')}</small>}
         <MessageErreur erreur={action.erreur} />
-        {enregistre && <p className="alerte alerte-succes" role="status">Profil enregistré.</p>}
+        {enregistre && <p className="alerte alerte-succes" role="status">{t('Profil enregistré.')}</p>}
         <div>
-          <button type="submit" className="bouton bouton-pilule bouton-citron" disabled={action.envoi}><Icone nom="juste" taille={16} /> Enregistrer</button>
+          <button type="submit" className="bouton bouton-pilule bouton-citron" disabled={action.envoi}><Icone nom="juste" taille={16} />{' '}{t('Enregistrer')}</button>
         </div>
       </form>
     </>

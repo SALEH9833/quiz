@@ -14,6 +14,7 @@ import { idUnique } from '../../outils/id.js'
 import { formaterDuree } from '../../outils/format.js'
 import { formaterPoints, lirePoints } from '../../outils/note.js'
 import { TexteMath } from '../../composants/TexteMath.jsx'
+import { t } from '../../outils/langue.js'
 
 const nouvelleReponse = (texte = '', estCorrecte = false, image = null) => ({ cle: idUnique(), texte, estCorrecte, image })
 // Une image par réponse : QCM et sondage (« choisissez le bon schéma »)
@@ -24,24 +25,24 @@ const VRAI_FAUX = () => [nouvelleReponse('Vrai', true), nouvelleReponse('Faux')]
 function verifier({ type, reponses, marge, enonce }) {
   if (type === 'TROUS') {
     const n = compterTrous(enonce)
-    if (n === 0) return 'Mettez au moins un mot entre crochets, ex. : le port [443].'
-    return n > 6 ? '6 trous au plus.' : null
+    if (n === 0) return t('Mettez au moins un mot entre crochets, ex. : le port [443].')
+    return n > 6 ? t('6 trous au plus.') : null
   }
   if (type === 'NUMERIQUE') {
-    if (lireNombre(reponses[0]?.texte) === null) return 'La valeur attendue doit être un nombre (ex. 42, 3,14, -0,5).'
-    if (String(marge).trim() !== '' && !(lireNombre(marge) >= 0)) return 'La marge doit être un nombre positif ou nul.'
+    if (lireNombre(reponses[0]?.texte) === null) return t('La valeur attendue doit être un nombre (ex. 42, 3,14, -0,5).')
+    if (String(marge).trim() !== '' && !(lireNombre(marge) >= 0)) return t('La marge doit être un nombre positif ou nul.')
     return null
   }
   const bonnes = reponses.filter((r) => r.estCorrecte).length
   const images = AVEC_IMAGES.includes(type)
-  if (reponses.some((r) => !r.texte.trim() && !(images && r.image))) return images ? 'Chaque réponse doit avoir un texte ou une image.' : 'Chaque réponse doit avoir un texte.'
-  if (type === 'SONDAGE') return reponses.length >= 2 && reponses.length <= 6 ? null : 'Il faut de 2 à 6 choix.'
-  if (type === 'ORDRE') return reponses.length >= 2 && reponses.length <= 6 ? null : 'Il faut de 2 à 6 éléments à ranger.'
-  if (type === 'REPONSE_COURTE') return reponses.length >= 1 && reponses.length <= 6 ? null : 'Il faut de 1 à 6 réponses acceptées.'
-  if (type === 'VRAI_FAUX') return bonnes === 1 ? null : 'Indiquez si la bonne réponse est Vrai ou Faux.'
-  if (reponses.length < 2 || reponses.length > 6) return 'Il faut de 2 à 6 réponses.'
-  if (type === 'QCM_UNIQUE' && bonnes !== 1) return 'Cochez exactement une bonne réponse.'
-  if (type === 'QCM_MULTIPLE' && bonnes < 2) return 'Cochez au moins deux bonnes réponses (sinon, choisissez « une seule bonne réponse »).'
+  if (reponses.some((r) => !r.texte.trim() && !(images && r.image))) return images ? t('Chaque réponse doit avoir un texte ou une image.') : t('Chaque réponse doit avoir un texte.')
+  if (type === 'SONDAGE') return reponses.length >= 2 && reponses.length <= 6 ? null : t('Il faut de 2 à 6 choix.')
+  if (type === 'ORDRE') return reponses.length >= 2 && reponses.length <= 6 ? null : t('Il faut de 2 à 6 éléments à ranger.')
+  if (type === 'REPONSE_COURTE') return reponses.length >= 1 && reponses.length <= 6 ? null : t('Il faut de 1 à 6 réponses acceptées.')
+  if (type === 'VRAI_FAUX') return bonnes === 1 ? null : t('Indiquez si la bonne réponse est Vrai ou Faux.')
+  if (reponses.length < 2 || reponses.length > 6) return t('Il faut de 2 à 6 réponses.')
+  if (type === 'QCM_UNIQUE' && bonnes !== 1) return t('Cochez exactement une bonne réponse.')
+  if (type === 'QCM_MULTIPLE' && bonnes < 2) return t('Cochez au moins deux bonnes réponses (sinon, choisissez « une seule bonne réponse »).')
   return null
 }
 
@@ -96,7 +97,7 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
     e.preventDefault()
     const bareme = type === 'SONDAGE' ? null : lirePoints(points)
     const probleme = verifier({ type, reponses, marge, enonce })
-      ?? (type !== 'SONDAGE' && bareme === null ? 'Points : un nombre de 0 à 100, par quarts de point (1 ; 1,5 ; 2,25)' : null)
+      ?? (type !== 'SONDAGE' && bareme === null ? t('Points : un nombre de 0 à 100, par quarts de point (1 ; 1,5 ; 2,25)') : null)
     setErreurLocale(probleme ? new Error(probleme) : null)
     if (probleme) return
     const corps = {
@@ -133,11 +134,11 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
 
   return (
     <form className="carte formulaire editeur-question" onSubmit={soumettre}>
-      <h3>{question ? `Modifier la question ${question.ordre}` : 'Nouvelle question'}</h3>
+      <h3>{question ? t('Modifier la question {ordre}', { ordre: question.ordre }) : t('Nouvelle question')}</h3>
       <MessageErreur erreur={erreurLocale ?? erreur} />
 
       <fieldset className="types">
-        <legend>Type</legend>
+        <legend>{t('Type')}</legend>
         {TYPES_QUESTION.map((t) => (
           <label key={t.valeur} className="option">
             <input type="radio" name="type" value={t.valeur} checked={type === t.valeur} onChange={() => changerType(t.valeur)} />
@@ -146,44 +147,40 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
         ))}
       </fieldset>
 
-      <ZoneTexte label={trous ? 'Texte, avec les mots à trouver entre crochets' : 'Énoncé'} required maxLength={1000}
-        placeholder={trous ? 'HTTPS utilise le port [443] et HTTP le port [80].' : undefined}
+      <ZoneTexte label={trous ? t('Texte, avec les mots à trouver entre crochets') : t('Énoncé')} required maxLength={1000}
+        placeholder={trous ? t('HTTPS utilise le port [443] et HTTP le port [80].') : undefined}
         value={enonce} onChange={(e) => setEnonce(e.target.value)} />
       {!trous && (
-        <p className="aide">{'Formules mathématiques : écrivez-les entre deux $, par exemple $x^2 + 1$ ou $\\frac{a}{b}$ ; entre $$ … $$ pour une formule seule sur sa ligne. Elles marchent aussi dans les réponses et l’explication.'}</p>
+        <p className="aide">{t('Formules mathématiques : écrivez-les entre deux $, par exemple $x^2 + 1$ ou $\\frac{a}{b}$ ; entre $$ … $$ pour une formule seule sur sa ligne. Elles marchent aussi dans les réponses et l’explication.')}</p>
       )}
       {!trous && /\$/.test(enonce) && (
-        <div className="apercu-formule"><span className="etiquette-champ">Aperçu</span><TexteMath as="p" dir="auto" texte={enonce} /></div>
+        <div className="apercu-formule"><span className="etiquette-champ">{t('Aperçu')}</span><TexteMath as="p" dir="auto" texte={enonce} /></div>
       )}
       {trous && (
-        <p className="aide">Chaque mot entre crochets devient un trou ({compterTrous(enonce)} pour l’instant, 6 au plus).
-          Plusieurs réponses acceptées : séparez-les par une barre, ex. [Context|Contexte]. Majuscules, accents et ponctuation autour ne comptent pas.</p>
+        <p className="aide">{t('Chaque mot entre crochets devient un trou (')}{compterTrous(enonce)}{' '}{t('pour l’instant, 6 au plus). Plusieurs réponses acceptées : séparez-les par une barre, ex. [Context|Contexte]. Majuscules, accents et ponctuation autour ne comptent pas.')}</p>
       )}
 
       {trous ? null : numerique ? (
         <fieldset className="liste-reponses reponse-numerique">
-          <legend>Réponse attendue</legend>
-          <p className="aide">L’élève tape un nombre (virgule ou point). Il est juste si l’écart avec la valeur attendue
-            ne dépasse pas la marge. Marge 0 : la valeur exacte.</p>
+          <legend>{t('Réponse attendue')}</legend>
+          <p className="aide">{t('L’élève tape un nombre (virgule ou point). Il est juste si l’écart avec la valeur attendue ne dépasse pas la marge. Marge 0 : la valeur exacte.')}</p>
           <div className="numerique-champs">
-            <Champ label="Valeur attendue" inputMode="decimal" required maxLength={30} placeholder="ex. 3,14"
+            <Champ label={t('Valeur attendue')} inputMode="decimal" required maxLength={30} placeholder={t('ex. 3,14')}
               value={reponses[0]?.texte ?? ''} onChange={(e) => setReponses([{ ...reponses[0], texte: e.target.value, estCorrecte: true }])} />
-            <Champ label="Marge d’erreur (±)" inputMode="decimal" maxLength={30} placeholder="0"
+            <Champ label={t('Marge d’erreur (±)')} inputMode="decimal" maxLength={30} placeholder="0"
               value={marge} onChange={(e) => setMarge(e.target.value)} />
           </div>
         </fieldset>
       ) : (
       <fieldset className="liste-reponses">
         <legend>
-          {sondage ? 'Choix proposés (aucun n’est « bon »)' : ordre ? 'Éléments, dans le bon ordre' : courte ? 'Réponses acceptées' : <>Réponses — {multiple ? 'cochez toutes les bonnes' : 'cochez la bonne'}</>}
+          {sondage ? t('Choix proposés (aucun n’est « bon »)') : ordre ? t('Éléments, dans le bon ordre') : courte ? t('Réponses acceptées') : <>{t('Réponses —')}{' '}{multiple ? t('cochez toutes les bonnes') : t('cochez la bonne')}</>}
         </legend>
         {courte && (
-          <p className="aide">L’élève tape sa réponse. Elle est juste si elle correspond à l’une de celles-ci ;
-            les majuscules, les accents et la ponctuation autour ne comptent pas. Ajoutez les variantes (ex. : Context, Contexte).</p>
+          <p className="aide">{t('L’élève tape sa réponse. Elle est juste si elle correspond à l’une de celles-ci ; les majuscules, les accents et la ponctuation autour ne comptent pas. Ajoutez les variantes (ex. : Context, Contexte).')}</p>
         )}
         {ordre && (
-          <p className="aide">Écrivez les éléments dans le bon ordre, du premier au dernier. L’élève les reçoit mélangés
-            et doit les remettre en place ; c’est juste seulement si tout l’ordre est bon.</p>
+          <p className="aide">{t('Écrivez les éléments dans le bon ordre, du premier au dernier. L’élève les reçoit mélangés et doit les remettre en place ; c’est juste seulement si tout l’ordre est bon.')}</p>
         )}
         {reponses.map((r, i) => (
           <div key={r.cle} className="ligne-reponse">
@@ -193,7 +190,7 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
                 name="bonne"
                 checked={r.estCorrecte}
                 onChange={(e) => modifierReponse(r.cle, { estCorrecte: e.target.checked })}
-                aria-label={`Réponse ${i + 1} correcte`}
+                aria-label={t('Réponse {v1} correcte', { v1: i + 1 })}
               />
             )}
             <input
@@ -202,8 +199,8 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
               value={r.texte}
               maxLength={courte ? 100 : 300}
               readOnly={vraiFaux}
-              placeholder={sondage ? `Choix ${i + 1}` : ordre ? `Élément ${i + 1}` : courte ? `Réponse acceptée ${i + 1}` : `Réponse ${i + 1}`}
-              aria-label={`Texte de la réponse ${i + 1}`}
+              placeholder={sondage ? t('Choix {v1}', { v1: i + 1 }) : ordre ? t('Élément {v1}', { v1: i + 1 }) : courte ? t('Réponse acceptée {v1}', { v1: i + 1 }) : t('Réponse {v1}', { v1: i + 1 })}
+              aria-label={t('Texte de la réponse {v1}', { v1: i + 1 })}
               onChange={(e) => modifierReponse(r.cle, { texte: e.target.value })}
             />
             {AVEC_IMAGES.includes(type) && (
@@ -211,51 +208,51 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
             )}
             {ordre && (
               <>
-                <button type="button" className="bouton-icone" disabled={i === 0} aria-label={`Monter l’élément ${i + 1}`}
+                <button type="button" className="bouton-icone" disabled={i === 0} aria-label={t('Monter l’élément {v1}', { v1: i + 1 })}
                   onClick={() => deplacer(i, i - 1)}><Icone nom="triMonte" taille={16} /></button>
-                <button type="button" className="bouton-icone" disabled={i === reponses.length - 1} aria-label={`Descendre l’élément ${i + 1}`}
+                <button type="button" className="bouton-icone" disabled={i === reponses.length - 1} aria-label={t('Descendre l’élément {v1}', { v1: i + 1 })}
                   onClick={() => deplacer(i, i + 1)}><Icone nom="triDescend" taille={16} /></button>
               </>
             )}
             {!vraiFaux && reponses.length > minimum && (
-              <button type="button" className="bouton-icone" aria-label={`Retirer la réponse ${i + 1}`}
+              <button type="button" className="bouton-icone" aria-label={t('Retirer la réponse {v1}', { v1: i + 1 })}
                 onClick={() => setReponses(reponses.filter((x) => x.cle !== r.cle))}><Icone nom="supprimer" taille={16} /></button>
             )}
           </div>
         ))}
         {!vraiFaux && reponses.length < 6 && (
           <button type="button" className="bouton bouton-secondaire" onClick={() => setReponses([...reponses, nouvelleReponse('', courte || ordre)])}>
-            <Icone nom="plus" taille={16} /> {sondage ? 'Ajouter un choix' : ordre ? 'Ajouter un élément' : courte ? 'Ajouter une variante acceptée' : 'Ajouter une réponse'}
+            <Icone nom="plus" taille={16} /> {sondage ? t('Ajouter un choix') : ordre ? t('Ajouter un élément') : courte ? t('Ajouter une variante acceptée') : t('Ajouter une réponse')}
           </button>
         )}
       </fieldset>
       )}
 
       <details className="options" open={Boolean(extraitCode || image)}>
-        <summary>Code ou image (facultatif)</summary>
-        <ZoneTexte label="Extrait de code" maxLength={5000} className="zone-code" value={extraitCode} onChange={(e) => setExtraitCode(e.target.value)} />
+        <summary>{t('Code ou image (facultatif)')}</summary>
+        <ZoneTexte label={t('Extrait de code')} maxLength={5000} className="zone-code" value={extraitCode} onChange={(e) => setExtraitCode(e.target.value)} />
         <ChoixImage image={image} changer={setImage} />
       </details>
 
       <div className="reglages-formulaire">
       <div className="champ champ-temps">
-        <label htmlFor="temps-question">Temps pour répondre</label>
+        <label htmlFor="temps-question">{t('Temps pour répondre')}</label>
         <select id="temps-question" value={String(temps)} onChange={(e) => setTemps(Number(e.target.value))} aria-describedby="temps-question-aide">
           {dureesAvec(temps).map((d) => <option key={d} value={d}>{formaterDuree(d)}</option>)}
         </select>
-        <small id="temps-question-aide" className="aide">De 5 secondes à 5 minutes.</small>
+        <small id="temps-question-aide" className="aide">{t('De 5 secondes à 5 minutes.')}</small>
       </div>
       {type !== 'SONDAGE' && (
-        <Champ label="Points" type="text" inputMode="decimal" className="champ-points" value={points}
-          aide="Pour la note : 1 par défaut, 1,5 ou 2 pour une question difficile." onChange={(e) => setPoints(e.target.value)} />
+        <Champ label={t('Points')} type="text" inputMode="decimal" className="champ-points" value={points}
+          aide={t('Pour la note : 1 par défaut, 1,5 ou 2 pour une question difficile.')} onChange={(e) => setPoints(e.target.value)} />
       )}
       </div>
 
-      <ZoneTexte label="Explication (montrée après la réponse)" maxLength={1000} value={explication} onChange={(e) => setExplication(e.target.value)} />
+      <ZoneTexte label={t('Explication (montrée après la réponse)')} maxLength={1000} value={explication} onChange={(e) => setExplication(e.target.value)} />
 
       <div className="actions-gauche">
-        <button type="submit" className="bouton" disabled={envoi}>{envoi ? 'Enregistrement…' : 'Enregistrer la question'}</button>
-        <button type="button" className="bouton bouton-secondaire" onClick={annuler}>Annuler</button>
+        <button type="submit" className="bouton" disabled={envoi}>{envoi ? t('Enregistrement…') : t('Enregistrer la question')}</button>
+        <button type="button" className="bouton bouton-secondaire" onClick={annuler}>{t('Annuler')}</button>
       </div>
     </form>
   )
@@ -286,25 +283,25 @@ function ChoixImage({ image, changer }) {
 
   return (
     <div className="champ choix-image">
-      <span className="etiquette-champ">Image</span>
+      <span className="etiquette-champ">{t('Image')}</span>
       {image && (
         <div className="apercu-image">
-          <img src={image} alt="Aperçu de l’image de la question" referrerPolicy="no-referrer" />
+          <img src={image} alt={t('Aperçu de l’image de la question')} referrerPolicy="no-referrer" />
           <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={() => changer('')}>
-            <Icone nom="supprimer" taille={14} /> Retirer l’image
+            <Icone nom="supprimer" taille={14} />{' '}{t('Retirer l’image')}
           </button>
         </div>
       )}
       <MessageErreur erreur={erreur} />
       <label className="bouton bouton-secondaire bouton-petit bouton-fichier" htmlFor={id} aria-disabled={envoi}>
-        <Icone nom="image" taille={16} /> {envoi ? 'Envoi…' : image ? 'Changer d’image' : 'Envoyer une image depuis l’appareil'}
+        <Icone nom="image" taille={16} /> {envoi ? t('Envoi…') : image ? t('Changer d’image') : t('Envoyer une image depuis l’appareil')}
       </label>
       <input id={id} className="visuellement-cache" type="file" accept="image/*" disabled={envoi} onChange={choisir} />
       {!envoyee && (
-        <input type="url" placeholder="… ou une adresse https://" maxLength={500} aria-label="Adresse de l’image (https)"
+        <input type="url" placeholder={t('… ou une adresse https://')} maxLength={500} aria-label={t('Adresse de l’image (https)')}
           value={image} onChange={(e) => changer(e.target.value)} />
       )}
-      <small className="aide">Photo ou capture : elle est réduite avant l’envoi (1 Mo au plus). Les réponses restent au choix : une ou plusieurs bonnes.</small>
+      <small className="aide">{t('Photo ou capture : elle est réduite avant l’envoi (1 Mo au plus). Les réponses restent au choix : une ou plusieurs bonnes.')}</small>
     </div>
   )
 }
@@ -333,13 +330,13 @@ function ImageDeReponse({ numero, image, changer }) {
     <span className="image-de-reponse">
       {image ? (
         <>
-          <img src={image} alt={`Image de la réponse ${numero}`} />
-          <button type="button" className="bouton-icone" aria-label={`Retirer l’image de la réponse ${numero}`} onClick={() => changer(null)}>
+          <img src={image} alt={t('Image de la réponse {numero}', { numero })} />
+          <button type="button" className="bouton-icone" aria-label={t('Retirer l’image de la réponse {numero}', { numero })} onClick={() => changer(null)}>
             <Icone nom="supprimer" taille={14} />
           </button>
         </>
       ) : (
-        <label htmlFor={id} className="bouton-icone" title="Ajouter une image à cette réponse" aria-label={`Ajouter une image à la réponse ${numero}`}>
+        <label htmlFor={id} className="bouton-icone" title={t('Ajouter une image à cette réponse')} aria-label={t('Ajouter une image à la réponse {numero}', { numero })}>
           {envoi ? '…' : <Icone nom="image" taille={16} />}
         </label>
       )}

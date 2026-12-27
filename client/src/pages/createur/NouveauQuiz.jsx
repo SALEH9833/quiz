@@ -3,6 +3,7 @@ import { EnTetePage } from '../../composants/EnTetePage.jsx'
 import { LienRetour } from '../../composants/LienRetour.jsx'
 import { api } from '../../api.js'
 import { FormulaireQuiz } from './FormulaireQuiz.jsx'
+import { t } from '../../outils/langue.js'
 
 export function NouveauQuiz() {
   const naviguer = useNavigate()
@@ -13,9 +14,9 @@ export function NouveauQuiz() {
   }
   return (
     <section>
-      <LienRetour to={examen ? '/createur/examens' : '/createur'}>{examen ? 'Examens' : 'Mes quiz'}</LienRetour>
-      <EnTetePage titre={examen ? 'Nouvel examen' : 'Nouveau quiz'} resume="D’abord les informations générales, ensuite les questions." />
-      <FormulaireQuiz key={examen ? 'examen' : 'quiz'} quiz={examen ? { mode: 'EXAMEN' } : undefined} enregistrer={creer} libelle="Créer et ajouter des questions" />
+      <LienRetour to={examen ? '/createur/examens' : '/createur'}>{examen ? t('Examens') : t('Mes quiz')}</LienRetour>
+      <EnTetePage titre={examen ? t('Nouvel examen') : t('Nouveau quiz')} resume={t('D’abord les informations générales, ensuite les questions.')} />
+      <FormulaireQuiz key={examen ? 'examen' : 'quiz'} quiz={examen ? { mode: 'EXAMEN' } : undefined} enregistrer={creer} libelle={t('Créer et ajouter des questions')} />
     </section>
   )
 }

@@ -7,15 +7,15 @@ import { EnTetePage } from '../../composants/EnTetePage.jsx'
 import { EtatVide } from '../../composants/EtatVide.jsx'
 import { Icone } from '../../composants/Icone.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
-import { LOCALE } from '../../outils/langue.js'
+import { LOCALE, t } from '../../outils/langue.js'
 
 const TYPES = {
-  CONNEXION_ECHOUEE: { libelle: 'Connexions échouées', court: 'Connexion échouée', icone: 'cle', aide: 'Mauvais mot de passe ou compte inconnu' },
-  LIMITE: { libelle: 'Limites atteintes', court: 'Limite atteinte', icone: 'chrono', aide: 'Trop d’essais : la limite a bloqué' },
-  ACCES_REFUSE: { libelle: 'Accès refusés', court: 'Accès refusé', icone: 'cadenas', aide: 'Espace professeur ou admin, sans le droit' },
-  SONDE: { libelle: 'Sondes de robots', court: 'Sonde', icone: 'alerte', aide: 'Adresses comme /.env ou /wp-login.php' },
+  CONNEXION_ECHOUEE: { libelle: t('Connexions échouées'), court: t('Connexion échouée'), icone: 'cle', aide: t('Mauvais mot de passe ou compte inconnu') },
+  LIMITE: { libelle: t('Limites atteintes'), court: t('Limite atteinte'), icone: 'chrono', aide: t('Trop d’essais : la limite a bloqué') },
+  ACCES_REFUSE: { libelle: t('Accès refusés'), court: t('Accès refusé'), icone: 'cadenas', aide: t('Espace professeur ou admin, sans le droit') },
+  SONDE: { libelle: t('Sondes de robots'), court: 'Sonde', icone: 'alerte', aide: t('Adresses comme /.env ou /wp-login.php') },
 }
-const FILTRES = [{ valeur: '', libelle: 'Tout' }, ...Object.entries(TYPES).map(([valeur, t]) => ({ valeur, libelle: t.libelle }))]
+const FILTRES = [{ valeur: '', libelle: t('Tout') }, ...Object.entries(TYPES).map(([valeur, t]) => ({ valeur, libelle: t.libelle }))]
 const quand = (d) => new Date(d).toLocaleString(LOCALE, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
 
 // Le journal de sécurité : ce qui ressemble à une attaque, sur les 30 derniers jours
@@ -26,50 +26,50 @@ export function Securite() {
 
   return (
     <>
-      <EnTetePage titre="Sécurité" resume="Connexions échouées, limites d’essais atteintes, accès refusés et sondes de robots, gardés 30 jours. L’adresse e-mail tentée est masquée ; les mots de passe ne sont jamais notés.">
-        <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={rapport.recharger}><Icone nom="rejouer" taille={16} /> Actualiser</button>
+      <EnTetePage titre={t('Sécurité')} resume={t('Connexions échouées, limites d’essais atteintes, accès refusés et sondes de robots, gardés 30 jours. L’adresse e-mail tentée est masquée ; les mots de passe ne sont jamais notés.')}>
+        <button type="button" className="bouton bouton-secondaire bouton-petit" onClick={rapport.recharger}><Icone nom="rejouer" taille={16} />{' '}{t('Actualiser')}</button>
       </EnTetePage>
       <MessageErreur erreur={rapport.erreur} reessayer={rapport.recharger} />
       {!r && rapport.chargement && <Chargement />}
       {r && (
         <>
-          <ul className="securite-chiffres" aria-label="Les dernières 24 heures">
+          <ul className="securite-chiffres" aria-label={t('Les dernières 24 heures')}>
             {Object.entries(TYPES).map(([cle, t]) => (
               <li key={cle} className={r.dernieres24h[cle] > 0 ? 'actif' : ''}>
                 <span className="securite-icone"><Icone nom={t.icone} taille={20} /></span>
                 <strong>{r.dernieres24h[cle]}</strong>
                 <span>{t.libelle}</span>
-                <small>{t.aide} · 24 h</small>
+                <small>{t.aide}{' '}{t('· 24 h')}</small>
               </li>
             ))}
           </ul>
 
           {r.adresses.length > 0 && (
             <section className="carte securite-adresses">
-              <h2 className="titre-carte">Adresses les plus actives (7 jours)</h2>
+              <h2 className="titre-carte">{t('Adresses les plus actives (7 jours)')}</h2>
               <ol>
                 {r.adresses.map((a) => (
                   <li key={a.ip}>
                     <code>{a.ip}</code>
                     <span className="securite-types">{a.types.map((t) => <span key={t} className={`puce-securite puce-${t.toLowerCase()}`}>{TYPES[t]?.court ?? t}</span>)}</span>
                     <strong>{a.nombre}</strong>
-                    <small>dernier : {quand(a.dernier)}</small>
+                    <small>{t('dernier :')}{' '}{quand(a.dernier)}</small>
                   </li>
                 ))}
               </ol>
-              <p className="aide">Une adresse peut être partagée (école, café, VPN). Pour en bloquer une : Cloudflare, Security, WAF, règle personnalisée.</p>
+              <p className="aide">{t('Une adresse peut être partagée (école, café, VPN). Pour en bloquer une : Cloudflare, Security, WAF, règle personnalisée.')}</p>
             </section>
           )}
 
           <div className="barre-outils">
-            <Segments libelle="Filtrer par type" valeur={type} options={FILTRES} changer={setType} />
+            <Segments libelle={t('Filtrer par type')} valeur={type} options={FILTRES} changer={setType} />
           </div>
           {r.evenements.length === 0 ? (
-            <EtatVide icone="verifie" titre="Rien à signaler" texte="Aucun événement de ce type sur les 30 derniers jours." />
+            <EtatVide icone="verifie" titre={t('Rien à signaler')} texte={t('Aucun événement de ce type sur les 30 derniers jours.')} />
           ) : (
             <div className="tableau-defilant">
               <table className="tableau securite-tableau">
-                <thead><tr><th>Quand</th><th>Type</th><th>Adresse IP</th><th>Requête</th><th>Détail</th></tr></thead>
+                <thead><tr><th>{t('Quand')}</th><th>{t('Type')}</th><th>{t('Adresse IP')}</th><th>{t('Requête')}</th><th>{t('Détail')}</th></tr></thead>
                 <tbody>
                   {r.evenements.map((e) => (
                     <tr key={e.id}>

@@ -8,13 +8,13 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TEXTE_MAX = 2000;
 
 function identifiant(valeur, nom) {
-  if (typeof valeur !== 'string' || !UUID.test(valeur)) throw new ErreurApi(404, `${nom} introuvable`);
+  if (typeof valeur !== 'string' || !UUID.test(valeur)) throw new ErreurApi(404, '{nom} introuvable', undefined, { nom });
   return valeur;
 }
 function texte(valeur, nom, max) {
   const propre = typeof valeur === 'string' ? valeur.trim() : '';
-  if (propre.length === 0) throw new ErreurApi(400, `${nom} : vide`);
-  if (propre.length > max) throw new ErreurApi(400, `${nom} : ${max} caractères au plus`);
+  if (propre.length === 0) throw new ErreurApi(400, '{nom} : vide', undefined, { nom });
+  if (propre.length > max) throw new ErreurApi(400, '{nom} : {max} caractères au plus', undefined, { nom, max });
   return propre;
 }
 // Le lien vers la messagerie, selon le rôle de celui qui reçoit
@@ -49,8 +49,10 @@ export async function envoyer(utilisateur, partenaireId, { texte: contenu } = {}
   if (dejaNonLus === 0) {
     envoyerCourriel({
       a: p.email,
-      sujet: `Nouveau message de ${utilisateur.pseudo}`,
-      texte: `Bonjour ${p.pseudo},\n\n${utilisateur.pseudo} vous a écrit :\n\n« ${propre.slice(0, 300)}${propre.length > 300 ? '…' : ''} »\n\nPour lire et répondre :\n${lienMessages(p.role)}`,
+      langue: p.langue,
+      sujet: 'Nouveau message de {pseudo}',
+      texte: 'Bonjour {pseudo2},\n\n{pseudo} vous a écrit :\n\n« {v1}{v2} »\n\nPour lire et répondre :\n{v3}',
+      valeurs: { pseudo: utilisateur.pseudo, pseudo2: p.pseudo, v1: propre.slice(0, 300), v2: propre.length > 300 ? '…' : '', v3: lienMessages(p.role) },
     }).catch(() => {});
   }
   return message;
@@ -107,8 +109,10 @@ export async function publierAvis(utilisateur, id, { titre, texte: contenu, cour
     for (let i = 0; i < eleves.length; i += 10) {
       await Promise.all(eleves.slice(i, i + 10).map((e) => envoyerCourriel({
         a: e.email,
-        sujet: `${classe.nom} : ${t}`,
-        texte: `Bonjour ${e.pseudo},\n\n${utilisateur.pseudo} a publié un avis pour la classe « ${classe.nom} » :\n\n${t}\n\n${c}\n\nRetrouvez-le dans « Mes classes » :\n${config.urlSite}/profil/classes`,
+        langue: e.langue,
+        sujet: '{nom} : {t}',
+        texte: 'Bonjour {pseudo},\n\n{pseudo2} a publié un avis pour la classe « {nom} » :\n\n{t}\n\n{c}\n\nRetrouvez-le dans « Mes classes » :\n{urlSite}/profil/classes',
+      valeurs: { nom: classe.nom, t, pseudo: e.pseudo, pseudo2: utilisateur.pseudo, c, urlSite: config.urlSite },
       }).catch(() => {})));
     }
     avis.courriels = eleves.length;

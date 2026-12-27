@@ -16,11 +16,12 @@ import { Icone } from '../../composants/Icone.jsx'
 import { formaterNombre } from '../../outils/nombre.js'
 import { variantes } from '../../outils/trous.js'
 import { ImageReponse, TexteMath } from '../../composants/TexteMath.jsx'
+import { t } from '../../outils/langue.js'
 
 const MESSAGES = {
-  retirer: 'Quiz retiré du public : le professeur a reçu le motif par e-mail et peut le corriger.',
-  depublier: 'Quiz dépublié : il redevient un brouillon.',
-  archiver: 'Quiz archivé.',
+  retirer: t('Quiz retiré du public : le professeur a reçu le motif par e-mail et peut le corriger.'),
+  depublier: t('Quiz dépublié : il redevient un brouillon.'),
+  archiver: t('Quiz archivé.'),
 }
 
 // BF-A01, BF-A02 : relire un quiz en entier (bonnes réponses comprises) et, s'il ne va pas, le retirer
@@ -33,10 +34,10 @@ export function AdminQuizDetail() {
   const [refus, setRefus] = useState(null)        // null = formulaire fermé, sinon le texte du motif
 
   if (!quiz && chargement) return <Chargement />
-  if (erreur) return <><LienRetour to="/admin/quiz">Quiz</LienRetour><MessageErreur erreur={erreur} /></>
+  if (erreur) return <><LienRetour to="/admin/quiz">{t('Quiz')}</LienRetour><MessageErreur erreur={erreur} /></>
 
   function decider(decision, motif) {
-    const confirmations = { archiver: 'Archiver ce quiz ? Il disparaîtra du catalogue.', depublier: 'Remettre ce quiz en brouillon ? Il disparaîtra du catalogue, sans motif envoyé.' }
+    const confirmations = { archiver: t('Archiver ce quiz ? Il disparaîtra du catalogue.'), depublier: t('Remettre ce quiz en brouillon ? Il disparaîtra du catalogue, sans motif envoyé.') }
     if (confirmations[decision] && !window.confirm(confirmations[decision])) return
     setSucces('')
     action.envoyer(() => api.patch(`/admin/quiz/${id}`, { decision, motif }))
@@ -44,18 +45,18 @@ export function AdminQuizDetail() {
       .catch(() => {})
   }
 
-  const categorie = quiz.categorieId ? categories.donnees?.categories.find((c) => c.id === quiz.categorieId)?.nom : 'Sans catégorie'
+  const categorie = quiz.categorieId ? categories.donnees?.categories.find((c) => c.id === quiz.categorieId)?.nom : t('Sans catégorie')
   return (
     <div>
-      <LienRetour to="/admin/quiz">Quiz</LienRetour>
-      <EnTetePage titre={quiz.titre} surTitre="Modération">
+      <LienRetour to="/admin/quiz">{t('Quiz')}</LienRetour>
+      <EnTetePage titre={quiz.titre} surTitre={t('Modération')}>
         <BadgeStatut statut={quiz.statut} />
       </EnTetePage>
       <p className="meta">
-        {categorie} · <BadgeNiveau niveau={quiz.niveau} /> · {pluriel(quiz.nombreQuestions, 'question')} · {formaterDuree(quiz.dureeTotale)} au total
+        {categorie} · <BadgeNiveau niveau={quiz.niveau} /> · {pluriel(quiz.nombreQuestions, 'question')} · {formaterDuree(quiz.dureeTotale)}{' '}{t('au total')}
       </p>
       {quiz.description && <p>{quiz.description}</p>}
-      {quiz.statut === 'REFUSE' && <p className="alerte alerte-erreur"><span><strong>Retiré par l’administration :</strong> {quiz.motifRefus}</span></p>}
+      {quiz.statut === 'REFUSE' && <p className="alerte alerte-erreur"><span><strong>{t('Retiré par l’administration :')}</strong> {quiz.motifRefus}</span></p>}
 
       <MessageErreur erreur={action.erreur} />
       {succes && <p className="alerte alerte-succes" role="status">{succes}</p>}
@@ -63,32 +64,32 @@ export function AdminQuizDetail() {
       <div className="carte decisions">
         {refus !== null && (
           <form className="formulaire" onSubmit={(e) => { e.preventDefault(); decider('retirer', refus) }}>
-            <ZoneTexte label="Motif du retrait (envoyé au professeur)" required minLength={5} maxLength={500} autoFocus
-              aide="De 5 à 500 caractères. Dites précisément quoi corriger : il pourra republier une fois corrigé." value={refus} onChange={(e) => setRefus(e.target.value)} />
+            <ZoneTexte label={t('Motif du retrait (envoyé au professeur)')} required minLength={5} maxLength={500} autoFocus
+              aide={t('De 5 à 500 caractères. Dites précisément quoi corriger : il pourra republier une fois corrigé.')} value={refus} onChange={(e) => setRefus(e.target.value)} />
             <div className="actions-gauche">
-              <button type="submit" className="bouton" disabled={action.envoi}>Retirer le quiz</button>
-              <button type="button" className="bouton bouton-secondaire" onClick={() => setRefus(null)}>Annuler</button>
+              <button type="submit" className="bouton" disabled={action.envoi}>{t('Retirer le quiz')}</button>
+              <button type="button" className="bouton bouton-secondaire" onClick={() => setRefus(null)}>{t('Annuler')}</button>
             </div>
           </form>
         )}
         {quiz.statut === 'PUBLIE' && refus === null && (
           <div className="actions-gauche">
-            <Link to={`/quiz/${quiz.id}`}>Fiche publique</Link>
-            <button type="button" className="bouton bouton-secondaire danger" disabled={action.envoi} onClick={() => setRefus('')}>Retirer avec un motif…</button>
-            <button type="button" className="bouton bouton-secondaire" disabled={action.envoi} onClick={() => decider('depublier')}>Remettre en brouillon</button>
-            <button type="button" className="bouton bouton-secondaire" disabled={action.envoi} onClick={() => decider('archiver')}>Archiver</button>
+            <Link to={`/quiz/${quiz.id}`}>{t('Fiche publique')}</Link>
+            <button type="button" className="bouton bouton-secondaire danger" disabled={action.envoi} onClick={() => setRefus('')}>{t('Retirer avec un motif…')}</button>
+            <button type="button" className="bouton bouton-secondaire" disabled={action.envoi} onClick={() => decider('depublier')}>{t('Remettre en brouillon')}</button>
+            <button type="button" className="bouton bouton-secondaire" disabled={action.envoi} onClick={() => decider('archiver')}>{t('Archiver')}</button>
           </div>
         )}
-        {quiz.statut === 'BROUILLON' && <p>Brouillon privé : son professeur le publiera quand il sera prêt.</p>}
-        {quiz.statut === 'REFUSE' && <p>Retiré : le professeur peut le corriger puis le publier à nouveau.</p>}
-        {quiz.statut === 'ARCHIVE' && <p>Archivé : il n’apparaît plus nulle part.</p>}
+        {quiz.statut === 'BROUILLON' && <p>{t('Brouillon privé : son professeur le publiera quand il sera prêt.')}</p>}
+        {quiz.statut === 'REFUSE' && <p>{t('Retiré : le professeur peut le corriger puis le publier à nouveau.')}</p>}
+        {quiz.statut === 'ARCHIVE' && <p>{t('Archivé : il n’apparaît plus nulle part.')}</p>}
       </div>
 
-      <h3>Questions</h3>
+      <h3>{t('Questions')}</h3>
       <ol className="questions-editeur">
         {quiz.questions.map((q) => (
           <li key={q.id} className="carte apercu-question">
-            <span className="meta">Question {q.ordre} · {TYPES_QUESTION.find((t) => t.valeur === q.type)?.libelle}</span>
+            <span className="meta">{t('Question')}{' '}{q.ordre} · {TYPES_QUESTION.find((tx) => tx.valeur === q.type)?.libelle}</span>
             <TexteMath as="p" className="apercu-enonce" dir="auto" texte={q.enonce} />
             {q.extraitCode && <pre className="code"><code>{q.extraitCode}</code></pre>}
             {q.image && <img className="illustration" src={q.image} alt="" referrerPolicy="no-referrer" />}
@@ -97,7 +98,7 @@ export function AdminQuizDetail() {
                 <li key={r.id} className={r.estCorrecte ? 'est-correcte' : ''}><span className="lettre-mini">{q.type === 'ORDRE' || q.type === 'TROUS' ? i + 1 : 'ABCDEF'[i]}</span><ImageReponse src={r.image} />{q.type === 'NUMERIQUE' ? formaterNombre(r.texte, q.marge) : q.type === 'TROUS' ? variantes(r.texte) : <TexteMath texte={r.texte} />}{r.estCorrecte && <Icone nom="juste" taille={16} className="icone-juste" />}</li>
               ))}
             </ul>
-            {q.explication ? <TexteMath as="p" className="retour-explication" dir="auto" texte={q.explication} /> : <p className="aide">Pas d’explication.</p>}
+            {q.explication ? <TexteMath as="p" className="retour-explication" dir="auto" texte={q.explication} /> : <p className="aide">{t('Pas d’explication.')}</p>}
           </li>
         ))}
       </ol>

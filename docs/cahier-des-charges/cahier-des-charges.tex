@@ -1,4 +1,4 @@
-% Cahier des charges de l'application de quiz, version 9 du document (application en ligne, v2.21.0)
+% Cahier des charges de l'application de quiz, version 10 du document (application en ligne, v2.22.0)
 % Compiler : pdflatex cahier-des-charges.tex (deux fois, pour la table des matières)
 \documentclass[11pt,a4paper]{article}
 
@@ -34,7 +34,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small\color{marrondoux}Cahier des charges --- application de quiz}
-\fancyhead[R]{\small\color{marrondoux}Version 9 du document --- 27 décembre 2026}
+\fancyhead[R]{\small\color{marrondoux}Version 10 du document --- 27 décembre 2026}
 \fancyfoot[C]{\small\thepage}
 \renewcommand{\headrulewidth}{0.3pt}
 
@@ -79,9 +79,9 @@
   \begin{tabular}{rl}
     \textbf{Auteur} & Saleh \\
     \textbf{Dépôt} & \url{https://github.com/SALEH9833/quiz} \\
-    \textbf{Version du document} & 9 --- 27 décembre 2026 \\
-    \textbf{Versions précédentes} & 8 --- 26 décembre (v2.20.0) ; 7 --- 26 décembre (v2.19.0) ; 6 --- 22 décembre (v2.10.0) ; 5 --- 21 décembre (v2.9.2) ; 4 --- 21 décembre (v2.5.0) ; 3 --- 14 décembre ; 2 --- 9 décembre ; 1 --- 8 décembre 2026 \\
-    \textbf{Application} & version 2.21.0, en ligne \\
+    \textbf{Version du document} & 10 --- 27 décembre 2026 \\
+    \textbf{Versions précédentes} & 9 --- 27 décembre (v2.21.0) ; 8 --- 26 décembre (v2.20.0) ; 7 --- 26 décembre (v2.19.0) ; 6 --- 22 décembre (v2.10.0) ; 5 --- 21 décembre (v2.9.2) ; 4 --- 21 décembre (v2.5.0) ; 3 --- 14 décembre ; 2 --- 9 décembre ; 1 --- 8 décembre 2026 \\
+    \textbf{Application} & version 2.22.0, en ligne \\
     \textbf{Adresse} & \url{https://quiz.salehmahamatsaleh.com} \\
     \textbf{Marque} & YümmaDev (\url{https://yummadev.com}) \\
     \textbf{Contact} & contact@yummadev.com \\
@@ -211,7 +211,7 @@ La colonne État donne l'état dans la version 2.10.0 : \fait{} ou \partiel{} (l
   \codevdeux{BF-P30} & Partager un quiz, un cours ou un profil de professeur : le lien montre sur WhatsApp, Facebook ou LinkedIn le titre, une description et une image (l'image de partage du site, ou celle du cours) & Tous & \fait \\
   \codevdeux{BF-P31} & Lire la page « Surveillance des examens » : ce que la surveillance détecte, ce qu'elle ne peut pas détecter, conseils aux professeurs et aux élèves & Tous & \fait \\
   \codevdeux{BF-P32} & Choisir le thème : clair, sombre, ou automatique (comme le réglage de l'appareil) ; le choix est retenu sur l'appareil & Tous & \fait \\
-  \codevdeux{BF-P33} & Choisir la langue de l'interface : français, anglais ou arabe (écrit de droite à gauche) ; le choix est retenu sur l'appareil & Tous & \partiel \\
+  \codevdeux{BF-P33} & Choisir la langue de l'interface : français, anglais ou arabe (écrit de droite à gauche) ; le choix est retenu sur l'appareil, et le compte reçoit ses e-mails dans sa langue & Tous & \fait \\
   \codevdeux{BF-P24} & Écrire en privé à n'importe qui (contacts proposés ou recherche par pseudo) ; choisir qui peut m'écrire (tout le monde ou ma classe) ; bloquer une personne ; signaler un message & Joueur & \fait \\
 \end{besoins}
 
@@ -389,7 +389,7 @@ Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se s
   \item \textbf{RG-63} La progression dans un cours (chapitres terminés, petits tests réussis) est gardée sur l'appareil de l'élève, pas sur le serveur.
   \item \textbf{RG-65} Avec la double authentification, le mot de passe seul n'ouvre pas de session : il faut aussi un code de l'application (valable 30 secondes, une seule fois) ou un code de secours (une seule fois). La clé est gardée chiffrée ; en production, l'administration est refusée tant que la double authentification n'est pas activée.
   \item \textbf{RG-66} L'aperçu d'un lien partagé ne montre que ce qui est déjà public : un quiz publié et public, un cours publié et non masqué, le profil public d'un professeur actif. Pour toute autre adresse, l'aperçu reste celui de l'accueil. Les textes sont échappés, et seules les images du site (ou en https) sont reprises.
-  \item \textbf{RG-67} La langue et le thème sont retenus sur l'appareil (pas dans le compte). Les quiz, les cours et les noms des catégories créées par les professeurs restent écrits comme leur auteur les a écrits ; seules les catégories communes sont traduites. Une partie du site pas encore traduite reste en français, de gauche à droite.
+  \item \textbf{RG-67} Le thème est retenu sur l'appareil ; la langue aussi, et un compte connecté la retient pour ses e-mails et les messages du serveur. Les quiz, les cours et les noms des catégories créées par les professeurs restent écrits comme leur auteur les a écrits ; seules les catégories communes sont traduites.
   \item \textbf{RG-64} En session « sans correction », le serveur ne renvoie ni juste ou faux, ni points, ni score pendant le quiz ; à la fin, le score seul, sans la correction. Le professeur voit tout.
 \end{itemize}
 
@@ -436,7 +436,7 @@ Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se s
   BNF-04 Performance & Page d'accueil rapide sur téléphone ; pages lourdes chargées à la demande (lazy) & Moins de 2 s en 4G \\
   BNF-05 Adaptabilité & Utilisable sur téléphone, tablette et ordinateur ; barre d'onglets en bas de l'écran sur téléphone et tablette, qui respecte la zone de l'iPhone & Dès 360 px de large \\
   BNF-06 Accessibilité & Jouable au clavier, contrastes suffisants, animations réduites si le système le demande & Niveau WCAG AA visé \\
-  BNF-07 Langue & Interface en français, anglais et arabe (de droite à gauche) ; tout texte de l'interface a sa traduction & Vérifié par la CI (npm run traductions) ; pages publiques, cours et jeu en v2.21.0, espaces ensuite \\
+  BNF-07 Langue & Interface en français, anglais et arabe (de droite à gauche) ; tout texte de l'interface a sa traduction & Vérifié par la CI (npm run traductions) et par un test du serveur ; tout le site depuis v2.22.0 \\
   BNF-08 Qualité & Tests automatiques (node:test et Supertest) sur le score, les droits, les examens, les sessions, le déroulé en direct & 376 tests ; tous verts avant chaque fusion \\
   \codenouveau{BNF-09} Temps réel & Les écrans de session se mettent à jour seuls & Toutes les 1 à 2 s ; chaque seconde en direct \\
   \codenouveau{BNF-10} Vie privée & Un participant de session ne donne que son nom ; l'e-mail n'apparaît dans aucun lien ni aucun export public & Aucun compte exigé pour rejoindre \\
@@ -501,15 +501,14 @@ par domaine et découpés en chapitres avec niveaux et mini-quiz, import de cour
 d'entraînement (JavaScript, Python, SQL, HTML et CSS), petits tests après chaque partie d'un cours, sept cours prêts à importer, erreurs fréquentes dans le rapport d'un quiz et double authentification. Sur 92 besoins, 91 sont faits ;
 seul BF-P07 reste partiel.
 
-\subsection*{Phase 9 (v2.20.0 et v2.21.0)}
+\subsection*{Phase 9 (v2.20.0 à v2.22.0)}
 La v2.20.0 ajoute les aperçus des liens partagés et la page publique sur les limites de la surveillance (BF-P30, BF-P31).
 La v2.21.0 ajoute le thème clair, sombre ou automatique (BF-P32) et la langue de l'interface (BF-P33, BNF-07) :
-les pages publiques, les cours, le jeu et les sessions sont traduits en anglais et en arabe ; l'espace élève,
-l'espace professeur, l'administration, les messages du serveur et les e-mails suivront.
+les pages publiques, les cours, le jeu et les sessions sont traduits en anglais et en arabe. La v2.22.0 traduit
+l'espace élève, l'espace professeur, l'administration, les messages d'erreur du serveur et les e-mails.
 
 \subsection*{Prévu ensuite}
 \begin{itemize}
-  \item Fin de la phase 9 : traduire l'espace élève, l'espace professeur et l'administration, puis les messages d'erreur du serveur et les e-mails.
   \item Phase 10 : publicité sur le contenu gratuit, puis cours et corrections payants (moyen de paiement à choisir pour le Maroc et le Tchad).
   \item Image générée pour chaque score partagé (fin de BF-P07) ; vitrine yummadev.com.
 \end{itemize}

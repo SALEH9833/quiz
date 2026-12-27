@@ -9,7 +9,7 @@ const MINIMUM_QUESTIONS = 5;    // RG-03 : les mêmes règles qu'un quiz
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function identifiant(valeur, nom) {
-  if (typeof valeur !== 'string' || !UUID.test(valeur)) throw new ErreurApi(400, `${nom} : identifiant invalide`);
+  if (typeof valeur !== 'string' || !UUID.test(valeur)) throw new ErreurApi(400, '{nom} : identifiant invalide', undefined, { nom });
   return valeur;
 }
 
@@ -50,12 +50,14 @@ export async function ajouterEleve(utilisateur, id, { identifiant: saisie } = {}
   const eleve = await depot.trouverEleve(texte);
   if (!eleve) throw new ErreurApi(404, 'Aucun compte joueur actif ne correspond à ce pseudo ou cet e-mail');
   const ajoute = await depot.inscrireEleve(id, eleve.id);
-  if (!ajoute) throw new ErreurApi(409, `${eleve.pseudo} est déjà inscrit à cet examen`);
+  if (!ajoute) throw new ErreurApi(409, '{pseudo} est déjà inscrit à cet examen', undefined, { pseudo: eleve.pseudo });
   // L'élève est prévenu par e-mail (sans attendre : l'envoi ne retarde pas le professeur)
   envoyerCourriel({
     a: eleve.email,
-    sujet: `Examen : ${examen.titre}`,
-    texte: `Bonjour ${eleve.pseudo},\n\n${utilisateur.pseudo} vous a inscrit à l'examen « ${examen.titre} » (${examen.nombre_questions} questions).\n\nRetrouvez-le dans « Mes examens » :\n${config.urlSite}/profil/examens\n\nL'examen se passe en plein écran, sous surveillance : préparez-vous avant de commencer.`,
+    langue: eleve.langue,
+    sujet: 'Examen : {titre}',
+    texte: 'Bonjour {pseudo},\n\n{pseudo2} vous a inscrit à l\'examen « {titre} » ({nombre_questions} questions).\n\nRetrouvez-le dans « Mes examens » :\n{urlSite}/profil/examens\n\nL\'examen se passe en plein écran, sous surveillance : préparez-vous avant de commencer.',
+      valeurs: { titre: examen.titre, pseudo: eleve.pseudo, pseudo2: utilisateur.pseudo, nombre_questions: examen.nombre_questions, urlSite: config.urlSite },
   }).catch(() => {});
   return { id: eleve.id, pseudo: eleve.pseudo };
 }
@@ -71,8 +73,10 @@ export async function ajouterClasse(utilisateur, id, { classeId } = {}) {
   for (const eleve of inscrits) {
     envoyerCourriel({
       a: eleve.email,
-      sujet: `Examen : ${examen.titre}`,
-      texte: `Bonjour ${eleve.pseudo},\n\n${utilisateur.pseudo} a inscrit votre classe « ${classe.nom} » à l'examen « ${examen.titre} » (${examen.nombre_questions} questions).\n\nRetrouvez-le dans « Mes examens » :\n${config.urlSite}/profil/examens\n\nL'examen se passe en plein écran, sous surveillance : préparez-vous avant de commencer.`,
+      langue: eleve.langue,
+      sujet: 'Examen : {titre}',
+      texte: 'Bonjour {pseudo},\n\n{pseudo2} a inscrit votre classe « {nom} » à l\'examen « {titre} » ({nombre_questions} questions).\n\nRetrouvez-le dans « Mes examens » :\n{urlSite}/profil/examens\n\nL\'examen se passe en plein écran, sous surveillance : préparez-vous avant de commencer.',
+      valeurs: { titre: examen.titre, pseudo: eleve.pseudo, pseudo2: utilisateur.pseudo, nom: classe.nom, nombre_questions: examen.nombre_questions, urlSite: config.urlSite },
     }).catch(() => {});
   }
   return { inscrits: inscrits.length };
@@ -103,7 +107,7 @@ export async function ouvrir(utilisateur, id) {
   const examen = await monExamen(utilisateur, id);
   if (!['BROUILLON', 'ARCHIVE'].includes(examen.statut)) throw new ErreurApi(409, 'Cet examen est déjà ouvert');
   if (examen.nombre_questions < MINIMUM_QUESTIONS) {
-    throw new ErreurApi(409, `Il faut au moins ${MINIMUM_QUESTIONS} questions pour ouvrir l’examen (RG-03)`);
+    throw new ErreurApi(409, 'Il faut au moins {MINIMUM_QUESTIONS} questions pour ouvrir l’examen (RG-03)', undefined, { MINIMUM_QUESTIONS });
   }
   const { eleves } = await obtenirExamen(utilisateur, id);
   if (eleves.length === 0) throw new ErreurApi(409, 'Ajoutez au moins un élève avant d’ouvrir l’examen');

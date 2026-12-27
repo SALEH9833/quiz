@@ -47,7 +47,7 @@ export async function changerStatut(id, statutsAutorises, nouveauStatut, motif) 
 }
 export async function auteurDuQuiz(quizId) {
   const { rows } = await requete(
-    'SELECT u.pseudo, u.email, u.actif FROM quiz q JOIN utilisateur u ON u.id = q.createur_id WHERE q.id = $1',
+    'SELECT u.pseudo, u.email, u.actif, u.langue FROM quiz q JOIN utilisateur u ON u.id = q.createur_id WHERE q.id = $1',
     [quizId]
   );
   return rows[0] ?? null;

@@ -79,6 +79,3 @@ export function pluriel(nombre, singulier, pluriel) {
 export function fraction(a, b) {
   return `\u2066${a} / ${b}\u2069`
 }
-
-// Pour une partie du site pas encore traduite : elle reste en français, de gauche à droite, même en arabe
-export const FRANCAIS = LANGUE === 'fr' ? {} : { lang: 'fr', dir: 'ltr' }

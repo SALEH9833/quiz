@@ -4,6 +4,7 @@ import { config } from '../../config.js';
 import { ErreurApi } from '../../middlewares/erreurs.js';
 import { creerJeton as jetonSession } from '../../middlewares/authentification.js';
 import { envoyerCourriel } from '../../courriel.js';
+import { t } from '../../langue.js';
 import * as depot from './comptes.depot.js';
 import jwt from 'jsonwebtoken';
 import * as df from '../../securite/deuxFacteurs.js';
@@ -233,7 +234,7 @@ export function hacheInutilisable() {
 }
 
 // Toujours la même réponse, que l'e-mail existe ou non : on ne révèle pas qui a un compte
-export async function motDePasseOublie({ email } = {}) {
+export async function motDePasseOublie({ email } = {}, langue) {
   if (typeof email !== 'string' || email.length > 255 || !EMAIL.test(email)) {
     throw new ErreurApi(400, 'Adresse e-mail invalide');
   }
@@ -242,8 +243,10 @@ export async function motDePasseOublie({ email } = {}) {
   const { lien } = await nouveauLien(utilisateur.id, DUREE_LIEN_MINUTES);
   await envoyerCourriel({
     a: utilisateur.email,
+    langue: langue ?? utilisateur.langue,
     sujet: 'Réinitialiser votre mot de passe',
-    texte: `Bonjour ${utilisateur.pseudo},\n\nPour choisir un nouveau mot de passe, ouvrez ce lien (valable ${DUREE_LIEN_MINUTES} minutes, une seule fois) :\n${lien}\n\nSi vous n'avez rien demandé, ignorez ce message.`,
+    texte: 'Bonjour {pseudo},\n\nPour choisir un nouveau mot de passe, ouvrez ce lien (valable {DUREE_LIEN_MINUTES} minutes, une seule fois) :\n{lien}\n\nSi vous n\'avez rien demandé, ignorez ce message.',
+      valeurs: { pseudo: utilisateur.pseudo, DUREE_LIEN_MINUTES, lien },
   });
 }
 
@@ -273,16 +276,19 @@ const ROLES_CREABLES = ['JOUEUR', 'CREATEUR', 'ADMIN'];
 export async function creerCompteParAdmin(admin, { pseudo, email, role = 'JOUEUR' } = {}) {
   validerPseudo(pseudo);
   validerEmail(email);
-  if (!ROLES_CREABLES.includes(role)) throw new ErreurApi(400, `Rôle : ${ROLES_CREABLES.join(', ')}`);
+  if (!ROLES_CREABLES.includes(role)) throw new ErreurApi(400, 'Rôle : {v1}', undefined, { v1: ROLES_CREABLES.join(', ') });
   const compte = await depot.creerUtilisateur({
     pseudo: pseudo.trim(), email: email.trim().toLowerCase(), motDePasseHache: await hacheInutilisable(), role,
   }).catch(doublon);
   const { lien, expireLe } = await (role === 'JOUEUR' ? lienBienvenue(compte.id) : lienActivation(compte.id));
-  const quoi = { JOUEUR: 'un compte', CREATEUR: 'un compte professeur', ADMIN: 'un compte administrateur' }[role];
+  const quoi = t(admin.langue, { JOUEUR: 'un compte', CREATEUR: 'un compte professeur', ADMIN: 'un compte administrateur' }[role]);
+  const nomCompte = t(admin.langue, { JOUEUR: 'compte', CREATEUR: 'compte professeur', ADMIN: 'compte administrateur' }[role]);
   await envoyerCourriel({
     a: compte.email,
-    sujet: `Votre ${quoi.replace('un ', '')} sur ${config.urlSite.replace(/^https?:\/\//, '')}`,
-    texte: `Bonjour ${compte.pseudo},\n\nL'administration (${admin.pseudo}) vous a créé ${quoi}.\n\nPour l'activer et choisir votre mot de passe, ouvrez ce lien (valable ${DUREE_ACTIVATION_JOURS} jours, une seule fois) :\n${lien}\n\nVotre pseudo : ${compte.pseudo}\nVotre identifiant de connexion : cette adresse e-mail.\n\nSi vous ne vous attendiez pas à ce message, ignorez-le.`,
+    langue: admin.langue,
+    sujet: 'Votre {v1} sur {v2}',
+    texte: 'Bonjour {pseudo},\n\nL\'administration ({pseudo2}) vous a créé {quoi}.\n\nPour l\'activer et choisir votre mot de passe, ouvrez ce lien (valable {DUREE_ACTIVATION_JOURS} jours, une seule fois) :\n{lien}\n\nVotre pseudo : {pseudo}\nVotre identifiant de connexion : cette adresse e-mail.\n\nSi vous ne vous attendiez pas à ce message, ignorez-le.',
+      valeurs: { v1: nomCompte, v2: config.urlSite.replace(/^https?:\/\//, ''), pseudo: compte.pseudo, pseudo2: admin.pseudo, quoi, DUREE_ACTIVATION_JOURS, lien },
   });
   return { utilisateur: compte, lien, expireLe };
 }

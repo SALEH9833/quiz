@@ -7,23 +7,24 @@ import { EtatVide } from '../../composants/EtatVide.jsx'
 import { Icone } from '../../composants/Icone.jsx'
 import { MessageErreur } from '../../composants/MessageErreur.jsx'
 import { pluriel } from '../../outils/format.js'
+import { t } from '../../outils/langue.js'
 
-const STATUTS_EXAMEN = { BROUILLON: 'En préparation', PUBLIE: 'Ouvert', ARCHIVE: 'Fermé' }
+const STATUTS_EXAMEN = { BROUILLON: t('En préparation'), PUBLIE: t('Ouvert'), ARCHIVE: t('Fermé') }
 
 // Mes examens : les quiz privés pour mes élèves, avec les écarts à regarder
 export function Examens() {
   const { donnees, erreur, chargement, recharger } = useApi('/createur/examens')
   return (
     <>
-      <EnTetePage titre="Examens" resume={<>Des quiz privés pour vos élèves, passés en plein écran sous surveillance. <Link to="/surveillance-des-examens">Ce que la surveillance voit, et ses limites</Link>.</>}>
-        <Link to="/createur/nouveau?mode=EXAMEN" className="bouton bouton-pilule"><Icone nom="plus" taille={16} /> Nouvel examen</Link>
+      <EnTetePage titre={t('Examens')} resume={<>{t('Des quiz privés pour vos élèves, passés en plein écran sous surveillance.')}{' '}<Link to="/surveillance-des-examens">{t('Ce que la surveillance voit, et ses limites')}</Link>.</>}>
+        <Link to="/createur/nouveau?mode=EXAMEN" className="bouton bouton-pilule"><Icone nom="plus" taille={16} />{' '}{t('Nouvel examen')}</Link>
       </EnTetePage>
       {chargement && !donnees && <Chargement />}
       <MessageErreur erreur={erreur} reessayer={recharger} />
       {donnees?.length === 0 && (
-        <EtatVide icone="examen" titre="Aucun examen pour l’instant"
-          texte="Créez un quiz de type « Examen privé », ajoutez vos élèves, puis ouvrez-le.">
-          <Link to="/createur/nouveau?mode=EXAMEN" className="bouton bouton-pilule"><Icone nom="plus" taille={16} /> Créer un examen</Link>
+        <EtatVide icone="examen" titre={t('Aucun examen pour l’instant')}
+          texte={t('Créez un quiz de type « Examen privé », ajoutez vos élèves, puis ouvrez-le.')}>
+          <Link to="/createur/nouveau?mode=EXAMEN" className="bouton bouton-pilule"><Icone nom="plus" taille={16} />{' '}{t('Créer un examen')}</Link>
         </EtatVide>
       )}
       {donnees?.length > 0 && (
@@ -45,9 +46,9 @@ export function Examens() {
                 {x.incidentsNonVus > 0 && <span className="badge statut-refuse">{pluriel(x.incidentsNonVus, 'nouvel écart', 'nouveaux écarts')}</span>}
               </div>
               <div className="carte-actions">
-                <Link to={`/createur/examens/${x.id}`} className="bouton bouton-petit">Élèves et résultats <Icone nom="fleche" taille={16} /></Link>
+                <Link to={`/createur/examens/${x.id}`} className="bouton bouton-petit">{t('Élèves et résultats')}{' '}<Icone nom="fleche" taille={16} /></Link>
                 {x.statut === 'BROUILLON' && (
-                  <Link to={`/createur/quiz/${x.id}`} className="bouton bouton-secondaire bouton-petit"><Icone nom="modifier" taille={16} /> Questions</Link>
+                  <Link to={`/createur/quiz/${x.id}`} className="bouton bouton-secondaire bouton-petit"><Icone nom="modifier" taille={16} />{' '}{t('Questions')}</Link>
                 )}
               </div>
             </li>

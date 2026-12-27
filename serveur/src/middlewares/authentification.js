@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { config } from '../config.js';
 import { ErreurApi } from './erreurs.js';
-import { trouverPourSession } from '../fonctionnalites/comptes/comptes.depot.js';
+import { trouverPourSession, changerLangue } from '../fonctionnalites/comptes/comptes.depot.js';
 
 export const NOM_COOKIE = 'session';
 // Chaque sorte de jeton a son audience : un jeton de partie ou de salle ne vaut jamais comme session
@@ -47,6 +47,10 @@ export async function lireSession(req, res, next) {
   // Mot de passe réinitialisé après l'ouverture de cette session : elle ne vaut plus rien
   if (change && iat < Math.floor(new Date(change).getTime() / 1000)) return next();
   req.utilisateur = utilisateur;
+  // Le site est utilisé dans une autre langue : le compte la retient (pour ses e-mails), sans attendre
+  if (req.get('x-langue') && req.langue && utilisateur.langue !== req.langue) {
+    changerLangue(utilisateur.id, req.langue).catch(() => {});
+  }
   // Activité : on prolonge la session (fenêtre glissante), sauf au-delà de 12 h depuis la connexion
   const maintenant = Math.floor(Date.now() / 1000);
   const depuis = debut ?? iat;

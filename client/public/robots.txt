@@ -7,5 +7,6 @@ Disallow: /profil
 Disallow: /compte
 Disallow: /partie/
 Disallow: /examen/
+Disallow: /partage/
 
 Sitemap: https://quiz.salehmahamatsaleh.com/sitemap.xml

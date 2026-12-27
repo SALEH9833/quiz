@@ -161,3 +161,13 @@ Mesuré en local avec 130 élèves sans compte, tous derrière la même adresse 
 Étape 3 : tester : se connecter, Mon compte, Notifications, « Activer sur cet appareil », accepter la demande du navigateur, puis s'envoyer un message depuis un autre compte.
 
 Changer les clés désabonne tous les appareils : chacun devra réactiver les notifications. Sur iPhone et iPad, les notifications marchent seulement quand le site est installé sur l'écran d'accueil (iOS 16.4 ou plus récent).
+
+## Google Search Console (indexation)
+
+Étape 1 : ouvrir https://search.google.com/search-console et ajouter une propriété de type Domaine : salehmahamatsaleh.com.
+
+Étape 2 : Google donne un enregistrement TXT : l'ajouter dans Cloudflare, DNS (type TXT, nom @), puis cliquer Vérifier.
+
+Étape 3 : menu Sitemaps : envoyer https://quiz.salehmahamatsaleh.com/sitemap.xml. Le plan se met à jour tout seul à chaque nouveau quiz ou cours publié.
+
+Étape 4 : menu Inspection de l'URL : coller l'adresse d'un quiz, puis Demander une indexation pour accélérer la première fois. Les premières pages apparaissent en général en quelques jours.

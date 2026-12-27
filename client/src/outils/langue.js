@@ -11,6 +11,9 @@ export const LANGUES = {
 
 function lireLangue() {
   try {
+    // ?langue=en ou ar dans l'adresse (lien partagé, moteur de recherche) : prioritaire, et retenue
+    const demandee = new URLSearchParams(window.location.search).get('langue')
+    if (demandee && LANGUES[demandee]) { localStorage.setItem('langue', demandee); return demandee }
     const choisie = localStorage.getItem('langue')
     if (choisie && LANGUES[choisie]) return choisie
   } catch { /* stockage bloqué : français */ }

@@ -1,4 +1,4 @@
-% Cahier des charges de l'application de quiz, version 11 du document (application en ligne, v2.23.0)
+% Cahier des charges de l'application de quiz, version 12 du document (application en ligne, v2.24.0)
 % Compiler : pdflatex cahier-des-charges.tex (deux fois, pour la table des matières)
 \documentclass[11pt,a4paper]{article}
 
@@ -34,7 +34,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small\color{marrondoux}Cahier des charges --- application de quiz}
-\fancyhead[R]{\small\color{marrondoux}Version 11 du document --- 27 décembre 2026}
+\fancyhead[R]{\small\color{marrondoux}Version 12 du document --- 27 décembre 2026}
 \fancyfoot[C]{\small\thepage}
 \renewcommand{\headrulewidth}{0.3pt}
 
@@ -79,9 +79,9 @@
   \begin{tabular}{rl}
     \textbf{Auteur} & Saleh \\
     \textbf{Dépôt} & \url{https://github.com/SALEH9833/quiz} \\
-    \textbf{Version du document} & 11 --- 27 décembre 2026 \\
-    \textbf{Versions précédentes} & 10 --- 27 décembre (v2.22.0) ; 9 --- 27 décembre (v2.21.0) ; 8 --- 26 décembre (v2.20.0) ; 7 --- 26 décembre (v2.19.0) ; 6 --- 22 décembre (v2.10.0) ; 5 --- 21 décembre (v2.9.2) ; 4 --- 21 décembre (v2.5.0) ; 3 --- 14 décembre ; 2 --- 9 décembre ; 1 --- 8 décembre 2026 \\
-    \textbf{Application} & version 2.23.0, en ligne \\
+    \textbf{Version du document} & 12 --- 27 décembre 2026 \\
+    \textbf{Versions précédentes} & 11 --- 27 décembre (v2.23.0) ; 10 --- 27 décembre (v2.22.0) ; 9 --- 27 décembre (v2.21.0) ; 8 --- 26 décembre (v2.20.0) ; 7 --- 26 décembre (v2.19.0) ; 6 --- 22 décembre (v2.10.0) ; 5 --- 21 décembre (v2.9.2) ; 4 --- 21 décembre (v2.5.0) ; 3 --- 14 décembre ; 2 --- 9 décembre ; 1 --- 8 décembre 2026 \\
+    \textbf{Application} & version 2.24.0, en ligne \\
     \textbf{Adresse} & \url{https://quiz.salehmahamatsaleh.com} \\
     \textbf{Marque} & YümmaDev (\url{https://yummadev.com}) \\
     \textbf{Contact} & contact@yummadev.com \\
@@ -213,6 +213,7 @@ La colonne État donne l'état dans la version 2.10.0 : \fait{} ou \partiel{} (l
   \codevdeux{BF-P32} & Choisir le thème : clair, sombre, ou automatique (comme le réglage de l'appareil) ; le choix est retenu sur l'appareil & Tous & \fait \\
   \codevdeux{BF-P33} & Choisir la langue de l'interface : français, anglais ou arabe (écrit de droite à gauche) ; le choix est retenu sur l'appareil, et le compte reçoit ses e-mails dans sa langue & Tous & \fait \\
   \codevdeux{BF-P34} & Installer le site comme une application (écran d'accueil, plein écran), l'ouvrir sans réseau (page hors connexion), être prévenu d'une nouvelle version & Tous & \fait \\
+  \codevdeux{BF-P35} & Trouver le site dans les moteurs de recherche : plan du site à jour, titre et description de chaque page, versions anglaise et arabe, données structurées & Tous & \fait \\
   \codevdeux{BF-P24} & Écrire en privé à n'importe qui (contacts proposés ou recherche par pseudo) ; choisir qui peut m'écrire (tout le monde ou ma classe) ; bloquer une personne ; signaler un message & Joueur & \fait \\
 \end{besoins}
 
@@ -310,7 +311,7 @@ La colonne État donne l'état dans la version 2.10.0 : \fait{} ou \partiel{} (l
 \section{Règles de gestion}
 
 Ces règles fixent le comportement de l'application ; le serveur les vérifie toutes.
-Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se sont ajoutées, RG-40 à RG-58 viennent de la version 2 et RG-59 à RG-66 de la phase 8, RG-67 et RG-68 de la phase 9.
+Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se sont ajoutées, RG-40 à RG-58 viennent de la version 2 et RG-59 à RG-66 de la phase 8, RG-67 à RG-69 de la phase 9.
 
 \subsection*{Quiz}
 \begin{itemize}
@@ -393,6 +394,7 @@ Les règles RG-01 à RG-17 viennent de la première version ; les suivantes se s
   \item \textbf{RG-66} L'aperçu d'un lien partagé ne montre que ce qui est déjà public : un quiz publié et public, un cours publié et non masqué, le profil public d'un professeur actif. Pour toute autre adresse, l'aperçu reste celui de l'accueil. Les textes sont échappés, et seules les images du site (ou en https) sont reprises.
   \item \textbf{RG-67} Le thème est retenu sur l'appareil ; la langue aussi, et un compte connecté la retient pour ses e-mails et les messages du serveur. Les quiz, les cours et les noms des catégories créées par les professeurs restent écrits comme leur auteur les a écrits ; seules les catégories communes sont traduites.
   \item \textbf{RG-68} Le service worker ne garde jamais les réponses de l'API : les scores, les sessions et les examens sont toujours lus en direct. Un abonnement aux notifications n'est accepté que vers un vrai service de notification (https, Google, Mozilla, Apple ou Microsoft), dix appareils au plus par compte ; un appareil désabonné est oublié.
+  \item \textbf{RG-69} Le plan du site et les données structurées ne montrent que ce qui est public ; les espaces privés, la connexion et les pages de jeu sont marqués noindex. Une adresse avec ?langue= donne la page dans cette langue et la retient.
   \item \textbf{RG-64} En session « sans correction », le serveur ne renvoie ni juste ou faux, ni points, ni score pendant le quiz ; à la fin, le score seul, sans la correction. Le professeur voit tout.
 \end{itemize}
 
@@ -510,6 +512,7 @@ La v2.21.0 ajoute le thème clair, sombre ou automatique (BF-P32) et la langue d
 les pages publiques, les cours, le jeu et les sessions sont traduits en anglais et en arabe. La v2.22.0 traduit
 l'espace élève, l'espace professeur, l'administration, les messages d'erreur du serveur et les e-mails.
 La v2.23.0 rend le site installable (BF-P34) et ajoute les notifications (BF-C35).
+La v2.24.0 prépare l'indexation par les moteurs de recherche (BF-P35).
 
 \subsection*{Prévu ensuite}
 \begin{itemize}

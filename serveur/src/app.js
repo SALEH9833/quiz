@@ -29,8 +29,8 @@ import { config } from './config.js';
 import { confianceProxy } from './securite/ipClient.js';
 import { clePersonne } from './securite/cleLimite.js';
 import { bloquerSondes, surveiller } from './securite/journal.js';
-import { apercuPage, injecter } from './partage.js';
-import { lireLangue } from './langue.js';
+import { apercuPage, injecter, planDuSite } from './partage.js';
+import { lireLangue, langueValide } from './langue.js';
 import { routesNotifications } from './fonctionnalites/notifications/notifications.js';
 export const app = express();
 
@@ -140,6 +140,11 @@ if (!config.test && existsSync(site)) {
   app.get('/sw.js', limiteSite, (req, res) => res.sendFile(dansSite('sw.js'), { headers: {
     'Cache-Control': 'no-cache', 'Service-Worker-Allowed': '/',
   } }));
+  // Le plan du site pour les moteurs de recherche : toutes les pages publiques, à jour (gardé 1 h)
+  app.get('/sitemap.xml', limiteSite, async (req, res) => {
+    const adresse = (readFileSync(accueil, 'utf8').match(/<link rel="canonical" href="(https?:\/\/[^"/]+)/) ?? [])[1] ?? config.urlSite;
+    res.set('Cache-Control', 'public, max-age=3600').type('application/xml').send(await planDuSite(adresse));
+  });
   app.use(express.static(site, { index: false }));
   // security.txt (RFC 9116) : comment signaler une faille. Le dossier commence par un point, express.static l'ignore
   app.get('/.well-known/security.txt', limiteSite, (req, res) => res.sendFile(dansSite('.well-known/security.txt'), { dotfiles: 'allow' }));
@@ -149,7 +154,9 @@ if (!config.test && existsSync(site)) {
   const pageAccueil = readFileSync(accueil, 'utf8');
   app.get(/.*/, limiteSite, async (req, res) => {
     let page = pageAccueil;
-    try { page = injecter(pageAccueil, await apercuPage(req.path)); } catch { /* base indisponible : aperçu général */ }
+    // ?langue=en ou ar : la page dans cette langue (pour les moteurs de recherche et les liens partagés)
+    const langue = langueValide(typeof req.query.langue === 'string' ? req.query.langue : 'fr');
+    try { page = injecter(pageAccueil, await apercuPage(req.path, langue), { chemin: req.path, langue }); } catch { /* base indisponible : aperçu général */ }
     res.set('Cache-Control', 'no-cache').type('html').send(page);
   });
 }

@@ -38,15 +38,15 @@ export async function creerPartie({ quizId, joueurId, jetonPartage, sessionId = 
 }
 
 // La prochaine question sans réponse, SANS les bonnes réponses (BNF-03).
-// Par défaut, l'ordre des questions est tiré au hasard pour CHAQUE partie (md5 de la partie + la question) :
-// deux joueurs côte à côte n'ont pas la même question au même moment, et l'ordre d'une partie
-// reste stable si on recharge la page ; les réponses sont mélangées.
-// Session « même ordre pour tous » (ordre_aleatoire = false) : l'ordre de l'éditeur, questions et réponses.
+// Partie seule (sans session) : l'ordre des questions est tiré au hasard pour CHAQUE partie (md5 de la
+// partie + la question), stable si on recharge la page ; les réponses sont mélangées.
+// Session : l'ordre de l'éditeur, questions et réponses, sauf « chacun à son rythme » quand le professeur
+// a choisi de mélanger (questions_melangees) : deux voisins n'ont pas la même question au même moment.
 // « position » : le rang de la question dans CETTE partie.
 export async function questionSuivante(quizId, partieId, c = base) {
   const { rows } = await c.query(
     `WITH reglage AS (
-       SELECT COALESCE(s.ordre_aleatoire, true) AS melange
+       SELECT CASE WHEN s.id IS NULL THEN true ELSE s.ordre_aleatoire AND s.questions_melangees END AS melange
        FROM partie p LEFT JOIN session s ON s.id = p.session_id
        WHERE p.id = $2
      )

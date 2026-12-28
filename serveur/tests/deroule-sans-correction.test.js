@@ -89,7 +89,7 @@ describe('Chacun à son rythme, sans correction', () => {
   it('se choisit aussi dans la salle d’attente ; en direct, « sans correction » n’a pas de sens', async () => {
     const { body: s } = await prof.post(`${API}/createur/sessions`).send({ quizId: publie.id }).expect(201);
     let { body } = await prof.patch(`${API}/createur/sessions/${s.id}`).send({ ordreAleatoire: true, pilote: false, sansCorrection: true }).expect(200);
-    assert.deepEqual(body, { ordreAleatoire: true, pilote: false, sansCorrection: true });
+    assert.deepEqual(body, { ordreAleatoire: true, pilote: false, sansCorrection: true, melanger: false });
     ({ body } = await prof.patch(`${API}/createur/sessions/${s.id}`).send({ ordreAleatoire: false }).expect(200));
     assert.equal(body.sansCorrection, false);
     await prof.patch(`${API}/createur/sessions/${s.id}`).send({ sansCorrection: 'oui' }).expect(400);

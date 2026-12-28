@@ -1,4 +1,5 @@
-import { CHRONO_PAR_DEFAUT, ORDRES, reglagesDeroule } from '../../outils/deroule.js'
+import { CHRONO_PAR_DEFAUT, ORDRES, estAsonRythme, reglagesDeroule } from '../../outils/deroule.js'
+import { ChoixOrdreQuestions } from '../../composants/ChoixOrdreQuestions.jsx'
 import { ChoixChrono } from '../../composants/ChoixChrono.jsx'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
@@ -115,6 +116,7 @@ function Lancement({ quizInitial, classeInitiale }) {
   const [appareils, setAppareils] = useState(ORDRE_APPAREILS)
   const [deroule, setDeroule] = useState('RYTHME')
   const [chrono, setChrono] = useState(CHRONO_PAR_DEFAUT)
+  const [melanger, setMelanger] = useState(false)       // à son rythme : l'ordre du quiz par défaut
   const [lieu, setLieu] = useState(classeInitiale ? 'MAISON' : 'CLASSE')   // CLASSE (en direct ou à son rythme) ou MAISON (devoir)
   const [pourClasse, setPourClasse] = useState(classeInitiale)           // devoir : '' (avec le code, sans compte) ou une classe
   const mesClasses = useApi('/createur/classes')
@@ -128,8 +130,8 @@ function Lancement({ quizInitial, classeInitiale }) {
     const choix = ANTI_TRICHE.find((x) => x.valeur === antiTriche)
     const commun = { quizId, appareils, surveillee: choix.surveillee, avertissements: choix.avertissements }
     const corps = devoir
-      ? { ...commun, devoir: true, echeance: sansLimite ? null : depuisChamp(limite), ...(pourClasse ? { classeId: pourClasse } : {}) }
-      : { ...commun, ...reglagesDeroule(deroule), ...(deroule === 'PILOTE' ? { chrono } : {}) }
+      ? { ...commun, devoir: true, melanger, echeance: sansLimite ? null : depuisChamp(limite), ...(pourClasse ? { classeId: pourClasse } : {}) }
+      : { ...commun, ...reglagesDeroule(deroule), ...(deroule === 'PILOTE' ? { chrono } : {}), ...(estAsonRythme(deroule) ? { melanger } : {}) }
     action.envoyer(() => api.post('/createur/sessions', corps))
       .then((s) => naviguer(`/createur/sessions/${s.id}`)).catch(() => {})
   }
@@ -206,7 +208,9 @@ function Lancement({ quizInitial, classeInitiale }) {
           </label>
         ))}
         {deroule === 'PILOTE' && <ChoixChrono valeur={chrono} changer={setChrono} />}
+        {estAsonRythme(deroule) && <ChoixOrdreQuestions valeur={melanger} changer={setMelanger} />}
       </fieldset>}
+      {devoir && <ChoixOrdreQuestions valeur={melanger} changer={setMelanger} />}
 
       <fieldset className="choix-mode choix-antitriche">
         <legend>{t('Anti-triche')}</legend>

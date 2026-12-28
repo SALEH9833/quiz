@@ -30,7 +30,7 @@ Fait : Mesure d'audience avec Cloudflare Web Analytics
 
 [ ] Recette manuelle complète, avec de vrais téléphones ([docs/recette.md](docs/recette.md))
 
-Fait : Phase 9 (v2.20.0 à v2.24.0) : aperçus des liens partagés, page sur les limites de la surveillance, thème clair, sombre ou automatique, tout le site en français, anglais et arabe (messages du serveur et e-mails compris), application installable, notifications et indexation
+Fait : Phase 9 (v2.20.0 à v2.25.0) : aperçus des liens partagés, page sur les limites de la surveillance, thème clair, sombre ou automatique, tout le site en français, anglais et arabe (messages du serveur et e-mails compris), application installable, notifications et indexation
 
 Prévu ensuite : publicité et contenus payants (phase 10).
 
@@ -57,6 +57,7 @@ Prévu ensuite : publicité et contenus payants (phase 10).
 | v2.9.2 | « Modifier mon profil » réservé au professeur connecté sur sa page ; connexion revérifiée au retour sur l'onglet ; exemples de cours et de fichier Moodle ; documentation à jour |
 | v2.9.3 | Nouvelle discussion : la liste des contacts défile dans sa carte, titre selon le compte ; cases à cocher qui ne rétrécissent plus |
 | v2.10.0 | Publication directe : le professeur publie lui-même après une vérification automatique, sans validation de l'administration ; l'administration retire un quiz avec un motif et crée des comptes |
+| v2.25.0 | Ordre des questions au choix du professeur : en session chacun à son rythme (et en devoir), les questions suivent par défaut l'ordre du quiz, le même pour tous ; le professeur peut choisir de les mélanger pour chaque élève, au lancement ou dans la salle d'attente |
 | v2.24.1 | Installation : à chaque visite depuis le navigateur, une suggestion « Installer l'application Quiz » s'affiche en bas de l'écran (Installer, ou la croix pour la cacher jusqu'à la prochaine visite) ; jamais pendant une partie, une session en direct ou un examen ; le bouton du menu et du pied de page est retiré |
 | v2.24.0 | Indexation : plan du site généré à chaque visite (quiz, cours et professeurs publics, avec leurs versions anglaise et arabe), titre et description propres à chaque page, pages dans une langue avec ?langue=en ou ar et balises hreflang, données structurées (Quiz, Course, ProfilePage, WebSite), noindex sur les espaces privés et les pages de jeu |
 | v2.23.0 | Application installable (PWA) : manifeste, icônes, service worker qui garde les fichiers du site et affiche une page hors connexion (l'API n'est jamais gardée), bouton « Installer l'application » et aide pour iPhone, bandeau « Nouvelle version disponible ». Notifications (Web Push) : un compte abonne ses appareils dans Mon compte et choisit ses types (messages, classe, examens, professeurs suivis, compte) ; seules les adresses des vrais services de notification sont acceptées (migration 047) |

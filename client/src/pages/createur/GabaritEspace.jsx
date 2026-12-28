@@ -41,7 +41,7 @@ function LienMessages() {
 // Le compteur : les écarts d'élèves que le professeur n'a pas encore vus
 function LienExamens() {
   const examens = useApi('/createur/examens')
-  const nouveaux = examens.donnees?.reduce((t, x) => t + x.incidentsNonVus, 0)
+  const nouveaux = examens.donnees?.reduce((total, x) => total + x.incidentsNonVus, 0)
   return <Lien to="/createur/examens" icone="examen" compteur={nouveaux}>{t('Examens')}</Lien>
 }
 

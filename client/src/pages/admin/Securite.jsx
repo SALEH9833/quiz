@@ -15,7 +15,7 @@ const TYPES = {
   ACCES_REFUSE: { libelle: t('Accès refusés'), court: t('Accès refusé'), icone: 'cadenas', aide: t('Espace professeur ou admin, sans le droit') },
   SONDE: { libelle: t('Sondes de robots'), court: 'Sonde', icone: 'alerte', aide: t('Adresses comme /.env ou /wp-login.php') },
 }
-const FILTRES = [{ valeur: '', libelle: t('Tout') }, ...Object.entries(TYPES).map(([valeur, t]) => ({ valeur, libelle: t.libelle }))]
+const FILTRES = [{ valeur: '', libelle: t('Tout') }, ...Object.entries(TYPES).map(([valeur, ty]) => ({ valeur, libelle: ty.libelle }))]
 const quand = (d) => new Date(d).toLocaleString(LOCALE, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
 
 // Le journal de sécurité : ce qui ressemble à une attaque, sur les 30 derniers jours
@@ -34,12 +34,12 @@ export function Securite() {
       {r && (
         <>
           <ul className="securite-chiffres" aria-label={t('Les dernières 24 heures')}>
-            {Object.entries(TYPES).map(([cle, t]) => (
+            {Object.entries(TYPES).map(([cle, ty]) => (
               <li key={cle} className={r.dernieres24h[cle] > 0 ? 'actif' : ''}>
-                <span className="securite-icone"><Icone nom={t.icone} taille={20} /></span>
+                <span className="securite-icone"><Icone nom={ty.icone} taille={20} /></span>
                 <strong>{r.dernieres24h[cle]}</strong>
-                <span>{t.libelle}</span>
-                <small>{t.aide}{' '}{t('· 24 h')}</small>
+                <span>{ty.libelle}</span>
+                <small>{ty.aide}{' '}{t('· 24 h')}</small>
               </li>
             ))}
           </ul>
@@ -51,7 +51,7 @@ export function Securite() {
                 {r.adresses.map((a) => (
                   <li key={a.ip}>
                     <code>{a.ip}</code>
-                    <span className="securite-types">{a.types.map((t) => <span key={t} className={`puce-securite puce-${t.toLowerCase()}`}>{TYPES[t]?.court ?? t}</span>)}</span>
+                    <span className="securite-types">{a.types.map((ty) => <span key={ty} className={`puce-securite puce-${ty.toLowerCase()}`}>{TYPES[ty]?.court ?? ty}</span>)}</span>
                     <strong>{a.nombre}</strong>
                     <small>{t('dernier :')}{' '}{quand(a.dernier)}</small>
                   </li>

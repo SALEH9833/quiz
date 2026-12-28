@@ -84,26 +84,26 @@ export function Guide() {
         <p>{t('Plus rapide : préparez vos questions dans Excel (ou CSV, HTML, JSON) puis, dans le quiz, « Importer ». Chaque exemple ci-dessous se télécharge dans les 4 formats et s’importe tel quel.')}</p>
         <Telechargements titre={t('tous les types')} questions={TOUS_LES_EXEMPLES} />
         <nav className="guide-sommaire" aria-label={t('Types de question')}>
-          {TYPES.map((t) => <a key={t.type} href={`#guide-${t.type}`}>{t.titre}</a>)}
+          {TYPES.map((ty) => <a key={ty.type} href={`#guide-${ty.type}`}>{ty.titre}</a>)}
           <a href="#guide-cours">{t('Écrire un cours en chapitres')}</a>
         </nav>
       </article>
 
-      {TYPES.map((t) => (
-        <article key={t.type} id={`guide-${t.type}`} className="carte guide-type">
-          <h2>{t.titre}</h2>
-          <p className="guide-eleve"><Icone nom="utilisateur" taille={16} /> {t.eleve}</p>
+      {TYPES.map((ty) => (
+        <article key={ty.type} id={`guide-${ty.type}`} className="carte guide-type">
+          <h2>{ty.titre}</h2>
+          <p className="guide-eleve"><Icone nom="utilisateur" taille={16} /> {ty.eleve}</p>
           <div className="guide-colonnes">
             <div>
               <h3>{t('Dans votre compte')}</h3>
-              <ol>{t.etapes.map((e) => <li key={e}>{e}</li>)}</ol>
+              <ol>{ty.etapes.map((e) => <li key={e}>{e}</li>)}</ol>
             </div>
             <div>
               <h3>{t('Bon à savoir')}</h3>
-              <ul>{t.conseils.map((c) => <li key={c}>{c}</li>)}</ul>
+              <ul>{ty.conseils.map((c) => <li key={c}>{c}</li>)}</ul>
             </div>
           </div>
-          <Telechargements titre={t.titre} questions={EXEMPLES[t.type]} />
+          <Telechargements titre={ty.titre} questions={EXEMPLES[ty.type]} />
         </article>
       ))}
 

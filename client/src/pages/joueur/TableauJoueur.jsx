@@ -27,12 +27,12 @@ export function TableauJoueur() {
   const [tri, setTri] = useState({ cle: 'date', sens: 'desc' })
   const parties = donnees ?? []
 
-  const bonnes = parties.reduce((t, p) => t + p.bonnesReponses, 0)
-  const questions = parties.reduce((t, p) => t + p.nombreQuestions, 0)
+  const bonnes = parties.reduce((total, p) => total + p.bonnesReponses, 0)
+  const questions = parties.reduce((total, p) => total + p.nombreQuestions, 0)
   const chiffres = [
     [t('Parties jouées'), parties.length],
     [t('Meilleur score'), parties.reduce((m, p) => Math.max(m, p.score), 0)],
-    [t('Points cumulés'), parties.reduce((t, p) => t + p.score, 0)],
+    [t('Points cumulés'), parties.reduce((total, p) => total + p.score, 0)],
     [t('Bonnes réponses'), `${questions ? Math.round((bonnes / questions) * 100) : 0} %`],
   ]
 

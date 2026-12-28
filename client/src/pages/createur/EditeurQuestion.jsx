@@ -139,10 +139,10 @@ export function EditeurQuestion({ question, enregistrer, annuler }) {
 
       <fieldset className="types">
         <legend>{t('Type')}</legend>
-        {TYPES_QUESTION.map((t) => (
-          <label key={t.valeur} className="option">
-            <input type="radio" name="type" value={t.valeur} checked={type === t.valeur} onChange={() => changerType(t.valeur)} />
-            {t.libelle}
+        {TYPES_QUESTION.map((ty) => (
+          <label key={ty.valeur} className="option">
+            <input type="radio" name="type" value={ty.valeur} checked={type === ty.valeur} onChange={() => changerType(ty.valeur)} />
+            {ty.libelle}
           </label>
         ))}
       </fieldset>

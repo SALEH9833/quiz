@@ -58,7 +58,7 @@ export function Rapports() {
                 ...categories.map((c) => ({ valeur: c.id, libelle: c.nom, nombre: c.nombre }))]} />
           </div>
           <div className="barre-outils filtres-rapport">
-            <Segments libelle={t('Type')} valeur={type} changer={(t) => changer('type', t)} options={TYPES} />
+            <Segments libelle={t('Type')} valeur={type} changer={(v) => changer('type', v)} options={TYPES} />
             <label className="champ-date">{t('Du')}
               <input type="date" value={du} max={au || undefined} onChange={(e) => changer('du', e.target.value)} />
             </label>

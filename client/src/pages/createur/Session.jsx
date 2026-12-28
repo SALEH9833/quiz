@@ -15,7 +15,8 @@ import { ChoixChrono } from '../../composants/ChoixChrono.jsx'
 import { QuestionDirect } from './QuestionDirect.jsx'
 import { SuiviDevoir } from './SuiviDevoir.jsx'
 import { etapesDirect } from '../../outils/etapesDirect.js'
-import { ORDRES, derouleDe, reglagesDeroule } from '../../outils/deroule.js'
+import { ORDRES, derouleDe, estAsonRythme, reglagesDeroule } from '../../outils/deroule.js'
+import { ChoixOrdreQuestions } from '../../composants/ChoixOrdreQuestions.jsx'
 import { ChoixAppareils } from '../../composants/ChoixAppareils.jsx'
 import { LIBELLES_APPAREILS, listeAppareils } from '../../outils/appareil.js'
 import { exporterCsv, exporterExcel, exporterPdf } from '../../outils/export.js'
@@ -147,6 +148,7 @@ function Direct({ session, direct, participants, connectes, agir, envoi, voir })
                   : t('Exclusion immédiate')}</span>
               )}
               {session.ordreAleatoire === false && <span><Icone nom="direct" taille={16} />{' '}{t('En direct, même question pour tous')}{session.pilote ? t(', vous pilotez') : ''}</span>}
+              {session.ordreAleatoire !== false && <span><Icone nom="melange" taille={16} />{' '}{session.melanger ? t('Questions mélangées pour chaque élève') : t('Questions dans l’ordre du quiz')}</span>}
               {session.sansCorrection && <span><Icone nom="masque" taille={16} />{' '}{t('Sans correction : l’élève ne voit ni juste/faux, ni ses points')}</span>}
             </span>
           </div>
@@ -295,6 +297,10 @@ function Direct({ session, direct, participants, connectes, agir, envoi, voir })
             {derouleDe(session) === 'PILOTE' && (
               <ChoixChrono valeur={session.chrono ?? null} desactive={envoi}
                 changer={(chrono) => agir(() => api.patch(`/createur/sessions/${session.id}`, { chrono }))} />
+            )}
+            {estAsonRythme(derouleDe(session)) && (
+              <ChoixOrdreQuestions valeur={Boolean(session.melanger)} desactive={envoi}
+                changer={(melanger) => agir(() => api.patch(`/createur/sessions/${session.id}`, { melanger }))} />
             )}
           </fieldset>
         )}

@@ -138,7 +138,7 @@ que le professeur lance le test, puis jouent chacun à leur rythme. À la fin : 
 | Méthode | Route | Accès | Corps / paramètres |
 | --- | --- | --- | --- |
 | POST | /parties/essai | Professeur | { quizId } : le professeur essaie son propre quiz (brouillon, examen…) comme un élève ; correction visible, sans surveillance ; la partie ne compte ni dans les statistiques, ni dans les rapports, ni au classement, et s'efface après 3 heures |
-| POST | /createur/sessions | Professeur | { quizId, surveillee?, appareils?, avertissements?, ordreAleatoire? } : un, deux ou les trois parmi ORDINATEUR, TABLETTE, TELEPHONE (les trois par défaut) ; avertissements (0, 1 ou 2) avant l'exclusion d'une session surveillée ; ordreAleatoire (true par défaut) : chacun à son rythme, ordre mélangé ; false : en direct, toute la classe sur la même question en même temps (ordre de l'éditeur, réponses comprises), avec correction puis classement après chaque question |
+| POST | /createur/sessions | Professeur | { quizId, surveillee?, appareils?, avertissements?, ordreAleatoire? } : un, deux ou les trois parmi ORDINATEUR, TABLETTE, TELEPHONE (les trois par défaut) ; avertissements (0, 1 ou 2) avant l'exclusion d'une session surveillée ; ordreAleatoire (true par défaut) : chacun à son rythme ; false : en direct, toute la classe sur la même question en même temps (ordre de l'éditeur, réponses comprises), avec correction puis classement après chaque question |
 | GET | /createur/sessions | Professeur | : ses 50 dernières sessions |
 | GET | /createur/sessions/:id | Professeur | : la session (etape : ATTENTE, EN_COURS, TERMINEE), connectes (en ligne il y a moins de 10 s) et ses participants (statut, score, avancement, appareil, écarts, enLigne, doublon : nom presque identique à un autre) |
 | DELETE | /createur/sessions/:id/participants/:participantId | Professeur | : retire un participant (doublon, intrus) ; 409 s'il a déjà commencé |
@@ -229,7 +229,7 @@ GET /createur/sessions/:id : chaque participant a derniereReponse { correcte (tr
 
 ## Salle, reprise et images
 
-PATCH /createur/sessions/:id : appareils, ordreAleatoire, pilote et sansCorrection jusqu'au lancement (409 après) ; retardataires (booléen) tant que la session est ouverte.
+PATCH /createur/sessions/:id : appareils, ordreAleatoire, pilote, sansCorrection et melanger jusqu'au lancement (409 après) ; retardataires (booléen) tant que la session est ouverte.
 Une fois le test lancé, POST /sessions/:code/participants répond 409 DEJA_LANCE, sauf si la session accepte les retardataires.
 POST /createur/sessions/:id/participants/:participantId/reprise : le professeur autorise un élève à reprendre (connexion perdue ou exclusion). Rouvrir le test ne compte pas comme un écart ; un exclu revient où il en était.
 POST /createur/images (créateur) : le corps est l'image elle-même (Content-Type image/png, image/jpeg ou image/webp, 1 Mo au plus, format vérifié sur les premiers octets). Réponse 201 { url }. GET /images/:id la sert à tous. Le champ image d'une question accepte https:// ou cette adresse.
@@ -461,3 +461,7 @@ Envois : nouveau message privé (MESSAGE), avis ou devoir de la classe (CLASSE),
 
 GET /sitemap.xml : le plan du site, généré à chaque demande (gardé 1 h) : les pages du site, chaque quiz publié et public, chaque cours publié et non masqué, chaque profil public de professeur, avec lastmod et les versions ?langue=en et ?langue=ar (xhtml:link hreflang).
 Les pages HTML (serveur/src/partage.js) : titre, description, adresse canonique, og:locale, hreflang (fr, en, ar, x-default) et données structurées JSON-LD (Quiz, Course, ProfilePage, WebSite à l'accueil). ?langue=en ou ar : html lang et dir, titres traduits, canonique avec la langue ; le site retient cette langue. Les espaces privés (/createur, /admin, /profil, /compte, /partie, /examen, /partage, liens d'activation), /connexion et /jouer reçoivent meta robots noindex.
+
+## Ordre des questions (v2.25.0)
+
+POST /createur/sessions accepte melanger (booléen, false par défaut), utile avec ordreAleatoire = true et pour un devoir. false : chaque élève reçoit les questions et les réponses dans l'ordre de l'éditeur, le même pour tous. true : l'ordre des questions et des réponses est mélangé pour chaque élève, stable s'il recharge la page. En direct (ordreAleatoire = false), melanger vaut toujours false. La session renvoie melanger ; PATCH /createur/sessions/:id { "melanger": true } le change jusqu'au lancement. Migration 048 : les sessions créées avant gardent l'ordre mélangé.

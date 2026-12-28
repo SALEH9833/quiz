@@ -32,7 +32,8 @@ function appareilsChoisis(appareils) {
 }
 
 // surveillee : plein écran obligatoire et exclusion ; avertissements : 0 (exclu au premier écart), 1 ou 2
-// ordreAleatoire : true, chaque élève a son ordre ; false, l'ordre du quiz pour tous (en direct)
+// ordreAleatoire : true, chaque élève avance à son rythme ; false, la même question pour tous (en direct)
+// melanger : à son rythme (et en devoir), l'ordre des questions est mélangé pour chaque élève ; sinon l'ordre du quiz
 // pilote : en direct, le professeur passe lui-même de la correction au classement puis à la question suivante
 // chrono : en piloté, la durée de chaque question (5 à 300 s, 10 par défaut), ou null pour aucun chrono
 const CHRONO_PAR_DEFAUT = 10;
@@ -54,7 +55,7 @@ function echeanceValide(echeance, nom = 'echeance') {
   return d;
 }
 
-export async function lancer(utilisateur, { quizId, surveillee = false, appareils = APPAREILS, avertissements = 0, ordreAleatoire = true, pilote = false, sansCorrection = false, chrono = CHRONO_PAR_DEFAUT, retardataires = false, devoir = false, echeance = null, classeId = null } = {}) {
+export async function lancer(utilisateur, { quizId, surveillee = false, appareils = APPAREILS, avertissements = 0, ordreAleatoire = true, pilote = false, sansCorrection = false, melanger = false, chrono = CHRONO_PAR_DEFAUT, retardataires = false, devoir = false, echeance = null, classeId = null } = {}) {
   chronoValide(chrono);
   if (typeof devoir !== 'boolean') throw new ErreurApi(400, 'devoir : true ou false');
   const limite = devoir ? echeanceValide(echeance) : null;
@@ -71,6 +72,7 @@ export async function lancer(utilisateur, { quizId, surveillee = false, appareil
   if (typeof ordreAleatoire !== 'boolean') throw new ErreurApi(400, 'ordreAleatoire : true ou false');
   if (typeof pilote !== 'boolean') throw new ErreurApi(400, 'pilote : true ou false');
   if (typeof sansCorrection !== 'boolean') throw new ErreurApi(400, 'sansCorrection : true ou false');
+  if (typeof melanger !== 'boolean') throw new ErreurApi(400, 'melanger : true ou false');
   if (typeof retardataires !== 'boolean') throw new ErreurApi(400, 'retardataires : true ou false');
   if (!Number.isInteger(avertissements) || avertissements < 0 || avertissements > 2) {
     throw new ErreurApi(400, 'avertissements : 0, 1 ou 2');
@@ -88,6 +90,7 @@ export async function lancer(utilisateur, { quizId, surveillee = false, appareil
         quizId, hoteId: utilisateur.id, code, surveillee, appareils: choisis, avertissements: surveillee ? avertissements : 0, ordreAleatoire,
         pilote: !ordreAleatoire && pilote, chrono, retardataires, devoir, echeance: limite, classeId,
         sansCorrection: ordreAleatoire && sansCorrection,           // chacun à son rythme, sans correction
+        melanger: ordreAleatoire && melanger,                       // à son rythme : ordre mélangé ou celui du quiz
       });
       // Un devoir pour la classe : chaque élève reçoit une notification
       if (devoir && classeId) {
@@ -173,7 +176,7 @@ export async function ajouterTemps(utilisateur, id, { secondes = 10 } = {}) {
 // Avant le lancement, le professeur peut encore changer les appareils et le déroulé, sans revenir en arrière
 // Les retardataires (entrer après le lancement) : modifiable à tout moment tant que la session est ouverte
 // Le chrono des questions pilotées : modifiable pendant le test aussi (il compte dès la question suivante)
-export async function modifier(utilisateur, id, { appareils, ordreAleatoire, pilote, sansCorrection, chrono, retardataires } = {}) {
+export async function modifier(utilisateur, id, { appareils, ordreAleatoire, pilote, sansCorrection, melanger, chrono, retardataires } = {}) {
   const session = await maSession(utilisateur, id);
   const reponse = {};
   if (chrono !== undefined) {
@@ -189,10 +192,10 @@ export async function modifier(utilisateur, id, { appareils, ordreAleatoire, pil
   // D'abord vérifier ce qui est envoyé (400), ensuite si c'est encore possible (409)
   const choisis = appareils !== undefined ? appareilsChoisis(appareils) : null;
   if ((ordreAleatoire !== undefined && typeof ordreAleatoire !== 'boolean') || (pilote !== undefined && typeof pilote !== 'boolean')
-      || (sansCorrection !== undefined && typeof sansCorrection !== 'boolean')) {
-    throw new ErreurApi(400, 'ordreAleatoire, pilote et sansCorrection : true ou false');
+      || (sansCorrection !== undefined && typeof sansCorrection !== 'boolean') || (melanger !== undefined && typeof melanger !== 'boolean')) {
+    throw new ErreurApi(400, 'ordreAleatoire, pilote, sansCorrection et melanger : true ou false');
   }
-  const changeDeroule = ordreAleatoire !== undefined || pilote !== undefined || sansCorrection !== undefined;
+  const changeDeroule = ordreAleatoire !== undefined || pilote !== undefined || sansCorrection !== undefined || melanger !== undefined;
   const avantLancement = appareils !== undefined || changeDeroule;
   if (avantLancement && (session.lancee_le || !session.ouverte)) throw new ErreurApi(409, 'Le test est déjà lancé', 'DEJA_LANCE');
   if (choisis) {
@@ -203,11 +206,12 @@ export async function modifier(utilisateur, id, { appareils, ordreAleatoire, pil
     const aleatoire = ordreAleatoire ?? session.ordre_aleatoire;
     const pil = pilote ?? session.pilote;
     const sans = aleatoire && (sansCorrection ?? session.sans_correction);
+    const mel = aleatoire && (melanger ?? session.melanger);
     if (typeof aleatoire !== 'boolean' || typeof pil !== 'boolean') throw new ErreurApi(400, 'ordreAleatoire et pilote : true ou false');
-    if (!(await depot.changerDeroule(id, aleatoire, !aleatoire && pil, sans))) throw new ErreurApi(409, 'Le test est déjà lancé', 'DEJA_LANCE');
-    Object.assign(reponse, { ordreAleatoire: aleatoire, pilote: !aleatoire && pil, sansCorrection: sans });
+    if (!(await depot.changerDeroule(id, aleatoire, !aleatoire && pil, sans, mel))) throw new ErreurApi(409, 'Le test est déjà lancé', 'DEJA_LANCE');
+    Object.assign(reponse, { ordreAleatoire: aleatoire, pilote: !aleatoire && pil, sansCorrection: sans, melanger: mel });
   }
-  if (Object.keys(reponse).length === 0) throw new ErreurApi(400, 'Rien à modifier : appareils, ordreAleatoire, pilote, sansCorrection, chrono ou retardataires');
+  if (Object.keys(reponse).length === 0) throw new ErreurApi(400, 'Rien à modifier : appareils, ordreAleatoire, pilote, sansCorrection, melanger, chrono ou retardataires');
   return reponse;
 }
 

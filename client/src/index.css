@@ -1630,6 +1630,9 @@ button.case-reponse.est-eteinte:disabled { opacity: 0.4; }
 /* Mode piloté : le chrono de chaque question */
 .choix-chrono { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; padding: 0.7rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--bordure); background: var(--fond); font-weight: 700; }
 .choix-chrono select { font: inherit; padding: 0.35rem 0.6rem; border-radius: 999px; border: 1px solid var(--bordure); background: var(--surface); }
+.choix-ordre-questions { flex-direction: column; align-items: flex-start; }
+.choix-ordre-questions label { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.choix-ordre-questions .aide { font-weight: 400; }
 .choix-chrono.compact { padding: 0.2rem 0.3rem 0.2rem 0.7rem; border-radius: 999px; font-size: 0.85rem; background: var(--surface); }
 .choix-chrono.compact select { padding: 0.25rem 0.5rem; }
 
